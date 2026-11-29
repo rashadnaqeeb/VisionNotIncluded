@@ -158,6 +158,18 @@
       "ops": [
         {
           "op": "set",
+          "path": "mods[staticID=OniAccess].enabledForDlc",
+          "value": [],
+          "optional": true
+        },
+        {
+          "op": "set",
+          "path": "mods[staticID=OniAccess].enabled",
+          "value": false,
+          "optional": true
+        },
+        {
+          "op": "set",
           "path": "mods[label.id=OniAccess][label.distribution_platform=0].enabled",
           "value": true
         },
@@ -178,12 +190,6 @@
           "op": "set",
           "path": "mods[label.id=OniAccess][label.distribution_platform=0].status",
           "value": 1
-        },
-        {
-          "op": "set",
-          "path": "mods[staticID=OniAccess][label.distribution_platform=1].enabled",
-          "value": false,
-          "optional": true
         },
         {
           "op": "set",
@@ -330,6 +336,18 @@
           "ops": [
             {
               "op": "set",
+              "path": "mods[staticID=OniAccess].enabledForDlc",
+              "value": [],
+              "optional": true
+            },
+            {
+              "op": "set",
+              "path": "mods[staticID=OniAccess].enabled",
+              "value": false,
+              "optional": true
+            },
+            {
+              "op": "set",
               "path": "mods[label.id=OniAccess][label.distribution_platform=0].enabled",
               "value": true
             },
@@ -353,12 +371,6 @@
             },
             {
               "op": "set",
-              "path": "mods[staticID=OniAccess][label.distribution_platform=1].enabled",
-              "value": false,
-              "optional": true
-            },
-            {
-              "op": "set",
               "path": "mod_load_in_progress",
               "value": false
             }
@@ -366,6 +378,28 @@
         }
       ]
     }
+  ],
+  "cleanupLegacy": [
+    "${game.localMods}/OniAccess/Mono.CSharp.dll",
+    "${game.localMods}/OniAccess/audio\\impassable.ogg",
+    "${game.localMods}/OniAccess/audio\\pipe both.ogg",
+    "${game.localMods}/OniAccess/audio\\pipe gas.ogg",
+    "${game.localMods}/OniAccess/audio\\pipe liquid.ogg",
+    "${game.localMods}/OniAccess/audio\\rail.ogg",
+    "${game.localMods}/OniAccess/audio\\temp_falling.ogg",
+    "${game.localMods}/OniAccess/audio\\temp_rising.ogg",
+    "${game.localMods}/OniAccess/audio\\wire automation.ogg",
+    "${game.localMods}/OniAccess/audio\\wire both.ogg",
+    "${game.localMods}/OniAccess/audio\\wire power.ogg",
+    "${game.localMods}/OniAccess/native\\linux-x64\\libprism.so",
+    "${game.localMods}/OniAccess/native\\osx\\libprism.dylib",
+    "${game.localMods}/OniAccess/native\\win-x64\\prism.dll",
+    "${game.localMods}/OniAccess/translations\\es.po",
+    "${game.localMods}/OniAccess/translations\\fr.po",
+    "${game.localMods}/OniAccess/translations\\ko.po",
+    "${game.localMods}/OniAccess/translations\\pt.po",
+    "${game.localMods}/OniAccess/translations\\ru.po",
+    "${game.localMods}/OniAccess/translations\\zh.po"
   ],
   "userData": [
     "${game.mods}/OniAccess"
