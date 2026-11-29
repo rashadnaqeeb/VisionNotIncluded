@@ -5,9 +5,13 @@
 # "Unreleased changes" section of changes.md into the new version's section,
 # builds and deploys the mod locally (build.sh), commits "Release <version>",
 # tags v<version>, pushes, publishes the GitHub release with the manual-install
-# release.zip, the Loadstone installer's loadstone-release.json, and the
-# changelog entries as notes, and fills release/ with the
-# same files for the Steam Workshop upload.
+# release.zip, the Loadstone mod manager's loadstone-release.json, and the
+# changelog entries as notes, checks that both assets landed intact, and fills
+# release/ with the same files for the Steam Workshop upload.
+#
+# loadstone-release.json is built with the Loadstone CLI from a Loadstone
+# checkout beside this repo (../loadstone, from github.com/rashadnaqeeb/loadstone),
+# or wherever LOADSTONE_DIR points.
 #
 # The Workshop upload itself is manual: in the Windows VM, point the Oxygen Not
 # Included Mod Uploader at C:\Users\rashadnaqeeb\Documents\access-mods\VisionNotIncluded\release
@@ -17,8 +21,12 @@ set -euo pipefail
 usage() {
 	echo "Usage: ./release.sh <version> [--dry-run]"
 	echo "  <version>   The new version, e.g. 1.7.3"
-	echo "  --dry-run   Bump, build, and package, print the release notes, then undo"
-	echo "              the file edits. Nothing is committed, pushed, or published."
+	echo "  --dry-run   Bump, build, package, and build and validate"
+	echo "              loadstone-release.json, print the release notes, then undo the"
+	echo "              file edits. Nothing is committed, pushed, or published. Like a"
+	echo "              real release it deploys the Release build to the local game;"
+	echo "              run ./build.sh afterwards to put the Debug build back."
+	echo "Environment: LOADSTONE_DIR  the Loadstone checkout (default: ../loadstone)"
 }
 
 VERSION=""
@@ -51,7 +59,8 @@ TAG="v$VERSION"
 WORKSHOP_URL="https://steamcommunity.com/sharedfiles/filedetails/?id=3683507975"
 
 # Until the release commit exists, any failure puts the edited files back so
-# the script can simply be rerun after the fix.
+# the script can simply be rerun after the fix. After it, the tag is pushed and
+# cannot be rerun, so a failure keeps the built assets for a manual publish.
 COMMITTED=0
 TMP="$(mktemp -d)"
 on_exit() {
@@ -59,6 +68,12 @@ on_exit() {
 	if [ "$status" -ne 0 ] && [ "$COMMITTED" -eq 0 ]; then
 		git checkout -q -- "${VERSIONED_FILES[@]}" 2>/dev/null || true
 		echo "Failed. Version and changelog edits were reverted." >&2
+	fi
+	if [ "$status" -ne 0 ] && [ "$COMMITTED" -eq 1 ]; then
+		echo "Failed after the release commit and tag $TAG were made. The release files were kept in $TMP:" >&2
+		echo "  release.zip, loadstone-release.json, notes.md" >&2
+		echo "Publish or repair the release from those files; do not rerun release.sh." >&2
+		return
 	fi
 	rm -rf "$TMP"
 }
@@ -94,6 +109,18 @@ if [ "$DRY_RUN" -eq 0 ]; then
 		exit 1
 	fi
 fi
+
+# The Loadstone CLI, built now so a missing checkout or a broken build stops
+# the release before anything is edited.
+LOADSTONE="${LOADSTONE_DIR:-$(dirname "$REPO")/loadstone}"
+if [ ! -f "$LOADSTONE/Cargo.toml" ]; then
+	echo "ERROR: Loadstone checkout not found at $LOADSTONE (clone github.com/rashadnaqeeb/loadstone beside this repo or set LOADSTONE_DIR)." >&2
+	exit 1
+fi
+LOADSTONE_REV="$(git -C "$LOADSTONE" log -1 --format='%D %h' 2>/dev/null || echo "not a git checkout")"
+echo "Building the Loadstone CLI in $LOADSTONE ($LOADSTONE_REV)..."
+(cd "$LOADSTONE" && cargo build -q --release -p loadstone-cli)
+LOADSTONE_CLI="$LOADSTONE/target/release/loadstone"
 
 CURRENT="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' "$CSPROJ")"
 if [ -z "$CURRENT" ]; then
@@ -185,22 +212,17 @@ ZIP="$TMP/release.zip"
 } > "$TMP/notes.md"
 
 # --- Loadstone release manifest ---
-# The Loadstone installer reads loadstone-release.json from each release: it
+# The Loadstone mod manager reads loadstone-release.json from each release: it
 # freezes loadstone-packages/vision-not-included.json for this version and pins
-# the zip's hash. Loadstone is a checkout beside this repo (../loadstone, from
-# github.com/rashadnaqeeb/loadstone), or wherever LOADSTONE_DIR points.
-LOADSTONE="${LOADSTONE_DIR:-$(dirname "$REPO")/loadstone}"
-if [ ! -f "$LOADSTONE/Cargo.toml" ]; then
-	echo "ERROR: Loadstone checkout not found at $LOADSTONE (set LOADSTONE_DIR)." >&2
-	exit 1
-fi
-(cd "$LOADSTONE" && cargo build -q --release -p loadstone-cli)
-LOADSTONE_CLI="$LOADSTONE/target/release/loadstone"
+# the zip's hash. Its release notes are the changelog entries alone, in English;
+# validate warns that they are untranslated while the rest of the manifest is
+# translated, which is expected.
+echo "Building loadstone-release.json..."
 echo "$NOTES" > "$TMP/loadstone-notes.md"
 "$LOADSTONE_CLI" package --manifest loadstone-packages/vision-not-included.json \
 	--scope loadstone-packages --version "$TAG" --artifact "$ZIP" \
 	--notes-file "$TMP/loadstone-notes.md" --out "$TMP/loadstone-release.json" >/dev/null
-"$LOADSTONE_CLI" validate --scope loadstone-packages "$TMP/loadstone-release.json" >/dev/null
+"$LOADSTONE_CLI" validate --scope loadstone-packages "$TMP/loadstone-release.json" | sed "s|$TMP/||"
 
 if [ "$DRY_RUN" -eq 1 ]; then
 	echo
@@ -210,6 +232,8 @@ if [ "$DRY_RUN" -eq 1 ]; then
 	echo
 	echo "Zip contents:"
 	unzip -Z1 "$ZIP" | grep -v '/$' | sed 's/^/  /'
+	echo
+	echo "loadstone-release.json: $(python3 -I -c 'import json, sys; m = json.load(open(sys.argv[1], encoding="utf-8")); print(m["id"], m["version"], ", ".join(a["file"] + " sha256 " + a["sha256"] for a in m["artifacts"]))' "$TMP/loadstone-release.json")"
 	git checkout -q -- "${VERSIONED_FILES[@]}"
 	echo
 	echo "Reverted the version and changelog edits. release/ was left in place with the $VERSION build."
@@ -227,8 +251,22 @@ git push -q origin main "$TAG"
 echo "Publishing the GitHub release..."
 gh release create "$TAG" "$ZIP" "$TMP/loadstone-release.json" --verify-tag --title "$VERSION" --notes-file "$TMP/notes.md"
 
+# Download both assets back and compare them with what was built, so a missing
+# or truncated upload is caught here rather than by a player's install.
+echo "Checking the published assets..."
+mkdir -p "$TMP/published"
+gh release download "$TAG" -D "$TMP/published" -p release.zip -p loadstone-release.json
+for asset in release.zip loadstone-release.json; do
+	if ! cmp -s "$TMP/$asset" "$TMP/published/$asset"; then
+		echo "ERROR: the published $asset differs from the one built." >&2
+		exit 1
+	fi
+done
+echo "Both assets are on the release and match the build."
+
 echo
 echo "Released $VERSION."
 echo "Next: in the Windows VM, run the Oxygen Not Included Mod Uploader on"
 echo "  C:\\Users\\rashadnaqeeb\\Documents\\access-mods\\VisionNotIncluded\\release"
-echo "to replace the Workshop build."
+echo "to replace the Workshop build, and run ./build.sh to put the Debug build back"
+echo "in the local game (this release deployed the Release build)."

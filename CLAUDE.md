@@ -57,7 +57,13 @@ Mac prerequisites beyond the .NET SDK: `brew install mono powershell` (Mono runs
 
 ## Release
 
-On the Mac, `./release.sh <version>` bumps the version in the csproj and `mod_info.yaml`, turns the unreleased section of `changes.md` into the new version's section, builds, commits `Release <version>`, tags `v<version>`, pushes, publishes the GitHub release with `release.zip` and the changelog entries as notes, and fills `release/` with the same files. The Steam Workshop upload is manual: on Windows, point the Oxygen Not Included Mod Uploader at the repo's `release/` folder. `--dry-run` does everything up to the commit, prints the notes, and reverts the edits.
+Use the `release` skill (`.claude/skills/release/SKILL.md`) to cut a release; it drives `release.sh` and checks what it published.
+
+On the Mac, `./release.sh <version>` bumps the version in the csproj and `mod_info.yaml`, turns the unreleased section of `changes.md` into the new version's section, builds (deploying the Release build to the local game), commits `Release <version>`, tags `v<version>`, pushes, publishes the GitHub release with `release.zip`, `loadstone-release.json` and the changelog entries as notes, downloads both assets back to check them, and fills `release/` with the same files. `--dry-run` does everything up to the commit, including building and validating `loadstone-release.json`, prints the notes, and reverts the edits. Run `./build.sh` afterwards either way to put the Debug build back.
+
+`loadstone-release.json` is what the Loadstone mod manager installs from: `loadstone package` freezes `loadstone-packages/vision-not-included.json` (the project manifest, `manifestVersion` 2 because its text is translated) for the version and pins `release.zip`'s hash, and `loadstone validate` checks it against `loadstone-packages/oxygen-not-included.json` (the game package). The CLI is built from the Loadstone checkout beside this repo (`../loadstone`), or wherever `LOADSTONE_DIR` points. The changelog is English only, so validate's one warning that `releaseNotes` is untranslated is expected. The manifest extracts the whole zip into `mods/Local/OniAccess`, so `release.zip` must keep `OniAccess.dll` at its top level.
+
+The Steam Workshop upload is manual: on Windows, point the Oxygen Not Included Mod Uploader at the repo's `release/` folder.
 
 When a build fails on a type or method signature, look it up in `ONI-Decompiled/` before guessing at fixes.
 

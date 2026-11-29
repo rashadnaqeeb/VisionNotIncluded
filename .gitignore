@@ -1,9 +1,10 @@
 bin/
 obj/
-.claude/
+.claude/*
+!.claude/skills/
 .planning/
 ONI-Decompiled/
-release/
+/release/
 .DS_Store
 .decompile-backup/
 EnableMod.app/
