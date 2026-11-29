@@ -236,6 +236,12 @@ namespace OniAccess.Handlers {
 							value => ConfigManager.Config.VerboseUi = value,
 							() => (string)STRINGS.ONIACCESS.CONFIG.VERBOSE_UI_TOOLTIP
 						),
+						// Steam updates a Workshop copy itself; that copy never checks.
+						new BoolConfigItem(
+							(string)STRINGS.ONIACCESS.CONFIG.CHECK_FOR_UPDATES,
+							() => ConfigManager.Config.CheckForUpdates,
+							value => ConfigManager.Config.CheckForUpdates = value
+						) { Visible = () => !Updates.UpdateCheck.IsWorkshopInstall },
 					}
 				},
 

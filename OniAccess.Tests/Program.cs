@@ -455,6 +455,10 @@ namespace OniAccess.Tests {
 			foreach (var r in UtilityPieceTests.All())
 				results.Add(r);
 
+			// --- Launch update check: release parsing and version compare ---
+			foreach (var r in UpdateCheckTests.All())
+				results.Add(r);
+
 			return ReportResults(results);
 		}
 

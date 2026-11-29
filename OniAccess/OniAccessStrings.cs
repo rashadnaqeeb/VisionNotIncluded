@@ -20,6 +20,10 @@ namespace STRINGS {
 			public static LocString MOD_LOADED = "Vision Not Included version {0} loaded";
 			public static LocString MOD_ON = "Vision Not Included on";
 			public static LocString MOD_OFF = "Vision Not Included off";
+			// Spoken once at the main menu when a newer release is out. "The
+			// installer" is the mod manager the player installs and updates the
+			// mod with; keep it generic, it may carry another name.
+			public static LocString MOD_OUT_OF_DATE = "Your mod is out of date. Please run the installer.";
 			public static LocString NO_COMMANDS = "No commands available in this context";
 			// {0} = screen handler display name (e.g. "Key Bindings", "Minion Select")
 			public static LocString HANDLER_FAILED = "Error, {0} failed";
@@ -101,6 +105,7 @@ namespace STRINGS {
 			public static LocString VERBOSE_UI = "Verbose interface";
 			// "Chaosbringer" is a proper name (do not translate).
 			public static LocString VERBOSE_UI_TOOLTIP = "for weaklings like Chaosbringer who get lost in \"basic\" UI";
+			public static LocString CHECK_FOR_UPDATES = "Check for updates at launch";
 			public static LocString SECTION_TILE_CURSOR = "Tile Cursor Settings";
 			public static LocString SECTION_CURSOR_SKIP = "Cursor Skip Settings";
 			public static LocString SECTION_SCANNER = "Scanner Settings";

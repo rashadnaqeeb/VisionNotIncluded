@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OniAccess\n"
-"PO-Revision-Date: 2026-11-21\n"
+"PO-Revision-Date: 2026-11-29\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: zh_CN\n"
@@ -1163,6 +1163,11 @@ msgstr "播报生物群系变化"
 msgctxt "STRINGS.ONIACCESS.CONFIG.AUTO_MOVE_CURSOR"
 msgid "Auto-move cursor when cycling scanner entries"
 msgstr "切换扫描条目时自动移动光标"
+
+#. STRINGS.ONIACCESS.CONFIG.CHECK_FOR_UPDATES
+msgctxt "STRINGS.ONIACCESS.CONFIG.CHECK_FOR_UPDATES"
+msgid "Check for updates at launch"
+msgstr "启动时检查更新"
 
 #. STRINGS.ONIACCESS.CONFIG.COORDINATE_MODE
 msgctxt "STRINGS.ONIACCESS.CONFIG.COORDINATE_MODE"
@@ -5678,6 +5683,11 @@ msgstr "缺视已关闭"
 msgctxt "STRINGS.ONIACCESS.SPEECH.MOD_ON"
 msgid "Vision Not Included on"
 msgstr "缺视已开启"
+
+#. STRINGS.ONIACCESS.SPEECH.MOD_OUT_OF_DATE
+msgctxt "STRINGS.ONIACCESS.SPEECH.MOD_OUT_OF_DATE"
+msgid "Your mod is out of date. Please run the installer."
+msgstr "你的模组已过时。请运行安装程序。"
 
 #. STRINGS.ONIACCESS.SPEECH.NO_COMMANDS
 msgctxt "STRINGS.ONIACCESS.SPEECH.NO_COMMANDS"

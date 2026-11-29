@@ -9,6 +9,7 @@ using OniAccess.Handlers.Tiles.Sections;
 using OniAccess.Input;
 using OniAccess.Modularity;
 using OniAccess.Speech;
+using OniAccess.Updates;
 using OniAccess.Util;
 using OniAccess.Widgets;
 using UnityEngine;
@@ -71,6 +72,7 @@ namespace OniAccess {
 				// KeyPoller's first frame finds the main menu. Push BaselineHandler
 				// so the stack is never empty.
 				HandlerStack.Push(new BaselineHandler());
+				StartUpdateCheck();
 			} else {
 				Reattach();
 			}
@@ -80,6 +82,22 @@ namespace OniAccess {
 #endif
 
 			Log.Info($"Oni-Access module gen {ModuleLoader.Generation} loaded ({typeof(ModuleMain).Assembly.GetName().Name})");
+		}
+
+		// Once per game session: a reload is a later generation and skips this,
+		// so a dev hot-reload neither re-checks nor re-announces. The announcer
+		// lives on the input object, which Dispose already destroys.
+		private void StartUpdateCheck() {
+			if (!ConfigManager.Config.CheckForUpdates) {
+				Log.Info("Update check: off in settings");
+				return;
+			}
+			if (UpdateCheck.IsWorkshopInstall) {
+				Log.Info("Update check: skipped for the Steam Workshop copy, which Steam updates");
+				return;
+			}
+			UpdateCheck.Start(Mod.Version);
+			_inputGo.AddComponent<UpdateAnnouncer>();
 		}
 
 		// A reload lands mid-session: the one-shot game events the first generation

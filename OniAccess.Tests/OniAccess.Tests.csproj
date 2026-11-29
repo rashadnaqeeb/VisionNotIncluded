@@ -29,6 +29,10 @@
       <HintPath>$(ONI_MANAGED)\Assembly-CSharp-firstpass.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(ONI_MANAGED)\Newtonsoft.Json.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>$(ONI_MANAGED)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>

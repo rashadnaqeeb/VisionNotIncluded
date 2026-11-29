@@ -19,6 +19,7 @@ namespace OniAccess {
 		public int SystemVoiceVolume { get; set; } = SpeechOutputSelector.VolumeDefault;
 
 		public bool VerboseUi { get; set; } = false;
+		public bool CheckForUpdates { get; set; } = true;
 		public CoordinateMode CoordinateMode { get; set; } = CoordinateMode.Off;
 		public RectSizeMode RectSizeMode { get; set; } = RectSizeMode.Off;
 		public bool AutoMoveCursor { get; set; } = false;
