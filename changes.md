@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased changes since 1.8.0
+## Unreleased changes since 1.8.1
+
+## 1.8.1
 
 * The mod installs and updates through the Loadstone mod manager, as an alternative to the Steam Workshop.
 * The mod tells you when an update is out. Steam Workshop copies are updated by Steam as before.
