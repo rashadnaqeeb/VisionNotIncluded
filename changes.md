@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased changes since 1.8.0
+## Unreleased changes since 1.8.1
+
+## 1.8.1
 
 * The mod installs and updates through the Loadstone mod manager, as an alternative to the Steam Workshop.
 * The scanner's Warnings category has an Unconfigured subcategory for buildings left unset, such as filters with no element, sensors with no wire and planters with no seed.
