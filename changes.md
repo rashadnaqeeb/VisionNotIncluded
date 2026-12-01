@@ -2,6 +2,8 @@
 
 ## Unreleased changes since 1.8.1
 
+* Fixed a Mac speech bug that sometimes led to long paragraphs of text losing the final few sentences.
+
 ## 1.8.1
 
 * The mod installs and updates through the Loadstone mod manager, as an alternative to the Steam Workshop.

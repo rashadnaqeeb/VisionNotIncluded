@@ -45,6 +45,20 @@ namespace OniAccess.Speech {
 	/// callback keeps its locking so it stays correct should a macOS release
 	/// ever deliver off the main queue.
 	///
+	/// A render's audio is complete when the synthesizer's delegate hears
+	/// didFinishSpeechUtterance, not at the first zero-frame buffer. AVSpeech
+	/// splits a text longer than about 200 characters at sentence ends and
+	/// delivers a zero-frame buffer after each piece (measured December 2026,
+	/// macOS 27: a 365-character line gave 19.5 s of audio with a zero-frame
+	/// buffer at 12.3 s), so ending there would drop everything after the first
+	/// piece. didFinish comes right after the last zero-frame buffer. Until the
+	/// delegate has been heard once, a zero-frame buffer followed by
+	/// <see cref="ZeroQuietSeconds"/> without progress also ends a render, in
+	/// case it is never called; once it has, only the stall timeout does, and a
+	/// render that reached a zero-frame buffer is then finished with what it has
+	/// rather than abandoned. The quiet must be long: the next piece of a long
+	/// text can take more than a second to start on a slow voice or a busy Mac.
+	///
 	/// The first render in the process is slow: the voice's synthesizer
 	/// extension has to start, which took 8 s for a Kona voice (Reed) while
 	/// the game was loading on every core under Rosetta. Later renders of a
@@ -56,6 +70,7 @@ namespace OniAccess.Speech {
 		const float GapSeconds = 0.05f;         // silence between utterances, as a screen reader would pause
 		const double StallTimeoutSeconds = 30;  // a render that delivers nothing for this long is abandoned; see the cold start note above
 		const double SlowRenderSeconds = 2;     // a render slower than this is noted in the log
+		const double ZeroQuietSeconds = 3;      // after a zero-frame buffer, this long without progress ends a render while the delegate is unproven
 
 		// Resolved when the type is first touched, which MacSystemVoiceBackend
 		// guarantees happens after ObjC.LoadSpeechFrameworks.
@@ -97,6 +112,7 @@ namespace OniAccess.Speech {
 		private readonly Queue<IntPtr> _freeBlocks = new Queue<IntPtr>();
 		const int MinFreeBlocksBeforeReuse = 2;
 		private bool _broken;   // a renderer could not be created; see Enqueue
+		private bool _warnedNoFinish;
 
 		private struct Retired {
 			public IntPtr Synth;
@@ -124,7 +140,7 @@ namespace OniAccess.Speech {
 				Connect(InitialRate);
 				if (!ObjC.SendBool(_engine, SelStartAndReturnError, IntPtr.Zero))
 					throw new InvalidOperationException("AVAudioEngine failed to start");
-				_synth = Alloc("AVSpeechSynthesizer", "init");
+				_synth = NewSynthesizer();
 				_block = MakeBlock();
 			} catch {
 				Dispose();
@@ -178,6 +194,14 @@ namespace OniAccess.Speech {
 				Reap();
 				Render render = _inFlight;
 				if (render != null) {
+					double quiet = s_finishHeard ? StallTimeoutSeconds : ZeroQuietSeconds;
+					if (!render.Done && render.SawZeroFrames && render.SecondsSinceProgress > quiet) {
+						if (!_warnedNoFinish) {
+							_warnedNoFinish = true;
+							Log.Info("MacSpeechStream: AVSpeech did not report a render finished; ending it by its silence");
+						}
+						render.Close();
+					}
 					if (render.Done)
 						Finish(render);
 					else if (render.SecondsSinceProgress > StallTimeoutSeconds) {
@@ -204,6 +228,7 @@ namespace OniAccess.Speech {
 				ObjC.Release(_engine);
 				ObjC.Release(_format);
 				ObjC.Release(_voice);
+				Forget(_synth);
 				ObjC.Release(_synth);
 				_player = _engine = _format = _voice = _synth = IntPtr.Zero;
 				_block = IntPtr.Zero;
@@ -229,7 +254,7 @@ namespace OniAccess.Speech {
 		private bool EnsureRenderer() {
 			if (_synth != IntPtr.Zero && _block != IntPtr.Zero) return true;
 			try {
-				if (_synth == IntPtr.Zero) _synth = Alloc("AVSpeechSynthesizer", "init");
+				if (_synth == IntPtr.Zero) _synth = NewSynthesizer();
 				if (_block == IntPtr.Zero) _block = _freeBlocks.Count >= MinFreeBlocksBeforeReuse ? _freeBlocks.Dequeue() : MakeBlock();
 				return true;
 			} catch (Exception ex) {
@@ -249,7 +274,8 @@ namespace OniAccess.Speech {
 				Log.Error("MacSpeechStream: AVSpeechUtterance returned nil; dropping the message");
 				return;
 			}
-			var render = new Render();
+			var render = new Render { Utterance = utterance };
+			lock (BySynth) BySynth[_synth] = render;
 			Marshal.WriteIntPtr(_block, BlockHandleOffset, GCHandle.ToIntPtr(render.Handle));
 			_inFlight = render;
 			ObjC.Send(_synth, SelWrite, utterance, _block);
@@ -314,13 +340,14 @@ namespace OniAccess.Speech {
 			_block = IntPtr.Zero;
 		}
 
-		/// <summary>Release retired synthesizers whose render has ended, and put their blocks up for reuse.</summary>
+		/// <summary>Release retired synthesizers whose render has ended, or reached a zero-frame buffer and then stayed quiet past the stall timeout, and put their blocks up for reuse.</summary>
 		private void Reap() {
 			for (int i = _retired.Count - 1; i >= 0; i--) {
 				Retired r = _retired[i];
-				if (!r.Render.Done) continue;
+				if (!r.Render.Done && !(r.Render.SawZeroFrames && r.Render.SecondsSinceProgress > StallTimeoutSeconds)) continue;
 				Marshal.WriteIntPtr(r.Block, BlockHandleOffset, IntPtr.Zero);
 				r.Render.Handle.Free();
+				Forget(r.Synth);
 				ObjC.Release(r.Synth);
 				_freeBlocks.Enqueue(r.Block);
 				_retired.RemoveAt(i);
@@ -383,6 +410,76 @@ namespace OniAccess.Speech {
 			ObjC.Send(_player, SelScheduleBuffer, buffer, IntPtr.Zero);
 			ObjC.Release(buffer); // the node holds its own reference until played
 			ObjC.Send(_player, SelPlay); // idempotent while playing; needed after a stop or an engine restart
+		}
+
+		// ---- the delegate ----
+
+		// One instance of a class made here, AVSpeechSynthesizerDelegate's two end
+		// callbacks pointing at OnFinish, set as every synthesizer's delegate.
+		// BySynth finds the render a synthesizer is serving. The class outlives a
+		// module reload, so each load points its methods at its own OnFinish.
+		const string ObjCLib = "/usr/lib/libobjc.A.dylib";
+
+		[DllImport(ObjCLib)] private static extern IntPtr objc_allocateClassPair(IntPtr superclass, string name, IntPtr extraBytes);
+		[DllImport(ObjCLib)] private static extern void objc_registerClassPair(IntPtr cls);
+		[DllImport(ObjCLib)] private static extern IntPtr class_replaceMethod(IntPtr cls, IntPtr name, IntPtr imp, string types);
+		[DllImport(ObjCLib)] private static extern IntPtr objc_getProtocol(string name);
+		[DllImport(ObjCLib)] private static extern bool class_addProtocol(IntPtr cls, IntPtr protocol);
+
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+		private delegate void FinishCallback(IntPtr self, IntPtr cmd, IntPtr synth, IntPtr utterance);
+
+		private static readonly IntPtr SelSetDelegate = ObjC.Sel("setDelegate:");
+		private static readonly Dictionary<IntPtr, Render> BySynth = new Dictionary<IntPtr, Render>();
+		private static volatile bool s_finishHeard; // the delegate has ended a render, so it works on this Mac
+		private static readonly FinishCallback OnFinishDelegate = OnFinish; // kept alive: the class points at it
+		private static readonly IntPtr FinishDelegate = MakeFinishDelegate();
+
+		private static IntPtr MakeFinishDelegate() {
+			const string Name = "OniAccessSpeechWriteDelegate";
+			IntPtr cls = ObjC.Class(Name);
+			bool fresh = cls == IntPtr.Zero;
+			if (fresh) {
+				cls = objc_allocateClassPair(ObjC.Class("NSObject"), Name, IntPtr.Zero);
+				if (cls == IntPtr.Zero) throw new InvalidOperationException("cannot create the speech delegate class");
+			}
+			IntPtr imp = Marshal.GetFunctionPointerForDelegate(OnFinishDelegate);
+			class_replaceMethod(cls, ObjC.Sel("speechSynthesizer:didFinishSpeechUtterance:"), imp, "v@:@@");
+			class_replaceMethod(cls, ObjC.Sel("speechSynthesizer:didCancelSpeechUtterance:"), imp, "v@:@@");
+			if (fresh) {
+				IntPtr protocol = objc_getProtocol("AVSpeechSynthesizerDelegate");
+				if (protocol != IntPtr.Zero) class_addProtocol(cls, protocol);
+				objc_registerClassPair(cls);
+			}
+			return Alloc(Name, "init"); // never released
+		}
+
+		/// <summary>A synthesizer for rendering, its delegate set.</summary>
+		private static IntPtr NewSynthesizer() {
+			IntPtr synth = Alloc("AVSpeechSynthesizer", "init");
+			ObjC.Send(synth, SelSetDelegate, FinishDelegate); // a weak reference; FinishDelegate lives for the process
+			return synth;
+		}
+
+		private static void Forget(IntPtr synth) {
+			if (synth == IntPtr.Zero) return;
+			lock (BySynth) BySynth.Remove(synth);
+		}
+
+		/// <summary>A synthesizer finished (or cancelled) its utterance: its render's audio is complete. Nothing may throw out of here.</summary>
+		private static void OnFinish(IntPtr self, IntPtr cmd, IntPtr synth, IntPtr utterance) {
+			try {
+				Render render;
+				lock (BySynth) BySynth.TryGetValue(synth, out render);
+				// The utterance must match too: the synthesizer is reused, and a late
+				// callback for its last utterance must not end the next one.
+				if (render != null && render.Utterance == utterance) {
+					s_finishHeard = true;
+					render.Close();
+				}
+			} catch (Exception ex) {
+				Log.Error($"MacSpeechStream: the finish callback failed: {ex.Message}");
+			}
 		}
 
 		// ---- the callback block ----
@@ -451,13 +548,18 @@ namespace OniAccess.Speech {
 			private float[] _samples = new float[32768]; // 1.5 s at 22.05 kHz, longer than most lines
 			private int _count;
 			private volatile bool _done;
+			private volatile bool _sawZero;
 			private string _problem;
 			private readonly long _started = Stopwatch.GetTimestamp();
 			private long _lastProgress = Stopwatch.GetTimestamp();
 
 			public GCHandle Handle { get; }
+			public IntPtr Utterance; // what the synthesizer was given; held by the synthesizer while it renders
 			public double SampleRate { get; private set; }
+			/// <summary>The audio is complete: the delegate reported the utterance finished, or the nil marker arrived.</summary>
 			public bool Done => _done;
+			/// <summary>A zero-frame buffer has arrived: the end of a piece of the text, maybe the last.</summary>
+			public bool SawZeroFrames => _sawZero;
 			public string Problem { get { lock (_lock) return _problem; } }
 			public double SecondsSinceStart => (Stopwatch.GetTimestamp() - _started) / (double)Stopwatch.Frequency;
 			public double SecondsSinceProgress => (Stopwatch.GetTimestamp() - Volatile.Read(ref _lastProgress)) / (double)Stopwatch.Frequency;
@@ -468,6 +570,11 @@ namespace OniAccess.Speech {
 
 			public Render() {
 				Handle = GCHandle.Alloc(this);
+			}
+
+			/// <summary>The audio is complete; nothing more is written to the samples.</summary>
+			public void Close() {
+				lock (_lock) _done = true;
 			}
 
 			public void Append(IntPtr buffer) {
@@ -482,7 +589,7 @@ namespace OniAccess.Speech {
 				}
 				int frames = (int)((long)ObjC.Send(buffer, SelFrameLength) & 0xFFFFFFFF); // AVAudioFrameCount, 32-bit
 				if (frames == 0) {
-					_done = true;
+					_sawZero = true; // the end of one piece; more may follow
 					return;
 				}
 				double rate = ObjC.SendReturningDouble(ObjC.Send(buffer, SelFormat), SelSampleRate);
@@ -492,6 +599,7 @@ namespace OniAccess.Speech {
 					return;
 				}
 				lock (_lock) {
+					if (_done) return; // already closed; the main thread may be reading the samples
 					if (SampleRate <= 0) SampleRate = rate;
 					else if (rate != SampleRate) {
 						_problem = $"sample rate changed from {SampleRate} to {rate} within one utterance";
