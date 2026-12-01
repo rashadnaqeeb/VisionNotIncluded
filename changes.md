@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased changes since 1.8.1
+## Unreleased changes since 1.8.2
+
+## 1.8.2
 
 * Fixed a Mac speech bug that sometimes led to long paragraphs of text losing the final few sentences.
 
