@@ -4,9 +4,9 @@ namespace STRINGS {
 	// - Game terms (Duplicant, Cycle, Block, Morale, Decor, Errand, Chore)
 	//   must match the base game's official translation for the target language.
 	// - Consult the game's .po translation files for canonical term translations.
-	public class ONIACCESS {
+	public partial class ONIACCESS {
 		// Spoken descriptions of sprite/icon overlays
-		public class SPRITES {
+		public partial class SPRITES {
 			// Replacement text for warning icon sprites in game text. Followed by the warning detail
 			public static LocString WARNING = "warning:";
 			// Automation wire signal states
@@ -15,7 +15,7 @@ namespace STRINGS {
 		}
 
 		// System-level speech announcements
-		public class SPEECH {
+		public partial class SPEECH {
 			// {0} = mod version string (e.g. "1.2.3")
 			public static LocString MOD_LOADED = "Vision Not Included version {0} loaded";
 			public static LocString MOD_ON = "Vision Not Included on";
@@ -34,19 +34,19 @@ namespace STRINGS {
 		}
 
 		// Type-ahead search feedback
-		public class SEARCH {
+		public partial class SEARCH {
 			public static LocString CLEARED = "Search cleared";
 			// {0} = the user's search query text
 			public static LocString NO_MATCH = "No match for {0}";
 		}
 
 		// Hotkey action descriptions shown in key binding UI
-		public class HOTKEYS {
+		public partial class HOTKEYS {
 			public static LocString TOGGLE_MOD = "Toggle Vision Not Included on/off";
 		}
 
 		// Screen handler display names, announced when a screen opens
-		public class HANDLERS {
+		public partial class HANDLERS {
 			public static LocString LOADING = "Loading";
 			public static LocString HELP = "Help";
 			public static LocString MAIN_MENU = "Main menu";
@@ -89,7 +89,7 @@ namespace STRINGS {
 		}
 
 		// Config screen option labels
-		public class CONFIG {
+		public partial class CONFIG {
 			public static LocString SECTION_SPEECH = "Speech";
 			public static LocString SPEECH_OUTPUT = "Speech output";
 			public static LocString SPEECH_OUTPUT_SCREEN_READER = "screen reader";
@@ -148,13 +148,13 @@ namespace STRINGS {
 		}
 
 		// Supply closet (Klei rewards) screen messages
-		public class SUPPLY_CLOSET {
+		public partial class SUPPLY_CLOSET {
 			public static LocString NO_ITEMS = "No items to claim";
 			public static LocString OFFLINE = "Not connected to server";
 		}
 
 		// Inventory (blueprint gallery) screen
-		public class INVENTORY {
+		public partial class INVENTORY {
 			public static LocString GALLERY_TAB = "Gallery";
 			public static LocString DETAIL_TAB = "Details";
 			public static LocString OWNED = "owned {0}";
@@ -182,7 +182,7 @@ namespace STRINGS {
 		}
 
 		// Wardrobe (outfit browser) screen
-		public class WARDROBE {
+		public partial class WARDROBE {
 			public static LocString GALLERY_TAB = "Outfits";
 			public static LocString DETAIL_TAB = "Details";
 			// {0} = slot display name, {1} = item name or "None"
@@ -200,12 +200,12 @@ namespace STRINGS {
 		}
 
 		// Outfit designer screen
-		public class OUTFIT_DESIGNER {
+		public partial class OUTFIT_DESIGNER {
 			public static LocString SELECTED = "selected";
 		}
 
 		// Help overlay key descriptions
-		public class HELP {
+		public partial class HELP {
 			public static LocString NAVIGATE = "Step through help entries";
 			public static LocString CLOSE = "Close";
 			public static LocString NAVIGATE_ITEMS = "Navigate items";
@@ -262,14 +262,14 @@ namespace STRINGS {
 		}
 
 		// Crew assignment screen labels
-		public class CREW_SCREEN {
+		public partial class CREW_SCREEN {
 			public static LocString AVAILABLE = "Available";
 			// {0} = total assigned count after toggle (int)
 			public static LocString TOTAL_FORMAT = "{0} total";
 		}
 
 		// Recipe queue screen labels
-		public class RECIPE {
+		public partial class RECIPE {
 			// {0} = queue count number or "Forever"
 			public static LocString QUEUE_COUNT = "Queue: {0}";
 			// {0} = number of other material options
@@ -277,19 +277,19 @@ namespace STRINGS {
 		}
 
 		// Select module side screen section headers
-		public class MODULE_SCREEN {
+		public partial class MODULE_SCREEN {
 			public static LocString MODULES = "Select module";
 			public static LocString MATERIALS = "Select material";
 			public static LocString FACADE = "Select skin";
 		}
 
 		// Colony setup / destination select screen
-		public class COLONY_SETUP {
+		public partial class COLONY_SETUP {
 			public static LocString CLUSTER_SELECTOR_HINT = "left and right to switch, enter for details";
 		}
 
 		// Labels for colony summary statistics
-		public class COLONY_STATS {
+		public partial class COLONY_STATS {
 			// Label preceding the most recent cycle's value (e.g. "Population, last cycle 12")
 			public static LocString LAST_CYCLE = "last cycle";
 			// Label preceding the all-time high value (e.g. "peak 15")
@@ -297,7 +297,7 @@ namespace STRINGS {
 		}
 
 		// Panel/tab names announced when switching UI sections
-		public class PANELS {
+		public partial class PANELS {
 			public static LocString SEED = "World seed";
 			public static LocString ACHIEVEMENTS = "Achievements";
 			public static LocString VICTORY_CONDITIONS = "Victory conditions";
@@ -313,14 +313,14 @@ namespace STRINGS {
 		}
 
 		// DLC ownership status labels
-		public class DLC {
+		public partial class DLC {
 			public static LocString ACTIVE = "Active";
 			public static LocString OWNED_NOT_ACTIVE = "Owned, not active";
 			public static LocString NOT_OWNED = "Not owned";
 		}
 
 		// Text input field feedback
-		public class TEXT_EDIT {
+		public partial class TEXT_EDIT {
 			// Announced when entering text edit mode
 			public static LocString EDITING = "Editing";
 			public static LocString CANCELLED = "Cancelled";
@@ -335,7 +335,7 @@ namespace STRINGS {
 		// Standalone state labels appended to item names.
 		// These are single words/phrases spoken after an item name
 		// to describe its current state (e.g. "Algae Distiller, selected").
-		public class STATES {
+		public partial class STATES {
 			// Spoken after an item to indicate it is the current selection (tools, buildings, etc.)
 			public static LocString SELECTED = "selected";
 			// World trait is guaranteed to appear on the asteroid
@@ -372,7 +372,7 @@ namespace STRINGS {
 		}
 
 		// Receptacle (e.g. Display Shelf, Flower Pot) side screen
-		public class RECEPTACLE {
+		public partial class RECEPTACLE {
 			// {0} = number of depositable items (int)
 			public static LocString ITEM_COUNT = "{0} items";
 			// {0} = comma-separated extent directions from BUILD_MENU.EXTENT_* (e.g. "2 up, 1 right")
@@ -382,7 +382,7 @@ namespace STRINGS {
 		}
 
 		// Fabricator (e.g. Rock Crusher, Kiln) side screen
-		public class FABRICATOR {
+		public partial class FABRICATOR {
 			// {0} = queue count from the fabricator's UI label (int)
 			public static LocString QUEUED = "{0} queued";
 			public static LocString CONTINUOUS = "continuous";
@@ -391,13 +391,13 @@ namespace STRINGS {
 			public static LocString UNAVAILABLE = "unavailable";
 		}
 
-		public class GEOTUNER {
+		public partial class GEOTUNER {
 			// {0} = number of geotuners targeting this geyser
 			public static LocString TUNER_COUNT = "{0} tuners";
 		}
 
 		// Button labels for actions not covered by game strings
-		public class BUTTONS {
+		public partial class BUTTONS {
 			public static LocString ACCEPT = "Accept";
 			public static LocString MANAGE = "Manage";
 			public static LocString VIEW_OTHER_COLONIES = "View other colonies";
@@ -407,14 +407,14 @@ namespace STRINGS {
 		}
 
 		// World generation progress screen
-		public class WORLD_GEN {
+		public partial class WORLD_GEN {
 			public static LocString COMPLETE = "World generation complete";
 			// {0} = percentage complete (int, 0-100)
 			public static LocString PERCENT = "{0} percent";
 		}
 
 		// Labels used in the duplicant selection and game setup screens
-		public class INFO {
+		public partial class INFO {
 			public static LocString DIFFICULTY = "Difficulty";
 			public static LocString STORY_TRAITS = "Story traits";
 			// Fallback noun label for a game difficulty setting when its name is unavailable
@@ -439,7 +439,7 @@ namespace STRINGS {
 		}
 
 		// Save/load screen labels
-		public class SAVE_LOAD {
+		public partial class SAVE_LOAD {
 			public static LocString SAVE_INFO = "Save info";
 			public static LocString CONVERT_ALL_TO_CLOUD = "Convert all to cloud";
 			public static LocString CONVERT_ALL_TO_LOCAL = "Convert all to local";
@@ -451,7 +451,7 @@ namespace STRINGS {
 		}
 
 		// Key bindings screen
-		public class KEY_BINDINGS {
+		public partial class KEY_BINDINGS {
 			// Announced when a key action has no binding
 			public static LocString UNBOUND = "Unbound";
 			// {0} = action name being rebound (e.g. "Move cursor left")
@@ -461,7 +461,7 @@ namespace STRINGS {
 		}
 
 		// Big cursor area survey
-		public class BIG_CURSOR {
+		public partial class BIG_CURSOR {
 			public static LocString HELP_CYCLE_SIZE = "Increase or decrease cursor size";
 			public static LocString HELP_RESET_SIZE = "Reset cursor to 1x1";
 			// {0} = dimension (int), e.g. "3x3"
@@ -510,7 +510,7 @@ namespace STRINGS {
 		}
 
 		// Tile cursor navigation and coordinate display
-		public class TILE_CURSOR {
+		public partial class TILE_CURSOR {
 			// Announced when cursor enters an unexplored tile or hex (world map and starmap)
 			public static LocString UNEXPLORED = "unexplored";
 			// {0} = X coordinate (int), {1} = Y coordinate (int)
@@ -546,7 +546,7 @@ namespace STRINGS {
 			}
 		}
 
-		public class VIDEO {
+		public partial class VIDEO {
 			public static LocString PLAYING = "Video playing";
 
 			/// Audio descriptions for tutorial and cinematic videos.
@@ -850,7 +850,7 @@ namespace STRINGS {
 		}
 
 		// Dupe cycle navigator ([ / ] / \ keys)
-		public class DUPES {
+		public partial class DUPES {
 			public static LocString NO_DUPLICANTS = "no duplicants";
 			public static LocString IDLE = "idle";
 			public static LocString INCAPACITATED = "incapacitated";
@@ -881,14 +881,14 @@ namespace STRINGS {
 		}
 
 		// Bot cycle navigator (Shift+[ / Shift+] keys)
-		public class BOTS {
+		public partial class BOTS {
 			public static LocString NO_BOTS = "no bots";
 			public static LocString KEY_SHIFT_BRACKETS = "Shift+Left bracket / Shift+Right bracket";
 			public static LocString HELP_CYCLE = "Cycle through bots";
 		}
 
 		// Game clock and speed announcements
-		public class GAME_STATE {
+		public partial class GAME_STATE {
 			// {0} = speed name (e.g. "1x", "2x", "3x")
 			public static LocString UNPAUSED = "unpaused, {0}";
 			// {0} = cycle number (int)
@@ -914,7 +914,7 @@ namespace STRINGS {
 			public static LocString ELECTROBANKS = "{0}";
 		}
 
-		public class DEMOLIOR {
+		public partial class DEMOLIOR {
 			// {0} = formatted cycles until impact
 			public static LocString DISCOVERED = "Demolior detected, impact in {0}";
 			public static LocString IMPACTED = "Demolior has impacted the colony";
@@ -926,7 +926,7 @@ namespace STRINGS {
 		}
 
 		// Minnow quest (Aquatic DLC) completion sequence
-		public class MINNOW {
+		public partial class MINNOW {
 			// {0} = comma-joined localized reward item names, with counts
 			public static LocString REWARDS = "Rewards gained: {0}";
 			// {0} = item count, {1} = localized item name
@@ -936,7 +936,7 @@ namespace STRINGS {
 		}
 
 		// Tooltip summary readout at cursor
-		public class TOOLTIP {
+		public partial class TOOLTIP {
 			public static LocString NO_TOOLTIP = "no tooltip";
 			public static LocString CLOSED = "closed";
 			public static LocString CANNOT_CONTINUE = "cannot continue";
@@ -944,7 +944,7 @@ namespace STRINGS {
 		}
 
 		// Tool activation, selection feedback, and work order confirmations
-		public class TOOLS {
+		public partial class TOOLS {
 			// Tool picker/filter panel names
 			public static LocString PICKER_NAME = "tool menu";
 			public static LocString FILTER_NAME = "tool filter";
@@ -1059,14 +1059,14 @@ namespace STRINGS {
 		}
 
 		// Temperature warning labels on tile cursor
-		public class TEMPERATURE {
+		public partial class TEMPERATURE {
 			public static LocString NEAR_FREEZING = "near freezing";
 			public static LocString NEAR_BOILING = "near boiling";
 			public static LocString NEAR_OVERHEAT = "near overheat";
 		}
 
 		// Tile cursor glance info: brief summaries of what occupies a tile
-		public class GLANCE {
+		public partial class GLANCE {
 			// {0} = plant name (e.g. "Arbor Tree")
 			public static LocString PLANT_BRANCH = "{0} branch";
 			// {0} = building name being constructed
@@ -1258,7 +1258,7 @@ namespace STRINGS {
 			public static LocString WIRE_LOAD_PERCENT = "{0} percent";
 		}
 
-		public class SCANNER {
+		public partial class SCANNER {
 			// Confirmation
 			public static LocString REFRESHED = "scanned";
 			public static LocString EMPTY = "no results";
@@ -1459,7 +1459,7 @@ namespace STRINGS {
 		// Color names for the Pixel Pack building's decorative color picker.
 		// These are approximate labels, not precise color specifications.
 		// Translate to the closest natural color word in the target language.
-		public class COLORS {
+		public partial class COLORS {
 			public static LocString DARK_GRAY = "dark gray";
 			public static LocString BLUE = "blue";
 			public static LocString DARK_BLUE = "dark blue";
@@ -1515,7 +1515,7 @@ namespace STRINGS {
 		}
 
 		// Pixel Pack building side screen and cursor announcement
-		public class PIXEL_PACK {
+		public partial class PIXEL_PACK {
 			public static LocString ACTIVE = "active";
 			public static LocString STANDBY = "standby";
 			public static LocString PALETTE = "color palette";
@@ -1530,12 +1530,12 @@ namespace STRINGS {
 
 		// Door/checkpoint access control side screen
 		// Telepad (Printing Pod) side screen badge notifications
-		public class TELEPAD {
+		public partial class TELEPAD {
 			public static LocString NEW_ACHIEVEMENTS = "new achievements";
 			public static LocString SKILL_POINTS = "skill points available";
 		}
 
-		public class ACCESS_CONTROL {
+		public partial class ACCESS_CONTROL {
 			public static LocString ALLOWED = "allowed";
 			public static LocString BLOCKED = "blocked";
 			public static LocString LOCKED = "Door locked, access control disabled";
@@ -1551,7 +1551,7 @@ namespace STRINGS {
 		}
 
 		// Entity details screen (inspecting a selected building, duplicant, or item)
-		public class DETAILS {
+		public partial class DETAILS {
 			public static LocString NO_ERRANDS = "No errands";
 			public static LocString SCHEDULE = "Schedule";
 			public static LocString CURRENT_TASK = "Current task";
@@ -1661,7 +1661,7 @@ namespace STRINGS {
 		}
 
 		// Table-based screens (priorities, vitals, consumables)
-		public class TABLE {
+		public partial class TABLE {
 			// {0} = column name
 			public static LocString SORT_DESC_FMT = "{0}, sorted high to low";
 			public static LocString SORT_ASC_FMT = "{0}, sorted low to high";
@@ -1682,7 +1682,7 @@ namespace STRINGS {
 		// distinguishing word is never delayed. Control roles follow screen-reader
 		// convention; ONI dropdowns are presented as left/right pickers, so the
 		// dropdown role is spoken as "picker", never "combo box".
-		public class VERBOSE {
+		public partial class VERBOSE {
 			public static LocString ROLE_BUTTON = "button";
 			public static LocString ROLE_PICKER = "picker";
 			public static LocString ROLE_SLIDER = "slider";
@@ -1707,7 +1707,7 @@ namespace STRINGS {
 		}
 
 		// Priorities table screen
-		public class PRIORITY_SCREEN {
+		public partial class PRIORITY_SCREEN {
 			public static LocString HANDLER_NAME = "Priorities table";
 			public static LocString TOOLBAR = "Toolbar";
 			// {0} = skill level (int) for the chore group
@@ -1735,7 +1735,7 @@ namespace STRINGS {
 		}
 
 		// Vitals table screen (health, stress, calories)
-		public class VITALS_SCREEN {
+		public partial class VITALS_SCREEN {
 			public static LocString HANDLER_NAME = "Vitals table";
 			// Announced when camera focuses on a duplicant
 			public static LocString FOCUSED = "focused";
@@ -1749,7 +1749,7 @@ namespace STRINGS {
 		}
 
 		// Consumables permission table screen
-		public class CONSUMABLES_SCREEN {
+		public partial class CONSUMABLES_SCREEN {
 			public static LocString HANDLER_NAME = "Consumables table";
 			// Per-duplicant permission states for a food/medicine item
 			public static LocString PERMITTED = "permitted";
@@ -1769,7 +1769,7 @@ namespace STRINGS {
 		}
 
 		// Research screen (browse, queue, and tree tabs)
-		public class RESEARCH {
+		public partial class RESEARCH {
 			public static LocString HANDLER_NAME = "Research";
 			public static LocString BROWSE_TAB = "Browse";
 			public static LocString QUEUE_TAB = "Queue";
@@ -1811,7 +1811,7 @@ namespace STRINGS {
 		}
 
 		// Skills screen (duplicant skills, hats, boosters)
-		public class SKILLS {
+		public partial class SKILLS {
 			public static LocString HANDLER_NAME = "Skills";
 			// Tab name shared by skills and schedule screens
 			public static LocString DUPES_TAB = "Duplicants";
@@ -1892,7 +1892,7 @@ namespace STRINGS {
 		}
 
 		// Schedule screen (timetable management)
-		public class SCHEDULE {
+		public partial class SCHEDULE {
 			public static LocString HANDLER_NAME = "Schedule";
 			public static LocString SCHEDULES_TAB = "Schedules";
 			public static LocString ADD_SCHEDULE = "Add new schedule";
@@ -1939,7 +1939,7 @@ namespace STRINGS {
 		}
 
 		// Daily report screen
-		public class REPORT {
+		public partial class REPORT {
 			public static LocString HANDLER_NAME = "Daily report";
 			public static LocString COLONY_SUMMARY = "Colony summary";
 			// {0} = formatted positive value for the report row
@@ -1956,7 +1956,7 @@ namespace STRINGS {
 		}
 
 		// In-game notification menu
-		public class NOTIFICATIONS {
+		public partial class NOTIFICATIONS {
 			// {0} = notification title text, {1} = count of grouped notifications (int)
 			public static LocString GROUP_COUNT = "{0} x{1}";
 			// Fallback when a notification member has no name. {0} = group title, {1} = member number (1-indexed int)
@@ -1976,7 +1976,7 @@ namespace STRINGS {
 		}
 
 		// In-game encyclopedia (Codex) browser
-		public class CODEX {
+		public partial class CODEX {
 			public static LocString CATEGORIES_TAB = "Categories";
 			public static LocString CONTENT_TAB = "Content";
 			public static LocString NO_ARTICLE = "no article selected";
@@ -2016,13 +2016,13 @@ namespace STRINGS {
 		}
 
 		// Printerceptor (Hijacked Headquarters "Choose Blueprint") screen
-		public class PRINTERCEPTOR {
+		public partial class PRINTERCEPTOR {
 			public static LocString CATALOG_TAB = "Catalog";
 			public static LocString DETAILS_TAB = "Details";
 		}
 
 		// Measurement ruler tool on tile cursor
-		public class RULER {
+		public partial class RULER {
 			public static LocString PLACED = "ruler set";
 			public static LocString CLEARED = "ruler cleared";
 			public static LocString HELP_PLACE = "Place ruler at cursor";
@@ -2030,7 +2030,7 @@ namespace STRINGS {
 		}
 
 		// Named fast-travel bookmarks (Shift+V menu)
-		public class FAST_TRAVEL {
+		public partial class FAST_TRAVEL {
 			// Spoken when the menu opens with no points on the active world
 			public static LocString EMPTY = "no fast travel points";
 			// Bottom-of-list entry that creates a new point at the cursor
@@ -2058,7 +2058,7 @@ namespace STRINGS {
 		}
 
 		// User-defined custom scanner categories (manager and editor menus)
-		public class CUSTOM_CATEGORY {
+		public partial class CUSTOM_CATEGORY {
 			// Manager menu title
 			public static LocString TITLE = "Custom scanner categories";
 			// Bottom-of-list row that creates a new category
@@ -2088,7 +2088,7 @@ namespace STRINGS {
 		}
 
 		// Tile cursor bookmarks for quick navigation
-		public class BOOKMARKS {
+		public partial class BOOKMARKS {
 			// {0} = bookmark slot number (1-indexed int)
 			public static LocString BOOKMARK_SET = "bookmark {0} set";
 			public static LocString NO_BOOKMARK = "no bookmark";
@@ -2107,7 +2107,7 @@ namespace STRINGS {
 		}
 
 		// Building placement and build menu
-		public class BUILD_MENU {
+		public partial class BUILD_MENU {
 			public static LocString ACTION_MENU = "action menu";
 			public static LocString TOOLS_CATEGORY = "Tools";
 			// Confirmation after placing a building or object (build tool, place tool)
@@ -2203,7 +2203,7 @@ namespace STRINGS {
 		}
 
 		// Cursor skip (jump to next tile change)
-		public class SKIP {
+		public partial class SKIP {
 			// {0} = number of tiles skipped (int), {1} = "tile" or "tiles"
 			public static LocString COUNT_FORMAT = "{0} {1}";
 			public static LocString TILE_SINGULAR = "tile";
@@ -2215,7 +2215,7 @@ namespace STRINGS {
 		}
 
 		// Colony diagnostics readout and browser
-		public class DIAGNOSTICS {
+		public partial class DIAGNOSTICS {
 			public static LocString NO_ALERTS = "no alerts";
 			// Opinion words spoken when message is empty
 			public static LocString OPINION_CRITICAL = "critical";
@@ -2238,7 +2238,7 @@ namespace STRINGS {
 		}
 
 		// World selector (Spaced Out DLC world list)
-		public class WORLD_SELECTOR {
+		public partial class WORLD_SELECTOR {
 			// Prepended to the world name when it is the currently viewed asteroid
 			public static LocString ACTIVE_LABEL = "active";
 			public static LocString OPEN = "Open world list";
@@ -2249,7 +2249,7 @@ namespace STRINGS {
 		}
 
 		// Disinfect threshold settings (germ overlay sidebar panel)
-		public class DISINFECT_SETTINGS {
+		public partial class DISINFECT_SETTINGS {
 			// Toggle label: spoken as "auto-disinfect, on" or "auto-disinfect, off"
 			public static LocString AUTO_DISINFECT = "auto-disinfect";
 			// Text input label: spoken as "threshold, 10000 Germs"
@@ -2259,7 +2259,7 @@ namespace STRINGS {
 		}
 
 		// Starmap screen (base game and Spaced Out DLC cluster map)
-		public class STARMAP {
+		public partial class STARMAP {
 			// Announced when the starmap opens (both base game and DLC cluster map)
 			public static LocString HANDLER_NAME = "Starmap";
 			public static LocString ROCKETS_TAB = "Rockets";
@@ -2305,7 +2305,7 @@ namespace STRINGS {
 		}
 
 		// Cluster map (Spaced Out DLC starmap) handler
-		public class CLUSTER_MAP {
+		public partial class CLUSTER_MAP {
 			public static LocString SELECT_OBJECT = "select object";
 			public static LocString SELECT_DESTINATION = "select destination";
 			// {0} = path length
@@ -2360,7 +2360,7 @@ namespace STRINGS {
 		}
 
 		// Resource browser and pinned resource readout
-		public class RESOURCES {
+		public partial class RESOURCES {
 			public static LocString BROWSER_TITLE = "Resources";
 			public static LocString NO_PINNED = "no pinned resources";
 			public static LocString PINNED = "pinned";
@@ -2390,7 +2390,7 @@ namespace STRINGS {
 		}
 
 		// Side screen spoken labels
-		public class SIDESCREENS {
+		public partial class SIDESCREENS {
 			// Appended to rocket pilot info when an auto-pilot module is active
 			public static LocString COPILOT_ROBO = "Copilot: Robo-Pilot";
 			// Spice Grinder recipe dropdown label
@@ -2400,7 +2400,7 @@ namespace STRINGS {
 		}
 
 		// Sandbox tool mode
-		public class SANDBOX {
+		public partial class SANDBOX {
 			public static LocString TOOLS_ON = "sandbox tools on";
 			public static LocString TOOLS_OFF = "sandbox tools off";
 			public static LocString TOOLS_CATEGORY = "Sandbox Tools";
@@ -2429,7 +2429,7 @@ namespace STRINGS {
 		/// (skin tone, hair, clothing, expression, posture). They are the only
 		/// way a blind player can know what a duplicant looks like, so keep
 		/// them vivid and descriptive.
-		public class DUPE_DESCRIPTIONS {
+		public partial class DUPE_DESCRIPTIONS {
 			public static LocString ABE = "Brown skin with a shock of spiky white hair swept dramatically backward, like he styled it in a wind tunnel and committed to the results. Big round eyes and a small, contented smile. He wears a blue jumpsuit with gold trim and a matching belt, giving him the look of a tiny, well-dressed dandelion.";
 			public static LocString ADA = "Dark brown skin framed by a magnificent cloud of curly brown hair that doubles the apparent size of her head. Her brow is furrowed and her mouth is set in a flat line that says she has already judged you and found you lacking. She wears a red-and-black jumpsuit with a yellow belt, arms hanging at her sides like she can't be bothered to do anything with them.";
 			public static LocString AMARI = "Dark brown skin and short dark locs that stick out in every direction like a crown of small antennae. He's got a warm, easygoing smile and stands with his hands on his hips in a pose that radiates \"I've got this.\" Yellow-green top, black pants, and a belt that's doing its best to hold the whole outfit together.";
@@ -2485,7 +2485,7 @@ namespace STRINGS {
 			public static LocString ZOE = "Tan skin with a scatter of brown freckles across her nose and cheeks. Her bright violet hair is swept up and back into a tall wave that trails off into a long shaggy tail behind her, with one curly strand springing up from her forehead like an antenna, and the side of her head buzzed short to a pale lavender stubble. Big dark eyes and a huge open-mouthed laugh full of gappy teeth. She wears a pale blue button-front tunic with a blue scarf knotted at her neck, a dark grey belt, chunky brown gloves, and brown boots, and stands with her fists planted on her hips like she is about to announce something tremendous.";
 		}
 
-		public class CRITTER_DESCRIPTIONS {
+		public partial class CRITTER_DESCRIPTIONS {
 			public static LocString HATCH = "A round, low-slung critter with a large domed shell in muted purple, marked with darker purple spots. Most of its front is taken up by a wide, gaping mouth lined with uneven yellow teeth. It has four short grey legs and small dark eyes set near the top of its shell.";
 			public static LocString HATCHHARD = "A Hatch variant built like a rough boulder with legs. Its entire body is angular grey rock, with a flat, slab-like head that juts forward over a broad jaw with a visible underbite. Darker cracks and faceted edges run across its surface, and its legs are thick and dark grey.";
 			public static LocString HATCHVEGGIE = "A Hatch variant covered in long, shaggy dark-green fronds that sweep back from its head and drape over its body like unkempt foliage. Its mouth is wide open, showing pale teeth against a yellow interior. A curled, fern-like tail extends from its back end. The overall silhouette is wilder and shaggier than the base Hatch.";
