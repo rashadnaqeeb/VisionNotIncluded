@@ -241,3 +241,17 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Known tool bug for F1: `tools/gamewait.py ingame` never succeeds, because `/eval` output starts with "=> ".
 - Wave 0 done: branch `rewrite`, worktree, `CLAUDE.md` replaced, 386 files moved to `legacy/`. The host's files stayed in place.
 - Wave 1 running: F1 and F2.
+- F1 step 1 passed (2026-12-09): the module compiles against the publicized assemblies from the pinned folder, and private members read as ordinary code in the running game on the Mac. The design's gate is cleared.
+- F2 merged (2026-12-10): `docs/rewrite-inventory/`. The orchestrator's answers to its questions are in `rulings.md` there, with a list of provisional decisions to confirm with the owner. F2's thread can be settled.
+- Wave 2 order: K1 and K3 start when F1 merges. K2 starts with them on the parts that need no controls and rebases when K1 merges. S7 starts after M3.
+- To tell the owner (2026-12-10):
+  - T1's fixture building unlocked one Steam achievement on the owner's account, "Outdoor Renovations", before it set the game's debug-used flag. No more can unlock. Whether to clear it is the owner's choice.
+  - Two game asserts during fixture building raised the crash dialog, which disabled OniAccess, Falling Sand and three translation mods in `mods.json`. T1 was told to re-enable them and now backs up `mods.json` and `kplayerprefs.yaml` to `~/oni-rig/owner-state/` and restores the owner's state when it stops.
+  - T1 switches the game between Spaced Out and base game through `kplayerprefs.yaml` and sets it back to Spaced Out when done.
+- First fixture done: `fixture-spacedout-dlc` (331 buildings, every utility, critter and plant, 10 duplicants, 3 rockets), copy in `~/oni-rig/saves`. Old scanner on it: refresh median 62 ms, forward pass 45 ms, 256,944 cells. The stress save is still to come.
+- Thread ids:
+  - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
+  - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
+  - F2 inventory: `mcp:launch:df602d2b8af80aae851349bd353dee3b7ab3c14152458ae8beeafd54110b920d` (branch `rewrite-f2`)
+- Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
+- F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.
