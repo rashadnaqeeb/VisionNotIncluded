@@ -259,6 +259,10 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 2 running: K1, K3 and K2 together. K1 and K3 each deliver a stage 1 (controls; `Game/`) for an early merge, and the orchestrator then tells K2 to merge `rewrite`.
 - Testing: workers send requests straight to T1 (mode `queue`) and T1 replies to the worker. T1 tests in its own checkout `~/oni-rig/wt`. T1 writes to the orchestrator only for build number changes, owner-state incidents, forbidden requests, a build that does not compile, or a long queue.
 - After K1 merges: K1's thread owns `UI/`. Provisional decisions it applies: no type-ahead timeout (as today), Escape inside a group closes the screen (as today), an empty group says "empty".
+- K3 stage 1 merged: `OniAccess/Game/` (namespace `OniAccess.GameHelpers`).
+- T1's smoke test of the merged foundation passed. Two faults went back to F1: the pause menu reopens with focus on its last item, and a screen that regains focus for a moment between two game screens says its name ("Main menu" between every new-game step).
+- Probe answers for S4 and S7: `MinionSelectScreen` is not on the game's stack (its three `CharacterContainer`s are); `LoadScreen` is not on the stack until opened; `LockerMenuScreen` and `LockerNavigator` are on the stack from launch, inactive; `OutfitBrowserScreen` is not a `KScreen` and is shown by `SetActive` only; nothing is spoken during a colony load.
+- To tell the owner: the game moved the base-game fixture saves into Steam Cloud (`cloud_save_files`), so `fixture-*` saves show in the owner's load list, and Steam Cloud restored two stray colony-creation saves T1 had moved out ("Brigade", "The Septic Dump"). They can be deleted when the rewrite is over.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
