@@ -1,15 +1,16 @@
 namespace OniAccess.GameHelpers {
-	/// <summary>The four ways the tile cursor steps.</summary>
-	public enum Direction { Up, Down, Left, Right }
+	/// <summary>The four ways the tile cursor steps. (The game has a global
+	/// type named Direction, which would win over one of that name here.)</summary>
+	public enum StepDirection { Up, Down, Left, Right }
 
 	/// <summary>Direction words, shared by every readout.</summary>
 	public static class DirectionNames {
 		/// <summary>"up", "down", "left" or "right".</summary>
-		public static string Name(Direction direction) {
+		public static string Name(StepDirection direction) {
 			switch (direction) {
-				case Direction.Up: return STRINGS.ONIACCESS.SCANNER.DIRECTION_UP;
-				case Direction.Down: return STRINGS.ONIACCESS.SCANNER.DIRECTION_DOWN;
-				case Direction.Left: return STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT;
+				case StepDirection.Up: return STRINGS.ONIACCESS.SCANNER.DIRECTION_UP;
+				case StepDirection.Down: return STRINGS.ONIACCESS.SCANNER.DIRECTION_DOWN;
+				case StepDirection.Left: return STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT;
 				default: return STRINGS.ONIACCESS.SCANNER.DIRECTION_RIGHT;
 			}
 		}
@@ -17,11 +18,11 @@ namespace OniAccess.GameHelpers {
 		/// <summary>The cell next to <paramref name="cell"/> on the whole grid, or
 		/// <c>Grid.InvalidCell</c> at the grid's edge. A world's edge on the
 		/// shared grid is not the grid's: see the cursor's bounds.</summary>
-		public static int Neighbor(int cell, Direction direction) {
+		public static int Neighbor(int cell, StepDirection direction) {
 			switch (direction) {
-				case Direction.Up: return Grid.CellAbove(cell);
-				case Direction.Down: return Grid.CellBelow(cell);
-				case Direction.Left: return Grid.CellLeft(cell);
+				case StepDirection.Up: return Grid.CellAbove(cell);
+				case StepDirection.Down: return Grid.CellBelow(cell);
+				case StepDirection.Left: return Grid.CellLeft(cell);
 				default: return Grid.CellRight(cell);
 			}
 		}

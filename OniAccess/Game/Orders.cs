@@ -237,7 +237,7 @@ namespace OniAccess.GameHelpers {
 			if (go != null && IsMarkedForDisinfect(go)) into.Add(new OrderHit(Disinfect, go));
 		}
 
-		private static void AddEmptyPipe(int cell, UtilityNetwork network, List<OrderHit> into) {
+		private static void AddEmptyPipe(int cell, UtilityType network, List<OrderHit> into) {
 			var go = Grid.Objects[cell, (int)network.LineLayer];
 			if (go != null && IsMarkedForEmptying(go)) into.Add(new OrderHit(EmptyPipe, go));
 		}

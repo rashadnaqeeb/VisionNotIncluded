@@ -1,4 +1,4 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Returns an opaque signature for a cell. The skip engine walks
 	/// cells until the signature changes. Compared via Equals.

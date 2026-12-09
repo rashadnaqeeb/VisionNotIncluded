@@ -9,8 +9,10 @@ namespace OniAccess.GameHelpers {
 	///
 	/// Nothing here is cached: the managers and flows are read from the live
 	/// <c>Game</c> each time they are asked for.
+	///
+	/// (Named UtilityType because the game has a global class UtilityNetwork.)
 	/// </summary>
-	public sealed class UtilityNetwork {
+	public sealed class UtilityType {
 		/// <summary>A stable name for logs and tests ("power", "liquid").</summary>
 		public string Key { get; }
 
@@ -41,7 +43,7 @@ namespace OniAccess.GameHelpers {
 
 		private readonly System.Func<IUtilityNetworkMgr> _manager;
 
-		internal UtilityNetwork(string key, HashedString overlay, ObjectLayer line, ObjectLayer connection,
+		internal UtilityType(string key, HashedString overlay, ObjectLayer line, ObjectLayer connection,
 			ObjectLayer replacement, ConduitType conduitType, string toolFilter, System.Func<IUtilityNetworkMgr> manager) {
 			Key = key;
 			Overlay = overlay;
@@ -77,51 +79,51 @@ namespace OniAccess.GameHelpers {
 
 	/// <summary>The one table of utility networks.</summary>
 	public static class UtilityNetworks {
-		public static readonly UtilityNetwork Power = new UtilityNetwork("power", OverlayModes.Power.ID,
+		public static readonly UtilityType Power = new UtilityType("power", OverlayModes.Power.ID,
 			ObjectLayer.Wire, ObjectLayer.WireConnectors, ObjectLayer.ReplacementWire,
 			ConduitType.None, ToolParameterMenu.FILTERLAYERS.WIRES, () => Game.Instance.electricalConduitSystem);
 
-		public static readonly UtilityNetwork Liquid = new UtilityNetwork("liquid", OverlayModes.LiquidConduits.ID,
+		public static readonly UtilityType Liquid = new UtilityType("liquid", OverlayModes.LiquidConduits.ID,
 			ObjectLayer.LiquidConduit, ObjectLayer.LiquidConduitConnection, ObjectLayer.ReplacementLiquidConduit,
 			ConduitType.Liquid, ToolParameterMenu.FILTERLAYERS.LIQUIDCONDUIT, () => Game.Instance.liquidConduitSystem);
 
-		public static readonly UtilityNetwork Gas = new UtilityNetwork("gas", OverlayModes.GasConduits.ID,
+		public static readonly UtilityType Gas = new UtilityType("gas", OverlayModes.GasConduits.ID,
 			ObjectLayer.GasConduit, ObjectLayer.GasConduitConnection, ObjectLayer.ReplacementGasConduit,
 			ConduitType.Gas, ToolParameterMenu.FILTERLAYERS.GASCONDUIT, () => Game.Instance.gasConduitSystem);
 
-		public static readonly UtilityNetwork Conveyor = new UtilityNetwork("conveyor", OverlayModes.SolidConveyor.ID,
+		public static readonly UtilityType Conveyor = new UtilityType("conveyor", OverlayModes.SolidConveyor.ID,
 			ObjectLayer.SolidConduit, ObjectLayer.SolidConduitConnection, ObjectLayer.ReplacementSolidConduit,
 			ConduitType.Solid, ToolParameterMenu.FILTERLAYERS.SOLIDCONDUIT, () => Game.Instance.solidConduitSystem);
 
 		/// <summary>Automation. Its connection layer holds gates, and every other
 		/// building that has an automation bridge's build rule.</summary>
-		public static readonly UtilityNetwork Automation = new UtilityNetwork("automation", OverlayModes.Logic.ID,
+		public static readonly UtilityType Automation = new UtilityType("automation", OverlayModes.Logic.ID,
 			ObjectLayer.LogicWire, ObjectLayer.LogicGate, ObjectLayer.ReplacementLogicWire,
 			ConduitType.None, ToolParameterMenu.FILTERLAYERS.LOGIC, () => Game.Instance.logicCircuitSystem);
 
 		/// <summary>Transit tubes: a network with no overlay.</summary>
-		public static readonly UtilityNetwork TravelTube = new UtilityNetwork("tube", HashedString.Invalid,
+		public static readonly UtilityType TravelTube = new UtilityType("tube", HashedString.Invalid,
 			ObjectLayer.TravelTube, ObjectLayer.TravelTubeConnection, ObjectLayer.ReplacementTravelTube,
 			ConduitType.None, null, () => Game.Instance.travelTubeSystem);
 
 		/// <summary>The five networks that have an overlay, in the order the game lists its overlays.</summary>
-		public static readonly IReadOnlyList<UtilityNetwork> WithOverlay = new[] { Power, Liquid, Gas, Conveyor, Automation };
+		public static readonly IReadOnlyList<UtilityType> WithOverlay = new[] { Power, Liquid, Gas, Conveyor, Automation };
 
 		/// <summary>Every network, the overlay ones first.</summary>
-		public static readonly IReadOnlyList<UtilityNetwork> All = new[] { Power, Liquid, Gas, Conveyor, Automation, TravelTube };
+		public static readonly IReadOnlyList<UtilityType> All = new[] { Power, Liquid, Gas, Conveyor, Automation, TravelTube };
 
 		/// <summary>The three that carry contents: liquid, gas, conveyor.</summary>
-		public static readonly IReadOnlyList<UtilityNetwork> Conduits = new[] { Liquid, Gas, Conveyor };
+		public static readonly IReadOnlyList<UtilityType> Conduits = new[] { Liquid, Gas, Conveyor };
 
 		/// <summary>The network an overlay shows, or null for any other overlay.</summary>
-		public static UtilityNetwork ForOverlay(HashedString overlay) {
+		public static UtilityType ForOverlay(HashedString overlay) {
 			for (int i = 0; i < WithOverlay.Count; i++)
 				if (WithOverlay[i].Overlay == overlay) return WithOverlay[i];
 			return null;
 		}
 
 		/// <summary>The network of a conduit type, or null for None.</summary>
-		public static UtilityNetwork ForConduitType(ConduitType type) {
+		public static UtilityType ForConduitType(ConduitType type) {
 			switch (type) {
 				case ConduitType.Liquid: return Liquid;
 				case ConduitType.Gas: return Gas;
@@ -131,14 +133,14 @@ namespace OniAccess.GameHelpers {
 		}
 
 		/// <summary>The network whose line or connection layer this is, or null.</summary>
-		public static UtilityNetwork ForLayer(int layer) {
+		public static UtilityType ForLayer(int layer) {
 			for (int i = 0; i < All.Count; i++)
 				if (All[i].OnLayer(layer)) return All[i];
 			return null;
 		}
 
 		/// <summary>The network whose replacement layer this is, or null.</summary>
-		public static UtilityNetwork ForReplacementLayer(int layer) {
+		public static UtilityType ForReplacementLayer(int layer) {
 			for (int i = 0; i < All.Count; i++)
 				if ((int)All[i].ReplacementLayer == layer) return All[i];
 			return null;
@@ -150,6 +152,6 @@ namespace OniAccess.GameHelpers {
 			OverlayScreen.Instance != null ? OverlayScreen.Instance.GetMode() : OverlayModes.None.ID;
 
 		/// <summary>The network of the active overlay, or null.</summary>
-		public static UtilityNetwork Active => ForOverlay(ActiveOverlay);
+		public static UtilityType Active => ForOverlay(ActiveOverlay);
 	}
 }
