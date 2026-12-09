@@ -118,6 +118,14 @@ namespace OniAccess.Screens {
 		/// true, as for every menu; the map is not exclusive.</summary>
 		public virtual bool Exclusive => true;
 
+		/// <summary>When true, and this is the focused screen, the keys of
+		/// <see cref="InputCategory.Global"/> are off: the player is typing into this
+		/// screen (a text field being edited), and the settings key or the help key
+		/// must not fire on what they type. The screen's own categories stay live,
+		/// and so does the mod's on and off key, which is in
+		/// <see cref="InputCategory.Always"/> and types no character.</summary>
+		public virtual bool BlocksGlobalKeys => false;
+
 		/// <summary>Whether Escape is left to the game while this screen is focused.
 		/// True for a screen over one of the game's own, which closes itself on the
 		/// game's Escape; the mod then neither handles Escape nor keeps it from the
