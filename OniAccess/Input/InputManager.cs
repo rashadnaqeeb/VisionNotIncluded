@@ -154,10 +154,11 @@ namespace OniAccess.Input {
 
 		// Live categories: Always; then, with the mod on and the keyboard not in a
 		// text field, the union of every active screen's declaration, walked
-		// focus-first, stopping at the first exclusive screen; then Global. Then
+		// focus-first, stopping at the first exclusive screen; then Global, unless
+		// the focused screen is one the player types into. Then
 		// walk the categories in priority order marking bindings live, shadowing
 		// any identical chord already claimed by a higher category.
-		private static void RebuildLive() {
+		internal static void RebuildLive() {
 			_activeCats.Clear();
 			Exclusive = false;
 			_activeCats.Add(InputCategory.Always);
@@ -174,7 +175,10 @@ namespace OniAccess.Input {
 							break;
 						}
 					}
-					if (!_activeCats.Contains(InputCategory.Global)) _activeCats.Add(InputCategory.Global);
+					// Global keys are off while the focused screen is one the player types into.
+					bool typingScreen = _screens.Count > 0 && _screens[0].BlocksGlobalKeys;
+					if (typingScreen) _activeCats.Remove(InputCategory.Global);
+					else if (!_activeCats.Contains(InputCategory.Global)) _activeCats.Add(InputCategory.Global);
 				}
 			}
 
