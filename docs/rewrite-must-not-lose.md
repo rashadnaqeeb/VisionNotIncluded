@@ -2,136 +2,381 @@
 
 Game quirks and behaviours the old code learned, collected by the December 2026 review. Each came from a real bug or a real discovery. A thread rebuilding an area reads its part here first, and the parity review in wave 5 checks every line.
 
-This came from reading the old code, not from running it. F2 checks it against the code and extends it. File names are the old ones, on `main`.
+This came from reading the old code, not from running it. F2 checked it against the code on 2026-12-10 and extended it. Lines marked "(bug today)" describe a defect of the old code that the rewrite must not carry over. File names are the old ones, on `main`; paths are under `legacy/OniAccess/` unless given in full.
 
 ## Tile cursor and readouts
 
-- The mouse is locked to the cursor cell every frame, so the game's tools act there (`TileCursor.cs`).
-- Camera sync for pans the game starts, the timelapse guards, and the overlay subscription deferred during load.
-- World bounds by world index plus the world's minimum and maximum, and world-switch handling.
+- The mouse is locked to the cursor cell every frame (`KInputManager.isMousePosLocked` and `lockedMousePos`, the cell's `SceneLayer.Move` point through `Camera.main`), so the game's tools act there and its hover card, which the I key captures, describes that cell. The lock is released when the cursor goes away, and must be on module dispose (`TileCursor.cs`).
+- Camera sync: the cursor follows the camera only while the game moves it (`CameraController.isTargetPosSet` or `followTarget`), and speaks the cell when a game pan ends. The cursor reaches every cell in the world and the camera gets as close as the game's clamping allows; predicting camera reach cut off map edges at high zoom. The first camera snap waits for `CameraController.Instance` (`TileCursor.cs`).
+- Timelapse screenshots move the camera, override the active world id and turn overlays off; all three are ignored while `CapturingTimelapseScreenshot` (`TileCursor.cs`, `TileCursorHandler.cs`).
+- `OverlayScreen.Instance` is null when the map first activates and its `mode` throws until `currentModeInfo` is set, so the overlay subscription is deferred during load (`TileCursorHandler.cs`).
+- The game resets the overlay to None before a management screen opens, so an overlay change to the same mode is not announced (`TileCursorHandler.cs`).
+- `World.Instance.zoneRenderData` is null when the cursor starts at load; biome reads wait for it (`TileCursor.cs`).
+- World bounds by world index plus the world's minimum and maximum. The world edge is a coordinate comparison: `Grid.CellLeft` and `CellRight` return an invalid cell only at the edge of the whole grid, not at a world's edge on the shared Spaced Out grid (`TileCursor.cs`).
+- World switch: on a change of `activeWorldId` the coordinate origin is cleared and re-resolved, the cursor moves to the new origin or to a pending cell, and room and biome tracking reset. A jump to a cell on another world (from a notification) is parked with `TileCursor.SetPendingJump` and applied when the switch lands, else the cursor lands on the old world (`TileCursor.cs`, `NotificationActivator.cs`).
+- Coordinate origin is the cell below the Printing Pod, or below the Rocket Control Station inside a rocket; without either it falls back to the world centre but keeps retrying, so an early read does not fix the wrong origin (`Util/GridCoordinates.cs`).
 - Object layers: ports outside a building's footprint, the radius-5 scan for automation and radbolt ports (`Sections/BuildingSection.cs`), bridges registered only at their ends, joint plates, tube entrances, hollow tiles, buried geysers, and the build preview parked in the tile layer (`Skip/SkipGrid.cs`).
+- Layers the readout checks beyond Building: FoundationTile, Gantry (its walkway cells hold it on FoundationTile too), Backwall, AttachableBuilding (oil well caps), the replacement layers, and LogicGate for gates, counters and ribbon readers (`BuildingSection.cs`, `BuildingSettings.cs`).
+- Gate blueprints carry `LogicGateVisualizer`, not `LogicGate`; `LogicGateBase` resolves their port cells, and the names come from the game's `STRINGS.UI.LOGIC_PORTS` defaults (`BuildingSection.cs`).
+- Overflow and priority valves share `BuildLocationRule.Conduit` with bridges but sit on the Building layer; the Conduction Panel lives on a connection layer across its footprint. Neither is a bridge (`Sections/ConduitSection.cs`).
+- A transit tube crossing adds only its own link directions; adding a neighbouring crossing's links too made a false tee junction where two crossings share an end (`BuildingSection.cs`).
 - Port numbering, and the filtered, overflow and priority labels.
-- `StatusFilter`'s lists of status items per overlay. Its ids are plain strings today; check them against the game at load.
+- Element suppression: outside the Oxygen overlay the element under a foundation tile is not read unless the tile is hollow; a gas or vacuum under a Building-layer object is not read; liquids on buildings are read (submersion); a solid under a non-foundation building is read (entombment) (`Sections/ElementSection.cs`).
+- Natural backwall is visible only behind cells that are not solid; a dig order on a cell with both a tile and a backwall says which one it takes (`ElementSection.cs`, `OrderSection.cs`).
+- Building settings readers: the Storage Tile's own "Storing" line never shows and states the fixed 1000 kg, so it is rebuilt from the player's cap; a valve's setting is `DesiredFlow`, not `MaxFlow`; an `ElementFilter`'s filter is skipped in its conduit overlay, where the game shows it; empty sensors and receptacles defer to the game's status item (`BuildingSettings.cs`).
+- `StatusFilter`'s lists of status items per overlay. The ids are plain strings and "TrapNeedsArming" is wrong (bug today): that is the `Db` field name, the id is `CREATURE_REUSABLE_TRAP.NEEDS_ARMING`, so the trap warning is never spoken in the Crops overlay. Use typed `Db.Get().BuildingStatusItems` and `MiscStatusItems` references (`Sections/StatusFilter.cs`).
 - An object claimed by one section is not read again by another. Section order per overlay. Build extent is spoken last.
 - Tooltip block priority rules (`TooltipCapture.cs`).
-- Fog: nothing under unrevealed cells is read. Two past fixes were fog leaks.
-- The Mac modifier mapping and the documented key overwrites.
-- The Backspace return point is armed only when the cursor actually moved.
-- Skips compare a per-overlay signature, not the readout text, because mass and temperature differ on every cell.
-- A working duplicant must not be announced as idle when the task read fails.
+- The tooltip capture is a deliberate cache: `HoverTextDrawer` has no query API, so each draw pass is recorded and the last one read, at most one frame behind; every patch is skipped unless `skin.drawWidgets` (`TooltipCapture.cs`, `Patches/HoverTextDrawerPatches.cs`).
+- Fog: nothing under unrevealed cells is read. Only the cursor cell is checked today (readout, A, I, Enter, the cell's audio, the big cursor's cells, skips); the sections' neighbour scans (ports within 5 cells, bridge middles, tube links, joint plates, wire links) do not check the neighbour cell (bug today), so the declared visibility must cover them. Two past fixes were fog leaks: skips compared signatures inside fog, and earcons played on unrevealed cells.
+- The Mac modifier mapping on the map (see Menus and input). Alt+H is consumed and does nothing on Mac, because Command+H hides the game. Ctrl+digits are not consumed, so the game's own camera bookmark fires too. The documented key overwrites are in `docs/hotkey-reference.md`.
+- Backspace returns to the cell before the last jump, one level only, and says nothing when there is none. The H jump, bookmark jumps and fast travel arm it only when the cursor actually moved, so a failed jump keeps an earlier return point. The duplicant or bot jump and the scanner teleport arm it before jumping, whether or not the cursor moves (`TileCursorHandler.cs`).
+- Skips compare a per-overlay signature, not the readout text, because mass and temperature differ on every cell. The five utility overlays use a step rule instead (does the line connect across this step and carry on in this direction), because a bridge carries a line through cells it is not registered on (`Skip/ILineSkipStrategy.cs`).
+- Blueprint lines have no network: their connections come from the visual grid (`GetConnections(cell, false)`) and their prefab separates one planned run from the next; a replacement's prefab separates replacement runs (`Skip/UtilitySkipStrategy.cs`).
+- Skip bands follow the game: decor uses `GameUtil.GetDecorAtCell`, which includes light's decor bonus; light has a band edge at 40000 lux, the sunlight morale threshold (`Skip/DecorSkipStrategy.cs`, `Skip/LightSkipStrategy.cs`).
+- Worldgen POI tiles are a separate prefab without the FloorTiles tag but play like built tiles; skips treat them as tiles, or they stop every few cells in ruins (`Skip/DefaultSkipStrategy.cs`, `Skip/CoarseSkipStrategy.cs`).
 
 ## Scanner
 
-- Unrevealed cells and buried geysers are skipped.
-- Elements: cells under built tiles are excluded. Backwall counts only behind cells that are not solid.
-- Network runs cluster by the game's network id plus the prefab. Bridges are single entries, not duplicated.
-- Orders: the 15 building layers and 9 replacement layers, the dig target (tile or backwall), sweep through the pickupable chain, one entry for a building that covers several cells.
-- Things outside the usual registries: Gravitas props, Minnow sites, oil wells, and fissures and tidal springs through their attach points.
-- Debris exclusions, facade names, the Loose and Bottled prefixes, the branch-to-trunk rule for farm trees, transformers carrying a Battery component.
-- Neutral rooms are skipped. A room's cavity can be null.
+- Unrevealed cells and buried geysers and geothermal vents are skipped (`Uncoverable.IsUncovered`). The grid scan reads `Grid.Visible` while entity sources use `Grid.IsVisible`, which is true everywhere when fog of war is off, so the two disagree on a debug-revealed map (`GridScanner.cs`, `Backends/GeyserBackend.cs`).
+- Elements: a cell with any object on the FoundationTile layer is excluded, so tiles (and doors, and tiles under construction) are not reported twice. Backwall counts only behind cells that are not solid, routed by its element and named with the game's Natural Backwall label (`GridScanner.cs`).
+- Plain construction tiles share the FoundationTile layer with doors, farm tiles and ladders; `Def.isKAnimTile` tells them apart (`GridScanner.cs`, `Backends/EntityBackend.cs`).
+- Gas safe or unsafe comes from the game's `GasLiquidExposureMonitor.customExposureRates`, which the game fills lazily: call `InitializeCustomRates` first. `element.toxicity` is always 0. Breathable is Safe, unlisted gases count as 1.0 (Unsafe), so vacuum is Gases > Unsafe (`Routing/ElementRouter.cs`).
+- Network runs cluster by the game's network id plus the prefab; spatial clustering missed bridge-joined runs. Only `isUtility` buildings count on segment and bridge layers, because the game puts power consumers on the Wire layer at their ports and every building with a port on the bridge layers. Bridges are single entries, deduplicated by object (`GridScanner.cs`).
+- The game keeps no cell list for a pipe network. Network warnings use the visible cells per network collected by the grid scan (`Backends/WarningBackend.cs`).
+- Orders: the 15 building layers and 9 replacement layers (the TravelTube layer is missing from the 15, bug today), the dig target (tile first, then backwall, else mixed), sweep by the Garbage tag in the pickupable chain, disinfect by the MarkedForDisinfection status, a multi-cell building or bridge counted once in its cluster's count, and only the first same-type order per cell (Build, Replace, Deconstruct, Harvest, Uproot) (`Routing/OrderRouter.cs`, `GridScanner.cs`).
+- Empty Pipe orders are found by the status ids "EmptyLiquidConduit", "EmptyGasConduit" and "EmptySolidConduit"; the solid one was missed once. Use the static status items on `EmptyConduitWorkable` and `EmptySolidConduitWorkable` instead (`Routing/OrderRouter.cs`).
+- Things outside the usual registries: Gravitas props (Building-layer objects with no Building component and the Gravitas tag, found by walking every cell), Minnow sites (`Components.MinnowImperativePOIs` holds state machine instances, so `GetWorldItems` would throw; filter by world by hand), oil reservoirs, Thermal Gas Fissures and Tidal Springs through `BuildingAttachPoints` tagged OilWell, UnderwaterVentDrill and ReefGenerator (`Backends/EntityBackend.cs`, `Backends/GeyserBackend.cs`).
+- Remote workers have no Brain, so they are not in `Components.Brains`; they are collected from each `RemoteWorkerDock`'s worker (a worker with no dock is not found). They carry the Robot tag and a Pickupable, so debris must exclude them (`Backends/EntityBackend.cs`, `Routing/DebrisRouter.cs`).
+- Debris exclusions (stored items, duplicants, critters, robots, geyser features, plants in a planter: `Components.Pickupables` includes all of them), facade names (a non-original facade uses the def name), the Loose and Bottled prefixes (spoken only; the item groups and searches by the bare name, yet "Loose Sandstone" and the Sandstone element stay told apart in results), the branch suffix and branch-to-trunk rule for farm trees, transformers carrying a Battery component (`Backends/EntityBackend.cs`, `Routing/DebrisRouter.cs`, `Util/DebrisNameHelper.cs`, `Backends/WarningBackend.cs`).
+- Biome names come from `STRINGS.SUBWORLDS.<KEY>.NAME` looked up by a ZoneType table, not from `SettingsCache.subworlds`, which is incomplete and English for some zones; CrystalCaverns and RocketInterior have no SUBWORLDS entry (`Routing/BiomeNameResolver.cs`).
+- Neutral (Miscellaneous) rooms are skipped. A room's cavity can be null, and a room can stay in the prober list while its cavity is torn down, so re-check before reading its cells (`Backends/RoomBackend.cs`).
 - Duplicants are hidden from browsing but found by search and by custom categories.
-- `BuildingRouter`'s tables and its lowercase category keys.
+- `BuildingRouter`'s tables and its lowercase category keys (`HashCache` returns lowercase). Buildings hidden from the build menu are absent from PLANORDER and need the override table; anything else unrouted is dropped without a word (bug today) (`Routing/BuildingRouter.cs`, `Backends/EntityBackend.cs`).
 - The warning tables, and that each warning re-tests and re-words itself at speech time.
-- Taxonomy keys are saved in players' configs. Keep them, or migrate them.
+- Status item names carry placeholders such as "{Reasons}". Group warnings by the name with placeholders removed, speak the instance's filled-in name (`Backends/WarningBackend.cs`).
+- Item names carry link markup; strip it, lowercase and remove diacritics before matching, so search, keyword categories and the cluster map search agree (`ScannerSearch.cs`).
+- Taxonomy keys are saved in players' configs as each selector's category and subcategory key, or the literal lowercase "all". They include spaces ("Tame Critters") and keys spoken differently ("Living" is spoken "Life"). Keep them byte-identical (`ScannerTaxonomy.cs`, `CustomScannerCategory.cs`).
 - "Scan failed" is a different line from "empty".
-- Auto-move measures from where the scan started.
-- Clustering, mass detail and the direction earcon are things ATS's scanner does not have.
+- Validation moves a cluster to its cell nearest the reference and drops vanished cells; a full scan validates before sorting so large regions sort by their nearest tile (`GridUtil.cs`, `ScannerNavigator.cs`).
+- Auto-move measures from where the scan started. Shift+Home measures from the cursor.
+- Clustering of elements, tiles, networks and orders, and the mass detail, are things ATS's scanner does not have. ATS does have a direction beep (`ScanBeep.cs`) and lists fertile soil as patches.
 
 ## Building, tools and sandbox
 
-- Flow buildings anchor on their input end. All others anchor bottom-left (`BuildMenuData.cs`).
-- Orientation names per rotation type, with the exceptions for bridges, gates, radbolt buildings and transit tubes.
-- Move the visualizer before validating. Reset `lastDragCell` before each click.
-- Try `replace_tile` when plain validation fails.
-- `GetSelectedElementAsList` can assert, which ends the session. The old code still calls it at `BuildToolHandler.cs:477`, so F2 checks when it is safe.
-- Utility cells accept existing conduits.
-- `currentTogglesData` is stale before a tool activates. Harvest picks its mode first.
+- Flow buildings anchor on their input end: horizontal flow (logic gates, and buildings wider than tall with a conduit port, a wire or heavi-watt bridge rule, or both radbolt ports) on the leftmost placement offset, vertical flow (the valve family) on the utility input offset. All others anchor on the bottom-left of the rotated footprint (`BuildToolHandler.GetOriginCell`, `BuildMenuData.cs`).
+- Orientation names per rotation type: R90 Neutral is vertical; FlipH and FlipV flipped are left and down; four-way is up, right, down, left. Horizontal flow buildings (pipe and wire bridges among them) shift a quarter turn to name the output; the radbolt joint plate shifts the other way; heavi-watt joint plates and the transit tube crossing use horizontal and vertical (`BuildMenuData.cs`).
+- Move the build tool's visualizer to the origin before validating and before clicking: validation reads linked cells from its transform, and `TryBuild` silently skips buildings with logic ports when the visualizer is not on the cell. Reset `lastDragCell` before each click, or a re-placement on a cell whose construction was just cancelled is skipped (`BuildToolHandler.cs`).
+- Try `replace_tile` when plain validation fails, only when the def has a replacement layer.
+- `MaterialSelectionPanel.GetSelectedElementAsList` asserts (a `LogError`, which ends the session) for any active selector with no selection, and clears and refills the very list the active build tool builds with. It is safe only when `AllSelectorsSelected()` is true, the game's own test before its call. Read each selector, and the build tool's `selectedElements`, instead. The old call in `BuildToolHandler.HasSufficientMaterials` guards only the first selector; it can assert when `GenericGameSettings.allowInsufficientMaterialBuild` leaves the build tool active with an empty slot.
+- Each material slot has its own selector; the panel's `CurrentSelectedElement` is only the first, so a second missing material goes unheard unless every selector is read (`BuildMenuData.cs`).
+- Material sufficiency is the game's: enough on the active and related worlds, or sandbox mode, or instant build, or the allow-insufficient setting. The old picker and "placed, no material available" leave out sandbox and instant build, so they refuse or warn where the game does not (bug today) (`MaterialPickerHandler.cs`, `BuildToolHandler.cs`).
+- `MaterialSelector.TrySelectMaterial` refuses an insufficient material without a sound or message; the mod plays Negative itself (`MaterialPickerHandler.cs`).
+- Re-choosing the building already selected on the plan screen closes it (`OnSelectBuilding` calls `CloseRecipe` and the select tool); clear `SelectedBuildingGameObject` first (`BuildMenuData.cs`).
+- The game's `PlanScreen.OpenCategoryByName` (tutorials) is redirected to the action menu; the mod's own building choice needs the real call, so the redirect is bypassed while choosing (`BuildMenuPatches.cs`).
+- Enter placement before choosing the building and mute its tool-change handling during the choice, so the game's switch to the prebuild or build tool does not end it (`ActionMenuHandler.cs`).
+- The copy-building hotkey can finish without a build tool; enter placement only if the prebuild, build or a utility build tool is active afterwards (`BuildMenuPatches.cs`).
+- One-per-world buildings make the game drop the build tool after placing; "placed" for them is spoken from the switch to the select tool (`BuildToolHandler.cs`).
+- The game's build tool places on unrevealed cells; placement, rectangles and tools refuse them with "unexplored". The sandbox Reveal tool is the one exception (`BuildToolHandler.cs`, `ToolHandler.cs`, `SandboxToolHandler.cs`).
+- Utility cells accept existing conduits: a cell is valid when the def's object and tile layers hold nothing or only existing utility pieces, and not-in-tiles defs refuse tiles and doors. This is the game's private `BaseUtilityBuildTool.CheckValidPathPiece` (`BuildToolHandler.cs`).
+- `currentTogglesData` is stale before a tool activates (`ToolParameterMenu.ClearMenu` leaves it). Harvest picks its mode first, from `HarvestTool.options`; activating from the filter menu closes that menu through the tool-change event, so read the chosen mode before activating (`ToolFilterHandler.cs`).
+- Tool filter names are `STRINGS.UI.TOOLS.FILTERLAYERS.<name>.NAME`; a menu with any inclusive toggle is checkboxes (dig), else radio buttons, mirroring `ToolParameterMenu.PopulateMenu` (`ToolFilterHandler.cs`, `ToolHandler.cs`).
+- The game's tool menu ignores choosing the tool already selected in it; clear its selection when leaving a tool (`ToolHandler.cs`).
+- A key that turns on a game tool (a player can bind one to a digit) is still down when the tool's mode starts; ignore it for that frame or it also sets a priority (`ToolHandler.cs`).
 - Dig ignores the overlay filter switches.
-- Sandbox sliders must go through `SliderValue.SetValue`.
-- Sync the flood tool's mouse cell before counting.
-- Suppress confirm sounds for all but the last rectangle.
+- A filtered tool's overlay change runs after the mod's handler, so the new filter is predicted from the overlay. In a utility overlay the game disables the other filters; on leaving it restores the player's saved filter, not All; during a timelapse capture it does nothing (`ToolHandler.cs`).
+- Sandbox sliders must store through the game: setting `slider.value` does not run the setting's `onValueChanged`. Use `SliderValue.SetValue`, or set the value and fire the `KSlider`'s `onMove` (`SandboxParamMenuHandler.cs`).
+- Sandbox brush tools are driven by filling `cellsInRadius`, clearing `visitedCells`, setting `currentCell` and calling `Paint`; `Paint` skips cells on other worlds and, unless the tool affects foundations, foundation cells, so the mod's spoken count can exceed what is painted (`SandboxToolHandler.cs`).
+- Sync the flood tool's mouse cell before counting (the mouse lock lands a frame after the cursor moves).
+- Suppress confirm sounds for all but the last rectangle (drag tools, `DragToolPatches.cs`).
 - Build priority lives on the plan screen, not the tool menu.
-- The bridge flow capture. Clear it when a bridge is removed or another save loads.
-- Live readouts per tile while aiming, several rectangles with exclusion and hollow mode, a count before confirming, and the game's drag sounds.
+- Live readouts per tile while aiming. Drag tools: several rectangles, single-cell exclusion that splits a rectangle, single-cell mode, a target count per rectangle and a count before confirming, taken before submitting because the tool changes the cells and a count afterwards reads 0. Build tool: filled and hollow rectangles for one-cell buildings. The game's drag sounds with the tileCount parameter (`ToolHandler.cs`, `BuildToolHandler.cs`, `RectangleSelection.cs`).
+- A copy-settings source destroyed while the tool is armed keeps its managed wrapper; test it with Unity's null before any component lookup (`CopySettingsHandler.cs`).
+- Copying settings onto a farm tile can report success while the plant stays; compare the effective seeds afterwards and say "settings not applied" (`CopySettingsHandler.cs`).
+- `MoveToLocationTool.CanMoveTo` is false both for a destroyed target and an unreachable cell; check the target first, as the game's click does (`MoveToLocationHandler.cs`).
+- The place tool turns itself off after a valid placement; end the mode before clicking so that is not read as "canceled" (`PlaceToolHandler.cs`).
+- The disinfect panel is destroyed and rebuilt when the timelapse screenshot toggles the overlay; look its controls up again (`DisinfectSettingsHandler.cs`).
+
+## Map extras
+
+- The bridge flow capture (`Conduit/BridgeFlowCapture.cs`, `Patches/ConduitFlowPatches.cs`): a liquid or gas bridge drains its input cell in the same step, so the game never records a flow direction there. A prefix and postfix on `ConduitBridge.ConduitUpdate` record element and direction only when the input cell's mass fell; the flow tracker uses that for the input cell, and the sonifier reads the output cell when the input is empty. Rail bridges are not captured. The input-to-output map is never cleared (bug today); clear it when a bridge is removed and when another save loads.
+- Flow history samples once per game second: `ConduitFlow.Sim200ms` and `SolidConduitFlow.Sim200ms` update only when accumulated `elapsedTime + dt` reaches 1, so the prefix tests that before the body runs. The buffers clear on `onConduitsRebuilt` and must be re-attached after a module reload (`Conduit/FlowTracker.cs`, `Patches/ConduitFlowPatches.cs`).
+- Rail flow names the item from `SOAInfo.GetInitialContents` (the item before the move); a receptacle can destroy it in the same step, and the sample keeps its direction unnamed (`Conduit/FlowTracker.cs`).
+- Flow Conflict is the game's hover-card test (network has an intake, cell is not one, no permitted direction), read without the Pipe Flow filter; a solid `GetPermittedFlow` of -1 means routes nowhere (`Conduit/FlowRouting.cs`).
+- A working duplicant must not be announced as idle when the task read fails. Today `DupeNavigator.BuildTaskPart` logs a warning and returns "idle" (bug today).
+- While following a duplicant, Main-category status items are skipped because the BeginChore line covers them; bots keep them (`DupeNavigator.cs`, `ExternalFollowListener.cs`).
+- The suffocation collapse status is read through its live status entry, because its name holds a placeholder (time until death) only the game fills; the health state does not show it (`DupeNavigator.ResolveStatusItemName`).
+- Trapped mirrors `TrappedDuplicantDiagnostic` (idle tags; reach a non-idle duplicant, the Printing Pod, a warp receiver or an assigned bed; never in rocket interiors) but has drifted from it on warp receivers and child-world beds (bug today); call the game's own test (`DupeNavigator.IsTrapped`).
+- Bots are `Brain`s tagged `GameTags.Robot` plus Remote Workers out of their dock; same-named bots are numbered by instance id (`BotNavigator.cs`).
+- The Shift+Backslash nearest-reachable search covers every direction; a half-plane filter toward the duplicant made the answer jump as the cursor moved (`PathabilityChecker.cs`, whose comment still says half-plane).
+- Named bookmarks live in `oniaccess-bookmarks.yml` in the colony folder, one file shared by the colony's manual saves and autosaves (a save in `auto_save` uses the parent folder); YAML `Points` of `Id`, `Name`, `WorldId`, `Cell` (global cell index) (`FastTravel/FastTravelStorage.cs`, `FastTravel/FastTravelPoint.cs`). Numbered ones are the game's own `UserNavigation.hotkeyNavPoints`, saved in the save by the game.
+- The bookmark keys write the game's own slots themselves, so a player who rebinds the game's Set Bookmark keys still gets the bookmark; the game's binding also fires (`CursorBookmarks.cs`).
+- Home is the first Rocket Control Station inside a rocket interior, else the active Printing Pod (`CursorBookmarks.FindHomeCell`).
+- Trends (colony status and resources) compare 30-second and 150-second tracker averages, with a 1 percent and 0.5 floor for resources; `Tracker.GetDelta` starts from -1 and reads as a rising change until it has 150 seconds of history (`GameStateMonitor.GetTrend`, `Resources/ResourceHelper.cs`).
+- The cycle number is `GameUtil.GetCurrentCycle`; `GameClock.GetCycle` is zero-based and one lower than the screen (`GameStateMonitor.cs`).
+- The game-state watcher records state on its first frame without speaking, or a load announces a pause (`GameStateMonitor.cs`).
+- The entity picker finds the element through the collision query, not object layers; the switch to layer lookups was reverted. It must close before selecting, or it closes the details screen it just opened (`EntityPickerHandler.cs`).
+- The area scan skips buried, unrevealed `Uncoverable` objects and plants, and counts each building and each order object once (`AreaScan/DefaultAreaScanner.cs`).
+- The area scan's germ count includes building storage, pickupables, pipe contents and rail items, not just the cell (`AreaScan/DiseaseAreaScanner.cs`).
+- Sweeper pickup is read in a prefix on `Pickupable.OnCompleteWork` (afterwards the item is in the arm and its source is lost), delivery in a prefix on `FetchAreaChore.StatesInstance.DeliverComplete` mirroring its success checks; both hooks run for every pickup in the colony, so the cheapest test goes first (`Patches/SweeperActivityPatches.cs`).
 
 ## Details screen and side screens
 
-- `DetailsScreen` is one instance that shows and hides. Side screens are created lazily. Panels are not filled on the frame they open.
-- Collapsed categories leave their rows inactive and unclickable: tree filter rows, access control sections, filter and receptacle categories.
-- Storage rows exist only after `ManualTriggerOnExpanded`.
-- `TreeFilterableSideScreen.OnSpawn` focuses its search field, which swallows type-ahead and keeps rows hidden.
-- `PlayerControlledToggleSideScreen` polls Return itself, which caused a double toggle. Its true state is `ToggleRequested` XOR `ToggledOn`.
-- `KToggle.isOn` is inverted on the threshold switch. Use `ImageToggleState`.
-- `MultiToggle` has four states. In access control, state 0 means allowed, and the directions rotate with the building.
-- The alarm's default type matches none of its toggles.
-- A slider's label is one frame behind. `ForceMeshUpdate` fixes it.
-- User menu buttons are stale until the menu's selected target matches.
-- `TargetPanel.SetTarget` does nothing for the same target. The chores panel needs `Refresh`.
-- Biome text is cut short by the text component. Read it from `WorldContainer`.
-- Tooltips of disabled controls can hold missing-string keys. Sprite private-use characters must be stripped.
-- Secondary screens: replace, do not stack, when cycling recipes. Suppress the pop. Restore focus on return.
-- Rocket module labels are blank, so read the building. The N-toggle tells queued from selected. Fetch errand headers take the material from `tagsFirst`.
-- Recipe queue state is read from the row's `InfiniteIcon`, `CountLabel` and `TechRequired` references.
-- The sweeper reach rules (`SweeperRangeSection.cs`), and the planter extent line.
-- Landing pads that are excluded from the list.
-- Recipe unavailability is read from label colour today. Find the game's own state for it.
+- `DetailsScreen` is one instance that shows and hides. `OnPrefabInit` calls `Show(false)`, so activation hooks never see it, and `RootMenu.CloseSubMenus` hides it with `SetActive(false)`, not `Show(false)`.
+- On selection the game shows the details screen before `Refresh(target)`, so at show time `target` is still the previous object or null: speak only once the target is the new one (`DetailsScreenHandler.cs`).
+- A side screen is instantiated the first time it is valid for a target and kept, hidden when not valid. A side tab's body is filled after its toggle is clicked: read it a frame later (`DetailsScreenHandler.cs`).
+- On selection the game picks the Errands side tab for a duplicant and Config otherwise, but only when the prefab changed; the same prefab keeps the previous side tab (`DetailsScreen.OnSelectObject`). The old mod always starts on Status.
+- The game shows the Config tab's side screens sorted by `GetSideScreenSortOrder()` descending (rocket screens use 105 down to -1000); the old Config tab read them in `sideScreens` order (bug today) (`ConfigSideTab.cs`).
+- A side screen's `GetTitle` can return a "MISSING" key: `ProgressBarSideScreen`'s title key has no string, so take its title from `targetObject.GetProgressBarTitleLabel()` (`ConfigSideTab.cs`).
+- `ConditionListSideScreen`, `HabitatModuleSideScreen` and `NoConfigSideScreen` return false from `IsValidForTarget` and never show; `ConditionListSideScreen.SetRowState` fills the Status tab's process condition rows. The section registration test still has to account for them.
+- Escape on the details screen must close it (`DeselectAndClose` or its `CloseButton`); the game has no Escape handler there, so over the cluster map Escape closed the map instead (`DetailsScreenHandler.cs`).
+- Setting `KSlider.value` does not fire `onMove`. SingleSlider, IntSlider, DualSlider, MultiSlider (`SliderSet`), CapacityControl, Valve, LimitValve and ThresholdSwitch apply a value only from `onMove`, `onDrag`, `onReleaseHandle` or `onPointerDown`, and the capacity control syncs its text field from `onMove`; ActiveRange, Timer, TimeRange and TemperatureSwitch use `onValueChanged`, which the setter fires. Invoke `onMove` after each step (`DetailsScreenHandler.cs`).
+- Secondary side screens: `SetSecondarySideScreen` always calls `ClearSecondarySideScreen` first, so cycling recipes or modules is a clear then an open. Replace, do not stack, for the recipe queue and for the rocket module picker, including its reopen after Build (`SelectModuleSideScreen.OrderBuildSelectedModule` calls `RocketModuleSideScreen.ClickAddNew` the next frame). Ignore the clear while cycling recipes and while the details screen is inactive (teardown). The four secondary screens are instantiated once per prefab and reused by `SetActive`, so their `Activate` fires only once and their rows hold stale data from the last open. On return, focus goes back to the control that opened it, also after a cluster map destination pick started from a side screen (`SecondarySideScreenPatches.cs`).
+- Storage rows on the Status tab exist only after `ManualTriggerOnExpanded` (`DetailCollapsableLabel`, `StatusTab.cs`). Storage groups place their expanded rows as siblings in the same container: read them once, as the group's children.
+- User menu buttons are stale until `UserMenuScreen.selected` is the details target: the game shows the details screen before `UserMenuScreen.SetSelected`, and `UserMenuScreen.Refresh` ignores any other object. The menu destroys and rebuilds its buttons on every refresh, and every button click triggers a refresh, so a button's identity is its text and icon, not its game object (`ActionsTab.cs`).
+- A building's direction buttons name the next state, not the current one; say the current direction from `DirectionControl.allowedDirection` (`ActionsTab.cs`).
+- Backslash on the details screen is also the game's own Copy Settings shortcut (`BuildingUtility1` on the user menu button), which the player can rebind; the old handler polls the fixed key (bug today) (`DetailsScreenHandler.cs`).
+- `TargetPanel.SetTarget` does nothing for the same target. The building chores panel resets its active-entry counters to zero after every refresh and reuses pooled rows, so its live entries are the active children of `EntriesContainer` (`ChoresTab.cs`). `BuildingChoresPanel.Update` refreshes every frame while active, so whether the old forced `Refresh` is still needed is open.
+- Fetch errand headers name the picked-up item when a duplicant holds it (`fetchTarget`), else the requested tag (`FetchChore.tagsFirst`); other chores on a fabricator name its current or next recipe (`ChoresTab.cs`).
+- The duplicant errands priority breakdown is found by the English text "Total Priority:" and is lost in every other language (bug today); match the game's `DUPE_TOOLTIP` structure instead (`ErrandsSideTab.GetPriorityTooltip`).
+- Biome text is cut short by the text component. Read it from `WorldContainer`, with names and descriptions from `STRINGS.SUBWORLDS.{BIOME}.NAME` and `.DESC` (`StatusTab.cs`).
+- Process condition rows show `Check` only for `Ready`; a `Warning` row is read as "not met" (bug today). Read `ProcessCondition.EvaluateCondition()` (`SideScreenWalker.cs`).
+- The Auto-Sweeper In Range rules (`Screens/Details/SweeperRangeSection.cs`): reach is `Grid.IsPhysicallyAccessible` from the arm with blocking tiles visible within `pickupRange`, so it is right while unpowered; a building counts through its pivot cell if it is a fetch destination or pickup source (the component list in `CanServiceBuilding`, including arm-accessible storage with conveyable filters); droppers count through the landing cell of their output (chutes, dispensers, element droppers, Oxylite Refinery, Ethanol Distiller, Polymerizer, fabricator output, falling to the first solid); Robo-Miners through their dig area; live fetch chores the arm can carry. Droppers above and beside the box are found by widened scans. Recompute reach at speech time.
+
+## Side screens by class
+
+- Collapsed categories leave their rows inactive: tree filter rows (a row in state Off is closed on enable), access control sections (robots stay closed until first opened; empty minion sections are closed on every refresh), filter and Storage Tile categories, receptacle categories. Only the filter and Storage Tile rows are also unclickable: `SingleItemSelectionRow` wires its button in `OnSpawn`, which never runs inside a folded category. Open each by pressing its own toggle (row `arrowToggle`, section `CollapseToggle`, category `Toggle`, receptacle `HeaderToggle`); the old code forced them open with `SetActive` or the game method.
+- `TreeFilterableSideScreen.OnSpawn` and `SearchBar.OnSpawn` (Storage Tile and element filter screens) activate their search fields, which swallow type-ahead and hide rows. The hidden filter survives close and reopen, because `SetTarget` clears the search only when the target changes. While a field holds text a storage filter category's checkbox does nothing, and while it is editing the screen consumes every key. Deactivate both fields on spawn (`SideScreenPatches.cs`).
+- Storage filter checkboxes and the All toggle repaint one frame late in `TreeFilterableSideScreen.Update()`; read `GetState()` and `GetAllCheckboxState()`. Suit dock buttons and panels likewise change in `SuitLockerSideScreen.Update()`.
+- Lists the game rebuilds under the player need identity from the game object they stand for: fabricator rows (destroyed on `Initialize`; key `recipeCategoryID`), assignable rows (`rowPool.DestroyAll`; key the identity), access rows (pooled and reassigned to other duplicants; key the proxy or robot tag), planter mutation options (destroyed on every `UpdateState`; key the subspecies tag), flat tag and ammunition rows (rebuilt on discovery; key the tag) (`SideScreenOverrides.cs`).
+- `PlayerControlledToggleSideScreen.RenderEveryTick` polls Return itself, which caused a double toggle; skip it while the mod is on (`Patches/SideScreenPatches.cs`). `ToggledOn()` is the true state; while paused a press only sets `ToggleRequested`, and the state to speak is `ToggleRequested` XOR `ToggledOn()`. The screen is not shown for a Power Shutoff wired to automation. Its switch button has no text; name it from the screen title (`SideScreenTitleKey`).
+- `KToggle.isOn` is inverted on the threshold switch's Above and Below toggles. Read `IThresholdSwitch.ActivateAboveThreshold`, not either toggle. (`TemperatureSwitchSideScreen` is not inverted.)
+- The threshold screen's four step buttons ("Inc Minor", "Inc Major", "Dec Minor", "Dec Major") are `MultiToggle`s stepping by the sensor's `IncrementScale` and ten times that; the old code skipped them by name (bug today) (`SideScreenWalker.IsSkipped`).
+- Threshold and meter valve sliders are `NonLinearSlider`s whose value is a 0 to 100 position; the setting is `GetValueForPercentage(value)` or the target's `Threshold` and `Limit`. The old walker spoke the position as a percent (bug today).
+- The valve applies a new flow only on handle release; its `onMove` both updates and calls `OnReleaseHandle`. The slider is kg/s, the number field g/s; speak with `GetFormattedMass(..., PerSecond, Gram)`, never as a percent (`SideScreenOverrides.WalkValve`).
+- The smart range screen refuses an activate value below the deactivate value (and the reverse) by snapping the slider back inside `onValueChanged`; a step can change nothing and must say so. The old code was silent (bug today).
+- A `LocText` the game rewrites from a slider's `onValueChanged` (the Cycle Sensor's value labels, `TimeRangeSideScreen.ChangeSetting`) gives stale `GetParsedText()` until the next frame; call `ForceMeshUpdate` first, or better, read `LogicTimeOfDaySensor.startTime` and `duration`.
+- What a `MultiToggle` state number means is per screen; never read it generically (the generic four-state mapping is `WidgetOps.GetMultiToggleState`). State 0 is the selected one on the notifier type buttons, the ribbon bit rows and the dispenser items; state 1 on the few-option rows, Spice Grinder, Space Scanner, Automation Receiver and turbo mode; state 2 on the lure bait. Receptacle entries and planter mutation options: 0 can deposit, 1 selected, 2 cannot deposit, 3 selected and cannot deposit. Incubator continuous: 0 on.
+- Access control: direction toggles 0 allowed, 1 blocked; `UseDefaultButton` 1 using default; `CollapseToggle` 1 open. On a rotated door (`Orientation` not Neutral) left means passing upward and right downward.
+- The notifier's default `notificationType` is 0, which is none of its three type buttons (Bad, Neutral, DuplicantThreatening), so no type is chosen; the buttons are icon-only and their only text is the tooltip. The old code spoke "Boing boing!" as selected (bug today).
+- Checkbox state on the counter's advanced mode, the critter sensor and the notifier's pause and zoom is only a checkmark image; `KToggle.isOn` is not set. Read `LogicCounter.advancedMode`, `LogicCritterCountSensor.countCritters` and `countEggs`, `LogicAlarm.pauseOnNotify` and `zoomOnNotify`. The notifier's were never fixed (bug today).
+- The radbolt direction buttons are icon-only `KButton`s in the order N, NW, W, SW, S, SE, E, NE; the chosen one is the one made non-interactable, and pressing it again does nothing (`SideScreenOverrides.WalkHEPDirection`).
+- The Spice Grinder's side screen title is the generic "Configure Building", so the mod names its choice "Select spice". The screen caches the option list from the first target it sees (`if (settings == null)`) (`SideScreenOverrides.WalkConfigureConsumer`).
+- The door screen's active toggle is the requested state; when `CurrentState` differs from `RequestedState` the change is pending a duplicant, which only the description text says. Auto is hidden when `allowAutoControl` is false, and the content is hidden on a sealed door.
+- `SealedDoorSideScreen` is valid for every `Door` and hides its `ContentContainer` unless the door is sealed, so on an ordinary door it must say nothing.
+- `NToggleSideScreen`: an option is selected when both `SelectedOption` and `QueuedOption` equal its index, queued when only `QueuedOption` does (`SideScreenOverrides.WalkNToggle`). No class in the current game implements `INToggleSideScreenControl`, so only a Workshop mod can show it.
+- Receptacle entry labels: `GetParsedText()` is empty while the mesh is stale; use the entity name from `depositObjectMap`. The old walk-time check still drops the entry when the label is empty (bug today) (`SideScreenWalker.cs`).
+- The planter's plant extent uses the seed's preview footprint (`PlantableSeed.PreviewID` `OccupyArea`), one cell further for the preview's offset from the plot, flipped for a ceiling farm tile; "blocked" is `!PlantablePlot.ValidPlant` (`SideScreenOverrides.WalkPlanter`).
+- The dispenser's item rows have no click handler in the game; they are display only (`SideScreenOverrides.WalkDispenser`).
+- The fabricator side screen's recipe rows show queue state through their `InfiniteIcon`, `CountLabel` and `TechRequired` references (the old reader used these). The game's own state is `ComplexFabricator.GetRecipeCategoryQueueCount(recipeCategoryID)` (`QUEUE_INFINITE` is -1; the count is the category total across variants) and `ComplexRecipe.IsRequiredTechOrPOIUnlocked()`, through `recipeCategoryToggleMap`.
+- Recipe unavailability is read from label colour today. The game's state: a row is unavailable when no variant in its category passes `ComplexFabricatorSideScreen.HasAllRecipeRequirements` (each ingredient: world inventory without the fabricator's forbidden tags, plus its in and build storage, at least the amount); the same test sets the toggle's flourish to `Disabled` or `DisabledActive`. Research required (`TechRequired`) is separate; speak one or the other, not both.
+- Cycling recipes with a single recipe clicks the selected toggle again, which closes the queue screen; guard it (`RecipeQueueHandler.CycleRecipe`).
+- Closing the recipe queue any other way than the recipe's own toggle leaves that toggle selected, so the next Enter on it closes instead of opening (`RecipeQueueHandler.ResetOwnerToggleState`).
+- The recipe queue screen's labels are not filled when it opens (`SetRecipeCategory` runs after `SetSecondarySideScreen` returns); build its lines from the recipe and fabricator (`RecipeQueueHandler.cs`).
+- The recipe queue count wraps: decrement at 0 gives Forever, increment at 99 gives Forever, Forever plus one is 0, Forever minus one is 99. The old wrap check compares only before and after, so a multi-step press that passes through Forever is not noticed (bug today) (`RecipeQueueHandler.AdjustQueueCount`).
+- `RocketModuleSideScreen`'s `moduleNameLabel` and `moduleDescriptionLabel` read back blank (TMP null bytes) or as the prefab placeholder after `SetText`. Read `ReorderableBuilding.GetProperName()` and `Building.Desc`.
+- Rocket module picker: the game refuses a material the colony lacks enough of, so check `CurrentSelectedElement` after selecting and play the error sound if it did not change. Module buildability reasons come from the private `SelectModuleSideScreen.GetErrorTooltips` (`SelectModuleHandler.cs`).
+- Landing pads where `Clustercraft.CanLandAtPad` returns `CanNeverLand` are shown by the game as disabled rows with the reason as tooltip (`ClusterDestinationSideScreen.PadDropDownEntryRefreshAction`), and as a disabled Land button with the reason on the Rocket Platform (`LaunchPadSideScreen.RefreshWaitingToLandList`). The old code dropped them from the cycle and appended "Unavailable: name: reason" in hardcoded English (bug today).
+- The game's `DropDown` builds its rows only on the first `Open()`, moves them to `GameScreenManager.ssOverlayCanvas` outside the side screen, and decides each row's interactability in the refresh action at open time. The old code never opened one; it called the selection callback, which skipped the game's refusals: a duplicant already chosen by another flight module, a deployed module (bug today) (`ModuleFlightUtilitySideScreen`).
+- Launch and self-destruct are two-press buttons. With launch warnings, the first press only sets `acknowledgeWarnings` and relabels the button; a press while a launch is requested cancels it. Self-destruct's first press only asks for confirmation. Speak the new label after each press.
+- Rocket crew assignment reuses rows by index and re-sorts them by same world and pilot on every refresh. Take a row's duplicant from its `CrewPortrait.identityObject` and membership from `AssignmentGroupController.CheckMinionIsMember` (`AssignmentGroupControllerHandler.cs`).
+- Cargo collector progress is refreshed by the game only while `ClusterMapSelectTool`'s selection is valid for the screen (`CargoModuleSideScreen.RefreshProgressBars`). Read the `IHexCellCollector` directly.
+- Demolior on the Meteor Blaster: the health and time texts are computed only in `BaseGameImpactorImperativeSideScreen.Build()` at `SetTarget` and go stale. Read the private `StatusMonitor` instead.
+- Printing Pod: the time until the next printing is the text of `viewImmigrantsBtnText`, on the immigrants button, which is disabled while waiting. The old override read a field `timeLabel` the game class does not have and never spoke the time (bug today). The screen hides itself while the pod is not operational or the game is over (`TelepadSideScreen.Update`).
+- Artwork style: picking a style only marks it in the private `selectedStage`; Apply commits and calls `SelectTool.Instance.Select(null)`, closing the details screen; Clear does the same. Only finished artworks show the screen, and only unlocked styles of the current quality tier are shown (`ArtableSelectionSideScreen`).
+- Geotuner and Remote Controller reuse rows by index, so a row object stands for a different geyser or dock after a refresh. Geotuner lists unstudied geysers that cannot be picked; the reason and the five-tuner limit are only in the tooltip, which the old code suppressed (bug today) (`GeoTunerSideScreen.SetRow`).
+- Pixel pack colours have no names in the game; the mod names the swatches by exact colour match (`Widgets/ColorNameUtil.cs`). The palette has 56 swatches, 55 distinct (black twice); the game marks only the second black as in use. The mod names 52: the last three pastel swatches (RGB 184,248,216; 0,252,252; 216,216,216) fall back to the object's name.
 
 ## Front end screens
 
-- `LocText.text` can still hold the prefab's placeholder after `SetText`. Use `GetParsedText` or the string itself.
-- Cluster readout: name, difficulty, trait count (coloured descriptors only), planetoid count. Nearby or distant comes from `WorldPlacement.locationType`. Shuffle speaks the new traits.
-- Setting rows refresh a frame late: call `Refresh`, then read `ValueToolTip`.
-- Story state comes from `CustomGameSettings`. The short descriptions are used on pure vanilla.
-- Character containers fill by coroutine. Order: name, interests, traits, expectations, attributes, bio.
-- Care packages: read through the `GetSpawnable` methods, not the label.
-- Rebinding: delay the click one frame, or Enter gets bound.
-- The graphics Apply button exists only while it can be pressed.
-- Saves: the migration panel comes first. Newest and auto-save flags.
-- Timed video descriptions. World generation progress spoken every 25 percent.
-- The world seed is spoken on the pause menu, with a button to copy it.
+- `LocText.text` can still hold the prefab's text after `SetText`: game mode titles read "_event", Workshop language buttons read "Title", the welcome text reads a missing-string key, story trait rows read empty. Use the source string, `GetParsedText`, or `ForceMeshUpdate` then `GetParsedText` (mixing section titles) (`ColonySetupHandler.cs`, `TranslationHandler.cs`, `WattsonMessageHandler.cs`, `MainMenuHandler.cs`).
+- Cluster readout: name, difficulty, trait count (descriptors starting `<color` only), planetoid count (`belt.worlds`, without the start world). Traits fill one frame after `OnAsteroidClicked`. Distant means `WorldPlacement.locationType == Cluster`, anything else nearby. Shuffle speaks each world's traits, start world first.
+- Picking a cluster rerolls the seed (`OnAsteroidClicked` calls `ShuffleClicked`), and the panel's arrows clamp at the ends (`ColonySetupHandler.cs`).
+- `CustomizeClose` leaves the destination screen on the last customize tab; reset to tab 1 or Shuffle and Coordinates stay hidden (`ColonySetupHandler.cs`).
+- Setting rows refresh a frame late: call `Refresh`, then read `ValueToolTip`. At an end the cycle does nothing; compare before and after and stay silent.
+- Mixing and settings toggles change state on the next update; speak the inverse of the old state. Mixing sections with an active `LabelNoOptions` and rows with an active `OverlayDisabled` are skipped (`ColonySetupHandler.cs`).
+- Story state comes from `CustomGameSettings.GetCurrentStoryTraitSetting(id).id == "Guaranteed"`, and names from `Db.Get().Stories` (row labels are empty). Rows follow `Stories.resources` order. The `_SHORT` descriptions are used on pure vanilla.
+- Character containers fill by coroutine; read once `stats` is set. Order: name, species (bionic only), interests, traits (skip trait 0, as the game does), expectations, attributes, the mod's appearance description, bio. Reroll, shuffle name and filter changes are read one frame later (`CharacterWidgetBuilder.cs`, `MinionSelectHandler.cs`).
+- The colony name is empty until `BaseNaming.OnSpawn`; speak it when it appears (`MinionSelectHandler.cs`).
+- Care packages: read through `GetSpawnableName`, `GetSpawnableQuantityOnly`, `GetCurrentQuantity(worldInventory)`, `GetSpawnableDescription`, `GetSpawnableEffects`, not the labels, once `carePackageInstanceData` is set.
+- The printing pod's reject dialog buttons have empty labels; use `REJECTALL` and `CONFIRMDIALOG.CANCEL` (`ImmigrantScreenHandler.cs`).
+- Saves: the migration panel comes first. Newest and auto-save flags. The load screen activates quietly during `MainMenu.OnSpawn` to check for old saves; that is not an open.
+- On the load screen, clicking a save's row is what fills the detail panel (`ShowColonySave`); `HierarchyReferences` there hold `RectTransform`s, so read them untyped (`SaveLoadHandler.cs`).
+- On the save screen, test save clones with `activeSelf`, not `activeInHierarchy` (`SaveScreenHandler.cs`).
+- The main menu builds only `logoDLC1` in the prefab; other DLC logos are created into `logoGroup` from `DLC_PACKS`, then optionally reversed (`MainMenuHandler.cs`).
+- The mods screen destroys and rebuilds every entry on each toggle (`ModsHandler.cs`).
+- Timed video descriptions; clip names are matched case sensitively and two are lower case (`geothermal_loop`, `aquatic_loop`). Video audio drops to 0.3 while descriptions play (`VideoDescriptions.cs`).
+- World generation progress every 25 percent, with completion checked first so a jump to the end is still spoken (`WorldGenHandler.cs`).
+- Event and story message text is set after the screen shows; read it a frame later (`EventInfoHandler.cs`, `StoryMessageHandler.cs`).
+- The world coordinates are spoken on the pause menu from `CustomGameSettings.GetSettingsCoordinate`, not the `worldSeed` label, which is stale before `OnSpawn`. The copy button is `clipboard.button`, outside the button list (`PauseMenuHandler.cs`).
+
+## Screen finding
+
+From `Patches/ScreenLifecyclePatches.cs` unless named otherwise.
+
+- `MainMenu` activates before the mod's patches, and activates again under the first-launch intro video, which must keep focus; one reader per screen instance (`KeyPoller.cs`, `ContextDetector.OnScreenActivated`).
+- `LoadScreen` activates inside `MainMenu.OnSpawn` for its migration check (see Front end screens).
+- `MinionSelectScreen.OnSpawn` does not call the base, so `KScreen.Activate` never runs for it; whether it is on `KScreenManager`'s stack is unproven.
+- `PauseScreen`, `VideoScreen` and `ImmigrantScreen` call `Show(false)` during set-up; opening and closing is `OnShow`. `PauseScreen` also uses `SetActive(false)` during its save confirmation, which is not a close.
+- `DetailsScreen` is hidden by `SetActive(false)` from `RootMenu.CloseSubMenus` (see Details screen).
+- The priorities, consumables and vitals tables, the resource browser and the diagnostics browser are `ShowOptimizedKScreen`s: `Show(false)` only fades the canvas and the object stays active. Whether a screen is open comes from its shown state (`IsScreenActive`), not `activeSelf`. Patching the inherited `Show` on `JobsTableScreen` crashed Harmony.
+- The schedule and report screens are shown and hidden by `Show` without activation (the report's `OnShow` parameter is `bShow`), and the colony summary reuses one instance through `Show(true)`.
+- `ResearchScreen` must be caught on `Show`, not `OnShow`, which `KModalScreen.OnActivate` calls during prefab init; `SkillsScreen` overrides only `OnShow`; `CodexScreen` overrides neither, so the old code patched `KScreen.OnShow` and filtered by type.
+- `LockerMenuScreen`, `KleiItemDropScreen` and `PrinterceptorScreen` call `Show(false)` from `OnActivate` during init, so their first activation is not an opening.
+- Screens inside `LockerNavigator` are switched with `SetActive`, not `Show`. `KleiInventoryScreen` gets `OnShow` only on first open; the outfit, duplicant and overjoyed screens are `KMonoBehaviour`s and need `Config.isValid` before they are real.
+- `ReportErrorDialog` is a plain `MonoBehaviour`, and its `Start` calls `KScreenManager.DisableInput(true)` (`ErrorScreenHandler.cs`).
+- `KModalButtonMenu.Unhide` throws when a child dialog closes after its parent was destroyed; skip it when `panelRoot` is null.
 
 ## Management screens
 
-- Consumables cell: permission, quality, morale, description, diet restriction.
-- Priorities: the name of the trait that disables a job.
-- Colony summary: latest and peak for each statistic, and live achievement progress.
-- Research: cancelling clears the whole queue. Label order is state, then progress or cost, then unlocks, then description. Search matches the names of unlocks.
-- Skills: the lock reasons (blocking trait, missing prerequisites, points), granted against mastered, stored duplicants, boosters for bionic duplicants only, unassign prefers installed ones, hat "none" applies at once. Speaking a row must not select the duplicant as a side effect.
-- Schedule: 24 blocks per timetable row, several rows per schedule, the no-time warnings, the paint sound's drag count.
-- Starmap: "launched" is spoken only after the game confirms. `Launch` can refuse silently.
-- Cluster map: the peeked, hidden and visible announcements, close on select, Escape cancels destination mode, the pending cursor jump across worlds. Speak the game's reason when there is no path.
+- Consumables cell: permission, quality, morale, then description; a diet-restricted cell is only the game's `FOOD_CANT_CONSUME` reason. Morale is the food's quality plus the duplicant's `FoodExpectation`, through `Edible.GetEffectForFoodQuality` (`ConsumablesScreenHandler.cs`).
+- Consumables: the column list copies the game's: foods, medicine, with Bionic Booster the compatible non-deprecated batteries and the symbolic oxygen canister, sorted by major then minor order, shown only when `Display` and revealed or in instant-build mode (`ConsumablesScreenHandler.cs`).
+- Tables: stored duplicants come from each `MinionStorage`, cannot be edited (`StoredMinionIdentity.SetPersonalPriority` does nothing), and are refused with the game's `CANNOT_ADJUST_PRIORITY` and the storage reason (`BaseTableHandler.cs`, `PriorityScreenHandler.cs`).
+- Priorities: the name of the trait that disables a job (`Traits.IsChoreGroupDisabled`).
+- Priorities: column order is `Db.ChoreGroups` order; the game's own sort of that list is thrown away (`_ = from ... orderby`), so do not sort the columns.
+- Priorities: the game's reset depends on proximity mode: on, it resets the new-duplicant defaults and applies them to everyone; off, it sets every duplicant to standard. Press the button, do not re-implement it.
+- Vitals: the morale column sorts by morale expectation, not by the morale shown, because the game's screen does; the sort direction was once inverted against its announcement (`VitalsScreenHandler.cs`).
+- Report: a stat with both positive and negative values reads net, added and removed; one that only accumulates reads its plain value. Group formatters divide by the game's denominators (context entry count, else the count of positive or negative notes, at least 1), as `ReportScreenEntryRow.SetLine` does. A null `formatfn` prints the plain number (`ReportScreenHandler.cs`).
+- Colony summary: each statistic as last cycle and peak (peak only when above the latest), and live achievement progress read from the game's `AchievementWidget` at speech time; `GetProgress()` crashed on game singletons (`ColonySummaryHandler.cs`).
+- Colony summary: achievement progress text is set on an inactive `progressParent`; reading it needs the parent activated, `Canvas.ForceUpdateCanvases`, then restored.
+- Colony summary: achievements from a notification are spoken as "achievement earned: {name}" on the game's flourish timing, the first at 1.5 seconds and then every 2 seconds, and stop when the screen closes.
+- Colony summary: in game is detected by `SaveGame.Instance`, not by the explorer's active state, which races the screen's own `ToggleExplorer`. Buildings are sorted by count on a copy of the game's list and unknown prefabs are skipped. A victory requirement's `Description()` can throw; fall back to `Name()`.
+- Diagnostics: work time and chore group diagnostics are left out, as the game's screen leaves them out; the pin cycle is always, never, alert only, and a tutorial-disabled diagnostic is cleared first; refresh the sidebar after a change (`DiagnosticBrowserHandler.cs`).
+- Diagnostics: a diagnostic's criteria rows are inactive until its `SubrowToggle` opens them; the old browser reads them without opening. Whether a closed row's toggle still takes a click is open.
+- Schedule: 24 blocks per timetable row, several rows per schedule, the no-time warnings after every cell, the paint sound's `Drag_Count` rising only across consecutive paint-and-move presses, and the game's own paint sounds (`ScheduleMenu_Select`, `_none`, the alternating shift sounds) (`Schedule/ScheduleHelper.cs`, `Schedule/SchedulesTab.cs`).
+- Schedule: the hygiene group's game id is spelled `Hygene`. Night starts at block 21 (the game's 0.875 of a cycle); morning is below the early bird block, 5 (`Schedule/ScheduleHelper.cs`).
+- Schedule: `Schedule.InsertTimetable` and `RemoveTimetable` raise no change event and do not touch the screen entry's row widgets; the game pairs them with the entry's own row add and remove. The old code called them directly (bug today). Press the row's `DuplicateButton` and `DeleteButton` instead (`Schedule/SchedulesTab.cs`).
+- Schedule: every add, duplicate, delete or reorder of a schedule destroys and rebuilds all schedule entries, so any held entry or row widget goes stale (`Schedule/ScheduleHelper.cs` re-reads `scheduleEntries`).
+- Schedule: `ScheduleManager` has no reorder method. The old code reorders the live list and raises `onSchedulesChanged` through its backing field, which rebuilds every entry; if the raise fails the list is reordered but the screen is not, so that is an error. A field-like event cannot be raised from outside even when publicized, so this stays reflection with a comment (`Schedule/SchedulesTab.cs`).
+- Schedule: deleting the last schedule is refused silently by the game, and deleting the last row by the entry, so the mod speaks the refusal itself (`Schedule/SchedulesTab.cs`).
+- Resources: read `DiscoveredResources` and `WorldInventory`; `ResourceCategoryScreen` exists only while the sidebar panel is shown. Food totals come from `RationTracker`; per-food amounts times `CaloriesPerUnit`. A resource discovered under several categories is listed once (`Resources/ResourceHelper.cs`). Trends: see Map extras.
+- Resources: instances skip `StoredPrivate` items and items on other worlds, group by cell, and sort largest first (`Resources/ResourceHelper.cs`).
+- Resources: the game clears a resource's new mark when it is pinned through its `PinToggle`, and the pinned panel's clear-all unpins everything and clears new marks. The old code writes `pinnedResources` directly and clears neither (bug today) (`Resources/ResourceBrowserHandler.cs`). The per-resource notify toggle is not exposed today.
+
+## Research, skills and codex
+
+- Research: cancelling any queued tech clears the whole queue (`Research.CancelResearch` calls `SetActiveResearch(null)`). Selecting with `SetActiveResearch(tech, clearQueue: true)` replaces the queue and queues every incomplete prerequisite.
+- Research: the game's tech toggle swaps its click handler by queue state, cancel when queued and select otherwise (`ResearchEntry.QueueStateChanged`), so pressing it on a queued tech clears the queue. The old code always selects (`Research/BrowseTab.cs`).
+- Research: label order is name, state, for a locked tech its prerequisites with the completed ones marked, then progress (only when the tech has points) or cost, then unlocks, then description. Search matches the tech name and each unlock's name and description (`Research/ResearchHelper.cs`).
+- Research and skills: the game skips unlock items and skills where `Game.IsCorrectDlcActiveForCurrentSave` is false; the old code does not, so a base game save with Spaced Out installed may list `Mining4` (bug today, not confirmed in game) (`Research/ResearchHelper.cs`, `Skills/SkillsHelper.cs`).
+- Skills: the lock reasons in order (blocking trait, missing prerequisites, points), granted against mastered, stored duplicants (from the screen's `sortableRows`, mastered or locked only), boosters for live bionic duplicants only, unassign prefers installed ones, hat "none" applies at once, and a hat change starts `PutOnHatChore` only if the duplicant owns the hat (`Skills/SkillsHelper.cs`, `Skills/SkillsTab.cs`).
+- Skills: moving onto a Duplicants-tab row selects that duplicant on purpose today, which sets `SkillsScreen.CurrentlySelectedMinion` and refreshes the game's screen; the rewrite decides whether selection follows focus or Enter (`Skills/DupeTab.cs`).
+- Skills: the selected duplicant can be a `MinionIdentity`, a `MinionAssignablesProxy` (the game's row click) or a stored identity; resolve through the proxy's target (`Skills/SkillsHelper.cs`).
+- Skills: the hat name reads `TargetHat` while a change is pending, else `CurrentHat` (`Skills/SkillsHelper.cs`).
+- Skills: the game's booster decrement button does nothing: `SkillsScreen.DecrementBoosterAssignment` tests `if (sMI == null)`, inverted. Unassign keeps calling `AssignableSlotInstance.Unassign` itself, installed-and-matching slot first, last slot first (`Skills/SkillsHelper.cs`).
+- Skills: booster counts follow the game's `RefreshBoosters`: assigned counts slots by the assigned component's prefab id, available counts unassigned pickupables of that tag in the duplicant's world, and assign needs a slot that is unlocked, unassigned and not installed (mid-ejection) (`Skills/SkillsHelper.cs`).
 - Codex: speech per widget type, locked content collapsed, landing on the sub-entry.
-- Resources: clear `newDiscoveries` when the game would. The notify toggle is not exposed today.
+- Codex: lore categories (My Log, E-mails, Journals and so on) exist only as entries' `category` strings, not under `HOME`; discover them, skip ids that are themselves `CategoryEntry` (nested, such as VIDEOTUTORIALS), and keep the fixed top-level order (`Codex/CodexHelper.cs`).
+- Codex: the game calls `ChangeArticle` itself on external links (`OpenCodexToEntry`) and again on every unlock while the codex is open, so the reader follows `ChangeArticle`, not its own clicks. Today an unlock resets the content cursor to the top (bug today) (`Codex/ContentTab.cs`).
+- Codex: building converter effects are spoken as one grouped line per converter (inputs with their outputs, inputless converters folded into the previous group, the Gleaner's byproduct with its input), and the game rows they duplicate are suppressed by exact descriptor text, not by position, because the game's layout changed in U60 (`Codex/WidgetTextExtractor.cs`).
+- Codex: the sub-entries container is detected structurally and collapsed only if every link targets one of the article's own sub-entries; other containers with links are read normally (`Codex/ContentTab.cs`).
+- Codex: the search list over entries, sub-entries and categories is rebuilt once per keystroke, never per item (that froze the game) and never kept across passes (stale after live unlocks); moving to a result must not clear the search (`Codex/CategoriesTab.cs`).
+
+## Space and cosmetics
+
+- Starmap: `LaunchConditionManager.Launch` can refuse silently: it also requires `CheckAbleToFly` (RocketFlight conditions), which `GetLaunchConditionList` does not include. Today the mod pre-checks only that list and says "launched" right after calling `Launch` (bug today) (`Starmap/StarmapHelper.cs`). Speak it only once the spacecraft has left Grounded. Warnings must not block a launch (one-way fuel).
+- Starmap (base game): launch checklist messages are identical across states and only a coloured dot differs; prefix ready, warning or not ready and read the tooltip (`Starmap/StarmapHelper.cs`).
+- Starmap (base game): a destination's name and type name are always identical; say it once. Composition elements can have an empty name; skip them (`Starmap/StarmapHelper.cs`).
+- Starmap (base game): open on the destination details when the telescope has an analysis target and no rocket was selected; a selected command module brings its rocket and destination (`StarmapScreenHandler.cs`).
+- Cluster map: the peeked, hidden and visible announcements (`ClusterMap/HexAnnouncer.cs`). A peeked hex with an object is an entity with `IsVisible` true and `IsVisibleInFOW == Peeked`; it is spoken as the game's `TOOLTIP_PEEKED_HEX_WITH_OBJECT` and scanned under Unknown, never by name.
+- Cluster map: empty harvestable resource containers (`StarmapHexCellInventory`) are entities with `KSelectable.IsSelectable` false; skip them in the hex readout, selection and scanner. Non-empty ones are on `EntityLayer.Debri` and belong with points of interest (`ClusterMap/HexAnnouncer.cs`, `ClusterMap/ClusterScanNavigator.cs`).
+- Cluster map: Up and Down on the hex grid alternate diagonals by the parity of q, so Down retraces Up's hexes (`ClusterMap/HexCursor.cs`).
+- Cluster map: K measures from the start world's asteroid (`ClusterManager.GetStartWorld()`); H and the opening cursor use the active world through `GetMyWorldLocation()`, which also resolves rocket interiors (`ClusterMap/ClusterMapHandler.cs`).
+- Cluster map: when destination mode starts while the map is already open, the game leaves `m_closeOnSelect` false and fires no `OnShow`; the mod forces `m_closeOnSelect` true so the pick closes the map and returns to the side screen (`Patches/ScreenLifecyclePatches.cs`).
+- Cluster map: Escape in destination mode. With `m_closeOnSelect` true the game's `TryHandleCancel` returns false and the mode stays stuck, so set mode Default, trigger the selector's cancel event (94158097) and `ManagementMenu.CloseAll()`; otherwise `TryHandleCancel()` (`ClusterMap/ClusterMapHandler.cs`).
+- Cluster map: `ClusterMapSelectTool.Select` plays no sound, unlike `SelectTool.Select`; play "Select_empty" when opening an entity's details from the map (`ClusterMap/ClusterMapHandler.cs`).
+- Cluster map: the old pick says a bare "no path" (bug today); the game's reason comes from `ClusterGrid.GetPath(start, end, selector, out fail_reason)`, plus the out-of-range line the game builds in `ClusterMapScreen.UpdatePaths`.
+- Supply Closet: leave a sub-screen through `LockerNavigator.PopScreen()` so its history stays right, and only while the navigator is active: `PopScreen` on an empty history throws (`Outfits/OutfitBrowserHandler.cs`).
+- Supply Closet: the wardrobe's rename and delete buttons are icon-only with no `LocText`; label them from the game's `TOOLTIP_RENAME_OUTFIT` and `TOOLTIP_DELETE_OUTFIT` (`Outfits/OutfitDetailTab.cs`).
+- Supply Closet: the Duplicants screen's outfit-type cycler indexes by the `ClothingOutfitUtility.OutfitType` enum value (Clothing, JoyResponse, AtmoSuit, JetSuit); go through `Cycler.GoTo` (`Outfits/OutfitHelper.cs`, `Outfits/MinionDetailTab.cs`).
+- Item drops: `PresentItem` and `PresentNoItemAvailablePrompt` run inside `Show` before any of the mod's screen code is ready; resolve the revealed item from the permit database (`PermitItems.TryGetBoxInfo`, `Db.Get().Permits`) at the server response, not from the labels the reveal animation fills by coroutine (`KleiItemDropHandler.cs`).
+- Printerceptor: `PrinterceptorScreen.SelectEntity` is what sets the print button's interactable state; setting `selectedEntityTag` alone, as the old code does, leaves the button reflecting the previous entry, and `KButton.SignalClick` ignores a non-interactable button. The old code avoided `SelectEntity` because it dereferences prefab components that could throw; which entries throw is open (`PrinterceptorDetailsTab.cs`).
 
 ## Notifications and events
 
-- Notifications batch for 0.2 seconds and collapse by title.
-- Nothing is spoken during load.
-- Achievement and message dialogs opened from a notification.
-- The trapped-duplicant alert works on any world, on the change to trapped and the change to freed.
-- Each of these is an announcement today and becomes an event: world switch, off-world diagnostics, discovery of a world, a worsening diagnostic, a newly discovered resource, the asteroid sequence, Minnow quest rewards and the next site, Auto-Sweeper pickups and deliveries, the sandbox toggle, "saved".
+- Notifications batch in a 0.2 second quiet window that restarts on each new arrival, and collapse by title as "{title} x{count}". Only a title whose count rose since the last flush is spoken; removals are silent. The first flush after a load waits 1 second (`NotificationAnnouncer.cs`).
+- The game sorts notifications by type, then `Idx`, and groups them by `titleText`; the mod's list uses the same order (`NotificationTracker.cs`).
+- `notificationAdded` only covers new notifications. Notifications restored from a save are seeded from `NotificationManager`'s private `notifications` list (`NotificationTracker.cs`).
+- A group's tooltip delegate is evaluated by the game with the whole group; read each member alone with a one-element list, because automation notifiers carry the player's text only there (`NotificationTracker.cs`).
+- A message notification's notifier is a UI object; its entry is named by `message.GetTitle()`. Other notifier names start with a "• " bullet that is stripped (`NotificationSubmenuHandler.cs`).
+- Load: patches the game also runs while restoring a save (worsening diagnostics, off-world diagnostics, world discovered, resource discovered, trapped duplicants, sweeper narration and the pickup earcon) are held by `LoadGate` until 1 second after the first unpause. Notifications have their own load phase: everything present at load, including notifications restored from the save, is spoken once in one batch after the first unpause. Other announcements (Saved, sandbox toggle, Demolior, Minnow, world switch, pause, speed, cycle, alerts, follow) are not gated (`Util/LoadGate.cs`, `NotificationAnnouncer.cs`).
+- Activating a notification follows `NotificationScreen.OnClick`: custom callback, else camera focus and select, else select the notifier; message notifications open their dialog; `clearOnClick` clears (`NotificationActivator.cs`).
+- The game's `NotificationScreen.ShowMessage` always calls `message.OnClick()`, then `ShowDialog()`; the old mod calls it only when there is no dialog, so a message with a dialog loses its camera focus or music stinger (bug today) (`NotificationActivator.cs`).
+- An achievement message has no dialog: its ids are taken from `ColonyAchievementTracker.achievementsToDisplay` before `OnClick` clears them, and the colony summary speaks them (see Management screens).
+- The message dialog's title is upper-cased by the game, its "don't show again" toggle has inverted sprite states and hides every tutorial, its video button exists only on fresh notifications, and Next Message shows only while the Messenger has more (`MessageDialogFrameHandler.cs`).
+- The Demolior notification is a Custom notification with no click focus; activation focuses the sky cell above the crash stamp, found through `GameplayEventManager` (`NotificationActivator.cs`).
+- Dismissing follows the game's dismiss button: only when `showDismissButton`, every member of the title group, and message notifications are also removed from `Messenger` (`NotificationActivator.cs`).
+- The trapped-duplicant alert works on any world, on the change to trapped and the change to freed. It bypasses the game's 300 second row cooldown and active-world gate. The freed line reuses the name heard when the duplicant was trapped, falling back to the game's "stuck" text (`TrappedDuplicantAlertPatch.cs`).
+- A worsening diagnostic is caught on the private `ColonyDiagnosticScreen.DiagnosticRow.TriggerVisualNotification`, so it inherits the game's rules: only rows shown in the sidebar, only the active world, only on a worse opinion, at most once per 300 game seconds per row. An empty message falls back to the opinion word (`Patches/DiagnosticPatches.cs`).
+- Off-world diagnostics come from `WorldSelector.TriggerVisualNotification`, which the game calls every 4 seconds only for a world other than the active one whose overall opinion got worse (`Patches/WorldPatches.cs`).
+- Both public `CameraController.ActiveWorldStarWipe` overloads must be patched; the postfix runs before the switch lands, and speaks only when the target differs from the active world (`Patches/WorldPatches.cs`).
+- `WorldContainer.SetDiscovered` runs again on worlds already discovered; announce only the false to true change, and only in Spaced Out (`Patches/WorldPatches.cs`).
+- All resource discovery funnels through `DiscoveredResources.Discover(Tag, Tag)`; whether the tag was new must be captured in a prefix (`Patches/ResourcePatches.cs`).
+- Minnow rewards register on the grid in `OnSpawn`, one frame after `SpawnReward`; diff the pickupables at the site cell and its left and right neighbours a frame later. All three sites share one name, so site A's name covers the next one (`Patches/MinnowPatches.cs`).
+- Demolior detection is `LargeImpactorNotificationMonitor.CompleteSequence`; health is spoken on each downward 10 percent boundary, reset at detection and at zero (`Patches/LargeImpactorPatches.cs`).
+- `SaveLoader.Save(string, bool, bool)` covers manual saves and autosaves alike for "Saved" (`Patches/GameLifecyclePatches.cs`).
+- Each of these is an announcement today and becomes an event: world switch, off-world diagnostics, discovery of a world, a worsening diagnostic, a newly discovered resource, Demolior (detected, impact, destroyed, and health at each 10 percent step), Minnow quest rewards and the next site, Auto-Sweeper pickups and deliveries, the sandbox toggle, "saved", pause, unpause with speed, speed change, new cycle, red and yellow alert on and off (`GameStateMonitor.cs`), trapped and freed duplicants, status, chore and suit changes while following a duplicant, bot or any Follow Cam target (`DupeNavigator.cs`, `BotNavigator.cs`, `ExternalFollowListener.cs`), the cell readout when a game camera pan ends and when the active world changes, overlay changes (`TileCursorHandler.cs`), the mod loaded line, the update-available line, achievements earned.
 
 ## Menus and input
 
 - Search finds leaves from any level, including ones not opened yet.
 - Typed text goes through the input method editor. Search is suppressed on the frame a screen opens.
+- While an IME composition is in progress every key belongs to the IME; the menu does nothing that frame. IME composition is forced on while a menu is open and set back to automatic when it closes (`BaseMenuHandler.cs`).
+- Type-ahead reads `Input.inputString`, not per-key polls, so several letters in one frame all count, and all of that frame's other keys (Space, Backspace, arrows) are still processed after the letters (`BaseMenuHandler.TryRouteToSearch`).
+- Type-ahead ranks shorter names first within a tier and matches in the name (before the first comma) above matches in the description; a repeated single letter cycles only starts-with matches. WOTR's copy changed both (`TypeAheadSearch.cs`).
+- Search matching ignores accents on both sides and expands œ and æ (`StringUtil.RemoveDiacritics`).
+- Escape with type-ahead active clears the search and does not close the screen (`BaseMenuHandler.HandleKeyDown`).
+- Search fields the game activates on open take typed letters from type-ahead; deactivate them when the screen opens: the destination screen's coordinate field (`ColonySetupHandler.cs`), the resource and diagnostics browsers (`Resources/ResourceBrowserHandler.cs`, `DiagnosticBrowserHandler.cs`), the codex's `searchInputField` (`Codex/CodexScreenHandler.cs`), the gallery's and wardrobe's fields (`Inventory/InventoryScreenHandler.cs`, `Outfits/OutfitBrowserHandler.cs`). The filter side screens: see Side screens by class.
+- Tree moves that cross into another parent speak the changed ancestors first; the details screen confines level-2 moves to the grandparent (`NavTree` crossing scope).
 - Four adjust step sizes.
-- Line review of the last spoken line.
-- Tooltip text is not repeated when it matches the label.
-- The Mac modifier rules: Command is swallowed, and the mod's logical Alt is Command.
+- Line review (Alt+Up and Alt+Down) of the focused item's announcement, re-read live on each press; the position resets only when focus moves, not when the text changes (`LineReview.cs`).
+- Pressing a `KButton` is `PlayPointerDownSound` then `SignalClick(KKeyCode.Mouse0)`; a `MultiToggle` takes a synthetic left click as `OnPointerDown` then `OnPointerClick` (`WidgetOps.cs`).
+- A `KToggle`'s shown state is `ImageToggleState.GetIsActive()` when it has one, not `isOn` (`SideScreenWalker.IsToggleActive`).
+- Tooltips: read the first enabled `ToolTip` on the control, its children, then its parents, after `RebuildDynamicTooltip`. A disabled `ToolTip` (a prefab default the game turned off) can hold a missing-string key, which showed as "MISSING" after story trait popups. TextMeshPro turns sprite tags into private-use characters (U+E000 to U+F8FF) and U+FFFC; strip them, and turn newlines and bullets into sentence breaks (`WidgetOps.cs`). Text made only of zero-width and other format characters counts as blank (`SideScreenWalker.cs`).
+- A tooltip sentence that equals one comma-separated part of the item's own text is dropped; the comparison ignores the verbose role words (`WidgetOps.AppendTooltip`).
+- Text editing: Enter deactivates the field so the game's end-edit runs; Escape restores the old value first; a field the game normally puts into edit mode itself needs the current value written in, because its text is stale from the last edit (`TextEditHelper.cs`).
+- The Mac modifier rules: keys pressed with Command never reach the game, key-up included, because the game cannot see Command and would take Command+F as F; the mod's logical Alt is Command; Ctrl with an arrow key or Space is Option, because macOS claims Control with those; Ctrl+F and text-field copy and paste are Command; any other Ctrl is Control. Help names the Mac keys (`InputUtil.cs`, `ModInputRouter.cs`).
+- Mac text fields: rewrite Option+Left and Right to word moves and Command+arrows to Home and End before `TMP_InputField.KeyPressed` reads them (`TextFieldPatches.cs`).
 - The router sits at priority 50 in the game's input tree, looks actions up in a way that survives rebinding, consumes key-up as well as key-down, and lets Escape and the mouse through.
+- The router blocks Plan1 to Plan16, the camera pans, Find and MoveRelocateTo whatever is on screen. Find crashes the game in `PlanScreen.OnKeyUp` when the build category UI was never opened (`ModInputRouter.cs`).
+- The help key is the physical Slash with Shift, and F12 and Shift+/ have no guard for an open text field (bug today) (`KeyPoller.cs`).
 - The game's own hotkeys can be rebound by the player. Never name them as fixed letters.
+- Key bindings: watch the screen's `waitingForKeyPress` and do nothing with keys while it is set (`KeyBindingsHandler.cs`).
+- Rebinding: delay the click one frame, or Enter gets bound (`KeyBindingsHandler.cs`).
+- The graphics Apply button always exists but is not interactable until a setting changes; list it the moment it becomes interactable (`OptionsMenuHandler.SyncApplyButton`).
 
 ## Speech, audio and the rest
 
 - `TextFilter` and its 25 tests.
 - The gapless Mac voice, Macaw support, voice lookup by identifier, the Tolk override.
+- Text goes to Prism as null-terminated UTF-8; through the ANSI code page every accented line was silently not spoken (`PrismBackend.ToUtf8`).
+- `PrismConfig` must match `prism.h` field for field, or `prism_init` reads the registry from the wrong offset; a test pins the size and offset (`PrismBackend.cs`, `PrismMarshalTests.cs`).
+- The Mac voice ends a render on the delegate's didFinish, not the first zero-frame buffer: AVSpeech splits long text into pieces, and stopping early cut the end of long lines (`MacSpeechStream.cs`).
+- With no saved voice or rate on a Mac, speech follows the Spoken Content voice (`NSSpeechSynthesizer.defaultVoice`) and rate (the undocumented `SpokenContentDefaultVoiceSelectionsByLanguage` key); volume always starts at full (`SpeechOutputSelector.ApplySettings`, `MacSpokenContent.cs`).
+- Control silences a voice-controlled backend, as it silences a screen reader (`KeyPoller.cs`).
+- Identical interrupt lines within 50 ms are spoken once; a longer window swallowed rapid arrowing over identical tiles (`SpeechPipeline.cs`).
 - Six translations and the sync workflow.
-- All sonification and earcons, with fades so tones do not click, through the game's own audio engine.
-- The pause no longer muffles audio. Hover sounds are silent while the mouse is locked.
-- The dev server mutes speech while it drives the game, and the player's next physical key lifts the mute.
-- The update check for installer copies.
-- The mod on and off toggle.
-- Named bookmarks live in `oniaccess-bookmarks.yml` beside each save (`FastTravel/FastTravelStorage.cs`). Numbered ones are in the save.
-- Settings live in `oni-access-config.yml` in the mod's data folder: speech output, voice, rate, volume, earcon volumes, custom scanner categories.
-- A crash while mods load must not leave the game in mod safe mode (`build.sh` clears the flag).
+- After loading the `.po`, `LocString.CreateLocStringKeys` must run again, or interpolated mod strings stay English; the `_klei` suffix is stripped when looking for the file (`LocalizationPatches.cs`, `TranslationLoader.cs`).
+- The startup line is spoken from the `Localization.Initialize` postfix, after the language is set (`LocalizationPatches.cs`).
+- `Game.OnDestroy` fires on scene changes such as loading a save, not only on quit; shutting speech down there silenced the mod after every load (`GameLifecyclePatches.cs`).
+- Reload: Harmony ids are per generation, and the old assembly is removed from `Localization.translatable_assemblies` (`ModuleMain.cs`, `ModuleLoader.cs`).
+- The dev server mutes speech while it drives the game (every route except `/speech`, `/health`, `/` and `/module`, and from launch); the player's next physical key or click lifts it; muted lines still reach `/speech` (`Dev/DevServer.cs`).
+- Dev key injection does not reach `Input.inputString`, so type-ahead letters cannot be injected; injected keys need their key-up the frame after (`DevInput.cs`).
+- The update check for installer copies: Workshop copies (label platform Steam) never check; only a strictly newer semver tag counts; failure is a log line; the line is queued 3 seconds after the main menu appears and held while the mod is off (`UpdateCheck.cs`, `UpdateAnnouncer.cs`).
+- The mod on and off toggle: speak "off" before speech is disabled; on rebuild, put the map below every menu, and use `IsScreenActive`, since alpha-hidden screens keep their object active (`ModToggle.cs`, `ContextDetector.DetectAndActivate`).
+- Settings live in `oni-access-config.yml` in `<Util.RootFolder()>/mods/OniAccess`, out of reach of Workshop updates, holding every setting: speech output, voice (name, language and identifier), rate, volume, all on and off settings, earcon volumes, custom scanner categories. It is written with `EmitDefaults`, because the game's YamlDotNet drops values equal to the type default (`ConfigManager.cs`).
+- A crash while mods load leaves `mod_load_in_progress` set in `mods.json`, and the next boot enters mod safe mode and disables every mod. The Mac EnableMod script (run by `build.sh`) and `windows/build.ps1` clear it, with the mod's crash count and status; the Windows EnableMod tool resets the crash count but not this flag (bug today).
+- Any script that rewrites `mods.json` must write UTF-8 without a byte order mark; with one, the game silently discards all mod state and rediscovers every mod disabled (`windows/build.ps1`).
+
+## Audio
+
+- All sonification and earcons go through FMOD's low-level core system (`RuntimeManager.CoreSystem`), because ONI turns Unity's audio off; clips are the mod's `.ogg` files, tones are generated PCM with 5 ms fades, the flow tone fades 10 ms on start and stop and eases loudness over 100 ms, and footsteps are the game's own FMOD events (`Audio/`).
+- Release an FMOD sound only after its channels are stopped (`Audio/EarconScheduler.cs`).
+- The flow tone is 262 Hz in a one-second looping buffer so the loop holds whole cycles; any other frequency or length clicks at the seam (`Audio/Sonifier.cs`).
+- Footsteps: tiles play `<surface>_footstep` by prefab, solids `Ore_bump_<Substance.GetOreBumpSound>`, liquid `Liquid_footstep` with `liquidDepth`, gas only on ladders; missing events fall back to `Ore_bump_rock`. `_land` events carry a shoe sound and are not used (`Audio/FootstepPlayer.cs`).
+- No earcon on an unrevealed cell, and fog resets the temperature band history; jumps reset it too, so a band tone only follows a step or skip (`TileCursorHandler.UpdateAudioForCell`).
+- The temperature band earcon treats 0 K as vacuum and never sounds across vacuum (`Audio/TemperatureBandEarconSet.cs`, `Skip/TemperatureBand.cs`).
+- Power sonification is not clamped, so an overloaded circuit sounds above the octave (`Audio/SonifierController.SamplePower`).
+- Rail sonification reads the one item on the rail cell against `SolidConduitFlow.MAX_SOLID_MASS`; `GetPickupable` is null when the item was destroyed in transit (`Audio/SonifierController.SampleRail`).
+- Pipe shape tones include bridge ends and joint plates, and the down corners lead with the horizontal tone to match the T shapes (`Audio/ShapeEarconPlayer.cs`).
+- The pause no longer muffles audio: a postfix on `SpeedControlScreen.Pause` stops the `SpeedPausedMigrated` mixer snapshot (`AudioMixerPatches.cs`). Hover sounds are silent while the mouse is locked: `KButton` and `KToggle.OnPointerEnter` skip their sound player and `KSelectable.Hover` gets `playAudio = false` whenever `KInputManager.isMousePosLocked`, whatever the settings (`HoverSoundPatches.cs`).
