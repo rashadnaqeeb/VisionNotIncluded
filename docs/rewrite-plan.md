@@ -241,6 +241,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Known tool bug for F1: `tools/gamewait.py ingame` never succeeds, because `/eval` output starts with "=> ".
 - Wave 0 done: branch `rewrite`, worktree, `CLAUDE.md` replaced, 386 files moved to `legacy/`. The host's files stayed in place.
 - Wave 1 running: F1 and F2.
+- F1 step 1 passed (2026-12-09): the module compiles against the publicized assemblies from the pinned folder, and private members read as ordinary code in the running game on the Mac. The design's gate is cleared.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
