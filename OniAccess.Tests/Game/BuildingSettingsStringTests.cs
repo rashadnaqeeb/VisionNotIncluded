@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Xunit;
 
-namespace OniAccess.Tests {
+namespace OniAccess.Tests.GameHelpers {
 	/// <summary>
 	/// Offline guard on the building-settings readout strings. Every one of these is
 	/// fed to string.Format at speech time with a fixed argument count from
@@ -10,10 +11,7 @@ namespace OniAccess.Tests {
 	/// drops a value the player is relying on. Neither is visible in game, so the
 	/// arity is pinned here instead.
 	/// </summary>
-	static class BuildingSettingsStringTests {
-		private static (string, bool, string) Check(string name, bool ok, string detail)
-			=> (name, ok, ok ? "OK" : detail);
-
+	public class BuildingSettingsStringTests {
 		// Format strings paired with the argument count BuildingSettings passes.
 		private static readonly (string Name, string Format, int Args)[] Formats = {
 			("SETTING_THRESHOLD", (string)STRINGS.ONIACCESS.GLANCE.SETTING_THRESHOLD, 3),
@@ -51,7 +49,8 @@ namespace OniAccess.Tests {
 		/// and requires every marker to survive into the result. Too many placeholders
 		/// throws, too few drops a marker.
 		/// </summary>
-		private static (string, bool, string) PlaceholderArityMatchesCallSites() {
+		[Fact]
+		public void PlaceholderArityMatchesCallSites() {
 			var failures = new List<string>();
 
 			foreach (var entry in Formats) {
@@ -75,11 +74,11 @@ namespace OniAccess.Tests {
 					failures.Add(entry.Name + " left an unfilled placeholder: \"" + result + "\"");
 			}
 
-			return Check("SettingPlaceholderArityMatchesCallSites", failures.Count == 0,
-				string.Join("; ", failures.ToArray()));
+			Assert.True(failures.Count == 0, string.Join("; ", failures.ToArray()));
 		}
 
-		private static (string, bool, string) LiteralsHaveNoPlaceholders() {
+		[Fact]
+		public void LiteralsHaveNoPlaceholders() {
 			var failures = new List<string>();
 
 			foreach (var entry in Literals) {
@@ -91,13 +90,7 @@ namespace OniAccess.Tests {
 					failures.Add(entry.Name + " contains a placeholder: \"" + entry.Text + "\"");
 			}
 
-			return Check("SettingLiteralsHaveNoPlaceholders", failures.Count == 0,
-				string.Join("; ", failures.ToArray()));
-		}
-
-		public static IEnumerable<(string, bool, string)> All() {
-			yield return PlaceholderArityMatchesCallSites();
-			yield return LiteralsHaveNoPlaceholders();
+			Assert.True(failures.Count == 0, string.Join("; ", failures.ToArray()));
 		}
 	}
 }
