@@ -261,6 +261,11 @@ namespace OniAccess.UI.Graph {
 			return null;
 		}
 
+		/// <summary>How many nodes have been declared so far (focusable lines, cells and group
+		/// headers; headings are not nodes). For a caller that asks whether something it ran
+		/// against the builder declared anything: compare before and after.</summary>
+		public int NodeCount => _declared.Count;
+
 		private GraphNode MakeNode(ControlId id, NodeVtable vtable) {
 			if (id == null) throw new ArgumentNullException(nameof(id));
 			if (vtable == null || vtable.Announcements == null || vtable.Announcements.Count == 0)

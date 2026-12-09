@@ -14,18 +14,20 @@ namespace OniAccess.Tests.Controls {
 		public void Dispose() => GraphAnnouncer.SpokenForm = null;
 
 		[Theory]
-		[InlineData("a\nb", "a. b")]
-		[InlineData("a\n\n\nb", "a. b")]
+		[InlineData("Alpha\nBeta", "Alpha. Beta")]
+		[InlineData("Alpha\n\n\nBeta", "Alpha. Beta")]
 		[InlineData("\u2022 text", "text")]
 		[InlineData("x \u2022 y", "x. y")]
 		[InlineData("  text", "text")]
 		// A full stop before a new line must not become two.
-		[InlineData("a.\nb", "a. b")]
-		// The indent between a colon's new line and a bullet must not keep the breaks apart.
-		[InlineData("Label:\n    \u2022 Value", "Label:. Value")]
+		[InlineData("Alpha.\nBeta", "Alpha. Beta")]
+		// After a colon a space is pause enough, whatever the indent before the bullet.
+		[InlineData("Label:\n    \u2022 Value", "Label: Value")]
+		// A sentence the game wrapped by hand reads on.
+		[InlineData("Total downtime in\nthe colony", "Total downtime in the colony")]
 		[InlineData("Nutrient Bar \uFFFC", "Nutrient Bar")]
 		[InlineData("Nutrient Bar \uE00F", "Nutrient Bar")]
-		[InlineData("Nutrient Bar \uE00F, 21.9 °C", "Nutrient Bar, 21.9 °C")]
+		[InlineData("Nutrient Bar \uE00F, 21.9 \u00B0C", "Nutrient Bar, 21.9 \u00B0C")]
 		[InlineData("", "")]
 		[InlineData(null, null)]
 		public void CleanTooltip(string raw, string cleaned) {

@@ -587,8 +587,14 @@ namespace OniAccess.UI {
 					Speak(Screen.ScreenName, SpeechKind.KeyAnswer);
 					return true;
 				}
-				// Nowhere else to go: the only stop stays where it is, in silence.
-				if (stops.Count == 1) return true;
+				// Nowhere else to go: Tab comes round onto the line it left, which is read
+				// again, so the key is not a dead one.
+				if (stops.Count == 1) {
+					Speak(GraphAnnouncer.LeafText(curNode), SpeechKind.KeyAnswer);
+					Spoke(curNode);
+					_live.Rebaseline();
+					return true;
+				}
 				ni = ((ni % stops.Count) + stops.Count) % stops.Count;
 			}
 			return LandOnStop(stops[ni], wrapped);

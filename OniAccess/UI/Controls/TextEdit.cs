@@ -136,6 +136,19 @@ namespace OniAccess.UI.Controls {
 			SayChange();
 		}
 
+#if DEBUG
+		/// <summary>Type characters into the field being edited, each as the key event the
+		/// keyboard would send it, so the field's own limits and listeners apply. For the dev
+		/// server, whose injected text otherwise reaches only the type-ahead search. False when
+		/// no edit is under way.</summary>
+		public static bool DevType(string chars) {
+			if (!Active || _field == null) return false;
+			foreach (char c in chars) _field.ProcessEvent(new Event { type = EventType.KeyDown, character = c });
+			_field.ForceLabelUpdate();
+			return true;
+		}
+#endif
+
 		/// <summary>End any edit without a word (module unload, the mod switched off).</summary>
 		public static void Reset() {
 			if (!Active) return;

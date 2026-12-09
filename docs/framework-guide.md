@@ -98,6 +98,7 @@ The map, the mod's own menus, and game views that are not `KScreen`s or are show
 - `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
 - `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
 - `b.SetStart(id)`: where focus lands first.
+- `b.NodeCount`: how many lines have been declared so far, for code that asks whether something it ran against the builder declared anything.
 - Tables: `GraphSheet` (see "A table" below). Rows as rows, columns as columns, for values the player reads and compares.
 
 Identity, which is what makes focus follow the thing:
@@ -225,7 +226,7 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 
 - Up and Down move through a list or the rows of a table, and wrap at the ends with the game's click sound.
 - Left and Right move across a row or a table's columns, open and close a tree, and change a focused value: no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (`AdjustStep`).
-- Tab and Shift+Tab move between the parts of a screen.
+- Tab and Shift+Tab move between the parts of a screen. On a screen with one part they read the focused line again.
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
@@ -273,7 +274,7 @@ A key of one screen, and a menu key with another meaning on one screen:
 - `SpeechKind.LiveChange`: a value that changed under the focus. Queued.
 - `SpeechKind.Event`: something the game did. Queued. Use the event dispatcher, not this, for anything that should have a setting and a place in the history.
 
-Everything said in one frame goes out as one utterance. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup. A screen rarely calls `Tts.Speak` at all.
+Everything said in one frame goes out as one utterance. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup, and turns the line breaks and bullets inside one label into pauses (a line the game wrapped in mid-sentence reads on), so pass a multi-line label through as it is. A screen rarely calls `Tts.Speak` at all.
 
 ## An event
 
