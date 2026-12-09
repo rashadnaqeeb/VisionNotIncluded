@@ -29,6 +29,9 @@ Each area has a folder, a registration file and a strings file. Work inside your
   - `Tick()`: every frame, after the screens.
   - `Dispose()`: undo what the area hooked into the game or the host. A hook left behind is doubled by the next reload.
 - Strings: `OniAccess/Strings/<Area>Strings.cs`.
+- The order of the areas in `Areas.cs` must never matter to you. What every area needs is ready before the first area runs each step: the events core before `RegisterSettings` (register your events there) and started before `Start` (you may raise one there), speech, the settings no area owns. Two rules keep it so:
+  - Keys are registered in `RegisterInput` only. A key registered later is refused when the module loads, because it would have no saved binding.
+  - Settings and events are registered in `RegisterSettings` only, before the saved file is read. For a settings category two areas share, both call `ModSettingsRegistry.EnsureCategory(path, labels)`; neither assumes the other ran first.
 - Nothing area-specific goes in `ModuleMain.cs` or `Areas.cs`. Shared code (`UI`, `UI/Graph`, `UI/Controls`, `Input`, `Speech`, `Screens`' base classes, the details framework) changes only in its owner thread: ask the orchestrator, or add a helper in your own area.
 - A Harmony patch is a class with `[HarmonyPatch]` anywhere in your area, named `GameType_MethodName_Patch`. The module applies every such class at load and removes them at unload; you write no patching code. Private game methods are named directly (`nameof(InputInit.Awake)`).
 
