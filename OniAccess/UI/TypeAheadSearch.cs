@@ -340,12 +340,12 @@ namespace OniAccess.UI {
 				_tierSortLengths[t].Clear();
 				_tierInSegment[t].Clear();
 			}
-			string foldedBuffer = RemoveDiacritics(trimmed.ToLowerInvariant());
+			string foldedBuffer = Util.StringUtil.RemoveDiacritics(trimmed.ToLowerInvariant());
 
 			for (int i = 0; i < itemCount; i++) {
 				string name = nameByIndex(i);
 				if (string.IsNullOrEmpty(name)) continue;
-				string folded = RemoveDiacritics(name.ToLowerInvariant());
+				string folded = Util.StringUtil.RemoveDiacritics(name.ToLowerInvariant());
 				// Matches inside the name rank ahead of matches inside the description. Folding
 				// changes lengths (a ligature grows, a Korean syllable becomes its letters), so
 				// the end of the name is measured in the folded text, where the match position
@@ -365,7 +365,7 @@ namespace OniAccess.UI {
 					// Joined with a comma, which the matcher treats as a segment end: no match
 					// runs from the name into the description.
 					if (!string.IsNullOrEmpty(secondary))
-						folded = folded + ", " + RemoveDiacritics(secondary.ToLowerInvariant());
+						folded = folded + ", " + Util.StringUtil.RemoveDiacritics(secondary.ToLowerInvariant());
 				}
 				int tier = MatchFolded(folded, foldedBuffer, out int pos);
 				if (tier >= 0) {
@@ -546,7 +546,7 @@ namespace OniAccess.UI {
 		/// match starts in the name once its accents are stripped and its ligatures spelled out.
 		/// </summary>
 		public static int MatchTier(string lowerName, string lowerPrefix, out int position) {
-			return MatchFolded(RemoveDiacritics(lowerName), RemoveDiacritics(lowerPrefix), out position);
+			return MatchFolded(Util.StringUtil.RemoveDiacritics(lowerName), Util.StringUtil.RemoveDiacritics(lowerPrefix), out position);
 		}
 
 		private static int MatchFolded(string lowerName, string lowerPrefix, out int position) {
@@ -641,31 +641,6 @@ namespace OniAccess.UI {
 			}
 
 			return -1;
-		}
-
-		/// <summary>
-		/// Strips diacritics and expands ligatures so accented and composed
-		/// characters match their plain Latin equivalents
-		/// (é→e, ç→c, œ→oe, æ→ae, etc.). A Korean syllable becomes its letters, so the
-		/// syllable being composed matches the start of the finished one.
-		/// </summary>
-		private static string RemoveDiacritics(string text) {
-			var decomposed = text.Normalize(NormalizationForm.FormD);
-			var sb = new StringBuilder(decomposed.Length);
-			for (int i = 0; i < decomposed.Length; i++) {
-				char c = decomposed[i];
-				switch (c) {
-					case 'œ': sb.Append("oe"); break;
-					case 'Œ': sb.Append("oe"); break;
-					case 'æ': sb.Append("ae"); break;
-					case 'Æ': sb.Append("ae"); break;
-					default:
-						if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
-							sb.Append(c);
-						break;
-				}
-			}
-			return sb.ToString();
 		}
 	}
 }

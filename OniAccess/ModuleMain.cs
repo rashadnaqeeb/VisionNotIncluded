@@ -107,6 +107,7 @@ namespace OniAccess {
 		public void Tick() {
 			// Each stage is contained: one that throws must not take the others down
 			// with it (a bad screen must not silence the keys).
+			Stage("load gate", LoadGate.Tick);
 			Stage("input", InputManager.Tick);
 			Stage("screens", ScreenManager.Tick);
 			Stage("typeahead", Navigation.TickTypeahead); // typed letters, after dispatch
@@ -150,6 +151,7 @@ namespace OniAccess {
 			Step("core settings", CoreSettings.Reset);
 			Step("speech", SpeechManager.Shutdown);
 			Step("mod toggle", ModToggle.Reset);
+			Step("load gate", LoadGate.Reset);
 			Step("translation registry", TranslationLoader.Unregister);
 			_stageErrors.Clear();
 		}

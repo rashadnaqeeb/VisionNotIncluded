@@ -37,8 +37,8 @@ namespace OniAccess.Events {
 
 		/// <summary>After the settings have loaded: the pipeline and the history.</summary>
 		public static void Start() {
-			if (Speak == null || Now == null || Loading == null)
-				throw new InvalidOperationException("EventDispatcher.Speak, Now and Loading must be set before Start");
+			if (Speak == null || Answer == null || Now == null || Loading == null)
+				throw new InvalidOperationException("EventDispatcher.Speak, Answer, Now and Loading must be set before Start");
 			History = new EventHistory();
 			_pipeline = new EventPipeline {
 				Repeated = (text, count) => string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, text, count),
@@ -59,6 +59,21 @@ namespace OniAccess.Events {
 		/// where the history can jump to. <paramref name="detail"/> is kept in the history only.</summary>
 		public static void Raise(EventDef def, string text, EventPlace? place = null, string detail = null)
 			=> Raise(new TextEvent(def, text, place, detail));
+
+		/// <summary>The speech of an event that answers a key the player just pressed (the game's
+		/// pause or speed hotkey, cancelling a tool). Must interrupt. Set before <see cref="Start"/>.</summary>
+		public static Action<string> Answer { get; set; }
+
+		/// <summary>Announce an event that is the answer to a key the player just pressed. The
+		/// raiser knows that; nothing else can. It is spoken at once, as any answer to a key is,
+		/// cutting off what was being said, and it does not wait in the batch. It still has its
+		/// switch and its line in the history.</summary>
+		public static void RaiseAsAnswer(EventDef def, string text, EventPlace? place = null) {
+			if (Loading()) return;
+			if (!EventRegistry.Enabled(def) || string.IsNullOrEmpty(text)) return;
+			Answer(text);
+			History.Append(new EventRecord(text, Now(), place));
+		}
 
 		/// <summary>Every frame: take up what was raised, speak what is due.</summary>
 		public static void Tick() {
