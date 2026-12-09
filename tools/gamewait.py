@@ -2,7 +2,7 @@
 """Wait for an OniAccess dev-server state, polling fast and exiting the moment it is ready.
 
   python3 tools/gamewait.py health     # dev server answering
-  python3 tools/gamewait.py menu       # main menu handler active
+  python3 tools/gamewait.py menu       # the main menu is up and the mod has a screen on it
   python3 tools/gamewait.py ingame     # a colony is loaded and interactive
   python3 tools/gamewait.py loadsave   # POST /loadsave (newest save), then wait for ingame
 
@@ -26,11 +26,19 @@ def http(path, body=None, timeout=5):
         return r.read().decode("utf-8", "replace")
 
 
-def screen():
+def state():
+    """The /state route as a dict of its "name: value" lines; empty when the server is not answering."""
     try:
-        return http("/eval", "OniAccess.Dev.DevApi.Screen()")
+        text = http("/state")
     except OSError:
-        return ""
+        return {}
+    facts = {}
+    for line in text.splitlines():
+        name, sep, value = line.partition(": ")
+        if sep and not line.startswith((" ", ">")):
+            facts[name] = value
+    facts["focused"] = next((line[2:].split(" | ")[0] for line in text.splitlines() if line.startswith("> ")), "")
+    return facts
 
 
 def game_alive():
@@ -60,8 +68,8 @@ def main():
 
     check = {
         "health": health,
-        "menu": lambda: "MainMenuHandler" in screen(),
-        "ingame": lambda: screen().startswith("ingame"),
+        "menu": lambda: (lambda f: f.get("scene") == "menu" and f.get("focused") == "MainMenu")(state()),
+        "ingame": lambda: state().get("scene") == "ingame",
     }[args.state]
 
     start = time.time()
