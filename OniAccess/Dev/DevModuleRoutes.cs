@@ -28,11 +28,12 @@ namespace OniAccess.Dev {
 	///                   (<see cref="GuiInspector"/>).
 	///   GET  /keys      the keys live right now, as the context help would list them.
 	///   GET  /speechinfo  the speech layer's own account of itself.
+	///   GET  /measure   what declaring a long list on every render costs (<see cref="RebuildMeter"/>).
 	///   POST /loadsave  body = a save file path, or empty for the newest save. From the
 	///                   main menu only; blocks until the colony is interactive.
 	/// </summary>
 	internal static class DevModuleRoutes {
-		private static readonly string[] Routes = { "/input", "/type", "/state", "/graph", "/gui", "/keys", "/speechinfo", "/loadsave" };
+		private static readonly string[] Routes = { "/input", "/type", "/state", "/graph", "/gui", "/keys", "/speechinfo", "/measure", "/loadsave" };
 
 		public static void Register(HarmonyLib.Harmony harmony) {
 			var s = DevServer.Instance;
@@ -45,6 +46,7 @@ namespace OniAccess.Dev {
 			s.RegisterRoute("/gui", (method, body, query) => s.OnMain(() => GuiInspector.Dump(query)));
 			s.RegisterRoute("/keys", (method, body, query) => s.OnMain(Keys));
 			s.RegisterRoute("/speechinfo", (method, body, query) => s.OnMain(() => SpeechManager.Describe() + "\n"));
+			s.RegisterRoute("/measure", (method, body, query) => s.OnMain(() => RebuildMeter.Run(query), 120));
 			s.RegisterRoute("/loadsave", (method, body, query) => LoadSave(body));
 		}
 
