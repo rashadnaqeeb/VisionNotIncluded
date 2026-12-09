@@ -101,9 +101,15 @@ namespace OniAccess.GameHelpers {
 			ObjectLayer.LogicWire, ObjectLayer.LogicGate, ObjectLayer.ReplacementLogicWire,
 			ConduitType.None, ToolParameterMenu.FILTERLAYERS.LOGIC, () => Game.Instance.logicCircuitSystem);
 
-		/// <summary>Transit tubes: a network with no overlay.</summary>
+		/// <summary>
+		/// Transit tubes: a network with no overlay. A tube piece is an ordinary
+		/// building (it is on the Building layer) that also sits on its own tile
+		/// layer, which is the line layer here: only tube pieces are on it. The
+		/// game registers nothing on a connection layer for tubes: crossings and
+		/// entrances are found as buildings, through their link components.
+		/// </summary>
 		public static readonly UtilityType TravelTube = new UtilityType("tube", HashedString.Invalid,
-			ObjectLayer.TravelTube, ObjectLayer.TravelTubeConnection, ObjectLayer.ReplacementTravelTube,
+			ObjectLayer.TravelTubeTile, ObjectLayer.TravelTubeConnection, ObjectLayer.ReplacementTravelTube,
 			ConduitType.None, null, () => Game.Instance.travelTubeSystem);
 
 		/// <summary>The five networks that have an overlay, in the order the game lists its overlays.</summary>
