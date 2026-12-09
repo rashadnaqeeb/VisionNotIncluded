@@ -237,7 +237,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Game slot: F1 has priority on the game. The orchestrator tells T1 "stand down" and waits for "game free" before F1 launches, and tells T1 "resume" after.
 - Game update taken: U60-764961 to U60-766861 (Steam build 27244950). 1.8.2 works on it: T1 passed every check, 435 tests pass, no log errors. No hotfix needed.
 - Pinned at `~/oni-rig`: `Managed` and `game-source` from U60-766861. `GAME-BUILD.txt` there names the build.
-- The owner has every DLC (Spaced Out, Frosty Planet, Bionic Booster, Prehistoric Planet, DLC5, two cosmetic packs), and the Workshop mod "Falling Sand" plus three translation mods enabled.
+- The owner has every DLC (Spaced Out, Frosty Planet, Bionic Booster, Prehistoric Planet, DLC5, two cosmetic packs). Falling Sand and three translation mods are installed but disabled.
 - Known tool bug for F1: `tools/gamewait.py ingame` never succeeds, because `/eval` output starts with "=> ".
 - Wave 0 done: branch `rewrite`, worktree, `CLAUDE.md` replaced, 386 files moved to `legacy/`. The host's files stayed in place.
 - Wave 1 running: F1 and F2.
@@ -246,7 +246,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 2 order: K1 and K3 start when F1 merges. K2 starts with them on the parts that need no controls and rebases when K1 merges. S7 starts after M3.
 - To tell the owner (2026-12-10):
   - T1's fixture building unlocked one Steam achievement on the owner's account, "Outdoor Renovations", before it set the game's debug-used flag. No more can unlock. Whether to clear it is the owner's choice.
-  - Two game asserts during fixture building raised the crash dialog, which disabled OniAccess, Falling Sand and three translation mods in `mods.json`. T1 was told to re-enable them and now backs up `mods.json` and `kplayerprefs.yaml` to `~/oni-rig/owner-state/` and restores the owner's state when it stops.
+  - Two game asserts during fixture building raised the crash dialog, which disabled OniAccess in `mods.json` (the dialog disables only mods in the stack trace). T1 re-enabled it. Falling Sand and the three translation mods were already off, the owner's own setting; T1's first report that they were enabled was wrong, and they were left off. The owner's baseline `mods.json` and `kplayerprefs.yaml` are in `~/oni-rig/owner-state/`, and `~/oni-rig/restore-owner.sh` restores them and redeploys 1.8.2.
   - T1 switches the game between Spaced Out and base game through `kplayerprefs.yaml` and sets it back to Spaced Out when done.
 - First fixture done: `fixture-spacedout-dlc` (331 buildings, every utility, critter and plant, 10 duplicants, 3 rockets), copy in `~/oni-rig/saves`. Old scanner on it: refresh median 62 ms, forward pass 45 ms, 256,944 cells. The stress save is still to come.
 - Thread ids:
