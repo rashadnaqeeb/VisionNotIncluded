@@ -1,0 +1,90 @@
+using OniAccess.Speech;
+using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
+using Xunit;
+
+namespace OniAccess.Tests.Controls {
+	/// <summary>A tooltip is cleaned into sentences, and spoken only as far as it adds to the
+	/// line it belongs to.</summary>
+	public class TooltipTests: System.IDisposable {
+		public TooltipTests() {
+			GraphAnnouncer.SpokenForm = TextFilter.FilterForSpeech;
+		}
+
+		public void Dispose() => GraphAnnouncer.SpokenForm = null;
+
+		[Theory]
+		[InlineData("a\nb", "a. b")]
+		[InlineData("a\n\n\nb", "a. b")]
+		[InlineData("\u2022 text", "text")]
+		[InlineData("x \u2022 y", "x. y")]
+		[InlineData("  text", "text")]
+		// A full stop before a new line must not become two.
+		[InlineData("a.\nb", "a. b")]
+		// The indent between a colon's new line and a bullet must not keep the breaks apart.
+		[InlineData("Label:\n    \u2022 Value", "Label:. Value")]
+		[InlineData("Nutrient Bar \uFFFC", "Nutrient Bar")]
+		[InlineData("Nutrient Bar \uE00F", "Nutrient Bar")]
+		[InlineData("Nutrient Bar \uE00F, 21.9 °C", "Nutrient Bar, 21.9 °C")]
+		[InlineData("", "")]
+		[InlineData(null, null)]
+		public void CleanTooltip(string raw, string cleaned) {
+			Assert.Equal(cleaned, Spoken.CleanTooltip(raw));
+		}
+
+		[Fact]
+		public void AColonBeforeANewLineLosesItsFullStopInSpeech() {
+			// A room's entry: "<b>Effects:</b>" then a new line.
+			string cleaned = Spoken.CleanTooltip("<b>Effects:</b>\nMorale: +2");
+			Assert.Equal("Effects: Morale: +2", TextFilter.FilterForSpeech(cleaned));
+		}
+
+		[Theory]
+		[InlineData("x", null, null)]
+		[InlineData("", "tip", "tip")]
+		[InlineData(null, "tip", "tip")]
+		// A sentence that is one of the line's comma-separated parts is not said again.
+		[InlineData("a, b", "a", null)]
+		[InlineData("a, b", "c", "c")]
+		// Part of a word is not a repeat.
+		[InlineData("ab, c", "a", "a")]
+		[InlineData("hello", "hello", null)]
+		[InlineData("a, b", "a. b", null)]
+		// The line as a whole, commas and all.
+		[InlineData("Hello, world", "Hello, world.", null)]
+		[InlineData("Gas vent", "gas vent", null)]
+		[InlineData("a", "a. b. c.", "b, c")]
+		public void OnlyWhatATooltipAddsIsKept(string own, string tooltip, string novel) {
+			Assert.Equal(novel, GraphAnnouncer.NovelTooltip(own, tooltip, ", "));
+		}
+
+		[Fact]
+		public void ATooltipThatStartsWithTheItemsNameSaysOnlyTheRest() {
+			// A storage row: the tooltip still has the game's markup, and its first sentence is
+			// the item's name.
+			string novel = GraphAnnouncer.NovelTooltip("Nutrient Bar, 21.9 °C, 12.6 kg",
+				"Nutrient Bar. <sprite=\"oni_sprite_assets\" name=\"germs\"> 2,125 germs [<link=\"FP\">Food Poisoning</link>].", ", ");
+			Assert.Equal("2,125 germs", TextFilter.FilterForSpeech(novel));
+		}
+
+		[Fact]
+		public void ASentenceIsNotDroppedForMatchingTheRoleWord() {
+			var node = new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable {
+					Announcements = new[] {
+						new NodeAnnouncement(() => "Save", kind: AnnouncementKinds.Label),
+						new NodeAnnouncement(() => "button", kind: AnnouncementKinds.Role),
+						new NodeAnnouncement(() => "button. Saves the colony.", kind: AnnouncementKinds.Tooltip),
+					},
+				},
+			};
+			Assert.Equal("Save, button, button, Saves the colony", GraphAnnouncer.LeafText(node));
+		}
+
+		[Fact]
+		public void ForLineReviewEachSentenceIsItsOwn() {
+			Assert.Equal("b. c", GraphAnnouncer.NovelTooltip("a", "a. b. c.", ". "));
+		}
+	}
+}

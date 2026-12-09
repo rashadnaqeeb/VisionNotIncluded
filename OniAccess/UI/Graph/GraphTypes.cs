@@ -158,6 +158,16 @@ namespace OniAccess.UI.Graph {
 		/// behavior; the core only dispatches.</summary>
 		public System.Action OnDelete;
 
+		/// <summary>What a screen's own keys do on this control, by the id of the key's
+		/// registration ("resources.pin"). The key's one handler asks the navigator to run the
+		/// focused control's entry; a control without one leaves the key with nothing to do.
+		/// Null for a control with no such keys.</summary>
+		public Dictionary<string, System.Action> KeyActions;
+
+		/// <summary>For an entry of <see cref="KeyActions"/> under the same id: the line spoken
+		/// right after it ran, or null for none.</summary>
+		public Dictionary<string, Func<string>> KeyStates;
+
 		/// <summary>Optional. A stop-entry LANDING hint for multi-select lists: when Tab enters this
 		/// node's stop with no remembered position, the first node whose hint is true is where focus
 		/// lands (before the generic "selected radio/tab" rule, which such lists don't satisfy:

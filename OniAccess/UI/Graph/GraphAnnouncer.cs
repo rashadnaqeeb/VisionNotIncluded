@@ -159,13 +159,20 @@ namespace OniAccess.UI.Graph {
 		public static string LeafText(GraphNode node, string withoutKind) {
 			var anns = EffectiveAnnouncements(node);
 			var sb = new StringBuilder();
+			var own = new StringBuilder(); // the control's own text: what a tooltip is compared with
 			for (int i = 0; i < anns.Count; i++) {
 				if (anns[i].Kind == AnnouncementKinds.Hint) continue; // Compose puts it last
 				if (withoutKind != null && anns[i].Kind == withoutKind) continue;
 				string t = PartText(anns[i]);
 				if (string.IsNullOrEmpty(t)) continue;
-				// A description that only says what the line has said already.
-				if (anns[i].Kind == AnnouncementKinds.Tooltip && Says(sb.ToString(), t)) continue;
+				if (anns[i].Kind == AnnouncementKinds.Tooltip) {
+					// Only what the tooltip adds to the line.
+					t = NovelTooltip(own.ToString(), t, ", ");
+					if (string.IsNullOrEmpty(t)) continue;
+				} else if (IsOwnText(anns[i].Kind)) {
+					if (own.Length > 0) own.Append(", ");
+					own.Append(t);
+				}
 				if (sb.Length > 0) sb.Append(", ");
 				sb.Append(t);
 			}
@@ -198,14 +205,55 @@ namespace OniAccess.UI.Graph {
 		/// changed by it. Null = texts are compared as they are.</summary>
 		public static Func<string, string> SpokenForm;
 
-		// Compared as spoken: one of the two may still have the game's markup.
-		private static bool Says(string line, string text) {
-			if (SpokenForm != null) {
-				line = SpokenForm(line);
-				text = SpokenForm(text);
+		/// <summary>Whether a part of this kind is the control's own text (its label, its value,
+		/// its state), which a tooltip may only repeat. A role word and a position are not: a
+		/// tooltip sentence is never dropped for matching one of those.</summary>
+		public static bool IsOwnText(string kind) =>
+			kind != AnnouncementKinds.Role && kind != AnnouncementKinds.Position
+			&& kind != AnnouncementKinds.Tooltip && kind != AnnouncementKinds.Hint;
+
+		private static readonly string[] SentenceBreak = { ". " };
+		private static readonly string[] SegmentBreak = { ", " };
+
+		/// <summary>
+		/// A tooltip as far as it adds to the control's own text. The tooltip is taken sentence by
+		/// sentence; a sentence that is the whole of <paramref name="own"/>, or one of its
+		/// comma-separated parts, is left out (a storage row's tooltip starts with the item's
+		/// name, which the row has just said). What is left is joined with
+		/// <paramref name="separator"/>: a comma for speech, a full stop where each sentence is
+		/// to be a line of its own. Null when nothing is left.
+		///
+		/// Texts are compared as they will be spoken (<see cref="SpokenForm"/>) and without regard
+		/// to case; what is returned is the game's own text, less the full stop that ended each
+		/// sentence.
+		/// </summary>
+		public static string NovelTooltip(string own, string tooltip, string separator) {
+			if (string.IsNullOrEmpty(tooltip)) return null;
+			string ownSpoken = Spoken(own ?? "").Trim();
+			var said = ownSpoken.Split(SegmentBreak, StringSplitOptions.None);
+			StringBuilder novel = null;
+			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
+				string kept = sentence.TrimEnd('.', ' ');
+				string spoken = Spoken(kept).Trim().TrimEnd('.', ' ');
+				if (spoken.Length == 0) continue;
+				if (string.Equals(spoken, ownSpoken.TrimEnd('.', ' '), StringComparison.OrdinalIgnoreCase)) continue;
+				bool repeats = false;
+				foreach (string part in said)
+					if (string.Equals(spoken, part.Trim(), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
+				if (repeats) continue;
+				if (novel == null) novel = new StringBuilder();
+				else novel.Append(separator);
+				novel.Append(kept);
 			}
-			return line.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
+			return novel?.ToString();
 		}
+
+		// Compared as spoken: a text may still have the game's markup.
+		private static string Spoken(string text) => SpokenForm != null ? SpokenForm(text) : text;
+
+		// Whether a line already says a text (a hint the control has just said is not repeated).
+		private static bool Says(string line, string text) =>
+			Spoken(line).IndexOf(Spoken(text), StringComparison.OrdinalIgnoreCase) >= 0;
 
 		/// <summary>Pluggable "n of m" wording (localized by the module); null = no auto positions.</summary>
 		public static Func<int, int, string> PositionText;

@@ -24,16 +24,20 @@ namespace OniAccess.UI {
 			=> new NodeAnnouncement(value, live: live, kind: AnnouncementKinds.Value);
 
 		/// <summary>The disabled-state part: silent while enabled, "unavailable" otherwise, followed by
-		/// the game's own reason when <paramref name="reason"/> gives one (the tooltip of a greyed
-		/// button). Live, so a control greying out under focus says so. A disabled control is still
-		/// declared: the player hears that it is there and why it cannot be used.</summary>
+		/// the game's own reason when <paramref name="reason"/> gives one. Live, so a control greying
+		/// out under focus says so. A disabled control is still declared: the player hears that it is
+		/// there and why it cannot be used. Where the game's reason is the control's tooltip, the
+		/// tooltip part says it and no reason is passed here.</summary>
 		public static NodeAnnouncement DisabledPart(Func<bool> enabled, Func<string> reason = null)
-			=> new NodeAnnouncement(() => {
-				if (enabled == null || enabled()) return null;
-				string why = reason?.Invoke();
-				return string.IsNullOrEmpty(why) ? (string)STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE
-					: STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE + ", " + why;
-			}, live: true, kind: AnnouncementKinds.Enabled);
+			=> new NodeAnnouncement(() => enabled == null || enabled() ? null : Unavailable(reason),
+				live: true, kind: AnnouncementKinds.Enabled);
+
+		/// <summary>"unavailable", with the reason after it when there is one.</summary>
+		public static string Unavailable(Func<string> reason = null) {
+			string why = reason?.Invoke();
+			return string.IsNullOrEmpty(why) ? (string)STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE
+				: STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE + ", " + why;
+		}
 
 		/// <summary>The selected-state part: "selected" when selected, silent otherwise. Live, so a
 		/// selection moving under focus says so.</summary>
@@ -46,10 +50,39 @@ namespace OniAccess.UI {
 		public static NodeAnnouncement TooltipPart(Func<string> tooltip)
 			=> new NodeAnnouncement(tooltip, kind: AnnouncementKinds.Tooltip);
 
-		/// <summary>Add a tooltip to a node a factory made.</summary>
+		/// <summary>Give a node a tooltip, in place of the one it has (a node over a live control
+		/// reads that control's own tooltip unless told otherwise).</summary>
 		public static NodeVtable WithTooltip(this NodeVtable node, Func<string> tooltip) {
-			if (tooltip == null) return node;
-			node.Announcements = new List<NodeAnnouncement>(node.Announcements) { TooltipPart(tooltip) };
+			var parts = new List<NodeAnnouncement>(node.Announcements ?? new NodeAnnouncement[0]);
+			parts.RemoveAll(p => p.Kind == AnnouncementKinds.Tooltip);
+			if (tooltip != null) parts.Add(TooltipPart(tooltip));
+			node.Announcements = parts;
+			return node;
+		}
+
+		/// <summary>Take a node's tooltip away: for a control whose tooltip only says what its
+		/// screen already says elsewhere.</summary>
+		public static NodeVtable WithoutTooltip(this NodeVtable node) => node.WithTooltip(null);
+
+		/// <summary>Add a value to a node that has none of its own: a button that shows a count,
+		/// a row whose second text is its state. Spoken after the label, and live.</summary>
+		public static NodeVtable WithValue(this NodeVtable node, Func<string> value) {
+			var parts = new List<NodeAnnouncement>(node.Announcements ?? new NodeAnnouncement[0]);
+			int at = parts.FindIndex(p => p.Kind != AnnouncementKinds.Label);
+			parts.Insert(at < 0 ? parts.Count : at, ValuePart(value));
+			node.Announcements = parts;
+			return node;
+		}
+
+		/// <summary>What one of the screen's own keys does on this node. <paramref name="actionKey"/>
+		/// is the id the key was registered under; the key's handler calls
+		/// <see cref="Navigation.RunKey"/> with the same id, and the focused node's entry runs.
+		/// <paramref name="state"/> is spoken at once after it (the new state: "pinned").</summary>
+		public static NodeVtable On(this NodeVtable node, string actionKey, System.Action handler, Func<string> state = null) {
+			if (node.KeyActions == null) node.KeyActions = new Dictionary<string, System.Action>();
+			if (node.KeyStates == null) node.KeyStates = new Dictionary<string, Func<string>>();
+			node.KeyActions[actionKey] = handler;
+			node.KeyStates[actionKey] = state;
 			return node;
 		}
 
@@ -71,11 +104,12 @@ namespace OniAccess.UI {
 
 		/// <summary>A push button: "label[, unavailable, reason][, button]". Enter runs
 		/// <paramref name="activate"/>, which presses the live control. It runs for a disabled
-		/// button too, so the game's own refusal and its sound come along; pass
-		/// <paramref name="pressWhenDisabled"/> false for a button whose click must not be sent
-		/// while it is disabled.</summary>
+		/// button too, so the game's own refusal and its sound come along, and "unavailable" is
+		/// said again; pass <paramref name="pressWhenDisabled"/> false for a button whose click
+		/// must not be sent while it is disabled.</summary>
 		public static NodeVtable Button(Func<string> label, System.Action activate, Func<bool> enabled = null,
 			Func<string> disabledReason = null, bool pressWhenDisabled = true) {
+			bool refused = false; // whether the last press found the button disabled
 			return new NodeVtable {
 				ControlType = ControlTypes.Button,
 				Announcements = new List<NodeAnnouncement> {
@@ -83,8 +117,10 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
+				StateText = () => refused ? Unavailable(disabledReason) : null,
 				OnActivate = () => {
-					if (!pressWhenDisabled && enabled != null && !enabled()) return;
+					refused = enabled != null && !enabled();
+					if (refused && !pressWhenDisabled) return;
 					activate?.Invoke();
 				},
 			};
@@ -98,18 +134,30 @@ namespace OniAccess.UI {
 			Func<bool> enabled = null, Func<string> disabledReason = null, bool announceOnActivate = true) {
 			Func<string> value = () => isChecked != null && isChecked()
 				? (string)STRINGS.ONIACCESS.STATES.ON : (string)STRINGS.ONIACCESS.STATES.OFF;
+			return Switch(label, value, onToggle, enabled, disabledReason, announceOnActivate);
+		}
+
+		/// <summary>A switch whose state is words of its own ("label, state[, unavailable][, toggle]"):
+		/// a control with more states than on and off. Enter runs <paramref name="onToggle"/> and
+		/// the new state is spoken at once, unless <paramref name="announceOnActivate"/> is false.</summary>
+		public static NodeVtable Switch(Func<string> label, Func<string> state, System.Action onToggle,
+			Func<bool> enabled = null, Func<string> disabledReason = null, bool announceOnActivate = true) {
+			bool refused = false;
 			return new NodeVtable {
 				ControlType = ControlTypes.Toggle,
 				Announcements = new List<NodeAnnouncement> {
 					LabelPart(label),
 					// Live as well as spoken after Enter: the navigator rebaselines the live watch
 					// after it has spoken the new value, so it is not said twice.
-					ValuePart(value),
+					ValuePart(state),
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
-				StateText = announceOnActivate ? value : null,
-				OnActivate = () => onToggle?.Invoke(),
+				StateText = () => refused ? Unavailable(disabledReason) : announceOnActivate ? state?.Invoke() : null,
+				OnActivate = () => {
+					refused = enabled != null && !enabled();
+					onToggle?.Invoke();
+				},
 			};
 		}
 
@@ -128,10 +176,50 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
-				StateText = value, // spoken after each step, so a held key reads the value as it goes
-				OnAdjust = (sign, step) => {
-					if (enabled != null && !enabled()) return;
-					adjust?.Invoke(sign, step);
+				// Spoken after each step, so a held key reads the value as it goes, and a step
+				// that changed nothing (an end of the range, a value the game refused) says so
+				// by saying the same value again.
+				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
+				// A disabled control gets the step too: its handler refuses it with the game's sound.
+				OnAdjust = (sign, step) => adjust?.Invoke(sign, step),
+			};
+		}
+
+		/// <summary>A choice among a few options, stepped through in place ("label, option[,
+		/// unavailable][, picker]"): Right and Left call <paramref name="step"/> with +1 or -1,
+		/// which picks the next or the previous option, and the option is spoken.</summary>
+		public static NodeVtable Picker(Func<string> label, Func<string> value, Action<int> step,
+			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			return new NodeVtable {
+				ControlType = ControlTypes.ComboBox,
+				Announcements = new List<NodeAnnouncement> {
+					LabelPart(label),
+					ValuePart(value),
+					DisabledPart(enabled, disabledReason),
+				},
+				SearchText = label,
+				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
+				OnAdjust = Adjust.OneSize(sign => step?.Invoke(sign)),
+			};
+		}
+
+		/// <summary>A text field ("[label, ]text[, unavailable]"): Enter runs
+		/// <paramref name="edit"/>, which starts typing in the live field.</summary>
+		public static NodeVtable TextField(Func<string> label, Func<string> text, System.Action edit,
+			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			bool refused = false;
+			return new NodeVtable {
+				ControlType = ControlTypes.TextField,
+				Announcements = new List<NodeAnnouncement> {
+					LabelPart(label),
+					ValuePart(text),
+					DisabledPart(enabled, disabledReason),
+				},
+				SearchText = label,
+				StateText = () => refused ? Unavailable(disabledReason) : null,
+				OnActivate = () => {
+					refused = enabled != null && !enabled();
+					edit?.Invoke();
 				},
 			};
 		}
@@ -151,7 +239,7 @@ namespace OniAccess.UI {
 		}
 
 		/// <summary>A dropdown ("label, current option[, unavailable][, picker]"): Enter opens the list
-		/// of options (usually <see cref="Screens.ChoiceSubmenuScreen.Open"/>). The value part is
+		/// of options. The value part is
 		/// live, so coming back from the list with a new pick says it.</summary>
 		public static NodeVtable Dropdown(Func<string> label, Func<string> value, System.Action openList,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
