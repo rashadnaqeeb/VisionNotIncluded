@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 
-namespace OniAccess.Handlers.Tiles.Sections {
+namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Phase-change and overheat proximity warnings shared by
 	/// BuildingSection and DebrisSection on the temperature overlay.
 	/// </summary>
-	static class TemperatureWarnings {
+	public static class TemperatureWarnings {
 		public static void AppendPhaseWarnings(PrimaryElement pe, List<string> tokens) {
 			float temp = pe.Temperature;
 			Element element = pe.Element;

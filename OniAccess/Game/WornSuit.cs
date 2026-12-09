@@ -1,4 +1,4 @@
-namespace OniAccess.Util {
+namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Names the practical suit a duplicant is wearing (atmo, jet, lead, or
 	/// oxygen mask). Clothing is excluded: only items tagged GameTags.Suit
