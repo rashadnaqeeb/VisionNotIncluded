@@ -11,6 +11,7 @@ namespace OniAccess.Tests {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly List<string> _errors = new List<string>();
 		private readonly FakeEventSettings _settings = new FakeEventSettings();
+		private readonly List<string> _answered = new List<string>();
 		private readonly Action<string> _errorFn = Log.ErrorFn;
 		private readonly EventDef _stress;
 		private readonly EventDef _cycle;
@@ -45,6 +46,7 @@ namespace OniAccess.Tests {
 			_stress = EventRegistry.Register(EventTestKit.Def("stress", EventTestKit.Duplicants));
 			_cycle = EventRegistry.Register(EventTestKit.Def("cycle"));
 			EventDispatcher.Speak = _spoken.Add;
+			EventDispatcher.Answer = _answered.Add;
 			EventDispatcher.Now = () => _now;
 			EventDispatcher.Loading = () => _loading;
 			EventDispatcher.Start();
@@ -53,6 +55,7 @@ namespace OniAccess.Tests {
 		public void Dispose() {
 			EventDispatcher.Dispose();
 			EventDispatcher.Speak = null;
+			EventDispatcher.Answer = null;
 			EventDispatcher.Now = null;
 			EventDispatcher.Loading = null;
 			EventRegistry.Clear();
@@ -205,6 +208,26 @@ namespace OniAccess.Tests {
 			Assert.Equal(0, second.Asked);
 			TickPastTheWindow();
 			EventTestKit.AssertLines(_spoken, "first", "second");
+		}
+
+		[Fact]
+		public void An_answer_to_a_key_is_spoken_at_once_and_kept() {
+			EventDispatcher.RaiseAsAnswer(_cycle, "paused", new EventPlace(0, 7));
+			Assert.Equal(new List<string> { "paused" }, _answered);
+			Assert.Empty(_spoken); // never through the queued path as well
+			EventDispatcher.History.Step(-1);
+			Assert.Equal("paused", EventDispatcher.History.Current.Value.Text);
+		}
+
+		[Fact]
+		public void An_answer_to_a_key_keeps_its_switch_and_the_load_gate() {
+			_settings.Values["events.colony.cycle.enabled"] = false;
+			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
+			_settings.Values["events.colony.cycle.enabled"] = true;
+			_loading = true;
+			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
+			Assert.Empty(_answered);
+			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
 		[Fact]
