@@ -49,21 +49,36 @@ namespace OniAccess.Tests.Details {
 		}
 
 		[Fact]
-		public void EveryConcreteSideScreenClassHasAnEntry() {
+		public void EveryConcreteSideScreenClassHasALineOfItsOwn() {
+			// Its own line, not a base class's: a class a game update derives from
+			// a registered one must be looked at too.
 			var missing = GameSideScreenClasses()
-				.Where(t => !t.IsAbstract && SideScreens.Find(t) == null)
+				.Where(t => !t.IsAbstract && SideScreens.Own(t) == null)
 				.Select(t => t.Name).ToList();
 			Assert.True(missing.Count == 0, "side screen classes with no section, no other tab, no \"never shown\" reason and no pending line: "
 				+ string.Join(", ", missing));
 		}
 
 		[Fact]
-		public void AnAbstractClassNeedsNoSection() {
-			foreach (var type in GameSideScreenClasses().Where(t => t.IsAbstract)) {
-				var entry = SideScreens.Find(type);
-				Assert.True(entry == null || entry.Kind != SideScreens.Kind.Pending,
-					type.Name + " is abstract: the game never shows it, so no section is owed");
-			}
+		public void AnAbstractClassHasNoLine() {
+			// A line on an abstract class would be inherited by every class that
+			// derives from it and has none, a Workshop mod's included.
+			foreach (var type in GameSideScreenClasses().Where(t => t.IsAbstract))
+				Assert.Null(SideScreens.Own(type));
+		}
+
+		[Fact]
+		public void AClassReadByItsBaseUsesTheBaseSection() {
+			SideScreens.Reset();
+			var receptacle = new ReceptacleProbe();
+			SideScreens.Register(receptacle);
+			SideScreens.ReadByBase<IncubatorSideScreen>();
+			Assert.Equal(SideScreens.Kind.BaseSection, SideScreens.Own(typeof(IncubatorSideScreen)).Kind);
+			Assert.True(ReferenceEquals(receptacle, SideScreens.Find(typeof(IncubatorSideScreen)).Section));
+			// With no base entry there is nothing to read it.
+			SideScreens.Reset();
+			SideScreens.ReadByBase<IncubatorSideScreen>();
+			Assert.Null(SideScreens.Find(typeof(IncubatorSideScreen)));
 		}
 
 		[Fact]

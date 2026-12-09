@@ -45,9 +45,10 @@ namespace OniAccess.Screens.Details {
 			var current = screen.currentTask;
 			if (current.gameObject.activeSelf && current.targetChore != null) {
 				w.Section(ControlId.Structural("errands:current"), () => STRINGS.ONIACCESS.DETAILS.CURRENT_TASK);
-				// Keyed as the current errand, so focus stays on it from one errand to
-				// the next, and follows an errand that goes there from the list.
-				w.Line(ControlId.Referenced(current.targetChore, "errands:current-errand"), Errand(current));
+				// Keyed as the slot, not as the errand in it: focus stays on "current
+				// task" from one errand to the next, and does not follow an errand
+				// that goes back into the list.
+				w.Line(ControlId.Structural("errands:current-errand"), Errand(current));
 			}
 
 			foreach (var group in screen.priorityGroups) {

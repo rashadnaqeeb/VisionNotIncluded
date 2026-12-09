@@ -21,7 +21,6 @@ namespace OniAccess.Screens.Details {
 
 			SideScreens.ReadByTab<MinionTodoSideScreen>("Errands");
 
-			SideScreens.NeverShown<SingleItemSelectionSideScreenBase>("abstract base of FilterSideScreen and SingleItemSelectionSideScreen");
 			SideScreens.NeverShown<NoConfigSideScreen>("IsValidForTarget is always false; the \"no configuration\" message is the details screen's own");
 			SideScreens.NeverShown<ConditionListSideScreen>("IsValidForTarget is always false; only its static SetRowState is used, by the Status tab's process conditions");
 			SideScreens.NeverShown<HabitatModuleSideScreen>("IsValidForTarget is always false");

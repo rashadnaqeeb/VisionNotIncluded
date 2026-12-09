@@ -80,10 +80,18 @@ namespace OniAccess.Screens.Details {
 		}
 
 		// Enter clicks the row's button (the game selects the stored or moving thing).
+		// The game numbers these rows and gives row n to whatever is n-th now, so
+		// the thing a row stands for can change under the focus. The text is
+		// watched: when it does, the new one is spoken before Enter can act on it.
 		private static void ButtonRow(TabWriter w, DetailLabelWithButton row) {
-			w.Line(DetailsIds.For(row.gameObject), ControlNodes.Button(row.button,
+			var node = ControlNodes.Button(row.button,
 				label: () => Join(Shown(row.label), Shown(row.label2), Shown(row.label3)))
-				.WithTooltip(() => Spoken.Tooltip(row.toolTip)));
+				.WithTooltip(() => Spoken.Tooltip(row.toolTip));
+			var parts = new List<NodeAnnouncement>(node.Announcements);
+			for (int i = 0; i < parts.Count; i++)
+				if (parts[i].Kind == AnnouncementKinds.Label) parts[i] = new NodeAnnouncement(parts[i].Text, live: true, kind: AnnouncementKinds.Label);
+			node.Announcements = parts;
+			w.Line(DetailsIds.For(row.gameObject), node);
 		}
 
 		/// <summary>

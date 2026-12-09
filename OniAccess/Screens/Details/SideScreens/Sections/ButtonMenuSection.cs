@@ -17,15 +17,21 @@ namespace OniAccess.Screens.Details {
 			for (int i = 0; i < controls.Count; i++) {
 				var control = controls[i];
 				var button = screen.liveButtons[i].GetComponentInChildren<KButton>();
+				bool refused = false;
 				b.AddItem(ControlNodes.Id(button), new NodeVtable {
 					ControlType = ControlTypes.Button,
 					Announcements = new List<NodeAnnouncement> {
 						new NodeAnnouncement(() => control.SidescreenButtonText, live: true, kind: AnnouncementKinds.Label),
-						GraphNodes.DisabledPart(() => control.SidescreenButtonInteractable()),
+						// The button's own state, which is what a click meets.
+						GraphNodes.DisabledPart(() => Press.Enabled(button)),
 						GraphNodes.TooltipPart(() => control.SidescreenButtonTooltip),
 					},
 					SearchText = () => control.SidescreenButtonText,
-					OnActivate = () => Press.Click(button),
+					StateText = () => refused ? GraphNodes.Unavailable() : null,
+					OnActivate = () => {
+						refused = !Press.Enabled(button);
+						Press.Click(button);
+					},
 				});
 			}
 		}

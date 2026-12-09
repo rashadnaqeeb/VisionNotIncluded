@@ -89,13 +89,13 @@ namespace OniAccess.Screens.Details {
 		/// <summary>
 		/// The header of an errand: the game's name for it, and after it, for a
 		/// delivery, the item (the one picked up once a duplicant holds it, else the
-		/// one asked for), and for any other errand of a fabricator, the recipe.
+		/// one asked for), and for a fabricator's own work errand, the recipe.
 		/// </summary>
 		private static string Header(Chore chore, LocText shown) {
 			// The building is gone, and the chore's name with it: the entry still shows the name.
 			if (chore.isNull) return Spoken.Text(shown);
 			string name = GameUtil.GetChoreName(chore, null);
-			string detail = chore is FetchChore fetch ? FetchedItem(fetch) : RecipeName(chore.gameObject);
+			string detail = chore is FetchChore fetch ? FetchedItem(fetch) : RecipeName(chore);
 			return string.IsNullOrEmpty(detail) ? name : string.Format(STRINGS.ONIACCESS.DETAILS.ERRAND_DETAIL, name, detail);
 		}
 
@@ -109,11 +109,12 @@ namespace OniAccess.Screens.Details {
 			return fetch.tagsFirst.ProperName();
 		}
 
-		// The recipe a fabricator is working on, or will work on next. Null for
-		// any other building, and for a fabricator with no order.
-		private static string RecipeName(GameObject building) {
-			var fabricator = building.GetComponent<ComplexFabricator>();
-			if (fabricator == null) return null;
+		// The recipe of a fabricator's own work errand: the order it is working
+		// on, or will work on next. Null for any other errand (a repair, a
+		// disinfection), and for a fabricator with no order.
+		private static string RecipeName(Chore chore) {
+			var fabricator = chore.gameObject.GetComponent<ComplexFabricator>();
+			if (fabricator == null || !ReferenceEquals(fabricator.chore, chore)) return null;
 			var recipe = fabricator.CurrentWorkingOrder ?? fabricator.NextOrder;
 			return recipe?.GetUIName(includeAmounts: false);
 		}

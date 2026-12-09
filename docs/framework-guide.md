@@ -323,12 +323,13 @@ What a section is:
 
 Other entries in a family file:
 
+- `SideScreens.ReadByBase<T>()`: the class adds nothing the player meets to the side screen class it derives from, so that class's section reads it.
 - `SideScreens.ReadByTab<T>("Errands")`: the class is read by another tab of the details screen.
 - `SideScreens.NeverShown<T>("reason")`: the game never shows the class. No fake section. If the game shows it after all, that is an error in the log.
 - `SideScreens.Pending<T>("S2")`: not written yet. In the game such a screen shows as its title alone, with a warning in the log.
 - `SideScreens.Unknown = section`: the reader for side screens no entry covers (Workshop mods). A Workshop class that derives from a game class uses that class's section: lookup is by exact type, then the nearest base class with an entry.
 
-The registration test (`OniAccess.Tests/Details/SideScreenRegistrationTests.cs`) takes the list of side screen classes from the game's assembly and fails for a concrete class with no entry. Abstract classes need none.
+The registration test (`OniAccess.Tests/Details/SideScreenRegistrationTests.cs`) takes the list of side screen classes from the game's assembly and fails for a concrete class with no line of its own, also where it derives from a registered class. Abstract classes have none: a line on one would be inherited by every class under it.
 
 ### A secondary screen
 
@@ -368,7 +369,7 @@ When a tool takes over from the select tool (copy settings and move to from the 
 
 ### Appearance descriptions
 
-`AppearanceDescriptions` (`OniAccess/Screens/Details/AppearanceDescriptions.cs`) is the one table of the mod-written descriptions of duplicants and critters, keyed by the game's own ids. Screens that show a duplicant or a critter ask it; nobody builds a string key at run time. An offline test checks that every personality and critter of the game has an entry.
+`AppearanceDescriptions` (`OniAccess/Screens/Details/AppearanceDescriptions.cs`) is the one table of the mod-written descriptions of duplicants and critters, keyed by the game's own ids (`Personality.nameStringKey`, a critter config's `ID`). Screens that show a duplicant or a critter ask it: `ForPersonality(personality)` (also takes a `MinionIdentity`, a `MinionStartingStats` or the key) and `ForCritter(gameObject)` or `ForCritter(tag)`, where a young critter gets its adult's. Null means there is none; the line is then left out. Nobody builds a string key at run time. An offline test checks that every personality and critter of the game has an entry, and lists the few robots and the hive that have no description.
 
 ## Errors
 

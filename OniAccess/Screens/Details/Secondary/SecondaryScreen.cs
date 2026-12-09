@@ -40,7 +40,14 @@ namespace OniAccess.Screens.Details {
 		}
 
 		// Over the details screen, whatever sort key the game gave the prefab.
-		public override int Layer => Layers.Game + (int)DetailsScreen.Instance.GetSortKey() + 1;
+		// (The details screen is gone once the colony unloads, while the manager
+		// may still ask where a screen that just left was.)
+		public override int Layer {
+			get {
+				var details = DetailsScreen.Instance;
+				return Layers.Game + (details == null ? 0 : (int)details.GetSortKey()) + 1;
+			}
+		}
 
 		/// <summary>The title the game shows over the secondary screen.</summary>
 		public override string ScreenName => ControlNodes.Read(DetailsScreen.Instance.sideScreen2Title);

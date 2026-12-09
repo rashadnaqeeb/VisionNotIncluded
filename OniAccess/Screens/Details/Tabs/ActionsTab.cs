@@ -11,8 +11,8 @@ namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// The actions tab: the game's user menu for the selected thing, in the
 	/// game's order, then the priority control the user menu holds, then the
-	/// title bar's buttons (the database entry, the resource pin, rename and
-	/// shuffle name) while the game shows them.
+	/// title bar's buttons (the database entry, the resource pin and rename)
+	/// while the game shows them.
 	///
 	/// The user menu is the one <c>UserMenuScreen</c> the root menu makes under
 	/// the details screen's user menu panel (<c>RootMenu.userMenu</c>). It throws
@@ -259,8 +259,10 @@ namespace OniAccess.Screens.Details {
 			DeclareButton(w, view.CodexEntryButton, () => global::STRINGS.UI.TOOLTIPS.OPEN_CODEX_ENTRY);
 			DeclareButton(w, view.PinResourceButton, () => STRINGS.ONIACCESS.DETAILS.PIN_RESOURCE);
 			var bar = view.TabTitle;
+			// The game shows the title's shuffle button only while the title is
+			// being edited and for ten frames after, when this screen has no
+			// keys: it is not declared.
 			DeclareNaming(w, bar, bar.editNameButton, () => STRINGS.ONIACCESS.PANELS.RENAME);
-			DeclareNaming(w, bar, bar.randomNameButton, () => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME);
 		}
 
 		private static void DeclareButton(TabWriter w, KButton button, Func<string> fallback) {
@@ -276,9 +278,7 @@ namespace OniAccess.Screens.Details {
 
 		// ---- renaming ----
 
-		// Rename and Shuffle name: the two buttons that put the title into its
-		// input field. The game shows the shuffle button only while the title is
-		// being edited and for ten frames after.
+		// A button that puts the title into its input field.
 		private static void DeclareNaming(TabWriter w, EditableTitleBar bar, KButton button, Func<string> fallback) {
 			if (!Press.Shown(button)) return;
 			w.Line(ControlNodes.Id(button), GraphNodes.Button(NameOf(button, fallback),

@@ -262,6 +262,21 @@ namespace OniAccess.Screens.Details {
 
 		internal bool PlaceKept => _leftFor != null;
 
+		// The tool that was active while the screen had the focus: the select
+		// tool on the map, the cluster map's own select tool on the starmap.
+		private InterfaceTool _shownUnder;
+
+		/// <summary>Whether another tool is active than the one the screen was
+		/// shown under: what the game does when a tool is started from the
+		/// details screen. False again once that tool has ended.</summary>
+		internal bool ToolTookOver() {
+			var tool = DetailsReturn.ActiveTool();
+			return _shownUnder != null && tool != null && !ReferenceEquals(tool, _shownUnder);
+		}
+
+		private static bool AnythingSelected() =>
+			SelectTool.Instance.selected != null || ClusterMapSelectTool.Instance.GetSelected() != null;
+
 		public override bool KeepStateOnPop => _leftFor != null;
 
 		public override void OnPop() {
@@ -269,12 +284,16 @@ namespace OniAccess.Screens.Details {
 			// Hidden because a tool took over from the select tool (copy settings,
 			// move to, the cluster map's destination pick): the player has not
 			// closed the screen, and the game may bring it straight back.
-			_leftFor = DetailsReturn.ToolTookOver() ? View.target : null;
+			_leftFor = ToolTookOver() ? View.target : null;
 			_asked = null;
+			// Closed for good (nothing is selected any more), not merely covered:
+			// the next visit is a new one, even for the same object. The game
+			// shares one selection object between all tiles.
+			if (_leftFor == null && !AnythingSelected()) _startedFor = null;
 		}
 
-		// The thing the screen last started on the Status tab for. The same thing
-		// selected again keeps the main tab the game kept for it.
+		// The thing the screen last started on the Status tab for, until the
+		// screen is closed.
 		private GameObject _startedFor;
 
 		public override void OnPush() {
@@ -290,8 +309,8 @@ namespace OniAccess.Screens.Details {
 			if (_resumed) return;
 			if (kept) Navigation.ScreenClosed(this); // back for another thing: the kept place is void
 			// A new subject starts on the Status tab, whichever tab the game kept.
-			// Coming back to the same thing (from under a dialog, or selected
-			// again) leaves the tabs as they are.
+			// Coming back to the same thing from under a dialog leaves the tabs
+			// as they are.
 			if (ReferenceEquals(_startedFor, target)) return;
 			_startedFor = target;
 			if (Status.Available(View) && !Status.Showing(View) && Status.Select(View))
@@ -312,6 +331,7 @@ namespace OniAccess.Screens.Details {
 
 		public override void OnUpdate() {
 			base.OnUpdate();
+			_shownUnder = DetailsReturn.ActiveTool();
 			var nav = Navigation.Active as GraphNavigator;
 			if (nav == null) return;
 			if (_asked != null && Equals(nav.FocusedStop, _asked.Key)) _asked = null;

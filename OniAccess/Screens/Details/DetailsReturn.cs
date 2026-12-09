@@ -4,9 +4,10 @@ namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// The details screen going away for a tool and coming back.
 	///
-	/// When a tool takes over from the select tool (copy settings and move to
-	/// from the user menu, the cluster map's destination pick from a side
-	/// screen), the game deselects and hides the details screen. The screen
+	/// When another tool takes over from the tool the details screen was shown
+	/// under (copy settings and move to from the user menu, the cluster map's
+	/// destination pick from a side screen), the game deselects and hides the
+	/// details screen. The screen
 	/// keeps the player's place by itself. If the game then selects the same
 	/// thing again, the screen continues where it was: its name is not spoken
 	/// again, and the control focus returns to is read.
@@ -30,11 +31,10 @@ namespace OniAccess.Screens.Details {
 			return quiet;
 		}
 
-		/// <summary>Whether a tool other than the select tool is active: what the
-		/// game does when a tool is started from the details screen.</summary>
-		internal static bool ToolTookOver() {
+		/// <summary>The game's active tool, or null outside a colony.</summary>
+		internal static InterfaceTool ActiveTool() {
 			var player = PlayerController.Instance;
-			return player != null && !ReferenceEquals(player.ActiveTool, SelectTool.Instance);
+			return player == null ? null : player.ActiveTool;
 		}
 
 		// How many frames the game may take to select again once the select tool
@@ -53,7 +53,7 @@ namespace OniAccess.Screens.Details {
 				_framesSinceTool = 0;
 				return;
 			}
-			if (ToolTookOver()) {
+			if (screen.ToolTookOver()) {
 				_framesSinceTool = 0;
 				return;
 			}
