@@ -52,20 +52,26 @@ namespace OniAccess.Dev {
 
 		private void Loop() {
 			while (_running) {
-				TcpClient client = null;
 				try {
-					client = _listener.AcceptTcpClient();
-					Handle(client);
+					TcpClient client = _listener.AcceptTcpClient();
+					// Each request on a pool thread, so a long /wait does not block /speech or /health.
+					ThreadPool.QueueUserWorkItem(_ => Serve(client));
 				} catch (Exception e) {
 					if (_running) Log.Warn($"dev http: {e.Message}");
-				} finally {
-					if (client != null) {
-						try {
-							client.Close();
-						} catch (Exception e) {
-							Log.Warn($"dev http: close failed: {e.Message}");
-						}
-					}
+				}
+			}
+		}
+
+		private void Serve(TcpClient client) {
+			try {
+				Handle(client);
+			} catch (Exception e) {
+				Log.Warn($"dev http: {e.Message}");
+			} finally {
+				try {
+					client.Close();
+				} catch (Exception e) {
+					Log.Warn($"dev http: close failed: {e.Message}");
 				}
 			}
 		}
@@ -96,8 +102,15 @@ namespace OniAccess.Dev {
 
 			int contentLength = 0;
 			foreach (string line in lines) {
-				if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+				if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) {
 					int.TryParse(line.Substring("Content-Length:".Length).Trim(), out contentLength);
+				} else if (line.StartsWith("Origin:", StringComparison.OrdinalIgnoreCase)) {
+					// A web page open in a browser on this machine can reach a loopback
+					// port. Browsers always send Origin on such requests and curl never
+					// does, so refuse any request that carries it.
+					Write(stream, 403, "requests from web pages are refused\n");
+					return;
+				}
 			}
 
 			int bodyStart = headerEnd + 4;

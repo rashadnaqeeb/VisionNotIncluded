@@ -26,7 +26,8 @@
     <Compile Include="Dev\DevServer.cs" />
     <Compile Include="Dev\DevHttpServer.cs" />
     <Compile Include="Dev\CSharpEvaluator.cs" />
-    <Compile Include="Dev\SpeechLog.cs" />
+    <Compile Include="Dev\LineRing.cs" />
+    <Compile Include="Dev\CrashGuard.cs" />
   </ItemGroup>
 
   <ItemGroup>

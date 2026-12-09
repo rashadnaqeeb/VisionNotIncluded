@@ -2,23 +2,26 @@ using System;
 
 namespace OniAccess.Modularity {
 	/// <summary>
-	/// The reloadable feature module. The host (OniAccess.dll, the DLL the game's
-	/// mod loader locks) knows the module only through this interface; the module
-	/// references the host assembly directly for its services (Mod statics, Log,
-	/// the dev server). One implementor per module assembly. The loader
-	/// instantiates it and calls <see cref="Load"/> once on the Unity main thread.
+	/// The reloadable feature module. The module references the host assembly
+	/// directly (Mod statics, Log, the dev server are its services), while the
+	/// host knows the module only through this interface. One implementor per
+	/// module assembly: the loader creates it, calls <see cref="Load"/>, then
+	/// <see cref="Tick"/> every frame on the Unity main thread.
 	///
-	/// <see cref="IDisposable.Dispose"/> must undo every PERSISTENT game-side
-	/// effect Load created: Harmony patches (per-generation id), game event
-	/// subscriptions, spawned GameObjects and components, the input handler
-	/// registered in the game's input tree, speech backends, translation
-	/// registrations, dev-server routes. Statics inside the old generation
-	/// become garbage; only hooks INTO the game or the host outlive it. The
-	/// loader disposes the old generation BEFORE loading the new one, because
-	/// the mod's systems are process-global and two live generations would
-	/// double-patch and double-speak.
+	/// <see cref="IDisposable.Dispose"/> must undo every lasting effect Load
+	/// created: Harmony patches (an id per generation), subscriptions to game
+	/// events, GameObjects and components, the handler in the game's input
+	/// tree, native speech handles, translation registrations, dev server
+	/// routes. Statics inside an old generation just become garbage; only hooks
+	/// into the game or the host outlive it, and a missed one shows up as
+	/// doubled speech after a reload.
+	///
+	/// Dispose must be safe after a Load that threw partway, and Load must work
+	/// again on the same assembly after Dispose: the loader rolls back to the
+	/// old generation when a new build fails to start.
 	/// </summary>
 	public interface IModModule: IDisposable {
 		void Load();
+		void Tick();
 	}
 }

@@ -14,7 +14,7 @@ namespace OniAccess {
 	/// The permanent HOST: the DLL ONI's mod loader Assembly.LoadFrom's from the
 	/// mod root and keeps locked for the life of the process. It owns only what
 	/// can never hot-reload: this entry point, the native speech library preload,
-	/// the dev server socket and its per-frame pump, and the module loader. Every
+	/// the per-frame tick, the dev server socket, and the module loader. Every
 	/// feature lives in the byte-loaded module (Module/OniAccess.Module.dll,
 	/// deliberately in a subfolder the loader never scans), which a rebuilt copy
 	/// hot-swaps via POST /reload. Changing host code still needs a game restart,
@@ -29,6 +29,15 @@ namespace OniAccess {
 		/// <summary>True when the Windows Tolk override is in place; the module
 		/// picks its speech backend from this.</summary>
 		public static bool UseTolk { get; private set; }
+
+		/// <summary>Whether the Prism library was loaded into the process. The
+		/// module's direct Prism backend can only work when it was.</summary>
+		public static bool PrismLoaded { get; private set; }
+
+		/// <summary>Whether the Loadstar library was loaded into the process. The
+		/// module speaks through Loadstar when it was, and falls back to Prism
+		/// when it was not.</summary>
+		public static bool LoadstarLoaded { get; private set; }
 
 		/// <summary>Subfolder of the mod holding the module. ONI's loader only
 		/// loads DLLs at the mod root. (The host's own dependency for the dev
@@ -61,11 +70,11 @@ namespace OniAccess {
 			// per-generation Harmony id so a reload can strip them.
 			base.OnLoad(harmony);
 
-#if DEBUG
 			var ticker = new GameObject("OniAccess_Host");
 			UnityEngine.Object.DontDestroyOnLoad(ticker);
 			ticker.AddComponent<Ticker>();
-			Dev.DevServer.Instance.Start();
+#if DEBUG
+			Dev.DevServer.Instance.Start(harmony);
 #endif
 
 			ModuleLoader.LoadInitial(Path.Combine(ModDir, ModuleDir, ModuleFile));
@@ -129,24 +138,47 @@ namespace OniAccess {
 					Log.Error($"Unsupported platform: {Application.platform}");
 					return;
 			}
-			string libPath = Path.Combine(ModDir, "native", platform, libName);
-			if (Application.platform == RuntimePlatform.WindowsPlayer) {
-				if (LoadLibrary(libPath) == IntPtr.Zero)
-					Log.Warn($"Failed to pre-load Prism from: {libPath}");
-			} else {
-				if (DlOpen(libPath, RTLD_NOW) == IntPtr.Zero)
-					Log.Warn($"Failed to pre-load Prism from: {libPath}");
+			PrismLoaded = LoadNative(Path.Combine(ModDir, "native", platform, libName));
+			if (!PrismLoaded)
+				Log.Warn($"Failed to pre-load Prism from native/{platform}/{libName}");
+
+			// Loadstar sits beside Prism and loads it at run time, so Prism goes
+			// first. There is no Loadstar build for Linux.
+			string loadstarName = Application.platform == RuntimePlatform.WindowsPlayer ? "loadstar.dll"
+				: Application.platform == RuntimePlatform.OSXPlayer ? "libloadstar.dylib" : null;
+			if (loadstarName != null) {
+				LoadstarLoaded = LoadNative(Path.Combine(ModDir, "native", platform, loadstarName));
+				// Not an error here: the module falls back to Prism, and reports
+				// an error itself when it ends up with no speech at all.
+				if (!LoadstarLoaded)
+					Log.Warn($"Failed to pre-load Loadstar from native/{platform}/{loadstarName}");
 			}
 		}
 
-#if DEBUG
-		/// <summary>Per-frame pump for the dev server's main-thread jobs. The very
-		/// negative execution order runs it before every game and module script in
-		/// the frame, so an injected key is visible to the whole frame that follows.</summary>
+		private static bool LoadNative(string path) {
+			if (!File.Exists(path)) return false;
+			return Application.platform == RuntimePlatform.WindowsPlayer
+				? LoadLibrary(path) != IntPtr.Zero
+				: DlOpen(path, RTLD_NOW) != IntPtr.Zero;
+		}
+
+		/// <summary>The per-frame driver: the dev server's main-thread jobs, then
+		/// the module's frame. The very negative execution order runs it before
+		/// every game script in the frame, so a key the dev server injects is
+		/// visible to the whole frame that follows.</summary>
 		[DefaultExecutionOrder(-10000)]
 		private sealed class Ticker: MonoBehaviour {
-			private void Update() => Dev.DevServer.Instance.Pump();
-		}
+			private void Update() {
+#if DEBUG
+				// Apart from the module's tick, so the driver stays usable when no module is loaded.
+				try {
+					Dev.DevServer.Instance.Pump();
+				} catch (Exception e) {
+					Log.Warn("[dev pump] " + e);
+				}
 #endif
+				ModuleLoader.Tick();
+			}
+		}
 	}
 }

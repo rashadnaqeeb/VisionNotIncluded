@@ -1,6 +1,7 @@
 #!/bin/bash
-# run-game.sh - Build + deploy OniAccess, launch the game with the dev server on,
-# and BLOCK until it exits. Run it as a background task: the blocking wait means
+# run-game.sh - Build + deploy OniAccess (scripts/deploy.sh), launch the game
+# with the dev server on, and BLOCK until it exits. Only the tester thread and
+# the owner run this: there is one copy of the game. Run it as a background task: the blocking wait means
 # the task completes the instant the game quits or crashes, and meanwhile the
 # live game is driven over http://127.0.0.1:8772 from another shell (see the
 # dev server section of CLAUDE.md).
@@ -11,7 +12,7 @@
 # initialized and the game quits during boot), so the env var cannot reach it
 # and the marker file is the gate that matters.
 #
-#   --no-build   launch the already-deployed build without rebuilding
+#   --no-build   launch the already-deployed build without rebuilding or deploying
 set -euo pipefail
 
 NO_BUILD=0
@@ -30,11 +31,10 @@ done
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO/scripts/oni-env.sh"
 
-PORT="${ONIACCESS_DEV_PORT:-8772}"
+PORT="$ONI_DEV_PORT"
 STEAM_URL="steam://rungameid/457140"
-PROCESS_PATTERN="Contents/MacOS/Oxygen Not Included"
-DATA_DIR="$HOME/Library/Application Support/unity.Klei.Oxygen Not Included"
-MARKER="$DATA_DIR/mods/OniAccess/devserver.enable"
+PROCESS_PATTERN="$ONI_PROCESS_PATTERN"
+MARKER="$ONI_MOD_DATA_DIR/devserver.enable"
 if ! pgrep -x steam_osx >/dev/null; then
 	echo "ERROR: Steam is not running; the game must be launched through Steam." >&2
 	exit 1
@@ -56,7 +56,7 @@ done
 
 # --- Build + deploy before launching, so a restart never tests a stale DLL ---
 if [ "$NO_BUILD" -eq 0 ]; then
-	"$REPO/build.sh"
+	"$REPO/scripts/deploy.sh"
 fi
 
 # --- Enable the dev server for this launch ---
