@@ -95,7 +95,7 @@ The map, the mod's own menus, and game views that are not `KScreen`s or are show
 - `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
 - `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
 - `b.SetStart(id)`: where focus lands first.
-- Tables: `GraphSheet` (see its class comment). Rows as rows, columns as columns, for values the player reads and compares.
+- Tables: `GraphSheet` (see "A table" below). Rows as rows, columns as columns, for values the player reads and compares.
 
 Identity, which is what makes focus follow the thing:
 
@@ -147,6 +147,27 @@ The full surface is in `docs/f1-notes/graph.md` (the builder, identity and focus
 
 A disabled control is still declared. It says it is unavailable, and why when the game gives a reason.
 
+## A table
+
+`OniAccess/UI/GraphSheet.cs`. One Tab stop of regions (a region is a heading and a target of Ctrl+Up and Ctrl+Down), rows walked with Up and Down with the column kept, cells with Left and Right.
+
+```csharp
+var sheet = new GraphSheet(b, "priorities") { SearchColumns = true };
+sheet.Region(worldName, columnNames);
+sheet.HeaderRow(GraphNodes.Text(() => nameHeader), sortHeaders);
+foreach (var row in view.rows)
+	sheet.Row(ControlNodes.Button(row.nameButton), row.identity, cellNodes);
+sheet.Finish();
+```
+
+- `Row(primary, rowObject, cells)`: the primary cell is the row itself (its name); the cells after it are texts (`Func<string>`) or nodes of their own (a toggle, a button). Pass the game object the row stands for: focus follows it, and when it goes focus lands on a neighbouring row and says so. `RowAt` places cells at stated columns for a sparse grid. `Line` is a full-width line.
+- What a cell says: its row's name, its column's name, its value. The row's name is said only when the move changed the row, and the column's only when the move changed the column; arriving from anywhere else (opening, a search, coming back from a dialog, line review) says all three. Nothing for the screen to do.
+- Enter on any cell does what it does on the row's primary, unless the cell has its own.
+- `HeaderRow(primary, cells)`: a row of column names the player can land on. `GraphSheet.SortHeader(() => column, () => sort, press)` is a header that sorts on Enter: `press` presses the game's own sort control for the column, `sort` reads the game's sort state as a `SheetSort`, and "column, sorted high to low" (or "low to high", "sort cleared") is spoken. For a table the screen orders itself, `GraphSheet.NextSort` gives the three-step cycle.
+- Type-ahead finds rows by their names and keeps the column. With `SearchColumns = true` it finds the columns of the focused row by their names and moves across the row: for a table of few rows and many columns.
+- With the verbose interface on a cell adds "row 2 of 9" and "column 3 of 12", each only when it changed; a table's heading adds "table".
+- A value changed with Left and Right cannot be a cell (those keys move between columns). Give it a key of its own (`.On(...)`, see "A key of your own") or a line of its own.
+
 ## Pressing and setting
 
 The nodes above do this for you. For a node built by hand:
@@ -177,6 +198,16 @@ Never `SignalClick`, never the screen's own `OnClick...` method, never a delegat
 - When the edit ends, focus is back on the field's line, which is read again with its new text.
 - `TextEdit.Begin(field, onEnd, currentText)` starts an edit from a handler of your own. Pass `currentText` for a field the game normally puts into edit mode itself (a name that turns into a field when clicked): the field's own text is left over from its last edit.
 - A search field the game activates when a screen opens takes the letters meant for type-ahead. Deactivate it when the screen opens (`field.DeactivateInputField()`).
+
+Where the game has no field to type in (a name for a bookmark, a search): `TextPrompt.Open(name, initialText, text => ...)` in `OniAccess/Screens/Common/TextPrompt.cs`. The name is spoken, then "Editing" and the text; Enter gives the text to the caller before the prompt is gone; Escape closes it and the caller hears nothing. It is one of the game's own fields, kept off screen, so everything above holds. An empty text is given like any other: what it means is the caller's rule.
+
+## Dialogs the game opens over your screen
+
+Nothing to do. The game's confirm dialog, its dialog with a list of buttons, its information dialog, the save-name dialog, the options screens and the key bindings screen are covered in `OniAccess/Screens/Common/`. When your screen presses a button that makes the game open one, the dialog is read by its own screen, and when it closes focus is back on the line it left, which is read again. Do not speak a dialog's text yourself and do not call its confirm method: the player presses its buttons.
+
+## The pointer
+
+`OniAccess/UI/Controls/FocusPointer.cs` keeps the game's mouse position on the focused line's control, for a sighted observer, and scrolls the control into view. It works for every line whose identity carries a game object (`ControlNodes.Id`, `ControlId.Referenced`, `ControlId.ForObject` with a `GameObject` or `Component`); a line keyed by a data object has no place on the screen and leaves the pointer where it was. The game's hover sounds are silent while the pointer is held.
 
 ## The keys every menu has
 

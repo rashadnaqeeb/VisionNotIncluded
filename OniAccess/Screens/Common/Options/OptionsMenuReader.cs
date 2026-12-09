@@ -5,7 +5,8 @@ namespace OniAccess.Screens.Common.Options {
 	/// <summary>
 	/// The options menu: one button per options screen, from the game's own
 	/// button data (the game rebuilds the button objects whenever it refreshes
-	/// the list, so a line's identity is the data entry), then Back. While one
+	/// the list, so a line's identity is the data entry, and its text should the
+	/// game make the entries anew), then Back. While one
 	/// of its screens is open the game keeps this menu active under it, shrunk
 	/// to nothing; the screen on top covers it.
 	/// </summary>
@@ -19,7 +20,7 @@ namespace OniAccess.Screens.Common.Options {
 			foreach (var info in view.buttons) {
 				var entry = info;
 				if (entry.uibutton == null) continue; // the game has not made this button yet
-				b.AddItem(ControlId.ForObject(entry), ControlNodes.Button(entry.uibutton, () => entry.text));
+				b.AddItem(ControlId.Referenced(entry, "option:" + entry.text), ControlNodes.Button(entry.uibutton, () => entry.text));
 			}
 			b.Button(view.backButton);
 		}

@@ -29,6 +29,7 @@ namespace OniAccess.Screens.Common {
 			ScreenManager.RegisterGame<GameOverScreen>(view => new GameOverReader(view));
 			ScreenManager.RegisterGame<VictoryScreen>(view => new VictoryReader(view));
 			ScreenManager.RegisterGame<InputBindingsScreen>(view => new KeyBindingsScreen(view));
+			Options.OptionsRegistration.RegisterScreens();
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>

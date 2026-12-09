@@ -76,14 +76,6 @@ namespace OniAccess.UI {
 		// Called with the original index of the result landed on
 		private System.Action<int> _announceResult;
 
-		private float _lastSearchKey = float.NegativeInfinity;
-
-		/// <summary>
-		/// How long after its last key a search stays live, in seconds. After that the keys it
-		/// held are free again and the next letter starts a new search.
-		/// </summary>
-		public const float SearchEditWindow = 2f;
-
 		/// <summary>
 		/// Called when the typed text matches nothing, with everything typed in this search.
 		/// </summary>
@@ -155,22 +147,6 @@ namespace OniAccess.UI {
 				return results;
 			}
 		}
-
-		// ========================================
-		// TIMING
-		// ========================================
-
-		/// <summary>
-		/// Note a search key (a letter typed or taken off, a step through the results) at
-		/// <paramref name="now"/>, in seconds on the caller's clock.
-		/// </summary>
-		public void SearchKeyNow(float now) => _lastSearchKey = now;
-
-		/// <summary>
-		/// Whether the last search key was within <see cref="SearchEditWindow"/> of
-		/// <paramref name="now"/>. A search that is not fresh is over, even before it is cleared.
-		/// </summary>
-		public bool SearchFresh(float now) => now - _lastSearchKey <= SearchEditWindow;
 
 		// ========================================
 		// TYPING

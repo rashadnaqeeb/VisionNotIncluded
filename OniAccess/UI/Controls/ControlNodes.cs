@@ -117,10 +117,14 @@ namespace OniAccess.UI.Controls {
 		/// text beside the slider, or the game's own format for the setting);
 		/// without it the slider's number is spoken (<see cref="Spoken.SliderValue"/>).
 		/// A slider shows no name of its own, so <paramref name="label"/> is needed.
+		/// Pass <paramref name="appliesOnRelease"/> for a slider whose value the
+		/// game applies only when the handle is let go (<see cref="Set.SliderRelease"/>).
 		/// </summary>
-		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null) =>
+		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false) =>
 			GraphNodes.Slider(label, value ?? (() => Spoken.SliderValue(slider)),
-				(sign, step) => Set.SliderStep(slider, sign, step), () => Press.Enabled(slider)).WithOwnTooltip(slider);
+				(sign, step) => {
+					if (Set.SliderStep(slider, sign, step) && appliesOnRelease) Set.SliderRelease(slider);
+				}, () => Press.Enabled(slider)).WithOwnTooltip(slider);
 
 		/// <summary>
 		/// A Unity dropdown as a picker: "label, option". Left and Right pick the

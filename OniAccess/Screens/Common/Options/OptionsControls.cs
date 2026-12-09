@@ -3,7 +3,6 @@ using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace OniAccess.Screens.Common.Options {
@@ -32,24 +31,8 @@ namespace OniAccess.Screens.Common.Options {
 			=> b.Add(slider, () => GraphNodes.Slider(label, value,
 				(sign, step) => {
 					bool changed = Set.Slider(slider, Mathf.Floor(slider.value + 0.001f) + sign * WholeSteps[(int)step]);
-					if (changed && appliesOnRelease) Release(slider);
+					if (changed && appliesOnRelease) Set.SliderRelease(slider);
 				},
 				() => Press.Enabled(slider)).WithTooltip(() => Spoken.Tooltip(slider)));
-
-		// The mouse button coming up over the slider: KSlider.OnPointerUp plays the
-		// slider's end sound and raises onReleaseHandle. Neither a value change
-		// nor the keyboard's move event does. No pointer down goes before it: that
-		// would move the handle to where the pointer is.
-		private static void Release(Slider slider) {
-			var data = new PointerEventData(UnityEngine.EventSystems.EventSystem.current) {
-				button = PointerEventData.InputButton.Left,
-				position = Press.ScreenPoint(slider),
-			};
-			ExecuteEvents.Execute(slider.gameObject, data, ExecuteEvents.pointerUpHandler);
-			// On the release the slider shows its handle's tooltip as if the mouse
-			// were still over it. The mouse is not: take it off again.
-			if (slider.handleRect != null)
-				ExecuteEvents.Execute(slider.handleRect.gameObject, data, ExecuteEvents.pointerExitHandler);
-		}
 	}
 }
