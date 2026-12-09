@@ -1,4 +1,6 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+using OniAccess.GameHelpers;
+
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// The piece of a utility line a skip sees in one cell: a pipe, wire,
 	/// or rail with its connections, or the middle of a bridge.
@@ -25,7 +27,7 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		/// corner is not a stop.
 		/// </summary>
 		public static bool Continues(UtilityPiece from, UtilityPiece to,
-				Direction direction) {
+				StepDirection direction) {
 			if (!from.Present && !to.Present) return true;
 			if (!from.Present || !to.Present) return false;
 			if (to.Junction) return false;
@@ -48,21 +50,21 @@ namespace OniAccess.Handlers.Tiles.Skip {
 			return count;
 		}
 
-		private static UtilityConnections Toward(Direction direction) {
+		private static UtilityConnections Toward(StepDirection direction) {
 			switch (direction) {
-				case Direction.Up: return UtilityConnections.Up;
-				case Direction.Down: return UtilityConnections.Down;
-				case Direction.Left: return UtilityConnections.Left;
+				case StepDirection.Up: return UtilityConnections.Up;
+				case StepDirection.Down: return UtilityConnections.Down;
+				case StepDirection.Left: return UtilityConnections.Left;
 				default: return UtilityConnections.Right;
 			}
 		}
 
-		private static Direction Opposite(Direction direction) {
+		private static StepDirection Opposite(StepDirection direction) {
 			switch (direction) {
-				case Direction.Up: return Direction.Down;
-				case Direction.Down: return Direction.Up;
-				case Direction.Left: return Direction.Right;
-				default: return Direction.Left;
+				case StepDirection.Up: return StepDirection.Down;
+				case StepDirection.Down: return StepDirection.Up;
+				case StepDirection.Left: return StepDirection.Right;
+				default: return StepDirection.Left;
 			}
 		}
 	}

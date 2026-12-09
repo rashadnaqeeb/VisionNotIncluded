@@ -1,4 +1,6 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+using OniAccess.GameHelpers;
+
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Skips along utility lines (power, plumbing, ventilation, conveyor,
 	/// automation). A step carries on while the line connects across it,
@@ -11,28 +13,25 @@ namespace OniAccess.Handlers.Tiles.Skip {
 	/// building ports as branches.
 	/// Blueprints have no physical network, so their connections come from
 	/// the visual connection grid and their prefab separates planned runs.
-	/// Parameterized by object layers (the line's own layer first, then the
-	/// layer its bridges and ports register on), a network manager
-	/// accessor, and the overlay's replacement layer.
+	/// One instance per network: its layers, replacement layer and manager
+	/// come from the network's row.
+	/// The skip engine only asks about revealed cells. A bridge is found
+	/// from the cells beside its middle, so those are checked here: a
+	/// bridge whose ends are both in the fog is not seen.
 	/// </summary>
 	public class UtilitySkipStrategy: ILineSkipStrategy {
-		private readonly int[] _layers;
-		private readonly int _replacementLayer;
-		private readonly System.Func<IUtilityNetworkMgr> _getManager;
+		private readonly UtilityType _network;
 
-		public UtilitySkipStrategy(System.Func<IUtilityNetworkMgr> getManager,
-				ObjectLayer replacementLayer, int[] layers) {
-			_getManager = getManager;
-			_replacementLayer = (int)replacementLayer;
-			_layers = layers;
+		public UtilitySkipStrategy(UtilityType network) {
+			_network = network;
 		}
 
-		public bool Continues(int from, int to, Direction direction) {
-			if (ConfigManager.Config.SkipStopsAtBridgeMiddles
+		public bool Continues(int from, int to, StepDirection direction) {
+			if (CursorSettings.SkipStopsAtBridgeMiddles
 				&& FindBridgeSpanning(to) != null)
 				return false;
-			bool vertical = direction == Direction.Up
-				|| direction == Direction.Down;
+			bool vertical = direction == StepDirection.Up
+				|| direction == StepDirection.Down;
 			return UtilityPiece.Continues(
 				ReadPiece(from, vertical), ReadPiece(to, vertical), direction);
 		}
@@ -53,22 +52,22 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		}
 
 		private UnityEngine.GameObject FindLine(int cell) {
-			var go = Grid.Objects[cell, _layers[0]];
+			var go = Grid.Objects[cell, (int)_network.LineLayer];
 			if (go == null) return null;
-			var building = go.GetComponent<Building>();
+			var building = go.GetComponent<global::Building>();
 			return building != null && building.Def.isUtility ? go : null;
 		}
 
 		private UtilityPiece LinePiece(int cell, UnityEngine.GameObject go) {
 			bool blueprint = go.GetComponent<Constructable>() != null;
-			var connections = _getManager().GetConnections(cell, !blueprint)
+			var connections = _network.Manager.GetConnections(cell, !blueprint)
 				| BridgeEndDirections(cell, blueprint);
 			int branches = UtilityPiece.CountDirections(connections);
-			if (ConfigManager.Config.SkipStopsAtPorts && HasPort(cell))
+			if (CursorSettings.SkipStopsAtPorts && HasPort(cell))
 				branches++;
 			Tag replacement = default;
 			if (!blueprint) {
-				var replacementGo = Grid.Objects[cell, _replacementLayer];
+				var replacementGo = Grid.Objects[cell, (int)_network.ReplacementLayer];
 				if (replacementGo != null)
 					replacement = replacementGo.PrefabID();
 			}
@@ -99,13 +98,14 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		/// </summary>
 		private UtilityConnections BridgeEndDirections(int cell, bool blueprint) {
 			var result = (UtilityConnections)0;
-			foreach (int layer in _layers) {
-				var go = Grid.Objects[cell, layer];
-				if (go == null || !Sections.ConduitSection.IsBridgeEndpoint(go))
+			var layers = _network.Layers;
+			for (int i = 0; i < layers.Count; i++) {
+				var go = Grid.Objects[cell, layers[i]];
+				if (go == null || !Bridges.IsBridgeEndpoint(go))
 					continue;
 				if ((go.GetComponent<Constructable>() != null) != blueprint)
 					continue;
-				result |= Sections.ConduitSection.GetBridgeDirection(go, cell);
+				result |= Bridges.GetBridgeDirection(go, cell);
 			}
 			return result;
 		}
@@ -113,6 +113,7 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		/// <summary>
 		/// Bridges are registered on the grid at their two ends only, so
 		/// the bridge spanning a cell is found from the cells beside it.
+		/// An end in the fog is not read.
 		/// </summary>
 		private UnityEngine.GameObject FindBridgeSpanning(int cell) {
 			int x = Grid.CellColumn(cell);
@@ -125,10 +126,11 @@ namespace OniAccess.Handlers.Tiles.Skip {
 
 		private UnityEngine.GameObject BridgeCenteredOn(int cell, int x, int y) {
 			int neighbor = Grid.XYToCell(x, y);
-			if (!Grid.IsValidCell(neighbor)) return null;
-			foreach (int layer in _layers) {
-				var go = Grid.Objects[neighbor, layer];
-				if (go != null && Sections.ConduitSection.IsBridgeEndpoint(go)
+			if (!Fog.IsRevealed(neighbor)) return null;
+			var layers = _network.Layers;
+			for (int i = 0; i < layers.Count; i++) {
+				var go = Grid.Objects[neighbor, layers[i]];
+				if (go != null && Bridges.IsBridgeEndpoint(go)
 					&& Grid.PosToCell(go.transform.GetPosition()) == cell)
 					return go;
 			}
@@ -142,19 +144,20 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		/// register the same ways and are not ports.
 		/// </summary>
 		private bool HasPort(int cell) {
-			foreach (int layer in _layers) {
-				var go = Grid.Objects[cell, layer];
+			var layers = _network.Layers;
+			for (int i = 0; i < layers.Count; i++) {
+				var go = Grid.Objects[cell, layers[i]];
 				if (go == null) continue;
-				if (Sections.ConduitSection.IsBridgeEndpoint(go)) return false;
-				if (Sections.ConduitSection.IsPortRegistration(go, layer))
+				if (Bridges.IsBridgeEndpoint(go)) return false;
+				if (Bridges.IsPortRegistration(go, layers[i]))
 					return true;
 			}
-			return _getManager().GetEndpoint(cell) != null;
+			return _network.Manager.GetEndpoint(cell) != null;
 		}
 
 		// Unrotated, every bridge runs left to right
 		private static bool IsVertical(UnityEngine.GameObject bridge) {
-			var orientation = bridge.GetComponent<Building>().Orientation;
+			var orientation = bridge.GetComponent<global::Building>().Orientation;
 			return orientation == Orientation.R90
 				|| orientation == Orientation.R270;
 		}

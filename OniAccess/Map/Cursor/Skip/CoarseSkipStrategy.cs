@@ -1,11 +1,11 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Groups similar things aggressively: all floor tiles as one zone,
 	/// all ladders as one zone, all plants as one zone,
 	/// all decorations as one zone, all liquids as one zone,
 	/// all solids as one zone.
 	/// Buildings without a grouping tag keep their PrefabID.
-	/// Used for alt+arrow coarse skipping.
+	/// The rule of the skip that ignores the overlay.
 	/// </summary>
 	public class CoarseSkipStrategy: ISkipStrategy {
 		// Worldgen POI tiles carry no FloorTiles tag but play identically

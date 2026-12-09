@@ -1,7 +1,9 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Skips until the decor band changes. Uses 7 bands derived from
 	/// DecorMonitor morale thresholds (fractions of MAXIMUM_DECOR_VALUE 120).
+	/// The decor is the game's own figure for the cell, which includes the
+	/// bonus light gives.
 	/// </summary>
 	public class DecorSkipStrategy: ISkipStrategy {
 		private const float Band1 = -30f;
@@ -11,8 +13,9 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		private const float Band5 = 90f;
 		private const float Band6 = 120f;
 
-		public object GetSignature(int cell) {
-			float decor = GameUtil.GetDecorAtCell(cell);
+		public object GetSignature(int cell) => Band(GameUtil.GetDecorAtCell(cell));
+
+		internal static int Band(float decor) {
 			if (decor < Band1) return 0;
 			if (decor < Band2) return 1;
 			if (decor < Band3) return 2;

@@ -1,4 +1,4 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Skips until the room (cavity) changes. Two adjacent rooms of
 	/// the same type are distinct CavityInfo instances, so the skip

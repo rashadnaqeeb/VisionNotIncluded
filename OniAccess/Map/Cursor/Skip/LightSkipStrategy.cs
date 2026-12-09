@@ -1,7 +1,8 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Skips until the light intensity band changes. Uses 7 bands
-	/// based on DUPLICANTSTATS.STANDARD.Light thresholds.
+	/// based on DUPLICANTSTATS.STANDARD.Light thresholds; 40000 lux is the
+	/// sunlight morale threshold.
 	/// </summary>
 	public class LightSkipStrategy: ISkipStrategy {
 		private const int Band1 = 500;
@@ -11,8 +12,9 @@ namespace OniAccess.Handlers.Tiles.Skip {
 		private const int Band5 = 50000;
 		private const int Band6 = 72000;
 
-		public object GetSignature(int cell) {
-			int lux = Grid.LightIntensity[cell];
+		public object GetSignature(int cell) => Band(Grid.LightIntensity[cell]);
+
+		internal static int Band(int lux) {
 			if (lux <= 0) return 0;
 			if (lux < Band1) return 1;
 			if (lux < Band2) return 2;

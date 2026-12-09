@@ -1,4 +1,4 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Skips until the element type changes. Useful on the Oxygen
 	/// overlay to find boundaries between gas types.
