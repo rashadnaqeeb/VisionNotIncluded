@@ -1,0 +1,238 @@
+# Rewrite: orchestration plan
+
+For the orchestrator thread. The target is `rewrite-end-state.md`. The game quirks to carry are in `rewrite-must-not-lose.md`. Status is at the end.
+
+This follows the plan that rebuilt ATS on 2026-12-07 to 2026-12-09, with what that run taught. It was reviewed by a second reader on 2026-12-09; the changes from that review are marked "(review)".
+
+## Facts
+
+- Began 2026-12-09 on the owner's word. Orchestrator thread `7081c296-a711-43fc-a58f-cef126e6eff7`, Beluga project `70c6c240-6909-44a0-80f2-50a31cf4a1ee`. Watchdog `scheduled-task:b9280dcf-3267-4c43-8f9a-87a005fe0e68`, hourly.
+- Thread titles start with "ONI rewrite".
+
+- Models, the owner's rule: Fable 5.2 (`claude-fable-5-2`) for the orchestrator, F1, K1, K2 and K3. Opus 5.5 (`claude-opus-5-5`) for everything else: F2, the area threads, T1 and the review threads. Pin the model at launch.
+- Repo: `/Users/rashadnaqeeb/Documents/access-mods/VisionNotIncluded`. It stays on `main` at 1.8.2 as the released mod.
+- The orchestrator's worktree for `rewrite`: `/Users/rashadnaqeeb/Documents/access-mods/oni-rewrite`.
+- Workers are top-level threads from `t3_thread_launch`, each in its own worktree: `workspaceStrategy` type `worktree`, `baseRef: rewrite`, `startFromOrigin: false`, `branch: rewrite-<id>`.
+- Wake-up: every brief ends with "send your report to the orchestrator thread with `t3_thread_send`, mode auto". No polling.
+- Settle a thread as soon as its work is merged and it has no open task.
+- `ONI-Decompiled/` is gitignored, so no worktree has it. Everything a worker needs outside its worktree is at a fixed path, given in every brief:
+  - the decompiled game: `~/oni-rig/game-source`
+  - the game's assemblies to compile against: `~/oni-rig/Managed`
+  - WOTR, the base: `/Users/rashadnaqeeb/Documents/access-mods/wotr-access`
+  - ATS, for the named pieces: `/Users/rashadnaqeeb/Documents/access-mods/ats-accessibility-mod`
+  - the framework guides: `/Users/rashadnaqeeb/Documents/access-mods/endless-space-2-access/docs/generic`
+  - universal Loadstar libraries: `~/oni-rig/loadstar` (`macos/libloadstar.dylib` for both Mac architectures, built from Loadstar commit f8a3227; `windows/loadstar.dll`, 64-bit, WOTR's and ATS's copy)
+  - the tester's notes: `~/oni-rig/rig-notes.md` (outside the repo, so every worktree sees one copy)
+- The old source is in the worktree itself, under `legacy/` (see Carried code).
+- The game: Steam app 457140, native on the Mac, a universal binary. Its data folder is `~/Library/Application Support/unity.Klei.Oxygen Not Included`. The mod deploys to `mods/local/OniAccess` there.
+- Size: the old mod is about 72,000 lines, against about 43,000 lines of real features in the old ATS. Expect this to take longer than ATS's three days.
+
+## What is different from ATS
+
+- One copy of the game. ATS tested in a private copy. ONI has one install, one data folder, and Steam must launch it. The tester uses the owner's real game, so the owner cannot play while a test runs, and the rewrite build sits where the owner's own build was.
+  - F1 writes `scripts/use-build.sh released|rewrite`, which swaps the deployed mod between the 1.8.2 release and the rewrite build.
+  - The rewrite keeps its settings in a file with a new name and never writes `oni-access-config.yml`, so swapping builds cannot damage the 1.8.2 settings. (review)
+  - The tester uses test saves of its own. The owner's saves need no backup (the owner's decision).
+  - The game window comes to the front when it launches. Tell the owner before the first launch of a session, and keep sessions batched.
+- Much of the code is carried, not rewritten: about 15,000 lines. ATS carried almost nothing.
+- The strings stay in `LocString` and `.po`, and six translations of 1,442 strings ride on their keys.
+- The spine is partly there. The host, loader and dev server exist. F1 changes them; it does not write them.
+- Two game modes. Base game and Spaced Out cannot run at once, and switching restarts the game. Tests are batched by mode.
+- A slow tester. ATS reloaded in 8 seconds and its tester still had seven or eight requests waiting throughout. ONI's save loads take far longer. Batch harder, and do not start area threads faster than T1 clears them.
+
+## Builds never deploy (review)
+
+Today `./build.sh` always copies into the game's mod folder, and `./build.sh --module` also tells the running game to reload. With a dozen worktrees, any worker's build would land in the tester's game in the middle of a test.
+
+- F1 makes the build compile only, in every configuration. Deploying and reloading are a separate script, `scripts/deploy.sh`, that only T1 and the owner run.
+- Until F1 is merged, nobody else builds.
+- `scripts/oni-env.sh` takes `ONI_MANAGED` from the pinned copy at `~/oni-rig/Managed`, not from Steam's live folder. With a publicized reference, one Steam update would otherwise break every worktree's build at once.
+
+## Strings and translations (review)
+
+`sync-translations.py` matches a translation to a string by its key alone, such as `STRINGS.ONIACCESS.SEARCH.NO_MATCH`. A key that moves or is renamed loses its translation in all six languages without a trace. Changed English blanks the translation.
+
+- F1 splits `OniAccessStrings.cs` mechanically into one file per area as `partial` classes. No key and no English text changes.
+- A thread reuses the existing key for an existing string. It never renames a key or rewords English without a reason it states in its report.
+- Text the owner wrote for players (`README.md`, `getting-started.md`, the existing strings) is never reworded for style.
+- F1 adds an offline test that compares the module's keys and English with `strings_template.pot` from `main`. A key that disappears or changes must be on a list in the repo with its reason. The test runs at every merge.
+- WOTR's and ATS's string calls are rewritten to `LocString` references at each call site, not looked up by key at run time, so a missing string still cannot compile. About 190 strings arrive with the copied layers; they reuse ONI's existing strings where the same text exists.
+
+## Carried code (review)
+
+The old source is not deleted on day one. Wave 0 moves it with `git mv` into `legacy/`, outside the build.
+
+- A thread that carries a file moves it back with `git mv` and then changes it. History and blame survive, and nothing is retyped.
+- F2 gives every file in `legacy/` an owner thread, or marks it "dropped" with the reason.
+- What is still in `legacy/` at the end is the parity review's list. Every file there is either consciously dropped or a gap. Then the folder is deleted.
+- Project names and paths stay: `OniAccess/OniAccess.csproj` for the host, `OniAccess.Module/` for the module, `OniAccess.Tests/`. The release script, the Loadstone manifest and the Windows scripts depend on them.
+
+## Errors while testing (review)
+
+`Log.Error` ends the session. That stays true for players. For the tester it would mean a restart and a save load for every worker bug.
+
+- F1 gives the tester's game a way to survive a module error and report it through a `/log` route. The game has `ignorekcrashreporter.txt` for this. It applies only with the dev server's marker file present.
+- Code copied from WOTR and ATS logs an error and carries on in about 58 places. F1 goes through each one and decides by ONI's rule: an error if the player loses speech or a feature, a warning if not.
+
+## Watchdog
+
+A worker that crashes, hits a usage limit or stops on a question never reports. At begin, create a `schedule_task` bound to the orchestrator thread, hourly: list the rewrite threads, check for failed, interrupted or long-idle ones and for pending questions, and act. Delete it when the rewrite ends or the owner pauses.
+
+## Git
+
+- Integration branch `rewrite`, local, from `main`, in its own worktree that only the orchestrator uses. Workers branch from it; the orchestrator merges back.
+- Commits on these branches are part of the job. No push, no merge to `main`, no release without the owner.
+- A hotfix to 1.8.2 goes on `main` as usual and does not touch `rewrite`.
+
+## Game testing: one tester thread
+
+Only the tester thread T1 touches a running game. The exception is F1, which has to prove the foundation; T1 stands down while it does.
+
+- T1 starts before wave 0, on the 1.8.2 code, to make the fixture saves. It writes no mod code.
+- Requests go to it with `t3_thread_send`, mode `queue`, so they run one at a time. A request gives the worktree path and commit, the game mode and save needed, the steps, and what should be heard. Batch several screens per request.
+- Two kinds of request: a test of named things, or a probe (a question about the live game that the source cannot answer).
+- It builds that commit, deploys and reloads it, drives the steps through the dev server, and replies with the exact lines spoken, pass or fail, the `/gui` dump on a failure, and any log errors. It reports failures and does not fix them.
+- No agent play-throughs (the owner's rule from ATS). T1 checks named things only. The owner's own play decides what changes after that.
+- The measure for anything an agent reports from driving the game: is it a fault for a practised screen reader user? Only wrong, missing or stale information, silence, misplaced focus and needless key presses count.
+- Fixture saves, made by T1 from scratch, since the owner has no saves to start from: a fresh colony on cycle 1, a mid-game base with every utility type and automation, a late base with rockets, a Spaced Out colony with several asteroids, a sandbox save, and a base with each DLC's content the owner has. T1 builds them with sandbox tools, instant build and the game's debug commands, driven through eval.
+- The scanner stress save, also made by T1: a full-size map with everything revealed, long pipe, wire and rail runs, a lot of debris, and many orders. T1 times the old scanner on it, per phase, records the numbers in Status, and later times M3's scanner against them.
+- T1 keeps `docs/rig-notes.md`: how to launch, reach states and recover. That lets it restart with fresh context or be replaced.
+- T1 notes the game's build number at the start of each session. If it has changed, it stops and tells the orchestrator.
+- Speech is always muted while T1 drives. Nothing an agent does proves the physical keyboard or audible speech; those are the owner's checks.
+
+## Avoiding merge conflicts
+
+F1 sets these up:
+
+- One folder per area under `Screens` and `Map`, each with its own registration file, created empty in advance. A registration file holds the area's screens, keys, events and the undo steps for a reload, so `ModuleMain.cs` is not a shared file.
+- One strings file per area.
+- Shared code (`UI`, `UI/Graph`, `UI/Controls`, `Input`, `Speech`, the details screen framework) changes only in its owner thread after wave 2. Others ask the orchestrator, or add a helper in their own area.
+- Only the orchestrator edits `CLAUDE.md`, `changes.md` and the three rewrite documents.
+
+## Waves
+
+No fixed cap on workers. Wave 3 opens with two pilots; once they merge cleanly, start more as long as T1's queue stays short. Watch the owner's usage limits.
+
+Threads do their own research, so a wave 3 thread may start during wave 2: it studies the game's screen classes and the old feature, and drafts. It writes code against the shared pieces only once those are merged.
+
+### Before wave 0, on `main` (review)
+
+Nothing here is rewrite code. All of it must be done before the branch exists.
+
+- The game update. Steam has an update waiting for ONI (build 27104481 to 27244950), and the decompiled source in the repo is older than the game that runs (763796 against 764961). Let Steam apply the update, launch once, and check that 1.8.2 still works on it. If it does not, that is a hotfix on `main` first.
+- The pinned game. Decompile the updated game to `~/oni-rig/game-source` and copy its `Managed` folder to `~/oni-rig/Managed`. Refresh `ONI-Decompiled/` in the main checkout from the same decompile.
+- Loadstar for this game. The Mac library in WOTR's `vendor/macos` is built for Intel only, and ONI runs natively on Apple Silicon. Build `libloadstar.dylib` as a universal binary from `wotr-access/external/loadstar`, and check that the Windows `loadstar.dll` matches ONI's 64-bit Windows build.
+- T1 starts, makes the fixture saves and the scanner stress save on the 1.8.2 Debug build, and records the old scanner's timing.
+
+### Wave 0, orchestrator
+
+- Register the project. Create `rewrite` and its worktree.
+- Replace `CLAUDE.md` on the branch. The old one teaches the handler stack and `Traverse`, and every worker loads it.
+- Move the old source into `legacy/` with `git mv`.
+
+### Wave 1
+
+- F1 Foundation. Nothing else that needs the module starts before it is merged. In this order, because each later step rests on the earlier ones:
+  1. The module compiles against the publicized `Assembly-CSharp` from the pinned folder, and one private field read works in the running game on the Mac. If this fails, stop and tell the owner: the design rests on it.
+  2. The build that only compiles, the deploy script, `use-build.sh`, the tester's error handling and the `/log` route.
+  3. The loader that checks the new build first, and the other new dev routes.
+  4. Loadstar loaded by the host next to Prism, WOTR's speech manager and `Tts` on it, the interrupt rule, one utterance per frame, and ONI's direct Prism backend as the fallback. `TextFilter` and line review above the engine. For each of ONI's own pieces (the gapless Mac voice, Macaw support, voice lookup by identifier, the Tolk override): does Loadstar already do this as well? Keep ONI's only where it does not, and report which.
+  5. WOTR's input manager over Unity's old input, with `ModInputRouter` asking it which keys are live. Rebinding and the clash test.
+  6. WOTR's settings layer in its own file, with the import of speech output, voice, rate and volume, and of custom scanner categories.
+  7. The event dispatcher core.
+  8. The graph from WOTR's copies, with the ATS pieces applied by hand (see below), the four step sizes, the `NavTree` search scopes, and their tests.
+  9. The screen manager over the game's screen stack.
+  10. The strings split and the key test.
+  11. Three proofs on real screens: the main menu, the pause menu, and the details screen with a dialog open over it. The last one is the screen manager's real test.
+  12. A measured rebuild of a long synthetic list built from live codex data, to show that describing a screen on every render is affordable.
+  13. The `audit` skill.
+- Applying ATS pieces by hand (the owner's decision: WOTR's copies are the base). For each shared file, F1 lists every ATS commit that touched it after ATS copied it from WOTR, and marks each one applied, not needed, or specific to ATS. The list goes in its report. ATS commit 4095258b, which removed 80 ms stutters caused by the screen poll and idle rebuilds, is one that must be on it.
+- Tests. `./test.sh` runs under Mono, which allows the private access the publicized reference needs. `windows/test.ps1` runs on .NET 8, which may not. F1 keeps tests away from private game members, or changes the Windows test path, and says which.
+- F2 Inventory, alongside F1. Files only, no game.
+  - A parity checklist per area, from `README.md`, `docs/hotkey-reference.md`, `changes.md` and the old handlers: every feature, key, setting and earcon.
+  - An owner thread, or "dropped" with a reason, for every file in `legacy/`.
+  - `rewrite-must-not-lose.md` checked against the old code, corrected and extended.
+  - The list of the game's 87 side screen classes, each with the old override or walker branch that read it, grouped into families for wave 3.
+  - The old tests sorted: which move across unchanged, which are rewritten as specifications, which go.
+
+### Wave 2, after F1
+
+- The owner's check of F1, with real keys and the real screen reader.
+- K1 Controls: press and set helpers and node factories for every control type, tooltips spoken with the item as today (no details key), text entry, the confirm and file-name dialogs, options, key bindings.
+- K2 Details framework: the details screen, its tabs, the section registry and its registration test, the user menu, priority, the secondary screens' open and return.
+- K3 Map core: tile cursor, map key registration, the "moved" event, the composer, sections and overlay profiles with declared visibility, the one utility-network table, coordinates, skips, mouse lock, camera sync, world switch.
+
+The shared interfaces are frozen after this wave, but expect the first real screens to find gaps. So wave 3 opens with two pilots, taken to a T1 pass before the rest write code: one family of side screens (S1) and one management table (S5's priorities screen).
+
+### Wave 3, after K1; details threads need K2, map threads need K3
+
+Started in this order as slots free up:
+
+- S1 Side screens one: the families built from plain sliders, checkboxes, thresholds and logic settings.
+- S2 Side screens two: storage, filters, receptacles, recipes and the recipe queue, assignment, access control.
+- S3 Side screens three: rockets, cluster and launch, telescopes, artifacts, the rest, and the generic reader for Workshop side screens.
+- M1 Tools: one mode per game tool, rectangle selection, filters, the tool picker, counts, the armed-tool mode for copy settings, move-to and place, sandbox.
+- M2 Building: the build menu from the plan screen, material and facade pickers, build info, placement that reports what the game did, utility routing, port layout, orientation.
+- M3 Scanner: the pure core with stable keys, sources as a table, taxonomy as data, the catch-all group, custom categories, search, and the timing target from T1's stress save.
+- M4 Map extras: duplicant and robot following as one class, bookmarks, ruler, area scan, fast travel, the big cursor, the entity picker, colony status readouts, sweeper activity, conduit flow.
+- S4 Front end: main menu, colony setup as three screens, world generation, duplicant selection, the printing pod, save and load, mods, translations, videos, story, event and error messages.
+- S5 Management: priorities, consumables, vitals, reports, colony summary, diagnostics, the resource browser, schedules.
+- S6 Trees and knowledge: research and skills as tables by tier with links to prerequisites, and the codex.
+- S7 Space and cosmetics: starmap, the cluster map with its hex cursor, scanner and pathfinder, outfits, the supply closet, item drops, the printerceptor.
+- E1 Events: every announcement patch registered as an event with its setting, notifications (tracker, announcer, activation), history, the load gate in one place, the game-fix patches carried.
+- A1 Audio: sonification and earcons on the "moved" event, their settings, the tone builder tidied.
+
+### Wave 4
+
+- X1 Mod menu: settings screens, key rebinding, generated help, the voice picker, the update check, the mod toggle.
+- Any side screen family or screen that wave 3 split off.
+
+### Wave 5, fresh threads that did not write the code
+
+- R1 Parity: every line of F2's checklists and of `rewrite-must-not-lose.md`, and every file still in `legacy/`, checked in the code, with T1 confirming anything doubtful.
+- R2 Rules: the `audit` skill across the codebase: controls bypassed, reflection by name, cached state, hardcoded English, silent catches, errors that should be warnings and the reverse, per-frame cost and garbage, reload leaks.
+- Fix threads for what they find. Repeat until clean.
+
+### Wave 6, after strings stop changing
+
+- L1 Translations: build, launch once, run `sync-translations.py`, translate the empty entries in all six languages, run the check.
+- D1 Documents and packaging: `README.md`, `getting-started.md`, `docs/hotkey-reference.md`, `changes.md`, `CLAUDE.md` in its final form, `release.sh`, the Loadstone manifest with the Loadstar libraries and their licences, the Windows build and test scripts, `minimumSupportedBuild`. The last commit removes the rewrite documents and `legacy/`.
+- Then the owner plays it, with hot reload: their game holds the Debug build with the dev server on and unmuted, and a fix is swapped into the running game. While they play, agents only read `/speech` and `/log`; they never send keys or evals.
+- After the owner has played: one pass on Windows in the VM, with NVDA. Ask first (the owner's decision: Windows is checked only at the end).
+- Release only on the owner's word.
+
+## Every brief contains
+
+- The goal, the end-state sections to read, the files owned, the files not to touch.
+- The matching part of `rewrite-must-not-lose.md` and of F2's parity checklist, and the `legacy/` files the thread owns.
+- The fixed paths from Facts.
+- Read the game's own screen class first. Press its controls. Read live.
+- Do not copy the old structure: no handler stack, no widget lists, no discovery, no `Traverse` for a plain field read.
+- The strings rule: reuse existing keys, never rename or reword without a stated reason.
+- The error rule: `Log.Error` ends a player's session. Use it when the player loses speech or a feature, and `Log.Warn` otherwise.
+- Done means: builds, unit tests pass, each screen passed by T1 with the spoken lines as evidence, strings in the area's file, committed on its branch.
+- Report back in under 300 words: what works, what was not tested and why, shared-code requests, open questions. No diffs.
+- The thread owns its area from research to tested code. The brief gives the goal and boundaries, not a recipe.
+- It may spawn its own subagents. Say so in the brief, since workers otherwise assume they may not.
+- Never deploy to, launch or drive the game. Ask T1.
+- No new top-level threads. No pushing.
+
+## Merging
+
+For each report: read it, check the diff stays within the owned files, merge, build, run the tests (the strings key test among them), have T1 smoke test the merged build when shared code changed, settle the thread, update Status, start the next thread. Small fixes are made by the orchestrator; larger ones go back to the same worker.
+
+## When to involve the owner
+
+- Open questions go through the question tool, batched, never buried in a message. No summaries of reports or merges unless asked.
+- Before wave 0: the game update, and any hotfix it forces.
+- If F1's first step fails.
+- Right after F1: a five-minute check by the owner with real keys and the real screen reader, on the main menu, the pause menu and the details screen. This is also the first time Loadstar speaks through the owner's own setup.
+- After wave 2, and again after wave 3: say it can be tried, and how. Keep working meanwhile.
+- Design questions the end state does not answer, and anything touching the VM, pushes or releases.
+- Before each testing session that will bring the game window to the front.
+
+## Status
+
+- 2026-12-09: begun. Loadstar built universal for the Mac. T1 started on `main`: taking the game update, checking 1.8.2 on it, then fixtures and the scanner baseline.
+- Game slot: F1 has priority on the game. The orchestrator tells T1 "stand down" and waits for "game free" before F1 launches, and tells T1 "resume" after.
+- Waiting: T1's report on the update, then the pin, then wave 0.
