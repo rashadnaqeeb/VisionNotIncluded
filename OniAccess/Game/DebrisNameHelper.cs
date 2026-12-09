@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OniAccess.Util {
+namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Shared helper for the mod's additions to entity names: "Loose" or
 	/// "Bottled" on pickupables, "branch" on plant branches. Used by

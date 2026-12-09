@@ -3,7 +3,7 @@ using UnityEngine;
 
 using OniAccess.Util;
 
-namespace OniAccess.Handlers.Tiles {
+namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Describes how a building is configured: the values the player set on its
 	/// side screen. The game's hover text reports what a building is doing, never
@@ -23,7 +23,7 @@ namespace OniAccess.Handlers.Tiles {
 	/// the exception: it holds a single item, and its fill line never reaches
 	/// the hover text.
 	/// </summary>
-	internal static class BuildingSettings {
+	public static class BuildingSettings {
 		/// <summary>
 		/// Layers a configurable building can occupy. Logic gates, counters, and
 		/// ribbon readers live on LogicGate rather than Building.
@@ -39,7 +39,7 @@ namespace OniAccess.Handlers.Tiles {
 		/// The settings of every building at a cell, or null when none of them
 		/// has one.
 		/// </summary>
-		internal static string DescribeAtCell(int cell) {
+		public static string DescribeAtCell(int cell) {
 			var tokens = new List<string>();
 			var seen = new HashSet<GameObject>();
 			foreach (int layer in SettingLayers) {
@@ -51,7 +51,7 @@ namespace OniAccess.Handlers.Tiles {
 		}
 
 		/// <summary>One building's settings, or null when it has none.</summary>
-		internal static string Describe(GameObject go) {
+		public static string Describe(GameObject go) {
 			var tokens = new List<string>();
 			Append(go, tokens);
 			return Join(tokens);
@@ -62,8 +62,9 @@ namespace OniAccess.Handlers.Tiles {
 		}
 
 		/// <summary>
-		/// A reader that throws takes the settings after it with it, so the log
-		/// names the building the rest was lost on.
+		/// A reader that throws takes the settings after it with it: the player
+		/// is missing part of the answer, which is an error, and the log names
+		/// the building the rest was lost on.
 		/// </summary>
 		private static void Append(GameObject go, List<string> tokens) {
 			try {
@@ -87,7 +88,7 @@ namespace OniAccess.Handlers.Tiles {
 				ReadReceptacle(go, tokens);
 				ReadLure(go, tokens);
 			} catch (System.Exception ex) {
-				Log.Warn($"BuildingSettings.Append on {go.name}: {ex}");
+				Log.Error($"BuildingSettings.Append on {go.name}: {ex}");
 			}
 		}
 
@@ -137,15 +138,9 @@ namespace OniAccess.Handlers.Tiles {
 		/// </summary>
 		private static bool GameShowsFilter(GameObject go) {
 			var filter = go.GetComponent<ElementFilter>();
-			if (filter == null || OverlayScreen.Instance == null) return false;
-
-			var mode = OverlayScreen.Instance.GetMode();
-			switch (filter.portInfo.conduitType) {
-				case ConduitType.Gas: return mode == OverlayModes.GasConduits.ID;
-				case ConduitType.Liquid: return mode == OverlayModes.LiquidConduits.ID;
-				case ConduitType.Solid: return mode == OverlayModes.SolidConveyor.ID;
-				default: return false;
-			}
+			if (filter == null) return false;
+			var network = UtilityNetworks.ForConduitType(filter.portInfo.conduitType);
+			return network != null && network.Overlay == UtilityNetworks.ActiveOverlay;
 		}
 
 		/// <summary>
@@ -349,7 +344,7 @@ namespace OniAccess.Handlers.Tiles {
 
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.SETTING_AIMED,
-				Sections.BuildingSection.EightDirectionToString(redirector.Direction)));
+				DirectionNames.EightDirectionToString(redirector.Direction)));
 		}
 
 		private static void ReadAutomationOnly(GameObject go, List<string> tokens) {
