@@ -48,8 +48,9 @@ namespace OniAccess.UI.Graph {
 	public sealed partial class KeyGraph {
 		/// <summary>
 		/// The nodes of the focused stop a search ranges over, in declaration order (tree order).
-		/// A table row gives one candidate, its first cell. Nodes marked
-		/// <see cref="NodeVtable.ExcludeFromSearch"/> are left out.
+		/// A table row gives one candidate, its first cell; from a cell marked
+		/// <see cref="NodeVtable.SearchAcross"/> the candidates are the cells of that cell's row
+		/// instead. Nodes marked <see cref="NodeVtable.ExcludeFromSearch"/> are left out.
 		/// </summary>
 		/// <param name="scope">Which levels to take.</param>
 		/// <param name="fixedDepth">When 0 or more, the nodes exactly this deep are taken and
@@ -62,6 +63,17 @@ namespace OniAccess.UI.Graph {
 			var focus = CurrentNode;
 			if (focus == null) return found;
 			var all = from ?? RenderAll?.Invoke() ?? _current;
+
+			// A table searched by its column names: the cells of the focused row.
+			if (focus.Vtable.SearchAcross && focus.Vtable.RowKey != null) {
+				foreach (var n in all.Order) {
+					if (n.Vtable.ExcludeFromSearch || !Equals(n.StopKey, focus.StopKey) || !Equals(n.Vtable.RowKey, focus.Vtable.RowKey)) continue;
+					var around = new List<GraphNode>();
+					for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) around.Insert(0, p);
+					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
+				}
+				return found;
+			}
 
 			HashSet<ControlId> filled = null;
 			int depth = fixedDepth;

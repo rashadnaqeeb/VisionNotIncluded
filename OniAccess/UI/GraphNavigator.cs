@@ -694,11 +694,17 @@ namespace OniAccess.UI {
 		}
 
 		// GraphAnnouncer composes the line from the two nodes' paths. A table cell says only the
-		// row or the column the move changed, so it is told where the move came from.
-		private static string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null) {
-			GraphSheet.From = entry ? null : from;
+		// row or the column the move changed, so it is told where the move came from. A landing
+		// on the cell focus is already on (a search narrowing to the same result) is read as it
+		// was read the first time.
+		private GraphNode _cameFrom;
+
+		private string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null) {
+			if (entry) from = null;
+			if (from == null || to == null || !from.Id.Equals(to.Id)) _cameFrom = from;
+			GraphSheet.From = _cameFrom;
 			try {
-				return GraphAnnouncer.Compose(entry ? null : from, to, transitionLabel);
+				return GraphAnnouncer.Compose(from, to, transitionLabel);
 			} finally {
 				GraphSheet.From = null;
 			}
@@ -799,7 +805,11 @@ namespace OniAccess.UI {
 		private void TypeChar(char c) {
 			if (_search.HasBuffer && SearchStale) ClearSearch(announce: false);
 			// A new search remembers the column focus is in, before the first result moves it.
-			if (!_search.HasBuffer) _searchColumn = _graph.CurrentNode?.Vtable?.Column ?? -1;
+			// A search across a row's cells lands on the cell found, whatever its column.
+			if (!_search.HasBuffer) {
+				var at = _graph.CurrentNode?.Vtable;
+				_searchColumn = at == null || at.SearchAcross ? -1 : at.Column;
+			}
 			var inScope = Candidates();
 			// Nothing to search and no search under way: the letter is not the search's.
 			if (inScope.Count == 0 && !_search.HasBuffer) return;

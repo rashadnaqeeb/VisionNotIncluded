@@ -6,17 +6,27 @@ namespace OniAccess.UI {
 	/// <summary>
 	/// Declares a table on a <see cref="GraphBuilder"/>: one Tab stop of regions stacked one under
 	/// the other (each a target of the group jump and a heading, so entering one says its title
-	/// once), rows walked with Up and Down with the column kept, cells with Left and Right. The
-	/// table's framing uses the graph's own means:
-	///  - the column's header on a change of column is the label of the Left and Right edges;
-	///  - the row's name, when focus is off in another column, is the label of the Up and Down edges;
+	/// once), rows walked with Up and Down with the column kept, cells with Left and Right.
+	///
+	/// What a cell says: its row's name, its column's name, then its value. The row's name is
+	/// said only when the move changed the row, and the column's name only when the move changed
+	/// the column, so walking down a column reads "Bubbles, 5", walking along a row reads
+	/// "Digging, 5", and arriving from anywhere else (the table opening, a search, focus coming
+	/// back from a dialog, line review) reads all three.
 	///  - the row itself is its primary cell (column 0), the caller's own node; Enter on any cell
 	///    of the row does what it does on the primary, unless the cell has its own;
 	///  - an empty cell says "blank".
 	/// Declare the rows of one region, then start the next; Finish() closes the last one.
 	///
+	/// A header row (<see cref="HeaderRow"/>) is a row of the column names the player can land
+	/// on; <see cref="SortHeader"/> makes a header that sorts the table on Enter.
+	///
+	/// Type-ahead finds rows by their names and keeps the column. With
+	/// <see cref="SearchColumns"/> it finds the columns of the focused row by their names
+	/// instead, for a table of few rows and many columns.
+	///
 	/// Every cell is stamped with its column (0 is the primary). With the verbose interface on, a
-	/// cell also says its row and its column, each only when the move changed it.
+	/// cell also says its row and its column number, each only when the move changed it.
 	///
 	/// A value the player changes with Left and Right does not go in a cell: a node that adjusts
 	/// takes those keys for itself and would block the way between columns. Give it a line of its
@@ -40,7 +50,6 @@ namespace OniAccess.UI {
 		private List<CellRef> _prevRowIds;
 		private List<CellRef> _rowIds;
 		private Func<string> _rowName; // the current row's primary label (for vertical edge labels)
-		private Func<string> _prevRowName;
 		private object _rowRef;        // the current row's domain object (identity keys), or null
 		private System.Action _rowActivate;   // the primary's Enter, inherited by the row's cells
 		private System.Action _rowSecondary;
@@ -50,6 +59,11 @@ namespace OniAccess.UI {
 		/// objects can move to another table: focus then stays in this one, on a neighbouring
 		/// row, and does not chase the object across.</summary>
 		public bool FollowRowRefs = true;
+
+		/// <summary>Type-ahead finds the columns of the focused row by their names and moves
+		/// across the row, where by default it finds rows by their names and keeps the column.
+		/// Set it before the first row.</summary>
+		public bool SearchColumns;
 
 		public GraphSheet(GraphBuilder b, string keyPrefix) {
 			_b = b;
@@ -95,7 +109,6 @@ namespace OniAccess.UI {
 					EmitCell(new NodeVtable {
 						ControlType = ControlTypes.Text,
 						Announcements = new[] { GraphNodes.LabelPart(() => Blank(v?.Invoke())) },
-						SearchText = _rowName, // type-ahead matches the row's name from any cell
 					}, i + 1);
 				}
 			WireVertical();
@@ -111,7 +124,6 @@ namespace OniAccess.UI {
 				for (int i = 0; i < cells.Length; i++) {
 					var cell = cells[i];
 					if (cell == null) continue;
-					if (cell.SearchText == null) cell.SearchText = _rowName;
 					EmitCell(cell, i + 1);
 				}
 			WireVertical();
@@ -125,19 +137,63 @@ namespace OniAccess.UI {
 			if (cells != null)
 				foreach (var kv in cells) {
 					if (kv.Value == null) continue;
-					if (kv.Value.SearchText == null) kv.Value.SearchText = _rowName;
 					EmitCell(kv.Value, kv.Key);
 				}
 			WireVertical();
 			return this;
 		}
 
+		/// <summary>
+		/// A row of column names the player can land on, above the rows of the region:
+		/// <paramref name="primary"/> stands over the rows' own names and <paramref name="cells"/>
+		/// over the columns after it (a null leaves its column without a header cell). A header
+		/// cell says its own text and nothing of row or column, and is not counted among the rows.
+		/// Make a header that sorts with <see cref="SortHeader"/>.
+		/// </summary>
+		public GraphSheet HeaderRow(NodeVtable primary, params NodeVtable[] cells) {
+			_headerRow = true;
+			BeginRow(primary, null);
+			if (cells != null)
+				for (int i = 0; i < cells.Length; i++)
+					if (cells[i] != null) EmitCell(cells[i], i + 1);
+			WireVertical();
+			_headerRow = false;
+			return this;
+		}
+
+		/// <summary>
+		/// A column header that sorts its table: "column[, sort button]". Enter runs
+		/// <paramref name="press"/>, which presses the game's own sort control for the column (or,
+		/// where the game has none, changes the order the screen declares its rows in), and what
+		/// the sort now is, read from <paramref name="sort"/>, is spoken: "column, sorted high to
+		/// low", "sorted low to high" or "sort cleared".
+		/// </summary>
+		public static NodeVtable SortHeader(Func<string> column, Func<SheetSort> sort, System.Action press) => new NodeVtable {
+			ControlType = ControlTypes.SortHeader,
+			Announcements = new[] { GraphNodes.LabelPart(column) },
+			SearchText = column,
+			OnActivate = press,
+			StateText = () => {
+				switch (sort()) {
+					case SheetSort.Descending: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_DESC_FMT, column());
+					case SheetSort.Ascending: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_ASC_FMT, column());
+					default: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_CLEARED_FMT, column());
+				}
+			},
+		};
+
+		/// <summary>The sort after one more press, for a table the screen sorts itself: high to
+		/// low first, as the game's own tables do, then low to high, then none.</summary>
+		public static SheetSort NextSort(SheetSort sort) =>
+			sort == SheetSort.None ? SheetSort.Descending : sort == SheetSort.Descending ? SheetSort.Ascending : SheetSort.None;
+
+		private bool _headerRow;
+
 		private void BeginRow(NodeVtable primary, object rowRef) {
 			_rowRef = rowRef;
 			_row++;
-			_table.Rows++;
+			if (!_headerRow) _table.Rows++;
 			_prevRowIds = _rowIds;
-			_prevRowName = _rowName;
 			_rowIds = new List<CellRef>();
 
 			// The row's name for vertical edge labels = the primary's label (first announcement part).
@@ -175,14 +231,33 @@ namespace OniAccess.UI {
 				if (vt.OnActivate == null) vt.OnActivate = _rowActivate;
 				if (vt.OnSecondary == null) vt.OnSecondary = _rowSecondary;
 			}
+			string header = Header(col);
+			// What a search finds the cell by: its column's name where the table is searched
+			// across, else its row's name, so a row is found from any of its cells.
+			if (SearchColumns) {
+				vt.SearchAcross = true;
+				if (col > 0 && !_headerRow && header != null) vt.SearchText = () => header;
+				// The row's own name is not a column to be found.
+				if (col == 0 && !_headerRow) vt.ExcludeFromSearch = true;
+			} else if (col > 0 && vt.SearchText == null) vt.SearchText = _rowName;
 			if (_columns != null && _columns.Length > 0) {
-				var cell = new Cell { Table = _table, Row = _table.Rows, Column = col + 1 };
-				vt.Cell = cell;
-				vt.Announcements = new List<NodeAnnouncement>(vt.Announcements ?? new NodeAnnouncement[0]) {
-					new NodeAnnouncement(() => Place(cell), kind: AnnouncementKinds.Position),
+				var cell = new Cell {
+					Table = _table, Row = _table.Rows, Column = col + 1, RowRef = _rowRef, RowIndex = _row, Header = _headerRow,
 				};
+				vt.Cell = cell;
+				var parts = new List<NodeAnnouncement>();
+				if (col > 0 && !_headerRow) {
+					// The row's name and the column's, each only when the move changed it.
+					var rowName = _rowName;
+					parts.Add(new NodeAnnouncement(() => SameRow(cell) ? null : rowName?.Invoke(), kind: AnnouncementKinds.Label));
+					parts.Add(new NodeAnnouncement(() => SameColumn(cell) ? null : header, kind: AnnouncementKinds.Label));
+				}
+				if (vt.Announcements != null) parts.AddRange(vt.Announcements);
+				parts.Add(new NodeAnnouncement(() => Place(cell), kind: AnnouncementKinds.Position));
+				vt.Announcements = parts;
 			}
 			vt.Column = col; // the engine keeps the column when a row goes and when a search lands
+			vt.RowKey = _rowRef != null ? (object)new RowCellKey(_key, _rowRef, -1) : _key + "r" + _row;
 			// Rows with an object join this table's landing group: when one goes, focus lands on a
 			// neighbouring row of the same table, never on a lead line or another part of the
 			// screen. Lines with no object (a total, an empty message) stay out.
@@ -197,12 +272,11 @@ namespace OniAccess.UI {
 				? ControlId.Referenced(_rowRef, skey) : ControlId.Structural(skey);
 			_b.AddNode(id, vt);
 
-			// Left/right to the nearest EMITTED cell (sparse rows skip empty columns), labeled with the
-			// destination column's header (none onto the primary, whose full readout identifies it).
+			// Left and right to the nearest cell the row has (a sparse row has no cell in an empty column).
 			if (_rowIds.Count > 0) {
 				var left = _rowIds[_rowIds.Count - 1];
-				_b.Connect(id, GraphDir.Left, left.Id, left.Col == 0 ? null : Header(left.Col));
-				_b.Connect(left.Id, GraphDir.Right, id, Header(col));
+				_b.Connect(id, GraphDir.Left, left.Id);
+				_b.Connect(left.Id, GraphDir.Right, id);
 			}
 			_rowIds.Add(new CellRef { Col = col, Id = id });
 		}
@@ -210,6 +284,29 @@ namespace OniAccess.UI {
 		private sealed class Cell {
 			public Table Table;
 			public int Row, Column;
+			public object RowRef; // the row's object, or null
+			public int RowIndex;  // the row's place among everything declared, for a row with no object
+			public bool Header;
+		}
+
+		// The cell the move being announced came from, when it is in the same table.
+		private static Cell CameFrom(Cell cell) {
+			var from = From?.Vtable.Cell as Cell;
+			return from != null && from.Table.Key == cell.Table.Key ? from : null;
+		}
+
+		// Whether the move stayed in the row. A row is its object where it has one: rows may
+		// have come and gone since the cell the move came from was declared.
+		private static bool SameRow(Cell cell) {
+			var from = CameFrom(cell);
+			if (from == null) return false;
+			if (cell.RowRef == null || from.RowRef == null) return cell.RowRef == null && from.RowRef == null && from.RowIndex == cell.RowIndex;
+			return cell.RowRef is string || cell.RowRef is ValueType ? Equals(cell.RowRef, from.RowRef) : ReferenceEquals(cell.RowRef, from.RowRef);
+		}
+
+		private static bool SameColumn(Cell cell) {
+			var from = CameFrom(cell);
+			return from != null && from.Column == cell.Column;
 		}
 
 		/// <summary>The node a move being announced came from (the navigator sets it), or null.</summary>
@@ -219,32 +316,21 @@ namespace OniAccess.UI {
 		// across; both on arriving from elsewhere. The table's row count is read when spoken,
 		// since rows are still being declared when the cell is made.
 		private static string Place(Cell cell) {
-			var from = From?.Vtable.Cell as Cell;
-			bool here = from != null && from.Table.Key == cell.Table.Key;
-			string row = here && from.Row == cell.Row ? null
+			// A header is not one of the rows: it says its column alone.
+			string row = cell.Header || SameRow(cell) ? null
 				: string.Format(STRINGS.ONIACCESS.VERBOSE.ROW_OF, cell.Row, cell.Table.Rows);
-			string column = here && from.Column == cell.Column ? null
+			string column = SameColumn(cell) ? null
 				: string.Format(STRINGS.ONIACCESS.VERBOSE.COLUMN_OF, cell.Column, cell.Table.Columns);
 			return row == null ? column : column == null ? row : row + ", " + column;
 		}
 
-		// Vertical edges between the completed row and the previous one: the same LOGICAL column where
-		// both rows have it, else the other row's primary (sparse/ragged rows never dead-end). Labels
-		// name the destination ROW when landing off-primary (so you know which row you're in without
-		// the full readout); landings on column 0 stay unlabeled -- the primary's parts read the row.
+		// Vertical edges between the completed row and the previous one: the same column where
+		// both rows have it, else the other row's primary, so a sparse or ragged row never
+		// dead-ends.
 		private void WireVertical() {
 			if (_prevRowIds == null || _prevRowIds.Count == 0) return;
-
-			foreach (var cell in _rowIds) {
-				bool matched = HasCol(_prevRowIds, cell.Col);
-				_b.Connect(cell.Id, GraphDir.Up, FindAt(_prevRowIds, cell.Col),
-					matched && cell.Col > 0 ? Text(_prevRowName) : null);
-			}
-			foreach (var cell in _prevRowIds) {
-				bool matched = HasCol(_rowIds, cell.Col);
-				_b.Connect(cell.Id, GraphDir.Down, FindAt(_rowIds, cell.Col),
-					matched && cell.Col > 0 ? Text(_rowName) : null);
-			}
+			foreach (var cell in _rowIds) _b.Connect(cell.Id, GraphDir.Up, FindAt(_prevRowIds, cell.Col));
+			foreach (var cell in _prevRowIds) _b.Connect(cell.Id, GraphDir.Down, FindAt(_rowIds, cell.Col));
 		}
 
 		private static ControlId FindAt(List<CellRef> row, int col) {
@@ -252,15 +338,8 @@ namespace OniAccess.UI {
 			return row[0].Id; // fall to the row's primary
 		}
 
-		private static bool HasCol(List<CellRef> row, int col) {
-			foreach (var c in row) if (c.Col == col) return true;
-			return false;
-		}
-
 		private string Header(int col)
 			=> _columns != null && col - 1 >= 0 && col - 1 < _columns.Length ? _columns[col - 1] : null;
-
-		private static string Text(Func<string> f) => f?.Invoke();
 
 		// A cell of a row keyed by its object: the sheet's prefix, the object, and the column.
 		// The object compares by reference (see Row), except strings and structs, which compare by value.
@@ -293,5 +372,13 @@ namespace OniAccess.UI {
 		}
 
 		private static string Blank(string v) => string.IsNullOrWhiteSpace(v) ? (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK : v;
+	}
+
+	/// <summary>How a table is sorted on one column.</summary>
+	public enum SheetSort {
+		None,
+		/// <summary>High to low: the first press, as in the game's own tables.</summary>
+		Descending,
+		Ascending,
 	}
 }

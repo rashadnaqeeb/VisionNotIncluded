@@ -230,6 +230,14 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The cell's place in its table, kept by GraphSheet for what a move says.</summary>
 		public object Cell;
+
+		/// <summary>The cells of one table row share this value (set by GraphSheet). Null outside a table.</summary>
+		public object RowKey;
+
+		/// <summary>Type-ahead from this cell ranges over the cells of its own row, each found by
+		/// its <see cref="SearchText"/> (its column's name), and moves across the row. Without it
+		/// a search in a table ranges over the rows and keeps the column.</summary>
+		public bool SearchAcross;
 	}
 
 	/// <summary>A directed edge to another node, with an optional spoken transition line (a "lane

@@ -37,12 +37,14 @@ namespace OniAccess.Screens.Common {
 		/// <summary>Every frame, after the screens.</summary>
 		public static void Tick() {
 			TextEdit.Tick();
+			FocusPointer.Tick();
 		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
 			TextEdit.Reset();
+			FocusPointer.Reset();
 		}
 	}
 }
