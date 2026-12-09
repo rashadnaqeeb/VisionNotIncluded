@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace OniAccess.Widgets {
+namespace OniAccess.GameHelpers {
 	public static class ColorNameUtil {
 		private static Dictionary<Color, Func<string>> colorNames;
 

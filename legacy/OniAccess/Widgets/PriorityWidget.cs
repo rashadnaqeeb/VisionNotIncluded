@@ -66,11 +66,6 @@ namespace OniAccess.Widgets {
 			return -1;
 		}
 
-		internal static string FormatPriority(PrioritySetting p) {
-			if (p.priority_class == PriorityScreen.PriorityClass.topPriority)
-				return (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY;
-			return string.Format(
-				STRINGS.ONIACCESS.TOOLS.PRIORITY_BASIC, p.priority_value);
-		}
+		// FormatPriority is in OniAccess/Game/PriorityFormat.cs.
 	}
 }

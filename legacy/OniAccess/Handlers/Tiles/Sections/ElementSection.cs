@@ -51,29 +51,5 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			return FormatBackwallName(BackwallManager.At(cell).Element);
 		}
 
-		internal static string FormatBackwallName(Element element) {
-			return string.Format((string)STRINGS.ONIACCESS.SCANNER.BACKWALL_NAME,
-				element.name,
-				(string)STRINGS.UI.TOOLS.GENERIC.NATURAL_BACKWALL_LABEL_TITLECASE);
-		}
-
-		/// <summary>
-		/// Compact mass for glance speech. Grid.Mass is in kg.
-		/// Under 0.1 kg: grams with one decimal ("52.3 g").
-		/// 0.1 to 10 kg: kg with two decimals ("1.54 kg").
-		/// Over 10 kg: whole kg ("688 kg").
-		/// </summary>
-		internal static string FormatGlanceMass(float kg) {
-			if (kg < 0.1f) {
-				float g = kg * 1000f;
-				return $"{g:0}{STRINGS.UI.UNITSUFFIXES.MASS.GRAM}";
-			}
-			if (kg <= 10f)
-				return $"{kg:0.00}{STRINGS.UI.UNITSUFFIXES.MASS.KILOGRAM}";
-			if (kg < 5000f)
-				return $"{kg:0}{STRINGS.UI.UNITSUFFIXES.MASS.KILOGRAM}";
-			float t = kg / 1000f;
-			return $"{t:0.#}{STRINGS.UI.UNITSUFFIXES.MASS.TONNE}";
-		}
-	}
+		// The name and mass formats are in OniAccess/Game/ElementFormat.cs.
 }
