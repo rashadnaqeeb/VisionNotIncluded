@@ -83,6 +83,8 @@ namespace OniAccess.UI.Graph {
 				var groups = new List<GraphNode>();
 				for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) groups.Insert(0, p);
 				if (filled != null ? filled.Contains(n.Id) : groups.Count != depth) continue;
+				// The level the player is on, kept inside the section they are in.
+				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(focus, SubmenuOf(n))) continue;
 				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
 			}
 			return found;

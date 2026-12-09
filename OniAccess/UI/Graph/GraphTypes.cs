@@ -185,6 +185,11 @@ namespace OniAccess.UI.Graph {
 		/// (the label). (A cell whose label is a bare number can search as its row's name, etc.)</summary>
 		public Func<string> SearchText;
 
+		/// <summary>Optional. Other text type-ahead finds this control by (a description, what a
+		/// research unlocks). A match in <see cref="SearchText"/> always ranks ahead of a match
+		/// here.</summary>
+		public Func<string> SearchSecondary;
+
 		/// <summary>If true, type-ahead never matches this control.</summary>
 		public bool ExcludeFromSearch;
 

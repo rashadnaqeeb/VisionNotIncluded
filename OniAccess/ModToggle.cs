@@ -11,12 +11,12 @@ namespace OniAccess {
 
 		public static void Toggle() {
 			if (IsEnabled) {
-				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_OFF, interrupt: true);
+				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_OFF, Speech.SpeechKind.KeyAnswer);
 				Speech.SpeechManager.Flush(); // spoken now: nothing is flushed while off
 				IsEnabled = false;
 			} else {
 				IsEnabled = true;
-				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_ON, interrupt: true);
+				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_ON, Speech.SpeechKind.KeyAnswer);
 			}
 		}
 

@@ -1,0 +1,158 @@
+using System;
+using System.Runtime.CompilerServices;
+using OniAccess.Input;
+using OniAccess.Screens;
+using OniAccess.Speech;
+using OniAccess.UI.Announcements;
+using OniAccess.UI.Graph;
+using OniAccess.Util;
+
+// The offline tests reach the module's internals (the hooks below among them).
+[assembly: InternalsVisibleTo("OniAccess.Tests")]
+
+namespace OniAccess.UI {
+	/// <summary>
+	/// Holds the active navigator and is what the rest of the mod talks to: the screen manager
+	/// attaches it to the focused screen, the input manager dispatches the menu keys into it, and
+	/// a screen asks it to move focus.
+	///
+	/// It also holds the few things the navigator needs from outside itself (the clock, the frame
+	/// number, the modifier keys, speech, the game's sounds) as replaceable functions, so the
+	/// navigator runs in the offline tests without the game.
+	/// </summary>
+	public static class Navigation {
+		public static Navigator Active = new GraphNavigator();
+
+		/// <summary>Give the graph layer and the input manager their hooks. Called once per module
+		/// load, from <see cref="CoreInput.Register"/>, before any screen is built.</summary>
+		public static void Start() {
+			// The graph layer reports what it contains (a throwing label, a duplicate id, a build
+			// that threw). Each costs the player speech, a key or a stable focus: an error.
+			GraphErrors.OnError = message => Log.Error("[nav] " + FocusedScreenKey() + ": " + message);
+			AnnouncementRegistry.Install();
+			InputManager.UiDispatch = DispatchJustPressed;
+			InputManager.TakesTypedText = () => Active is GraphNavigator nav && nav.TypeaheadLive;
+			InputManager.Searching = () => Active is GraphNavigator nav && nav.Searching;
+		}
+
+		private static string FocusedScreenKey() => ScreenManager.Current?.Key ?? "no screen";
+
+		/// <summary>Drop every screen's navigation state, start a fresh navigator and take the
+		/// hooks back out (module Dispose).</summary>
+		public static void Reset() {
+			Active = new GraphNavigator();
+			TypedText.Reset();
+			AnnouncementRegistry.Reset();
+			GraphErrors.OnError = null;
+			GraphErrors.Reset();
+			InputManager.UiDispatch = null;
+			InputManager.TakesTypedText = null;
+			InputManager.Searching = null;
+			SetIme(false);
+		}
+
+		public static void Attach(Screen screen) => Active.Attach(screen);
+
+		/// <summary>True when something is focused (the navigator owns the menu keys). False on an
+		/// unfocused screen such as the map, where the arrows belong to the cursor.</summary>
+		public static bool HasFocus => Active.HasFocus;
+
+		/// <summary>A menu key was pressed. Answers whether the navigator took it. A throw in a
+		/// node's handler costs the player that key: it is reported, and the key counts as taken
+		/// so nothing else acts on it.</summary>
+		public static bool DispatchJustPressed(InputAction action) {
+			try {
+				return Active.OnInputJustPressed(action);
+			} catch (Exception e) {
+				GraphErrors.Report("key " + action.Key + " threw", e);
+				return true;
+			}
+		}
+
+		/// <summary>Feed this frame's typed characters to the type-ahead search.</summary>
+		public static void TickTypeahead() => Active.TickTypeahead();
+
+		/// <summary>The per-frame pull: establish focus once the focused screen has content,
+		/// announce a focus change, and watch the focused control's live values.</summary>
+		public static void EnsureFocus() {
+			try {
+				Active.EnsureFocus();
+			} catch (Exception e) {
+				GraphErrors.Report("focus update threw", e);
+			}
+		}
+
+		/// <summary>Return to the unfocused state (the map has the keyboard); see <see cref="Navigator.Blur"/>.</summary>
+		public static void Blur() => Active.Blur();
+
+		/// <summary>A screen closed: its navigation state is dropped.</summary>
+		public static void ScreenClosed(Screen screen) => Active.ScreenClosed(screen);
+
+		/// <summary>Move focus to a node by id (see <see cref="Navigator.FocusNode"/>).</summary>
+		public static void FocusNode(ControlId id, bool quiet = false) => Active.FocusNode(id, quiet);
+
+		/// <summary>Move focus into a Tab stop (see <see cref="Navigator.FocusStop"/>).</summary>
+		public static void FocusStop(object stopKey) => Active.FocusStop(stopKey);
+
+		/// <summary>Whether Escape is the game's right now: the focused screen leaves it to the
+		/// game (<see cref="Screen.BackGoesToGame"/>) and the navigator has nothing of its own to
+		/// close first (a search under way, a submenu focus is inside, the focused part of a
+		/// screen that starts unfocused).</summary>
+		public static bool BackGoesToGame => Active is GraphNavigator nav && nav.BackGoesToGame;
+
+		/// <summary>What the focused control says, read live, for line review: its own text and
+		/// state as one sentence, then its tooltip and its position each as a sentence of their
+		/// own. Null when nothing is focused.</summary>
+		public static string FocusedText() => (Active as GraphNavigator)?.FocusedText();
+
+		/// <summary>Something that changes only when focus moves to another control (compare with
+		/// Equals), or null when nothing is focused. It stays the same while the focused control's
+		/// text changes.</summary>
+		public static object FocusedIdentity => (Active as GraphNavigator)?.FocusedNodeId;
+
+		// ---- what the navigator needs from outside, replaceable in the offline tests ----
+
+		/// <summary>Real time in seconds, unaffected by pause and game speed.</summary>
+		internal static Func<float> Now = () => UnityEngine.Time.unscaledTime;
+
+		internal static Func<int> Frame = () => UnityEngine.Time.frameCount;
+
+		/// <summary>Speaks one line. The navigator names the kind and nothing else.</summary>
+		internal static Action<string, SpeechKind> Say = Tts.Speak;
+
+		/// <summary>The step size the keys held with Left or Right ask for: none, Shift, Ctrl and
+		/// Ctrl+Shift, smallest to largest. It is read off the binding that is down, so it follows
+		/// the Mac's keys and a rebound key.</summary>
+		internal static Func<InputAction, AdjustStep> StepOf = action => {
+			for (int i = 0; i < action.Bindings.Count; i++)
+				if (action.Bindings[i] is KeyboardBinding key && key.Held()) return StepFor(key);
+			return AdjustStep.Small;
+		};
+
+		internal static AdjustStep StepFor(KeyboardBinding key) =>
+			(AdjustStep)((key.Ctrl || key.Alt || key.Cmd ? 2 : 0) + (key.Shift ? 1 : 0));
+
+		/// <summary>Whether a key that makes a combo is held (Control, Alt or Option, Command):
+		/// what is typed then is a command, not search text.</summary>
+		internal static Func<bool> ChordHeld = () => KeyboardBinding.CtrlHeld || KeyboardBinding.AltHeld || KeyboardBinding.CmdHeld;
+
+		/// <summary>Whether an input method is composing text: every key is then its own.</summary>
+		internal static Func<bool> Composing = () => UnityEngine.Input.compositionString.Length > 0;
+
+		/// <summary>Switch input method composition on for a focused menu, so Chinese, Japanese
+		/// and Korean players can compose into the search, and back to automatic without one.</summary>
+		internal static Action<bool> SetIme = on =>
+			UnityEngine.Input.imeCompositionMode = on ? UnityEngine.IMECompositionMode.On : UnityEngine.IMECompositionMode.Auto;
+
+		/// <summary>The game's own sound for a step through a menu, and its click for a step that
+		/// went round from one end to the other.</summary>
+		internal static Action<bool> MoveSound = wrapped => {
+			try {
+				KFMOD.PlayUISound(GlobalAssets.GetSound(wrapped ? "HUD_Click" : "HUD_Mouseover"));
+			} catch (Exception e) {
+				// The move itself is spoken; only the sound is lost.
+				Log.Warn("The menu sound could not be played: " + e.Message);
+			}
+		};
+	}
+}

@@ -24,12 +24,18 @@ namespace OniAccess.UI.Graph {
 
 		private ControlId _key;
 		private readonly List<string> _values = new List<string>();
+		private GraphNode _mergedFor;
+		private IReadOnlyList<NodeAnnouncement> _mergedFrom;
+		private List<NodeAnnouncement> _merged;
 		private ControlId _pressedKey;
 		private float _pressedAt;
 
 		/// <summary>Forget the baseline: the next <see cref="Poll"/> records the current values in
 		/// silence.</summary>
-		public void Rebaseline() => _key = null;
+		public void Rebaseline() {
+			_key = null;
+			_mergedFor = null;
+		}
 
 		/// <summary>A press on this node was answered in words at <paramref name="now"/> (its result
 		/// or new state was spoken). The node changing its shape as a result of that press is then
@@ -52,7 +58,15 @@ namespace OniAccess.UI.Graph {
 		/// part order, or null when nothing is to be said.</summary>
 		public List<string> Poll(GraphNode node, float now) {
 			if (node == null) return null;
-			var anns = GraphAnnouncer.EffectiveAnnouncements(node); // type-merged and settings-filtered
+			// Asked every frame for the same node of the cached render: the merged list is made
+			// once per node, not once per frame.
+			var declared = node.Vtable?.Announcements;
+			if (!ReferenceEquals(node, _mergedFor) || !ReferenceEquals(declared, _mergedFrom)) {
+				_merged = GraphAnnouncer.EffectiveAnnouncements(node); // type-merged and settings-filtered
+				_mergedFor = node;
+				_mergedFrom = declared;
+			}
+			var anns = _merged;
 			if (anns.Count == 0) return null;
 			// The same node with another number of parts has changed its shape under the focus (a
 			// button that became a line of text, a line that gained a counter). The parts cannot be

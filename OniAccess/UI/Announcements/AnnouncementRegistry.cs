@@ -20,7 +20,8 @@ namespace OniAccess.UI.Announcements {
 			GraphAnnouncer.PositionText = (index, count) => string.Format(STRINGS.ONIACCESS.VERBOSE.POSITION, index, count);
 			// Groups are submenus in this mod: a line leads into the lines under it, one level at
 			// a time, and nothing is expanded in place. So there is no expanded and collapsed
-			// wording, and the submenu word is a role word.
+			// wording. Setting this also switches the announcer to submenu wording; the word
+			// itself is spoken by a group that does not say it through its control type.
 			GraphAnnouncer.SubmenuText = () => STRINGS.ONIACCESS.VERBOSE.SUBMENU;
 			GraphAnnouncer.ExpandedStateText = null;
 			GraphBuilder.UnnamedListRole = () => STRINGS.ONIACCESS.VERBOSE.ROLE_LIST;

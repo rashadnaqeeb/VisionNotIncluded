@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OniAccess.Screens;
 using UnityEngine;
+using Screen = OniAccess.Screens.Screen;
 
 namespace OniAccess.Input {
 	/// <summary>
@@ -32,8 +33,15 @@ namespace OniAccess.Input {
 		public static System.Func<bool> TypingInGameField;
 
 		/// <summary>Whether printable keys are the mod's right now (the type-ahead
-		/// search of a focused menu), so the game must not act on them.</summary>
+		/// search of a focused menu), so the game must not act on them. While it
+		/// holds, a bare letter is search text: no action bound to a bare letter
+		/// fires, as when the search itself had bound it.</summary>
 		public static System.Func<bool> TakesTypedText;
+
+		/// <summary>Whether a type-ahead search is under way. Space and Backspace are
+		/// then part of the search text, and no action bound to bare Space or
+		/// Backspace fires. Without a search they are ordinary keys.</summary>
+		public static System.Func<bool> Searching;
 
 		/// <summary>Register a key: its id, its help line (a function, read when
 		/// spoken: <c>() =&gt; STRINGS.ONIACCESS.HELP.X</c>), its category and its handler.</summary>
@@ -52,6 +60,19 @@ namespace OniAccess.Input {
 			return null;
 		}
 
+		/// <summary>The name of the first key an action has now ("Enter"), for a
+		/// line that tells the player what to press: a mod key can be rebound, so
+		/// no text names one as a fixed key. The game's word for "unbound" when it
+		/// has none.</summary>
+		public static string KeyOf(string actionKey) {
+			var action = Find(actionKey);
+			if (action == null) throw new System.ArgumentException("no such input action: " + actionKey);
+			return action.Bindings.Count == 0 ? (string)STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND : action.Bindings[0].DisplayName;
+		}
+
+		/// <summary><see cref="KeyOf"/> for several actions, as a list ("Up, Down").</summary>
+		public static string KeysOf(params string[] actionKeys) => string.Join(", ", System.Array.ConvertAll(actionKeys, KeyOf));
+
 		// The frame's live state, rebuilt at the top of Tick.
 		private static readonly List<Screen> _screens = new List<Screen>();
 		private static readonly List<InputCategory> _activeCats = new List<InputCategory>();
@@ -65,6 +86,20 @@ namespace OniAccess.Input {
 
 		/// <summary>The categories live this frame, highest priority first.</summary>
 		public static IReadOnlyList<InputCategory> LiveCategories => _activeCats;
+
+		/// <summary>Whether a binding would fire its action this frame: its category
+		/// is live and no higher claim has taken the combo.</summary>
+		public static bool IsLive(InputBinding binding) => _live.Contains(binding);
+
+		/// <summary>Why the mod's keys other than the on and off key are not live
+		/// this frame, or null when they are. For the dev server's state route.</summary>
+		public static string StandDownReason() {
+			if (!ModToggle.IsEnabled) return "the mod is switched off";
+			if (TypingInGameField != null && TypingInGameField()) return "typing in a game text field";
+			ScreenManager.FocusedFirst(_screens);
+			if (_screens.Count > 0 && _screens[0].CapturesRawInput) return "screen " + _screens[0].Key + " takes the raw keyboard";
+			return null;
+		}
 
 		/// <summary>Whether the action with this key is held through a live binding,
 		/// for per-frame polling (a cursor moving while an arrow is held). A held key
@@ -146,6 +181,8 @@ namespace OniAccess.Input {
 			_live.Clear();
 			_liveKeys.Clear();
 			_chordRank.Clear();
+			bool typing = TakesTypedText != null && TakesTypedText();
+			bool searching = typing && Searching != null && Searching();
 			for (int rank = 0; rank < _activeCats.Count; rank++) {
 				var cat = _activeCats[rank];
 				for (int i = 0; i < _actions.Count; i++) {
@@ -153,6 +190,7 @@ namespace OniAccess.Input {
 					if (a.Category != cat || a.Yielding) continue;
 					for (int j = 0; j < a.Bindings.Count; j++) {
 						var b = a.Bindings[j];
+						if (typing && IsSearchText(b, searching)) continue; // the search has the key
 						if (_chordRank.TryGetValue(b.Chord, out int owner)) {
 							if (owner < rank) continue; // shadowed by a higher category
 						} else {
@@ -165,12 +203,28 @@ namespace OniAccess.Input {
 			}
 		}
 
+		// A bare letter is search text while a menu's type-ahead takes typed text;
+		// bare Space and Backspace only once a search is under way.
+		private static bool IsSearchText(InputBinding binding, bool searching) {
+			if (!(binding is KeyboardBinding k) || k.Ctrl || k.Shift || k.Alt || k.Cmd) return false;
+			if (k.Key >= KeyCode.A && k.Key <= KeyCode.Z) return true;
+			return searching && (k.Key == KeyCode.Space || k.Key == KeyCode.Backspace);
+		}
+
+		// The most held time one frame may count towards a key repeat, in seconds.
+		private const float MaxRepeatStep = 0.1f;
+
 		public static void Tick() {
+			TypedText.Tick(); // this frame's typed characters, before any handler may spend one
 			RebuildLive();
 
 			// Repeat while held: fire once, pause, then repeat, at the player's own
-			// keyboard delay and rate.
-			float now = Time.unscaledTime;
+			// keyboard delay and rate. The pause is counted in held time, a frame at
+			// a time, and one frame counts for at most MaxRepeatStep: a single long
+			// frame (a screen that is slow to build on the very press being handled)
+			// must not look like the key was held that long and fire a repeat the
+			// player never asked for.
+			float step = Mathf.Min(Time.unscaledDeltaTime, MaxRepeatStep);
 			float initialDelay = OsKeyboard.InitialDelay;
 			float repeatInterval = OsKeyboard.RepeatInterval;
 			for (int i = 0; i < _actions.Count; i++) {
@@ -180,16 +234,20 @@ namespace OniAccess.Input {
 				bool fire = false;
 				if (JustPressedLive(action)) {
 					fire = true;
-					action.NextRepeatTime = now + initialDelay;
-				} else if (action.Repeats && held && action.NextRepeatTime > 0f && now >= action.NextRepeatTime) {
-					// Held past the delay. The NextRepeatTime guard means only an
-					// action that was pressed in this hold repeats, not one that became
-					// held because a shared key's modifier was released (letting go of
-					// Shift while holding Tab must not fire a forward Tab).
-					fire = true;
-					action.NextRepeatTime = now + repeatInterval;
+					action.RepeatArmed = true;
+					action.RepeatCountdown = initialDelay;
+				} else if (action.Repeats && held && action.RepeatArmed) {
+					// Held past the delay. RepeatArmed means only an action that was
+					// pressed in this hold repeats, not one that became held because a
+					// shared key's modifier was released (letting go of Shift while
+					// holding Tab must not fire a forward Tab).
+					action.RepeatCountdown -= step;
+					if (action.RepeatCountdown <= 0f) {
+						fire = true;
+						action.RepeatCountdown = repeatInterval;
+					}
 				}
-				if (!held) action.NextRepeatTime = 0f;
+				if (!held) action.RepeatArmed = false;
 
 				if (!fire) continue;
 				bool consumed = action.Category == InputCategory.UI && UiDispatch != null && UiDispatch(action);
@@ -209,6 +267,7 @@ namespace OniAccess.Input {
 			UiDispatch = null;
 			TypingInGameField = null;
 			TakesTypedText = null;
+			Searching = null;
 		}
 	}
 }

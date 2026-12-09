@@ -11,6 +11,22 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Builds the screen with every group open.</summary>
 		public Func<GraphRender> RenderAll;
 
+		/// <summary>Confine moves and searches on the third level and deeper to the lines that share
+		/// the focused line's grandparent group, so Up, Down and the jump between submenus stay
+		/// inside the current section (a storage's contents on the details screen). The first two
+		/// levels range over the whole stop either way.</summary>
+		public bool WithinGrandparent;
+
+		// The group two levels above a line, or null.
+		private static ControlId GrandparentOf(GraphNode node) => SubmenuOf(SubmenuOf(node))?.Id;
+
+		// Whether a line on the focused line's level is out of reach under WithinGrandparent.
+		// group is the group the line is in.
+		private bool OutOfReach(GraphNode focus, GraphNode group) {
+			if (!WithinGrandparent || LevelOf(focus) < 2) return false;
+			return !Equals(GrandparentOf(focus), SubmenuOf(group)?.Id);
+		}
+
 		/// <summary>The group a node is in, or null on the top level.</summary>
 		public static GraphNode SubmenuOf(GraphNode node) {
 			for (var p = node?.Parent; p != null; p = p.Parent)
@@ -106,8 +122,11 @@ namespace OniAccess.UI.Graph {
 			foreach (var n in all.Order) {
 				if (!Equals(n.StopKey, node.StopKey)) continue;
 				int at = LevelOf(n);
-				if (at == level && IsRowHead(all, n)) stops.Add(new Stop { Node = n });
-				else if (at == level - 1 && n.Expandable && n.Vtable.OnExpand != null && !filled.Contains(n.Id)) stops.Add(new Stop { Node = n, Closed = true });
+				if (at == level && IsRowHead(all, n)) {
+					if (!OutOfReach(node, SubmenuOf(n))) stops.Add(new Stop { Node = n });
+				} else if (at == level - 1 && n.Expandable && n.Vtable.OnExpand != null && !filled.Contains(n.Id)) {
+					if (!OutOfReach(node, n)) stops.Add(new Stop { Node = n, Closed = true });
+				}
 			}
 
 			var here = RowHead(_current, node).Id;

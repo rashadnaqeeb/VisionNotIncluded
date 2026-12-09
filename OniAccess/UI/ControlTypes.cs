@@ -7,20 +7,21 @@ namespace OniAccess.UI {
 	/// speak order of its announcement kinds, and the part common to every control of the type (the
 	/// role word). A node factory sets the type and gets the role word and the ordering for free.
 	///
-	/// The role word is spoken only while the verbose interface is on, and then after everything
-	/// that tells the control apart from its neighbours, so the distinguishing word is never
-	/// delayed. <see cref="Announcements.AnnouncementRegistry"/> decides that; nothing here does.
+	/// The role word is spoken only while the verbose interface is on, and then after the
+	/// control's own text, so the distinguishing word is never delayed.
+	/// <see cref="Announcements.AnnouncementRegistry"/> decides that; nothing here does.
 	/// </summary>
 	public static class ControlTypes {
-		// The role comes after the control's own parts. A position sorts last whatever is listed
+		// The order this mod has always spoken in: the control's own text and state, then the
+		// role word, then the tooltip, then the counts. A position sorts last whatever is listed
 		// here (the announcer's rule).
 		private static readonly string[] StandardOrder = {
 			AnnouncementKinds.Label,
 			AnnouncementKinds.Value,
 			AnnouncementKinds.Selected,
 			AnnouncementKinds.Enabled,
-			AnnouncementKinds.Tooltip,
 			AnnouncementKinds.Role,
+			AnnouncementKinds.Tooltip,
 			AnnouncementKinds.Position,
 		};
 
@@ -57,9 +58,9 @@ namespace OniAccess.UI {
 		/// <summary>A text field: the value part is its text, and Enter starts typing in it.</summary>
 		public static readonly ControlType TextField = Type("text_field", () => STRINGS.ONIACCESS.STATES.INPUT_FIELD);
 
-		/// <summary>A group header: a line that leads into the lines under it. No role word of its
-		/// own; the announcer appends the submenu word.</summary>
-		public static readonly ControlType Group = Type("group", null);
+		/// <summary>A group header: a line that leads into the lines under it. Its role word is
+		/// "submenu".</summary>
+		public static readonly ControlType Group = Type("group", () => STRINGS.ONIACCESS.VERBOSE.SUBMENU);
 
 		/// <summary>A read-only text line: no role word.</summary>
 		public static readonly ControlType Text = Type("text", null);

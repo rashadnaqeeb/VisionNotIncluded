@@ -47,9 +47,15 @@ namespace OniAccess.Input {
 		}
 
 		/// <summary>Add a default key combo, written the Windows way; on the Mac it
-		/// becomes the Mac's combo (<see cref="KeyboardBinding.ForPlatform"/>).</summary>
-		public InputAction AddBinding(KeyCode key, bool ctrl = false, bool shift = false, bool alt = false) =>
-			AddBinding(KeyboardBinding.ForPlatform(key, ctrl, shift, alt, InputUtil.IsMac));
+		/// becomes the Mac's combo (<see cref="KeyboardBinding.ForPlatform"/>).
+		/// With <paramref name="onMac"/> false the action gets no default key on a
+		/// Mac, where macOS takes the combo for itself (Alt+H would be Command+H,
+		/// which hides the game). The action is still registered there: it has no
+		/// key, so the key list leaves it out, and the player can give it one.</summary>
+		public InputAction AddBinding(KeyCode key, bool ctrl = false, bool shift = false, bool alt = false, bool onMac = true) {
+			if (!onMac && InputUtil.IsMac) return this;
+			return AddBinding(KeyboardBinding.ForPlatform(key, ctrl, shift, alt, InputUtil.IsMac));
+		}
 
 		/// <summary>Drop all bindings (a rebind replaces them, or saved settings reload them).</summary>
 		public void ClearBindings() {
@@ -63,7 +69,10 @@ namespace OniAccess.Input {
 
 		/// <summary>Whether this action repeats while held (navigation and Tab).</summary>
 		public bool Repeats { get; private set; }
-		internal float NextRepeatTime;
+		// Seconds of holding still to go before the next repeat, and whether this
+		// hold began with a real press of this action (so it may repeat at all).
+		internal float RepeatCountdown;
+		internal bool RepeatArmed;
 
 		public InputAction Repeating() {
 			Repeats = true;

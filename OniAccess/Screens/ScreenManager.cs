@@ -134,7 +134,15 @@ namespace OniAccess.Screens {
 			ApplyRestarts();
 			SyncFocus();
 			var cur = Current;
-			if (cur != null) Safe(cur.OnUpdate, cur, "OnUpdate"); // may push or remove child screens
+			// May push or remove child screens. The guard is written out: handing
+			// cur.OnUpdate to Safe would make a delegate every frame.
+			if (cur != null) {
+				try {
+					cur.OnUpdate();
+				} catch (Exception e) {
+					LogOnce("Screen.OnUpdate threw for '" + cur.Key + "': " + e);
+				}
+			}
 			SyncFocus();
 			// Once the focused screen has content, make sure something is focused,
 			// announce focus changes and watch live values.

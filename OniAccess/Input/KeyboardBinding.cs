@@ -69,14 +69,70 @@ namespace OniAccess.Input {
 		public bool IsGameChord(KeyCode key, bool ctrl, bool shift, bool alt) =>
 			Key == key && Ctrl == ctrl && Shift == shift && Alt == alt;
 
+		/// <summary>The combo as spoken and shown ("Ctrl+Shift+F12"). The binding
+		/// holds the physical keys of this platform, so on a Mac it says Option and
+		/// Command where the player presses them. Modifier and key names are the
+		/// game's own where the game has one.</summary>
 		public override string DisplayName {
 			get {
-				var s = "";
-				if (Ctrl) s += "Ctrl+";
-				if (Shift) s += "Shift+";
-				if (Alt) s += InputUtil.IsMac ? "Option+" : "Alt+";
-				if (Cmd) s += "Cmd+";
-				return s + Key;
+				var s = new System.Text.StringBuilder();
+				if (Ctrl) s.Append((string)global::STRINGS.INPUT.CTRL).Append('+');
+				if (Shift) s.Append((string)global::STRINGS.INPUT.SHIFT).Append('+');
+				if (Alt) s.Append(InputUtil.IsMac ? (string)global::STRINGS.ONIACCESS.HELP.MAC_OPTION : (string)global::STRINGS.INPUT.ALT).Append('+');
+				if (Cmd) s.Append((string)global::STRINGS.ONIACCESS.HELP.MAC_COMMAND).Append('+');
+				return s.Append(KeyName(Key)).ToString();
+			}
+		}
+
+		/// <summary>The name of one key: the mod's for the keys the game has no name
+		/// for (the arrows, Home, End, the page keys, Delete), else the game's
+		/// (<see cref="GameUtil.GetKeycodeLocalized"/>), else the key code's own name.</summary>
+		public static string KeyName(KeyCode key) {
+			switch (key) {
+				case KeyCode.UpArrow: return global::STRINGS.ONIACCESS.KEY_NAMES.UP;
+				case KeyCode.DownArrow: return global::STRINGS.ONIACCESS.KEY_NAMES.DOWN;
+				case KeyCode.LeftArrow: return global::STRINGS.ONIACCESS.KEY_NAMES.LEFT;
+				case KeyCode.RightArrow: return global::STRINGS.ONIACCESS.KEY_NAMES.RIGHT;
+				case KeyCode.Home: return global::STRINGS.ONIACCESS.KEY_NAMES.HOME;
+				case KeyCode.End: return global::STRINGS.ONIACCESS.KEY_NAMES.END;
+				case KeyCode.PageUp: return global::STRINGS.ONIACCESS.KEY_NAMES.PAGE_UP;
+				case KeyCode.PageDown: return global::STRINGS.ONIACCESS.KEY_NAMES.PAGE_DOWN;
+				case KeyCode.Delete: return global::STRINGS.ONIACCESS.KEY_NAMES.DELETE;
+			}
+			return GameNames(key) ? GameUtil.GetKeycodeLocalized((KKeyCode)key) : key.ToString();
+		}
+
+		// The keys GameUtil.GetKeycodeLocalized has a name for. For any other key it
+		// logs a warning and answers the key code's name, which is asked for here
+		// without the warning. KKeyCode has Unity's values for the keyboard's keys.
+		private static bool GameNames(KeyCode key) {
+			if (key >= KeyCode.A && key <= KeyCode.Z) return true;
+			if (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9) return true;
+			if (key >= KeyCode.F1 && key <= KeyCode.F12) return true;
+			if (key >= KeyCode.Keypad0 && key <= KeyCode.KeypadEnter) return true;
+			switch (key) {
+				case KeyCode.Return:
+				case KeyCode.Escape:
+				case KeyCode.Backspace:
+				case KeyCode.Space:
+				case KeyCode.Tab:
+				case KeyCode.Insert:
+				case KeyCode.CapsLock:
+				case KeyCode.Period:
+				case KeyCode.Comma:
+				case KeyCode.BackQuote:
+				case KeyCode.Backslash:
+				case KeyCode.Slash:
+				case KeyCode.Plus:
+				case KeyCode.Minus:
+				case KeyCode.Equals:
+				case KeyCode.LeftBracket:
+				case KeyCode.RightBracket:
+				case KeyCode.Semicolon:
+				case KeyCode.Colon:
+					return true;
+				default:
+					return false;
 			}
 		}
 

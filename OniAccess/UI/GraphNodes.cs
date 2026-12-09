@@ -5,9 +5,9 @@ using OniAccess.UI.Graph;
 namespace OniAccess.UI {
 	/// <summary>
 	/// Node factories that know nothing of the game: they assemble <see cref="NodeVtable"/>s with
-	/// the shared spoken conventions (the label first, then the value, "selected", "disabled" with
-	/// the game's reason, the tooltip; the role word comes from the control type and the position
-	/// from the builder, both only while the verbose interface is on). Every behavior is a closure
+	/// the shared spoken conventions (the label first, then the value, "selected", "unavailable"
+	/// with the game's reason; the role word comes from the control type and the position from
+	/// the builder, both only while the verbose interface is on; the tooltip goes between them). Every behavior is a closure
 	/// the caller supplies: a screen passes a closure that presses the live control or sets it, and
 	/// reads labels and values live. The factories for the game's own controls build on these.
 	///
@@ -23,7 +23,7 @@ namespace OniAccess.UI {
 		public static NodeAnnouncement ValuePart(Func<string> value, bool live = true)
 			=> new NodeAnnouncement(value, live: live, kind: AnnouncementKinds.Value);
 
-		/// <summary>The disabled-state part: silent while enabled, "disabled" otherwise, followed by
+		/// <summary>The disabled-state part: silent while enabled, "unavailable" otherwise, followed by
 		/// the game's own reason when <paramref name="reason"/> gives one (the tooltip of a greyed
 		/// button). Live, so a control greying out under focus says so. A disabled control is still
 		/// declared: the player hears that it is there and why it cannot be used.</summary>
@@ -31,8 +31,8 @@ namespace OniAccess.UI {
 			=> new NodeAnnouncement(() => {
 				if (enabled == null || enabled()) return null;
 				string why = reason?.Invoke();
-				return string.IsNullOrEmpty(why) ? (string)STRINGS.ONIACCESS.STATES.DISABLED
-					: STRINGS.ONIACCESS.STATES.DISABLED + ", " + why;
+				return string.IsNullOrEmpty(why) ? (string)STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE
+					: STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE + ", " + why;
 			}, live: true, kind: AnnouncementKinds.Enabled);
 
 		/// <summary>The selected-state part: "selected" when selected, silent otherwise. Live, so a
@@ -69,7 +69,7 @@ namespace OniAccess.UI {
 			SearchText = text,
 		};
 
-		/// <summary>A push button: "label[, disabled, reason][, tooltip][, button]". Enter runs
+		/// <summary>A push button: "label[, unavailable, reason][, button]". Enter runs
 		/// <paramref name="activate"/>, which presses the live control. It runs for a disabled
 		/// button too, so the game's own refusal and its sound come along; pass
 		/// <paramref name="pressWhenDisabled"/> false for a button whose click must not be sent
@@ -90,7 +90,7 @@ namespace OniAccess.UI {
 			};
 		}
 
-		/// <summary>A switch over any boolean ("label, on or off[, disabled][, toggle]"). Enter flips
+		/// <summary>A switch over any boolean ("label, on or off[, unavailable][, toggle]"). Enter flips
 		/// it through <paramref name="onToggle"/> and the new value is spoken at once; for a switch
 		/// whose effect settles later in the game, pass <paramref name="announceOnActivate"/> false
 		/// and the live value part speaks the settled state.</summary>
@@ -113,7 +113,7 @@ namespace OniAccess.UI {
 			};
 		}
 
-		/// <summary>A number the player changes ("label, value[, disabled][, slider]"). Right and
+		/// <summary>A number the player changes ("label, value[, unavailable][, slider]"). Right and
 		/// Left call <paramref name="adjust"/> with +1 or -1 and one of four step sizes, before any
 		/// navigation, so a slider is never a table cell. The value is spoken after each step. A
 		/// value with fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/> or
@@ -150,7 +150,7 @@ namespace OniAccess.UI {
 			};
 		}
 
-		/// <summary>A dropdown ("label, current option[, disabled][, picker]"): Enter opens the list
+		/// <summary>A dropdown ("label, current option[, unavailable][, picker]"): Enter opens the list
 		/// of options (usually <see cref="Screens.ChoiceSubmenuScreen.Open"/>). The value part is
 		/// live, so coming back from the list with a new pick says it.</summary>
 		public static NodeVtable Dropdown(Func<string> label, Func<string> value, System.Action openList,
@@ -193,6 +193,9 @@ namespace OniAccess.UI {
 			Announcements = new[] { LabelPart(label) },
 			SearchText = label,
 			SearchInside = searchInside,
+			// The type's role word says "submenu", in its place before the tooltip; the announcer
+			// must not add it again at the end.
+			SpeaksOwnExpansion = true,
 		};
 	}
 }

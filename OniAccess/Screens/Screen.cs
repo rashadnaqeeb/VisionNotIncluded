@@ -85,6 +85,27 @@ namespace OniAccess.Screens {
 		/// focused stop. Off where letters are shortcuts.</summary>
 		public virtual bool AllowsTypeahead => true;
 
+		/// <summary>What the type-ahead search ranges over: every line with nothing
+		/// under it, in any group, opened or not (the default); only the level
+		/// focus is on; or always the top level. A line that must not be found (a
+		/// command row, a pinned duplicate) sets
+		/// <see cref="UI.Graph.NodeVtable.ExcludeFromSearch"/> on its node.</summary>
+		public virtual SearchScope SearchScope => SearchScope.Leaves;
+
+		/// <summary>When 0 or more, the search always ranges over the lines exactly
+		/// this many groups deep, whatever <see cref="SearchScope"/> and the focus
+		/// are (a report always searches its statistics level).</summary>
+		public virtual int SearchDepth => -1;
+
+		/// <summary>Keep search results of one top-level group together, group by
+		/// group, in place of best match first across the groups (clothing by slot).</summary>
+		public virtual bool SearchGroupsByRoot => false;
+
+		/// <summary>How far Up, Down and the group jump range in a screen with
+		/// groups: over the whole level (the default), or only inside the section
+		/// focus is in (<see cref="CrossingScope.WithinGrandparent"/>).</summary>
+		public virtual CrossingScope Crossing => CrossingScope.FullTree;
+
 		private static readonly InputCategory[] UiOnly = { InputCategory.UI };
 
 		/// <summary>The input categories this screen uses, in priority order (an
@@ -122,6 +143,11 @@ namespace OniAccess.Screens {
 
 		public virtual void OnUnfocus() { }
 		public virtual void OnPop() { }
+
+		/// <summary>On a screen that starts unfocused: the Tab stop focus was in has
+		/// emptied, and the keyboard is back with the map. Focus is never moved to
+		/// another stop by itself.</summary>
+		public virtual void OnStopGone() { }
 
 		/// <summary>Per-frame update for the focused screen, dispatched by ScreenManager.</summary>
 		public virtual void OnUpdate() { }
