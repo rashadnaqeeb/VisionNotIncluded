@@ -114,11 +114,15 @@ namespace OniAccess.Dev {
 			foreach (Assembly asm in AppDomain.CurrentDomain.GetAssemblies()) {
 				if (asm.IsDynamic) continue; // earlier evals; thousands in a long session
 				string name = asm.GetName().Name;
-				if (string.IsNullOrEmpty(name) || !referenced.Add(name)) continue;
+				if (string.IsNullOrEmpty(name)) continue;
 				// Old module generations stay in the AppDomain and carry the same types under other
-				// assembly names. Referencing more than the current one makes every module type ambiguous.
-				if (name.StartsWith("OniAccess.Module", StringComparison.OrdinalIgnoreCase)
-					&& !ReferenceEquals(asm, Modularity.ModuleLoader.CurrentAssembly)) continue;
+				// assembly names, and a build that was loaded twice (refused, then accepted) is listed
+				// twice under one name. Only the current one is referenced, whichever entry it is.
+				if (name.StartsWith("OniAccess.Module", StringComparison.OrdinalIgnoreCase)) {
+					if (!ReferenceEquals(asm, Modularity.ModuleLoader.CurrentAssembly)) continue;
+				} else if (!referenced.Add(name)) {
+					continue;
+				}
 				try {
 					_evaluator.ReferenceAssembly(asm);
 				} catch (Exception e) {

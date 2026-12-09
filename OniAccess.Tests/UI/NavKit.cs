@@ -77,6 +77,7 @@ namespace OniAccess.Tests {
 				return typed;
 			};
 			TypedText.KeyDown = () => false;
+			TypedText.BackspaceDown = () => false;
 			Verbosity.Source = () => Verbose;
 			AnnouncementRegistry.Install();
 			GraphErrors.Reset();

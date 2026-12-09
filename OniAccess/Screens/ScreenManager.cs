@@ -176,6 +176,7 @@ namespace OniAccess.Screens {
 			_seenBefore = _seen;
 			_seen = before;
 			_seen.Clear();
+			_aside.Clear();
 			if (SafeSuspended()) return active;
 
 			// The game's own stack, bottom to top. It is sorted by sort key, so
@@ -196,6 +197,7 @@ namespace OniAccess.Screens {
 					}
 					if (s == null) {
 						if (!view.IsModal()) continue;
+						for (int k = 0; k < active.Count; k++) _aside.Add(active[k]);
 						active.Clear();
 						_layers.Clear();
 						floor = Layers.Game + (int)view.GetSortKey();
@@ -212,10 +214,17 @@ namespace OniAccess.Screens {
 			for (int i = 0; i < _registered.Count; i++) {
 				var s = _registered[i];
 				if (!SafeIsActive(s)) continue;
-				if (SafeLayer(s, out int layer) && layer >= floor) Insert(active, s);
+				if (!SafeLayer(s, out int layer)) continue;
+				if (layer >= floor) Insert(active, s);
+				else _aside.Add(s);
 			}
 			return active;
 		}
+
+		// Screens that are showing but stand aside under an uncovered modal screen
+		// this frame. One that leaves the stack for that reason keeps its place:
+		// it comes back on the control the player left.
+		private static readonly HashSet<Screen> _aside = new HashSet<Screen>();
 
 		// Insertion keeps the order stable: after every screen of the same layer or lower.
 		private static void Insert(List<Screen> active, Screen s) {
@@ -330,7 +339,7 @@ namespace OniAccess.Screens {
 			Safe(s.OnPop, s, "OnPop");
 			bool keep = false;
 			Safe(() => keep = s.KeepStateOnPop, s, "KeepStateOnPop");
-			if (!keep) Navigation.ScreenClosed(s);
+			if (!keep && !_aside.Contains(s)) Navigation.ScreenClosed(s);
 		}
 
 		// Re-attach the navigator whenever the focused screen changes, from an
@@ -403,6 +412,7 @@ namespace OniAccess.Screens {
 			_hadFocus.Clear();
 			_logged.Clear();
 			_uncoveredWarned.Clear();
+			_aside.Clear();
 			Suspended = null;
 			ScreenActivated = null;
 		}

@@ -28,12 +28,14 @@ namespace OniAccess.Dev {
 	///                   (<see cref="GuiInspector"/>).
 	///   GET  /keys      the keys live right now, as the context help would list them.
 	///   GET  /speechinfo  the speech layer's own account of itself.
+	///   GET  /prismprobe  open ONI's direct Prism backend as a second Prism context beside
+	///                   Loadstar's, say what it reports, and close it. Nothing is spoken.
 	///   GET  /measure   what declaring a long list on every render costs (<see cref="RebuildMeter"/>).
 	///   POST /loadsave  body = a save file path, or empty for the newest save. From the
 	///                   main menu only; blocks until the colony is interactive.
 	/// </summary>
 	internal static class DevModuleRoutes {
-		private static readonly string[] Routes = { "/input", "/type", "/state", "/graph", "/gui", "/keys", "/speechinfo", "/measure", "/loadsave" };
+		private static readonly string[] Routes = { "/input", "/type", "/state", "/graph", "/gui", "/keys", "/speechinfo", "/prismprobe", "/measure", "/loadsave" };
 
 		public static void Register(HarmonyLib.Harmony harmony) {
 			var s = DevServer.Instance;
@@ -46,6 +48,7 @@ namespace OniAccess.Dev {
 			s.RegisterRoute("/gui", (method, body, query) => s.OnMain(() => GuiInspector.Dump(query)));
 			s.RegisterRoute("/keys", (method, body, query) => s.OnMain(Keys));
 			s.RegisterRoute("/speechinfo", (method, body, query) => s.OnMain(() => SpeechManager.Describe() + "\n"));
+			s.RegisterRoute("/prismprobe", (method, body, query) => s.OnMain(PrismProbe));
 			s.RegisterRoute("/measure", (method, body, query) => s.OnMain(() => RebuildMeter.Run(query), 120));
 			s.RegisterRoute("/loadsave", (method, body, query) => LoadSave(body));
 		}
@@ -101,6 +104,18 @@ namespace OniAccess.Dev {
 			});
 			s.OnMain(() => ""); // one more frame: the characters were read in the previous one
 			return "typed: " + chars + "\n" + s.SpokenSince(cursor, Settle(query));
+		}
+
+		private static string PrismProbe() {
+			var prism = new PrismBackend();
+			bool ok = prism.Initialize(out string reason);
+			string report = "second prism context: " + (ok ? "opened" : "did not open: " + reason) + "\n";
+			if (ok) {
+				report += "its backend: " + prism.Name + (prism.IsScreenReader ? " (screen reader)" : " (voice)") + "\n";
+				prism.Shutdown();
+				report += "closed again\n";
+			}
+			return report + SpeechManager.Describe() + "\n";
 		}
 
 		private static readonly List<Screen> _screens = new List<Screen>();

@@ -21,6 +21,11 @@ namespace OniAccess.Input {
 		/// <summary>Whether any key is down. Held, a key types its character again and again.</summary>
 		internal static Func<bool> KeyDown = () => UnityEngine.Input.anyKey;
 
+		/// <summary>Whether Backspace went down this frame. The typed text does not carry it on
+		/// every platform, so the key itself is asked: this is the typed-text source, the one
+		/// place besides the bindings that reads the keyboard.</summary>
+		internal static Func<bool> BackspaceDown = () => UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Backspace);
+
 		// A character that has been consumed and whose key may still be down.
 		private static char _spent;
 		// A key whose own character was dropped and which may still be down.
@@ -28,7 +33,9 @@ namespace OniAccess.Input {
 
 		/// <summary>Read this frame's characters. Once per frame, before the keys are dispatched.</summary>
 		public static void Tick() {
-			_pending.Append(Source());
+			string typed = Source();
+			_pending.Append(typed);
+			if (BackspaceDown() && typed.IndexOf('\b') < 0 && typed.IndexOf((char)127) < 0) _pending.Append('\b');
 			if (_spentKey) {
 				// The frame the key comes up is dropped too: a last repeat can arrive with it.
 				_pending.Length = 0;

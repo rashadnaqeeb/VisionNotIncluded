@@ -8,11 +8,13 @@ namespace OniAccess.Tests.Input {
 	public class TypedTextTests: IDisposable {
 		private string _typed = "";
 		private bool _keyDown;
+		private bool _backspace;
 
 		public TypedTextTests() {
 			TypedText.Reset();
 			TypedText.Source = () => _typed;
 			TypedText.KeyDown = () => _keyDown;
+			TypedText.BackspaceDown = () => _backspace;
 		}
 
 		public void Dispose() => TypedText.Reset();
@@ -22,6 +24,17 @@ namespace OniAccess.Tests.Input {
 			_typed = typed;
 			_keyDown = keyDown;
 			TypedText.Tick();
+		}
+
+		// The typed text carries Backspace on some platforms and not on others: the
+		// search must get exactly one either way.
+		[Fact]
+		public void BackspaceIsTypedOnceWhetherOrNotTheTextCarriesIt() {
+			_backspace = true;
+			Frame("", true);
+			Assert.Equal("\b", TypedText.Take());
+			Frame("\b", true);
+			Assert.Equal("\b", TypedText.Take());
 		}
 
 		[Fact]
