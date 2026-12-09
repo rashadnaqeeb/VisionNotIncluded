@@ -1,6 +1,7 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 
-namespace OniAccess.ConduitTracking {
+namespace OniAccess.Map.Cursor.ConduitTracking {
 	/// <summary>
 	/// Reads the game's routing for a conduit cell: the directions its
 	/// network lets contents leave the cell on their way to an intake, and
@@ -9,6 +10,15 @@ namespace OniAccess.ConduitTracking {
 	/// too. Directions come back as a mask of (1 &lt;&lt; FlowTracker.Dir*).
 	/// </summary>
 	public static class FlowRouting {
+		/// <summary>The directions a network routes contents out of a cell.
+		/// An empty mask for a network that carries nothing.</summary>
+		public static int GetDirections(UtilityType network, int cell) {
+			var fluid = network.FluidFlow;
+			if (fluid != null) return GetFluidDirections(fluid, cell);
+			var solid = network.SolidFlow;
+			return solid != null ? GetSolidDirections(solid, cell) : 0;
+		}
+
 		public static int GetFluidDirections(ConduitFlow flow, int cell) {
 			var dirs = flow.GetPermittedFlow(cell);
 			int mask = 0;
@@ -39,8 +49,17 @@ namespace OniAccess.ConduitTracking {
 			return mask;
 		}
 
+		/// <summary>Whether a cell of this network is a Flow Conflict. The game
+		/// has the test for liquid and gas pipes only: false for every other
+		/// network (rails, wires, automation).</summary>
+		public static bool IsFlowConflict(UtilityType network, int cell) {
+			var flow = network.FluidFlow;
+			return flow != null && IsFlowConflict(flow, cell);
+		}
+
 		/// <summary>
-		/// The game's Flow Conflict test (SelectToolHoverTextCard): the
+		/// The game's Flow Conflict test
+		/// (<c>SelectToolHoverTextCard.IsConduitFlowConflict</c>): the
 		/// network has an intake, this cell is not one, and the routing
 		/// gives the cell no way out. The game only shows it while the Pipe
 		/// Flow filter is on; the mod reads it regardless.
