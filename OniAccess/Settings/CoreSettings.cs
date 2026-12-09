@@ -22,6 +22,7 @@ namespace OniAccess.Settings {
 			var keys = new CategorySetting(KeysCategory, STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS) { Hidden = true };
 			ModSettings.Root.Add(keys);
 			foreach (var action in InputManager.Actions) keys.Add(new BindingSetting(action));
+			InputManager.CloseRegistration();
 		}
 
 		public static void Reset() => Verbosity.Source = null;
