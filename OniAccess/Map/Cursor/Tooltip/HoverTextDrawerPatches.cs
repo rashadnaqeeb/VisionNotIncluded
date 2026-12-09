@@ -1,8 +1,7 @@
 using HarmonyLib;
-using OniAccess.Handlers.Tiles;
 using UnityEngine;
 
-namespace OniAccess.Patches {
+namespace OniAccess.Map.Cursor.Tooltip {
 	/// <summary>
 	/// Harmony patches on HoverTextDrawer that feed the tooltip capture buffer.
 	/// All patches guard on skin.drawWidgets (hover tooltip is visible).
@@ -32,7 +31,7 @@ namespace OniAccess.Patches {
 		}
 	}
 
-	[HarmonyPatch(typeof(HoverTextDrawer), "DrawText",
+	[HarmonyPatch(typeof(HoverTextDrawer), nameof(HoverTextDrawer.DrawText),
 		new[] { typeof(string), typeof(TextStyleSetting), typeof(Color), typeof(bool) })]
 	internal static class HoverTextDrawer_DrawText_Patch {
 		private static void Postfix(HoverTextDrawer __instance, string text) {
@@ -41,7 +40,7 @@ namespace OniAccess.Patches {
 		}
 	}
 
-	[HarmonyPatch(typeof(HoverTextDrawer), "DrawIcon",
+	[HarmonyPatch(typeof(HoverTextDrawer), nameof(HoverTextDrawer.DrawIcon),
 		new[] { typeof(Sprite), typeof(Color), typeof(int), typeof(int) })]
 	internal static class HoverTextDrawer_DrawIcon_Patch {
 		private static void Postfix(HoverTextDrawer __instance, Sprite icon) {
