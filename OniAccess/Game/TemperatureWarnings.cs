@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Phase-change and overheat proximity warnings shared by
-	/// BuildingSection and DebrisSection on the temperature overlay.
+	/// the building and debris sections on the temperature overlay.
 	/// </summary>
 	public static class TemperatureWarnings {
 		public static void AppendPhaseWarnings(PrimaryElement pe, List<string> tokens) {

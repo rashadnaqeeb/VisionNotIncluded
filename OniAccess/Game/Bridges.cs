@@ -79,7 +79,7 @@ namespace OniAccess.GameHelpers {
 		/// <summary>
 		/// True when the object is a bridge, found at one of its ends: it
 		/// carries a line from one end to the other over the cell between.
-		/// Bridge endpoints are handled by BuildingSection (port labels +
+		/// Bridge endpoints are read by the building section (port labels +
 		/// name), not here. Overflow and priority valves share the Conduit
 		/// build rule but sit on the Building layer; their ports are ordinary
 		/// ports with nothing between them.
@@ -151,7 +151,7 @@ namespace OniAccess.GameHelpers {
 		}
 
 		/// <summary>
-		/// True when a building on this layer is one BuildingSection reads
+		/// True when a building on this layer is one the building section reads
 		/// with its port labels: either it was registered here for port
 		/// tracking, or it is a ported building that lives on the
 		/// connection layer itself.

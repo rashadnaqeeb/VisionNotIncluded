@@ -597,8 +597,11 @@ namespace OniAccess.Map.Cursor.Readout {
 
 			var building = go.GetComponent<Building>();
 			int origin = Grid.PosToCell(building.transform.GetPosition());
+			// The pixels run left to right across the footprint, whose leftmost
+			// cell is left of the origin by half the width, rounded down.
+			int leftmost = -(building.Def.WidthInCells - 1) / 2;
 			for (int pixelIndex = 0; pixelIndex < pixelPack.colorSettings.Count; pixelIndex++) {
-				if (!IsAt(new CellOffset(pixelIndex, 0), building.Orientation, origin, cell))
+				if (!IsAt(new CellOffset(leftmost + pixelIndex, 0), building.Orientation, origin, cell))
 					continue;
 
 				// A one-bit wire lights every pixel from its one bit

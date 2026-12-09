@@ -4,7 +4,7 @@ namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// Shared helper for the mod's additions to entity names: "Loose" or
 	/// "Bottled" on pickupables, "branch" on plant branches. Used by
-	/// DetailsScreenHandler, BuildingSection, and EntityBackend to keep the
+	/// the details screen, the tile readout and the scanner to keep the
 	/// naming logic in one place.
 	/// </summary>
 	public static class DebrisNameHelper {
