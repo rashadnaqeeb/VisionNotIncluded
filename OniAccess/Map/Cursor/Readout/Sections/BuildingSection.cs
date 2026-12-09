@@ -1,136 +1,109 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Sections {
+namespace OniAccess.Map.Cursor.Readout {
+	// OniAccess.Map.Building is a namespace, and would win over the game's type here.
+	using Building = global::Building;
+
 	/// <summary>
 	/// Reads all buildings at a cell across ObjectLayer.Building,
 	/// ObjectLayer.FoundationTile, ObjectLayer.Gantry, ObjectLayer.Backwall,
-	/// and ObjectLayer.AttachableBuilding.
-	/// Plants also occupy ObjectLayer.Building.
+	/// and ObjectLayer.AttachableBuilding, and the replacements planned for
+	/// them. Plants also occupy ObjectLayer.Building.
 	///
 	/// For each building: utility ports (when overlay active), name,
 	/// status items, construction state. Ports come first so the
 	/// overlay-specific info is the first thing the player hears.
 	/// Door access state comes through status items automatically.
+	///
+	/// An object an earlier section claimed is not read again. Every cell
+	/// other than the one being read is looked at through the context, which
+	/// answers nothing for a cell in the fog.
 	/// </summary>
-	public class BuildingSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var tokens = new List<string>();
-			try {
-				var buildingGo = Grid.Objects[cell, (int)ObjectLayer.Building];
-				var foundationGo = Grid.Objects[cell, (int)ObjectLayer.FoundationTile];
-				var gantryGo = Grid.Objects[cell, (int)ObjectLayer.Gantry];
-				var backwallGo = Grid.Objects[cell, (int)ObjectLayer.Backwall];
+	public sealed class BuildingSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
+			var buildingGo = Grid.Objects[cell, (int)ObjectLayer.Building];
+			var foundationGo = Grid.Objects[cell, (int)ObjectLayer.FoundationTile];
+			var gantryGo = Grid.Objects[cell, (int)ObjectLayer.Gantry];
+			var backwallGo = Grid.Objects[cell, (int)ObjectLayer.Backwall];
 
-				ReadPortCell(cell, buildingGo, foundationGo, gantryGo, ctx, tokens);
+			ReadPortCell(cell, buildingGo, foundationGo, gantryGo, ctx, into);
 
-				if (buildingGo != null && !ctx.Claimed.Contains(buildingGo))
-					ReadBuilding(buildingGo, cell, tokens);
-				ReadReplacement(cell, ObjectLayer.ReplacementTravelTube, tokens);
+			if (buildingGo != null && !ctx.IsClaimed(buildingGo))
+				ReadBuilding(buildingGo, cell, ctx, into);
+			// Transit tubes are on the Building layer
+			ReadReplacement(cell, UtilityNetworks.TravelTube.ReplacementLayer, into);
 
-				if (foundationGo != null && foundationGo != buildingGo
-					&& !ctx.Claimed.Contains(foundationGo))
-					ReadBuilding(foundationGo, cell, tokens);
-				ReadReplacement(cell, ObjectLayer.ReplacementTile, tokens);
-				ReadReplacement(cell, ObjectLayer.ReplacementLadder, tokens);
+			if (foundationGo != null && foundationGo != buildingGo
+				&& !ctx.IsClaimed(foundationGo))
+				ReadBuilding(foundationGo, cell, ctx, into);
+			ReadReplacement(cell, ObjectLayer.ReplacementTile, into);
+			ReadReplacement(cell, ObjectLayer.ReplacementLadder, into);
 
-				// A gantry's walkway cells also hold it on FoundationTile
-				if (gantryGo != null && gantryGo != foundationGo
-					&& !ctx.Claimed.Contains(gantryGo))
-					ReadBuilding(gantryGo, cell, tokens);
+			// A gantry's walkway cells also hold it on FoundationTile
+			if (gantryGo != null && gantryGo != foundationGo
+				&& !ctx.IsClaimed(gantryGo))
+				ReadBuilding(gantryGo, cell, ctx, into);
 
-				if (!Grid.HasTube[cell])
-					ScanForTubeConnections(cell, tokens);
+			if (!Grid.HasTube[cell])
+				ScanForTubeConnections(cell, ctx, into);
 
-				if (backwallGo != null && !ctx.Claimed.Contains(backwallGo)
-					&& !IsOverlayFocused()) {
-					var selectable = backwallGo.GetComponent<KSelectable>();
-					if (selectable != null) {
-						string backwallName = GetBuildingName(backwallGo, selectable);
-						if (backwallGo.GetComponent<Constructable>() != null)
-							backwallName = string.Format(
-								(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
-								backwallName);
-						else {
-							var decon = backwallGo.GetComponent<Deconstructable>();
-							if (decon != null && decon.IsMarkedForDeconstruction())
-								backwallName = string.Format(
-									(string)STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION,
-									backwallName);
-						}
-						tokens.Add(backwallName);
-						ReadPixelPack(backwallGo, cell, tokens);
-					}
+			// An overlay with its own status list is about its network:
+			// what hangs on the wall behind is left out
+			if (!StatusFilter.IsOverlayFocused(ctx.Overlay)) {
+				if (backwallGo != null && !ctx.IsClaimed(backwallGo)) {
+					into.Add(WithBuildState(backwallGo,
+						GetBuildingName(backwallGo, ctx)));
+					ReadPixelPack(backwallGo, cell, into);
 				}
-				if (!IsOverlayFocused())
-					ReadReplacement(cell, ObjectLayer.ReplacementBackwall, tokens);
-
-				var attachableGo = Grid.Objects[cell, (int)ObjectLayer.AttachableBuilding];
-				if (attachableGo != null && !ctx.Claimed.Contains(attachableGo))
-					ReadBuilding(attachableGo, cell, tokens);
-			} catch (System.Exception ex) {
-				Util.Log.Error($"BuildingSection.Read: {ex}");
+				ReadReplacement(cell, ObjectLayer.ReplacementBackwall, into);
 			}
-			return tokens;
+
+			var attachableGo = Grid.Objects[cell, (int)ObjectLayer.AttachableBuilding];
+			if (attachableGo != null && !ctx.IsClaimed(attachableGo))
+				ReadBuilding(attachableGo, cell, ctx, into);
 		}
 
-		// IsHollowTile is in OniAccess/Game/Tiles.cs.
-
-		private static void ReadBuilding(GameObject go, int cell, List<string> tokens) {
-			var selectable = go.GetComponent<KSelectable>();
-			if (selectable == null) return;
-
+		private static void ReadBuilding(
+				GameObject go, int cell, CellContext ctx, List<string> tokens) {
+			// Buried things (a geyser under its rock) are not there yet
 			var uncoverable = go.GetComponent<Uncoverable>();
 			if (uncoverable != null && !uncoverable.IsUncovered) return;
-			if (IsHollowTile(go, cell)) return;
+			if (Tiles.IsHollowTile(go, cell)) return;
 
+			// Null for a plant and for anything else on the layer that was not built
 			var building = go.GetComponent<Building>();
 			bool isExtension = building != null
 				&& !building.PlacementCellsContainCell(cell);
 
 			if (building != null && !isExtension)
-				ReadPorts(go, building, cell, tokens);
+				ReadPorts(go, building, cell, ctx, tokens);
 
-			string displayName = GetBuildingName(go, selectable);
+			string displayName = GetBuildingName(go, ctx);
 
 			if (isExtension) {
 				tokens.Add(ExtensionLabel(go, displayName));
 				return;
 			}
 
-			var constructable = go.GetComponent<Constructable>();
-			if (constructable != null) {
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
-					displayName));
-			} else {
-				var deconstructable = go.GetComponent<Deconstructable>();
-				if (deconstructable != null && deconstructable.IsMarkedForDeconstruction())
-					tokens.Add(string.Format(
-						(string)STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION,
-						displayName));
-				else
-					tokens.Add(displayName);
-			}
+			tokens.Add(WithBuildState(go, displayName));
 
 			if (Grid.HasTube[cell])
-				AppendTubeShape(cell, tokens);
+				AppendTubeShape(cell, ctx, tokens);
 
 			bool isPlant = go.GetComponent<Growing>() != null;
-			ReadStatusItems(selectable, isPlant, tokens);
+			ReadStatusItems(go.GetComponent<KSelectable>(), isPlant, ctx, tokens);
 
-			if (OverlayScreen.Instance != null
-				&& OverlayScreen.Instance.GetMode() == OverlayModes.Temperature.ID) {
+			if (ctx.Overlay == OverlayModes.Temperature.ID) {
 				var pe = go.GetComponent<PrimaryElement>();
-				if (pe != null) {
-					float cellTemp = Grid.Temperature[cell];
-					float buildingTemp = pe.Temperature;
-					if (cellTemp <= 0f
-						|| System.Math.Abs(buildingTemp - cellTemp) >= 1f)
-						tokens.Add(GameUtil.GetFormattedTemperature(buildingTemp));
-					TemperatureWarnings.AppendPhaseWarnings(pe, tokens);
-					TemperatureWarnings.AppendOverheatWarning(go, pe, tokens);
-				}
+				float cellTemp = Grid.Temperature[cell];
+				float buildingTemp = pe.Temperature;
+				if (cellTemp <= 0f
+					|| System.Math.Abs(buildingTemp - cellTemp) >= 1f)
+					tokens.Add(GameUtil.GetFormattedTemperature(buildingTemp));
+				TemperatureWarnings.AppendPhaseWarnings(pe, tokens);
+				TemperatureWarnings.AppendOverheatWarning(go, pe, tokens);
 			}
 
 			if (building != null && building.PlacementCells.Length > 1) {
@@ -139,26 +112,42 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			}
 		}
 
+		// "constructing {0}" for a blueprint, "deconstructing {0}" for a
+		// building marked to come down, else the name.
+		private static string WithBuildState(GameObject go, string name) {
+			if (go.GetComponent<Constructable>() != null)
+				return string.Format(
+					(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
+			// Null for a plant and for a building that cannot be taken down
+			var deconstructable = go.GetComponent<Deconstructable>();
+			if (deconstructable != null && deconstructable.IsMarkedForDeconstruction())
+				return string.Format(
+					(string)STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name);
+			return name;
+		}
+
 		private static void ReadReplacement(
 				int cell, ObjectLayer layer, List<string> tokens) {
 			var go = Grid.Objects[cell, (int)layer];
 			if (go == null) return;
-			var sel = go.GetComponent<KSelectable>();
-			if (sel == null) return;
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
-				sel.GetName()));
+				go.GetComponent<KSelectable>().GetName()));
 		}
 
-		private static void AppendTubeShape(int cell, List<string> tokens) {
-			if (Game.Instance?.travelTubeSystem == null) return;
+		// A tube's shape: what the tube network says, plus the directions of
+		// the crossing on this cell. A neighbouring crossing's link is added
+		// only when the cell is not a crossing itself: adding both made a
+		// false tee junction where two crossings share an end.
+		private static void AppendTubeShape(
+				int cell, CellContext ctx, List<string> tokens) {
 			var ownBridge = FindOwnBridgeConnections(cell);
-			var connections = Game.Instance.travelTubeSystem
+			var connections = UtilityNetworks.TravelTube.Manager
 				.GetConnections(cell, true)
 				| ownBridge;
 			if (ownBridge == (UtilityConnections)0)
-				connections |= FindTubeLinkConnections(cell, out _);
-			tokens.Add(ConduitSection.FormatConnections(connections));
+				connections |= FindTubeLinkConnections(cell, ctx, out _);
+			tokens.Add(Bridges.FormatConnections(connections));
 		}
 
 		private static UtilityConnections FindOwnBridgeConnections(int cell) {
@@ -167,7 +156,6 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			var link = go.GetComponent<TravelTubeUtilityNetworkLink>();
 			if (link == null || link.visualizeOnly) return (UtilityConnections)0;
 			var building = go.GetComponent<Building>();
-			if (building == null) return (UtilityConnections)0;
 			int origin = Grid.PosToCell(building.transform.GetPosition());
 			link.GetCells(origin, building.Orientation,
 				out int linkCell1, out int linkCell2);
@@ -183,80 +171,67 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			return UtilityConnections.Down;
 		}
 
+		// A cell with no tube of its own that a tube can join: the cell above
+		// a transit tube entrance, or the link cell of a crossing.
 		private static void ScanForTubeConnections(
-				int cell, List<string> tokens) {
-			var connections = FindTubeLinkConnections(cell, out string name);
+				int cell, CellContext ctx, List<string> tokens) {
+			var connections = FindTubeLinkConnections(cell, ctx, out string name);
 			if (connections == (UtilityConnections)0) return;
-			if (name != null)
-				tokens.Add(name);
+			tokens.Add(name);
 			tokens.Add((string)STRINGS.ONIACCESS.GLANCE.TUBE_CONNECTION);
 		}
 
 		private static UtilityConnections FindTubeLinkConnections(
-				int cell, out string buildingName) {
+				int cell, CellContext ctx, out string buildingName) {
 			buildingName = null;
 			var connections = (UtilityConnections)0;
 			int cx = Grid.CellColumn(cell);
 			int cy = Grid.CellRow(cell);
 
 			// Entrance: connection cell is at (tx, ty+2)
-			int belowCell = Grid.XYToCell(cx, cy - 2);
-			if (Grid.IsValidCell(belowCell)) {
-				var go = Grid.Objects[belowCell, (int)ObjectLayer.Building];
-				if (go != null && go.GetComponent<TravelTubeEntrance>() != null) {
-					int tx = (int)go.transform.GetPosition().x;
-					int ty = (int)go.transform.GetPosition().y;
-					if (tx == cx && ty + 2 == cy) {
-						connections |= UtilityConnections.Down;
-						if (buildingName == null) {
-							var sel = go.GetComponent<KSelectable>();
-							if (sel != null)
-								buildingName = sel.GetName();
-						}
-					}
+			var entrance = ctx.ObjectAt(
+				Grid.XYToCell(cx, cy - 2), ObjectLayer.Building);
+			if (entrance != null
+				&& entrance.GetComponent<TravelTubeEntrance>() != null) {
+				int tx = (int)entrance.transform.GetPosition().x;
+				int ty = (int)entrance.transform.GetPosition().y;
+				if (tx == cx && ty + 2 == cy) {
+					connections |= UtilityConnections.Down;
+					buildingName = entrance.GetComponent<KSelectable>().GetName();
 				}
 			}
 
 			// Wall bridge: link cells at rotated offsets
-			var seen = new HashSet<GameObject>();
 			for (int dy = -1; dy <= 1; dy++) {
 				for (int dx = -1; dx <= 1; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
-					CheckTubeBridgeLink(nc, (int)ObjectLayer.Building,
-						seen, cell, ref connections, ref buildingName);
-					CheckTubeBridgeLink(nc, (int)ObjectLayer.FoundationTile,
-						seen, cell, ref connections, ref buildingName);
+					CheckTubeBridgeLink(ctx.ObjectAt(nc, ObjectLayer.Building),
+						cell, ref connections, ref buildingName);
+					CheckTubeBridgeLink(ctx.ObjectAt(nc, ObjectLayer.FoundationTile),
+						cell, ref connections, ref buildingName);
 				}
 			}
 			return connections;
 		}
 
 		private static void CheckTubeBridgeLink(
-				int nearbyCell, int layer, HashSet<GameObject> seen,
-				int targetCell, ref UtilityConnections connections,
-				ref string buildingName) {
-			var go = Grid.Objects[nearbyCell, layer];
-			if (go == null || !seen.Add(go)) return;
+				GameObject go, int targetCell,
+				ref UtilityConnections connections, ref string buildingName) {
+			if (go == null) return;
 
 			var link = go.GetComponent<TravelTubeUtilityNetworkLink>();
 			if (link == null || link.visualizeOnly) return;
 
 			var building = go.GetComponent<Building>();
-			if (building == null) return;
-
 			int origin = Grid.PosToCell(building.transform.GetPosition());
 			link.GetCells(origin, building.Orientation,
 				out int linkCell1, out int linkCell2);
 			if (targetCell != linkCell1 && targetCell != linkCell2) return;
 
-			connections |= ConduitSection.GetBridgeDirection(go, targetCell);
-			if (buildingName == null) {
-				var sel = go.GetComponent<KSelectable>();
-				if (sel != null)
-					buildingName = sel.GetName();
-			}
+			connections |= Bridges.GetBridgeDirection(go, targetCell);
+			if (buildingName == null)
+				buildingName = go.GetComponent<KSelectable>().GetName();
 		}
 
 		private static string ExtensionLabel(GameObject go, string buildingName) {
@@ -274,40 +249,28 @@ namespace OniAccess.Handlers.Tiles.Sections {
 		/// footprint, the building won't be found on ObjectLayer.Building.
 		///
 		/// For power and conduit overlays the game registers the building
-		/// on port-specific object layers, so a direct lookup works.
+		/// on the network's connection layer, so a direct lookup works.
 		///
 		/// For automation and radbolt overlays there is no port layer.
-		/// We scan nearby cells on the Building and FoundationTile layers
-		/// to find buildings whose ports resolve to the cursor cell.
+		/// We scan nearby cells for buildings whose ports resolve to the
+		/// cursor cell.
 		/// </summary>
 		private static void ReadPortCell(
 				int cell, GameObject buildingGo, GameObject foundationGo,
 				GameObject gantryGo, CellContext ctx, List<string> tokens) {
-			if (OverlayScreen.Instance == null) return;
-			var activeMode = OverlayScreen.Instance.GetMode();
-
-			if (activeMode == OverlayModes.Logic.ID
-				|| activeMode == OverlayModes.Radiation.ID) {
+			if (ctx.Network == UtilityNetworks.Automation
+				|| ctx.Overlay == OverlayModes.Radiation.ID) {
 				ScanNearbyForPorts(cell, buildingGo, foundationGo, gantryGo,
-					activeMode, ctx, tokens);
+					ctx, tokens);
 				return;
 			}
 
-			ObjectLayer portLayer;
-			if (activeMode == OverlayModes.Power.ID)
-				portLayer = ObjectLayer.WireConnectors;
-			else if (activeMode == OverlayModes.LiquidConduits.ID)
-				portLayer = ObjectLayer.LiquidConduitConnection;
-			else if (activeMode == OverlayModes.GasConduits.ID)
-				portLayer = ObjectLayer.GasConduitConnection;
-			else if (activeMode == OverlayModes.SolidConveyor.ID)
-				portLayer = ObjectLayer.SolidConduitConnection;
-			else
-				return;
+			// Null outside the utility overlays, where no port is shown
+			if (ctx.Network == null) return;
 
-			var portGo = Grid.Objects[cell, (int)portLayer];
+			var portGo = Grid.Objects[cell, (int)ctx.Network.ConnectionLayer];
 			if (portGo == null) {
-				if (activeMode == OverlayModes.Power.ID)
+				if (ctx.Network == UtilityNetworks.Power)
 					ScanNearbyForWireLinks(cell, buildingGo, foundationGo,
 						gantryGo, ctx, tokens);
 				return;
@@ -316,32 +279,27 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			// Already processed through building or foundation layers
 			if (portGo == buildingGo || portGo == foundationGo
 				|| portGo == gantryGo) return;
-			if (ctx.Claimed.Contains(portGo)) return;
-
-			var building = portGo.GetComponent<Building>();
-			if (building == null) return;
+			if (ctx.IsClaimed(portGo)) return;
 
 			// Lives on the connection layer, so this is the only place
 			// it is read: ports, name, and state on every cell it covers
-			if (ConduitSection.IsPortedConnectionBuilding(portGo)) {
-				ReadBuilding(portGo, cell, tokens);
+			if (Bridges.IsPortedConnectionBuilding(portGo)) {
+				ReadBuilding(portGo, cell, ctx, tokens);
 				return;
 			}
 
+			var building = portGo.GetComponent<Building>();
 			int origin = Grid.PosToCell(building.transform.GetPosition());
 			int beforeCount = tokens.Count;
-			ReadOverlayDetails(portGo, building, origin, cell, tokens);
+			ReadOverlayDetails(portGo, building, origin, cell, ctx, tokens);
 
 			if (tokens.Count > beforeCount) {
-				var selectable = portGo.GetComponent<KSelectable>();
-				if (selectable != null) {
-					string name = GetBuildingName(portGo, selectable);
-					if (portGo.GetComponent<Constructable>() != null)
-						name = string.Format(
-							(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
-							name);
-					tokens.Add(name);
-				}
+				string name = GetBuildingName(portGo, ctx);
+				if (portGo.GetComponent<Constructable>() != null)
+					name = string.Format(
+						(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
+						name);
+				tokens.Add(name);
 			}
 		}
 
@@ -365,47 +323,38 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				for (int dx = -1; dx <= 1; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
-
-					CheckWireLinkNeighbor(nc, (int)ObjectLayer.Building,
+					CheckWireLinkNeighbor(ctx.ObjectAt(nc, ObjectLayer.Building),
 						seen, cell, ctx, tokens);
-					CheckWireLinkNeighbor(nc, (int)ObjectLayer.FoundationTile,
+					CheckWireLinkNeighbor(ctx.ObjectAt(nc, ObjectLayer.FoundationTile),
 						seen, cell, ctx, tokens);
 				}
 			}
 		}
 
 		private static void CheckWireLinkNeighbor(
-				int nearbyCell, int layer, HashSet<GameObject> seen,
+				GameObject go, HashSet<GameObject> seen,
 				int targetCell, CellContext ctx, List<string> tokens) {
-			var go = Grid.Objects[nearbyCell, layer];
 			if (go == null || !seen.Add(go)) return;
-
-			var building = go.GetComponent<Building>();
-			if (building == null) return;
 
 			var wireLink = go.GetComponent<WireUtilityNetworkLink>();
 			if (wireLink == null) return;
 
+			var building = go.GetComponent<Building>();
 			int origin = Grid.PosToCell(building.transform.GetPosition());
 			wireLink.GetCells(origin, building.Orientation,
 				out int linkCell1, out int linkCell2);
 			if (targetCell != linkCell1 && targetCell != linkCell2) return;
 
 			tokens.Add((string)STRINGS.ONIACCESS.GLANCE.CONNECTION);
-			if (!ctx.Claimed.Contains(go)) {
-				var selectable = go.GetComponent<KSelectable>();
-				if (selectable != null)
-					tokens.Add(GetBuildingName(go, selectable));
-			}
+			if (!ctx.IsClaimed(go))
+				tokens.Add(GetBuildingName(go, ctx));
 		}
 
 		private const int PortScanRadius = 5;
 
 		private static void ScanNearbyForPorts(
 				int cell, GameObject buildingGo, GameObject foundationGo,
-				GameObject gantryGo, HashedString activeMode,
-				CellContext ctx, List<string> tokens) {
+				GameObject gantryGo, CellContext ctx, List<string> tokens) {
 			int cx = Grid.CellColumn(cell);
 			int cy = Grid.CellRow(cell);
 			var seen = new HashSet<GameObject>();
@@ -413,84 +362,69 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			if (foundationGo != null) seen.Add(foundationGo);
 			if (gantryGo != null) seen.Add(gantryGo);
 
+			bool automation = ctx.Network == UtilityNetworks.Automation;
 			for (int dy = -PortScanRadius; dy <= PortScanRadius; dy++) {
 				for (int dx = -PortScanRadius; dx <= PortScanRadius; dx++) {
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
+					if (!ctx.IsRevealed(nc)) continue;
 
 					CheckScanCell(nc, (int)ObjectLayer.Building,
-						seen, cell, activeMode, ctx, tokens);
+						seen, cell, ctx, tokens);
 					CheckScanCell(nc, (int)ObjectLayer.FoundationTile,
-						seen, cell, activeMode, ctx, tokens);
-					if (activeMode == OverlayModes.Logic.ID) {
-						CheckScanCell(nc, (int)ObjectLayer.LogicGate,
-							seen, cell, activeMode, ctx, tokens);
+						seen, cell, ctx, tokens);
+					if (automation) {
+						// Gates, and whatever else has an automation port
+						// and is built on another layer
+						CheckScanCell(nc, (int)ctx.Network.ConnectionLayer,
+							seen, cell, ctx, tokens);
 						CheckScanCell(nc, (int)ObjectLayer.AttachableBuilding,
-							seen, cell, activeMode, ctx, tokens);
+							seen, cell, ctx, tokens);
 						CheckScanCell(nc, (int)ObjectLayer.Gantry,
-							seen, cell, activeMode, ctx, tokens);
+							seen, cell, ctx, tokens);
 						CheckScanCell(nc, (int)ObjectLayer.Backwall,
-							seen, cell, activeMode, ctx, tokens);
+							seen, cell, ctx, tokens);
 					}
 				}
 			}
 		}
 
+		// nearbyCell is revealed: the scan skips the cells that are not.
 		private static void CheckScanCell(
 				int nearbyCell, int layer, HashSet<GameObject> seen,
-				int targetCell, HashedString activeMode,
-				CellContext ctx, List<string> tokens) {
+				int targetCell, CellContext ctx, List<string> tokens) {
 			var go = Grid.Objects[nearbyCell, layer];
 			if (go == null || !seen.Add(go)) return;
 
+			// Plants are on the Building layer and have no ports
 			var building = go.GetComponent<Building>();
 			if (building == null) return;
 
 			int origin = Grid.PosToCell(building.transform.GetPosition());
 			int beforeCount = tokens.Count;
 
-			if (activeMode == OverlayModes.Logic.ID)
-				ReadAutomationPorts(building, origin, targetCell, tokens);
-			else
-				ReadRadboltPorts(building, origin, targetCell, tokens);
+			ReadAutomationPorts(building, origin, targetCell, ctx, tokens);
+			ReadRadboltPorts(building, origin, targetCell, ctx, tokens);
 
-			if (tokens.Count > beforeCount && !ctx.Claimed.Contains(go)) {
-				var selectable = go.GetComponent<KSelectable>();
-				if (selectable != null)
-					tokens.Add(GetBuildingName(go, selectable));
-			}
+			if (tokens.Count > beforeCount && !ctx.IsClaimed(go))
+				tokens.Add(GetBuildingName(go, ctx));
 		}
 
 		private static void ReadStatusItems(
-				KSelectable selectable, bool isPlant, List<string> tokens) {
-			var group = selectable.GetStatusItemGroup();
-			if (group == null) return;
-
-			var activeOverlay = OverlayScreen.Instance != null
-				? OverlayScreen.Instance.GetMode()
-				: OverlayModes.None.ID;
-
-			var enumerator = group.GetEnumerator();
-			try {
-				while (enumerator.MoveNext()) {
-					var entry = enumerator.Current;
-					if (!StatusFilter.ShouldSpeak(entry.item, activeOverlay, isPlant))
-						continue;
-					string name = entry.GetName();
-					if (!string.IsNullOrEmpty(name))
-						tokens.Add(name);
-				}
-			} finally {
-				enumerator.Dispose();
+				KSelectable selectable, bool isPlant, CellContext ctx,
+				List<string> tokens) {
+			foreach (var entry in selectable.GetStatusItemGroup()) {
+				if (StatusFilter.ShouldSpeak(entry.item, ctx.Overlay, isPlant))
+					tokens.Add(entry.GetName());
 			}
 		}
 
 		private static void ReadPorts(
-				GameObject go, Building building, int cell, List<string> tokens) {
+				GameObject go, Building building, int cell, CellContext ctx,
+				List<string> tokens) {
 			int origin = Grid.PosToCell(building.transform.GetPosition());
-			ReadOverlayDetails(go, building, origin, cell, tokens);
-			ReadAutomationPorts(building, origin, cell, tokens);
-			ReadRadboltPorts(building, origin, cell, tokens);
+			ReadOverlayDetails(go, building, origin, cell, ctx, tokens);
+			ReadAutomationPorts(building, origin, cell, ctx, tokens);
+			ReadRadboltPorts(building, origin, cell, ctx, tokens);
 		}
 
 		private static void ReadCellOfInterest(
@@ -538,98 +472,37 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			}
 		}
 
+		private static bool IsAt(
+				CellOffset offset, Orientation orientation, int origin, int cell) {
+			return Grid.OffsetCell(origin,
+				Rotatable.GetRotatedCellOffset(offset, orientation)) == cell;
+		}
+
+		// What the overlay shows of a building on this cell: its pipe or rail
+		// ports, its power ports, or its material.
 		private static void ReadOverlayDetails(
 				GameObject go, Building building, int origin, int cell,
-				List<string> tokens) {
-			if (OverlayScreen.Instance == null) return;
-
-			var activeMode = OverlayScreen.Instance.GetMode();
+				CellContext ctx, List<string> tokens) {
 			var def = building.Def;
 			var orientation = building.Orientation;
-			var conduitType = OverlayModeToConduitType(activeMode);
 
-			// Count generic (unlabeled) inputs/outputs for numbered fallback.
-			// Ports with semantic labels (filtered, overflow, priority) are
-			// excluded from the count because they don't need numbering.
-			int genericInputs = (def.InputConduitType == conduitType ? 1 : 0)
-				+ CountGenericSecondaryPorts<ISecondaryInput>(go, conduitType);
-			int genericOutputs = (def.OutputConduitType == conduitType ? 1 : 0)
-				+ CountGenericSecondaryPorts<ISecondaryOutput>(go, conduitType);
-
-			// Enumerate inputs. Primary port first, then secondaries.
-			int inputOrdinal = 0;
-			if (def.InputConduitType != ConduitType.None
-				&& def.InputConduitType == conduitType) {
-				inputOrdinal++;
-				var rotated = Rotatable.GetRotatedCellOffset(
-					def.UtilityInputOffset, orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell)
-					AddPortLabel(ConduitInputLabel(conduitType),
-						inputOrdinal, genericInputs, tokens);
-			}
-			if (conduitType != ConduitType.None) {
-				foreach (var sec in go.GetComponents<ISecondaryInput>()) {
-					if (!sec.HasSecondaryConduitType(conduitType))
-						continue;
-					var offset = sec.GetSecondaryConduitOffset(conduitType);
-					var rotated = Rotatable.GetRotatedCellOffset(offset, orientation);
-					string semantic = SemanticInputLabel(sec, conduitType);
-					if (semantic != null) {
-						if (Grid.OffsetCell(origin, rotated) == cell)
-							tokens.Add(semantic);
-					} else {
-						inputOrdinal++;
-						if (Grid.OffsetCell(origin, rotated) == cell)
-							AddPortLabel(ConduitInputLabel(conduitType),
-								inputOrdinal, genericInputs, tokens);
-					}
-				}
-			}
-
-			// Enumerate outputs. Primary port first, then secondaries.
-			int outputOrdinal = 0;
-			if (def.OutputConduitType != ConduitType.None
-				&& def.OutputConduitType == conduitType) {
-				outputOrdinal++;
-				var rotated = Rotatable.GetRotatedCellOffset(
-					def.UtilityOutputOffset, orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell)
-					AddPortLabel(ConduitOutputLabel(conduitType),
-						outputOrdinal, genericOutputs, tokens);
-			}
-			if (conduitType != ConduitType.None) {
-				foreach (var sec in go.GetComponents<ISecondaryOutput>()) {
-					if (!sec.HasSecondaryConduitType(conduitType))
-						continue;
-					var offset = sec.GetSecondaryConduitOffset(conduitType);
-					var rotated = Rotatable.GetRotatedCellOffset(offset, orientation);
-					string semantic = SemanticOutputLabel(sec, conduitType);
-					if (semantic != null) {
-						if (Grid.OffsetCell(origin, rotated) == cell)
-							tokens.Add(semantic);
-					} else {
-						outputOrdinal++;
-						if (Grid.OffsetCell(origin, rotated) == cell)
-							AddPortLabel(ConduitOutputLabel(conduitType),
-								outputOrdinal, genericOutputs, tokens);
-					}
-				}
+			if (ctx.Network != null && ctx.Network.HasFlow) {
+				var ports = new List<PortLabels.ConduitPort>();
+				PortLabels.ConduitPorts(go, def, ctx.Network.ConduitType, ports);
+				foreach (var port in ports)
+					if (IsAt(port.Offset, orientation, origin, cell))
+						tokens.Add(port.Label);
 			}
 
 			// Power ports (never have duplicates, no numbering needed)
-			if (activeMode == OverlayModes.Power.ID) {
-				if (def.RequiresPowerInput) {
-					var rotated = Rotatable.GetRotatedCellOffset(
-						def.PowerInputOffset, orientation);
-					if (Grid.OffsetCell(origin, rotated) == cell)
-						tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_INPUT);
-				}
-				if (def.RequiresPowerOutput) {
-					var rotated = Rotatable.GetRotatedCellOffset(
-						def.PowerOutputOffset, orientation);
-					if (Grid.OffsetCell(origin, rotated) == cell)
-						tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_OUTPUT);
-				}
+			if (ctx.Network == UtilityNetworks.Power) {
+				if (def.RequiresPowerInput
+					&& IsAt(def.PowerInputOffset, orientation, origin, cell))
+					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_INPUT);
+				if (def.RequiresPowerOutput
+					&& IsAt(def.PowerOutputOffset, orientation, origin, cell))
+					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_OUTPUT);
+				// Wire bridges and joint plates
 				var wireLink = go.GetComponent<WireUtilityNetworkLink>();
 				if (wireLink != null) {
 					wireLink.GetCells(origin, orientation,
@@ -639,67 +512,14 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				}
 			}
 
-			if (activeMode == OverlayModes.TileMode.ID) {
-				var pe = go.GetComponent<PrimaryElement>();
-				if (pe != null)
-					tokens.Add(pe.Element.name);
-			}
-		}
-
-		private static int CountGenericSecondaryPorts<T>(
-				GameObject go, ConduitType conduitType) where T : class {
-			if (conduitType == ConduitType.None) return 0;
-			int count = 0;
-			foreach (var comp in go.GetComponents<T>()) {
-				if (comp is ISecondaryInput input
-					&& input.HasSecondaryConduitType(conduitType)
-					&& SemanticInputLabel(input, conduitType) == null)
-					count++;
-				else if (comp is ISecondaryOutput output
-					&& output.HasSecondaryConduitType(conduitType)
-					&& SemanticOutputLabel(output, conduitType) == null)
-					count++;
-			}
-			return count;
-		}
-
-		internal static string SemanticOutputLabel(
-				ISecondaryOutput port, ConduitType conduitType) {
-			if (port is ElementFilter)
-				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.FILTERED_PORT,
-					ConduitOutputLabel(conduitType));
-			if (port is ConduitOverflow)
-				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.OVERFLOW_PORT,
-					ConduitOutputLabel(conduitType));
-			return null;
-		}
-
-		internal static string SemanticInputLabel(
-				ISecondaryInput port, ConduitType conduitType) {
-			if (port is ConduitPreferentialFlow)
-				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.PRIORITY_PORT,
-					ConduitInputLabel(conduitType));
-			return null;
-		}
-
-		private static void AddPortLabel(
-				string label, int ordinal, int totalOfKind,
-				List<string> tokens) {
-			if (totalOfKind <= 1)
-				tokens.Add(label);
-			else
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.NUMBERED_PORT,
-					label, ordinal));
+			if (ctx.Overlay == OverlayModes.TileMode.ID)
+				tokens.Add(go.GetComponent<PrimaryElement>().Element.name);
 		}
 
 		private static void ReadAutomationPorts(
-				Building building, int origin, int cell, List<string> tokens) {
-			if (OverlayScreen.Instance == null) return;
-			if (OverlayScreen.Instance.GetMode() != OverlayModes.Logic.ID) return;
+				Building building, int origin, int cell, CellContext ctx,
+				List<string> tokens) {
+			if (ctx.Network != UtilityNetworks.Automation) return;
 
 			var logicPorts = building.GetComponent<LogicPorts>();
 			if (logicPorts != null) {
@@ -714,215 +534,94 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			// Under-construction gates carry LogicGateVisualizer instead of
 			// LogicGate; both extend LogicGateBase, which resolves port cells.
 			var gate = building.GetComponent<LogicGateBase>();
-			if (gate != null && gate.TryGetPortAtCell(cell, out var portId)) {
-				var completeGate = gate as LogicGate;
-				if (completeGate != null)
-					tokens.Add(completeGate.GetPortDescription(portId).name);
-				else
-					tokens.Add(DefaultGatePortName(gate, portId));
-			}
-		}
-
-		/// <summary>
-		/// Port names for gates without a LogicGate component (blueprints).
-		/// Mirrors the defaults in LogicGate.GetPortDescription, which is
-		/// what built gates speak since no gate config names its ports.
-		/// </summary>
-		private static string DefaultGatePortName(
-				LogicGateBase gate, LogicGateBase.PortId port) {
-			switch (port) {
-				case LogicGateBase.PortId.InputOne:
-					return gate.RequiresTwoInputs || gate.RequiresFourInputs
-						? (string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_ONE_NAME
-						: (string)STRINGS.UI.LOGIC_PORTS.GATE_SINGLE_INPUT_ONE_NAME;
-				case LogicGateBase.PortId.InputTwo:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_TWO_NAME;
-				case LogicGateBase.PortId.InputThree:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_THREE_NAME;
-				case LogicGateBase.PortId.InputFour:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_FOUR_NAME;
-				case LogicGateBase.PortId.OutputOne:
-					return gate.RequiresFourOutputs
-						? (string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_ONE_NAME
-						: (string)STRINGS.UI.LOGIC_PORTS.GATE_SINGLE_OUTPUT_ONE_NAME;
-				case LogicGateBase.PortId.OutputTwo:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_TWO_NAME;
-				case LogicGateBase.PortId.OutputThree:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_THREE_NAME;
-				case LogicGateBase.PortId.OutputFour:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_FOUR_NAME;
-				case LogicGateBase.PortId.ControlOne:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTIPLEXER_CONTROL_ONE_NAME;
-				case LogicGateBase.PortId.ControlTwo:
-					return STRINGS.UI.LOGIC_PORTS.GATE_MULTIPLEXER_CONTROL_TWO_NAME;
-				default:
-					return null;
-			}
+			if (gate != null && gate.TryGetPortAtCell(cell, out var portId))
+				tokens.Add(PortLabels.GatePortName(gate, portId));
 		}
 
 		private static void ReadAutomationPortArray(
 				LogicPorts.Port[] ports, Orientation orientation,
 				int origin, int cell, List<string> tokens) {
+			// A building with only inputs, or only outputs, leaves the other array null
 			if (ports == null) return;
-
-			// Count how many ports share each description (across all cells)
-			var descCounts = new Dictionary<string, int>();
-			foreach (var port in ports) {
-				string desc = port.description;
-				if (descCounts.ContainsKey(desc))
-					descCounts[desc]++;
-				else
-					descCounts[desc] = 1;
-			}
-
-			// Track per-description ordinal for numbering
-			var descOrdinals = new Dictionary<string, int>();
-			foreach (var port in ports) {
-				string desc = port.description;
-				if (!descOrdinals.ContainsKey(desc))
-					descOrdinals[desc] = 1;
-				else
-					descOrdinals[desc]++;
-
-				var rotated = Rotatable.GetRotatedCellOffset(
-					port.cellOffset, orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell) {
-					if (descCounts[desc] > 1)
-						tokens.Add(string.Format(
-							(string)STRINGS.ONIACCESS.GLANCE.NUMBERED_PORT,
-							desc, descOrdinals[desc]));
-					else
-						tokens.Add(desc);
-				}
+			for (int i = 0; i < ports.Length; i++) {
+				if (IsAt(ports[i].cellOffset, orientation, origin, cell))
+					tokens.Add(PortLabels.LogicPortLabel(ports, i));
 			}
 		}
 
 		private static void ReadRadboltPorts(
-				Building building, int origin, int cell, List<string> tokens) {
-			if (OverlayScreen.Instance == null) return;
-			if (OverlayScreen.Instance.GetMode() != OverlayModes.Radiation.ID) return;
+				Building building, int origin, int cell, CellContext ctx,
+				List<string> tokens) {
+			if (ctx.Overlay != OverlayModes.Radiation.ID) return;
 
 			var def = building.Def;
 			var orientation = building.Orientation;
 
-			if (def.UseHighEnergyParticleInputPort) {
-				var rotated = Rotatable.GetRotatedCellOffset(
-					def.HighEnergyParticleInputOffset, orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell)
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_INPUT);
-			}
-			if (def.UseHighEnergyParticleOutputPort) {
-				var rotated = Rotatable.GetRotatedCellOffset(
-					def.HighEnergyParticleOutputOffset, orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell) {
-					var dirComponent = building.gameObject
-						.GetComponent<IHighEnergyParticleDirection>();
-					if (dirComponent != null) {
-						var dirString = EightDirectionToString(dirComponent.Direction);
-						tokens.Add(string.Format(
-							(string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT_DIRECTION, dirString));
-					} else {
-						tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT);
-					}
+			if (def.UseHighEnergyParticleInputPort
+				&& IsAt(def.HighEnergyParticleInputOffset, orientation, origin, cell))
+				tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_INPUT);
+			if (def.UseHighEnergyParticleOutputPort
+				&& IsAt(def.HighEnergyParticleOutputOffset, orientation, origin, cell)) {
+				// Null for a building that emits one way only
+				var dirComponent = building.gameObject
+					.GetComponent<IHighEnergyParticleDirection>();
+				if (dirComponent != null) {
+					var dirString = DirectionNames.EightDirectionToString(dirComponent.Direction);
+					tokens.Add(string.Format(
+						(string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT_DIRECTION, dirString));
+				} else {
+					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT);
 				}
 			}
 		}
 
-		// EightDirectionToString is in OniAccess/Game/DirectionNames.cs.
-
-		private static ConduitType OverlayModeToConduitType(HashedString mode) {
-			if (mode == OverlayModes.GasConduits.ID) return ConduitType.Gas;
-			if (mode == OverlayModes.LiquidConduits.ID) return ConduitType.Liquid;
-			if (mode == OverlayModes.SolidConveyor.ID) return ConduitType.Solid;
-			return ConduitType.None;
-		}
-
-		internal static string ConduitInputLabel(ConduitType type) {
-			switch (type) {
-				case ConduitType.Gas: return (string)STRINGS.ONIACCESS.GLANCE.GAS_INPUT;
-				case ConduitType.Liquid: return (string)STRINGS.ONIACCESS.GLANCE.LIQUID_INPUT;
-				case ConduitType.Solid: return (string)STRINGS.ONIACCESS.GLANCE.SOLID_INPUT;
-				default: return (string)STRINGS.ONIACCESS.GLANCE.INPUT_PORT;
-			}
-		}
-
-		internal static string ConduitOutputLabel(ConduitType type) {
-			switch (type) {
-				case ConduitType.Gas: return (string)STRINGS.ONIACCESS.GLANCE.GAS_OUTPUT;
-				case ConduitType.Liquid: return (string)STRINGS.ONIACCESS.GLANCE.LIQUID_OUTPUT;
-				case ConduitType.Solid: return (string)STRINGS.ONIACCESS.GLANCE.SOLID_OUTPUT;
-				default: return (string)STRINGS.ONIACCESS.GLANCE.OUTPUT_PORT;
-			}
-		}
-
-		private static bool IsOverlayFocused() {
-			return OverlayScreen.Instance != null
-				&& StatusFilter.IsOverlayFocused(OverlayScreen.Instance.GetMode());
-		}
-
-		private static bool IsDecorOverlay() {
-			return OverlayScreen.Instance != null
-				&& OverlayScreen.Instance.GetMode() == OverlayModes.Decor.ID;
-		}
-
-		private static string GetBuildingName(GameObject go, KSelectable selectable) {
-			if (IsDecorOverlay())
+		private static string GetBuildingName(GameObject go, CellContext ctx) {
+			var selectable = go.GetComponent<KSelectable>();
+			if (ctx.Overlay == OverlayModes.Decor.ID)
 				return selectable.GetName();
-			string name;
+			// A reskinned building reads the building's name, not the skin's
 			var facade = go.GetComponent<BuildingFacade>();
-			if (facade != null && !facade.IsOriginal) {
-				var building = go.GetComponent<Building>();
-				if (building != null)
-					name = building.Def.Name;
-				else
-					name = selectable.GetName();
-			} else {
-				name = selectable.GetName();
-			}
-			name = Util.DebrisNameHelper.WithBranchSuffix(go, name);
-			return ConduitSection.WithBridgeOrientation(go, name);
+			string name = facade != null && !facade.IsOriginal
+				? go.GetComponent<Building>().Def.Name
+				: selectable.GetName();
+			name = DebrisNameHelper.WithBranchSuffix(go, name);
+			return Bridges.WithBridgeOrientation(go, name);
 		}
 
+		// The pixel of a Pixel Pack under the cursor: lit or not, and the
+		// colour it shows.
 		private static void ReadPixelPack(
 				GameObject go, int cell, List<string> tokens) {
 			var pixelPack = go.GetComponent<PixelPack>();
-			if (pixelPack == null || pixelPack.colorSettings == null) return;
+			if (pixelPack == null) return;
 
 			var building = go.GetComponent<Building>();
-			if (building == null) return;
-
 			int origin = Grid.PosToCell(building.transform.GetPosition());
-			int pixelIndex = -1;
-			for (int x = 0; x < 4; x++) {
-				var offset = new CellOffset(x, 0);
-				var rotated = Rotatable.GetRotatedCellOffset(offset, building.Orientation);
-				if (Grid.OffsetCell(origin, rotated) == cell) {
-					pixelIndex = x;
-					break;
-				}
-			}
-			if (pixelIndex < 0 || pixelIndex >= pixelPack.colorSettings.Count)
+			for (int pixelIndex = 0; pixelIndex < pixelPack.colorSettings.Count; pixelIndex++) {
+				if (!IsAt(new CellOffset(pixelIndex, 0), building.Orientation, origin, cell))
+					continue;
+
+				// A one-bit wire lights every pixel from its one bit
+				int bit = pixelIndex;
+				if (go.GetComponent<LogicPorts>().GetConnectedWireBitDepth(PixelPack.PORT_ID)
+						== LogicWire.BitDepth.OneBit)
+					bit = 0;
+
+				bool active = LogicCircuitNetwork.IsBitActive(bit, pixelPack.logicValue);
+				var colorPair = pixelPack.colorSettings[pixelIndex];
+				Color color = active ? colorPair.activeColor : colorPair.standbyColor;
+
+				string state = active
+					? (string)STRINGS.ONIACCESS.PIXEL_PACK.ACTIVE
+					: (string)STRINGS.ONIACCESS.PIXEL_PACK.STANDBY;
+				// Null when the colour has no name
+				string colorName = ColorNameUtil.GetColorName(color);
+				if (colorName != null)
+					tokens.Add($"{state}, {colorName}");
+				else
+					tokens.Add(state);
 				return;
-
-			var logicPorts = go.GetComponent<LogicPorts>();
-			int bit = pixelIndex;
-			if (logicPorts != null
-				&& logicPorts.GetConnectedWireBitDepth(PixelPack.PORT_ID)
-					== LogicWire.BitDepth.OneBit)
-				bit = 0;
-
-			bool active = LogicCircuitNetwork.IsBitActive(bit, pixelPack.logicValue);
-			var colorPair = pixelPack.colorSettings[pixelIndex];
-			Color color = active ? colorPair.activeColor : colorPair.standbyColor;
-
-			string state = active
-				? (string)STRINGS.ONIACCESS.PIXEL_PACK.ACTIVE
-				: (string)STRINGS.ONIACCESS.PIXEL_PACK.STANDBY;
-			string colorName = Widgets.ColorNameUtil.GetColorName(color);
-			if (colorName != null)
-				tokens.Add($"{state}, {colorName}");
-			else
-				tokens.Add(state);
+			}
 		}
 	}
 }
