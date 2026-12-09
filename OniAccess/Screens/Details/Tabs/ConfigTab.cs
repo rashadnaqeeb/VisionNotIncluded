@@ -78,7 +78,7 @@ namespace OniAccess.Screens.Details {
 			var probe = new GraphBuilder();
 			try {
 				section.BuildFor(probe, screen, target);
-				return probe.Build() != null;
+				return probe.NodeCount > 0;
 			} catch (Exception e) {
 				GraphErrors.Report("the section for the side screen " + screen.GetType().Name + " threw", e);
 				return false;
