@@ -55,6 +55,7 @@ namespace OniAccess.Map.Cursor {
 				.AddBinding(KeyCode.Backspace);
 
 			// The readout keys and the world list, registered by their own files.
+			TileDetails.RegisterInput();
 			Tooltip.TooltipKey.RegisterInput();
 			WorldList.RegisterInput();
 
@@ -102,6 +103,7 @@ namespace OniAccess.Map.Cursor {
 			Sections.RegisterProfiles();
 			// [start] Each part of the area sets itself up here.
 			SkipSetup.Register();
+			SkipStrategies.Register(OverlayModes.Disease.ID, new DiseaseSkipStrategy());
 			// [start:end]
 		}
 

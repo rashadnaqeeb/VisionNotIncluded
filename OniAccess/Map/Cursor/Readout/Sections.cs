@@ -8,15 +8,15 @@ namespace OniAccess.Map.Cursor.Readout {
 	/// </summary>
 	public static class Sections {
 		public static readonly ICellSection Building = new NotBuilt();
-		public static readonly ICellSection Element = new NotBuilt();
-		public static readonly ICellSection Entity = new NotBuilt();
-		public static readonly ICellSection Order = new NotBuilt();
-		public static readonly ICellSection Debris = new NotBuilt();
-		public static readonly ICellSection Temperature = new NotBuilt();
-		public static readonly ICellSection Light = new NotBuilt();
-		public static readonly ICellSection Radiation = new NotBuilt();
-		public static readonly ICellSection Decor = new NotBuilt();
-		public static readonly ICellSection Disease = new NotBuilt();
+		public static readonly ICellSection Element = new ElementSection();
+		public static readonly ICellSection Entity = new EntitySection();
+		public static readonly ICellSection Order = new OrderSection();
+		public static readonly ICellSection Debris = new DebrisSection();
+		public static readonly ICellSection Temperature = new TemperatureSection();
+		public static readonly ICellSection Light = new LightSection();
+		public static readonly ICellSection Radiation = new RadiationSection();
+		public static readonly ICellSection Decor = new DecorSection();
+		public static readonly ICellSection Disease = new DiseaseSection();
 		public static readonly ICellSection Power = new NotBuilt();
 		public static readonly ICellSection Plumbing = new NotBuilt();
 		public static readonly ICellSection Ventilation = new NotBuilt();
