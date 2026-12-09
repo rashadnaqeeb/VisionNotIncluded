@@ -1,270 +1,300 @@
-namespace OniAccess.Input {
-	public class TextEditHelper {
-		public bool IsEditing { get; private set; }
-		/// <summary>
-		/// True if the most recent edit ended via Escape (Cancel), false if via
-		/// Enter (Confirm). Reset to false on each Begin(). Lets callers in
-		/// onEnd distinguish confirm from cancel without having to peek at
-		/// KButtonEvents themselves.
-		/// </summary>
-		public bool WasCancelled { get; private set; }
-		private string _cachedValue;
-		private System.Func<KInputTextField> _fieldAccessor;
-		private System.Action _onEnd;
+using System.Collections.Generic;
+using OniAccess.Input;
+using OniAccess.Screens;
+using OniAccess.Speech;
+using OniAccess.Util;
+using UnityEngine;
+using Screen = OniAccess.Screens.Screen;
 
-		private string _lastText;
-		private int _lastCaret;
-		private int _lastAnchor;
-		private bool _suppressNextDiff;
+namespace OniAccess.UI.Controls {
+	/// <summary>
+	/// Typing into one of the game's own text fields. The field gets the real
+	/// keyboard focus, so letters, the caret keys, selection and deletion are
+	/// handled by the game's field exactly as for a sighted player, typed text
+	/// goes through the input method editor, and the game's own end-of-edit
+	/// listeners decide what the text does. The mod speaks: "Editing" and the
+	/// text when the edit starts, the character or word at the caret when it
+	/// moves, what a selection gained or lost, and what was deleted. Typing is
+	/// silent; Up or Down reads the whole text.
+	///
+	/// While an edit runs, the screen's own keys are off: the edit is a child
+	/// screen of the screen it began on, with five keys of its own. Enter
+	/// confirms (the field is deactivated, so the game's end-of-edit runs),
+	/// Escape puts the old text back and cancels, Up and Down read the text,
+	/// and copy and paste use the clipboard.
+	///
+	/// One edit at a time. The only state is the edit under way: a reference to
+	/// the live field, the text to put back on Escape, and the text, caret and
+	/// selection of the last frame, kept to tell what changed.
+	/// </summary>
+	public static class TextEdit {
+		/// <summary>The keys of an edit under way.</summary>
+		public static readonly InputCategory Category = new InputCategory("text_edit");
 
-		public void Begin(KInputTextField field, System.Action onEnd = null) {
-			_cachedValue = field.text;
-			_fieldAccessor = () => field;
-			_onEnd = onEnd;
-			IsEditing = true;
-			WasCancelled = false;
-			field.ActivateInputField();
-			Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.EDITING}, {field.text}");
-			ResetBaseline(field);
+		private static KInputTextField _field;
+		private static EditScreen _screen;
+		private static string _original;
+		private static System.Action<bool> _onEnd;
+
+		private static string _lastText;
+		private static int _lastCaret;
+		private static int _lastAnchor;
+		private static bool _skipNextDiff;
+		private static bool _hadFocus;
+
+		/// <summary>Whether an edit is under way.</summary>
+		public static bool Active => _screen != null;
+
+		/// <summary>The edit keys. Called once per module load, from the common area's registration.</summary>
+		public static void RegisterInput() {
+			InputManager.Register("text.confirm", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_CONFIRM, Category, Confirm)
+				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter).Essential();
+			InputManager.Register("text.cancel", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_CANCEL, Category, Cancel)
+				.AddBinding(KeyCode.Escape).Essential();
+			// With a modifier, Up and Down are the field's own (Command with them
+			// goes to the start and the end of the text on a Mac).
+			InputManager.Register("text.read", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_READ, Category, ReadAll)
+				.AddBinding(KeyCode.UpArrow).AddBinding(KeyCode.DownArrow);
+			// The clipboard keys are Command on a Mac, as everywhere there.
+			InputManager.Register("text.copy", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_COPY, Category, Copy)
+				.AddBinding(new KeyboardBinding(KeyCode.C, ctrl: !InputUtil.IsMac, cmd: InputUtil.IsMac));
+			InputManager.Register("text.paste", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_PASTE, Category, Paste)
+				.AddBinding(new KeyboardBinding(KeyCode.V, ctrl: !InputUtil.IsMac, cmd: InputUtil.IsMac));
 		}
 
-		public void Begin(System.Func<KInputTextField> accessor, string initialText = null, System.Action onEnd = null) {
-			var field = accessor();
-			if (field == null) return;
-			// Bypassing the game's SetEditingState leaves field.text stale from the previous
-			// edit session, so callers that know the current value (e.g. schedule.name) must
-			// pass it here. Otherwise pressing Enter submits the wrong value to onEndEdit.
-			_cachedValue = initialText ?? field.text;
-			_fieldAccessor = accessor;
-			_onEnd = onEnd;
-			IsEditing = true;
-			WasCancelled = false;
-			field.gameObject.SetActive(true);
-			field.text = _cachedValue;
-			field.Select();
-			field.ActivateInputField();
-			Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.EDITING}, {_cachedValue}");
-			ResetBaseline(field);
-		}
-
 		/// <summary>
-		/// Call from the owner's Tick(). Returns true while editing (caller should
-		/// block further input). Handles Enter to confirm, Ctrl+C/V (Command on Mac), Up/Down to
-		/// re-read, and observes caret/text/selection changes to announce them.
+		/// Start editing a field, on the focused screen. <paramref name="onEnd"/>
+		/// is told how the edit ended: true for Enter, false for Escape or a field
+		/// that went away.
+		///
+		/// Pass <paramref name="currentText"/> for a field the game normally puts
+		/// into edit mode itself (a name that becomes a field when clicked): the
+		/// field is then shown and given this text first, because its own text is
+		/// left over from its last edit and Enter would submit that.
+		///
+		/// False when the field cannot be used, or an edit is already under way.
 		/// </summary>
-		public bool HandleTick() {
-			if (!IsEditing) return false;
-			var field = _fieldAccessor?.Invoke();
-			if (field == null) return true;
-
-			bool clipboardHeld = InputUtil.CtrlCmdHeld();
-
-			if (clipboardHeld && UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.C)) {
-				int anchor = field.selectionAnchorPosition;
-				int caret = field.caretPosition;
-				string text = field.text;
-				if (anchor != caret) {
-					int start = System.Math.Min(anchor, caret);
-					int len = System.Math.Abs(caret - anchor);
-					UnityEngine.GUIUtility.systemCopyBuffer = text.Substring(start, len);
-				} else {
-					UnityEngine.GUIUtility.systemCopyBuffer = text;
-				}
-				Speech.SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TEXT_EDIT.COPIED);
-				return true;
+		public static bool Begin(KInputTextField field, System.Action<bool> onEnd = null, string currentText = null) {
+			if (Active) return false;
+			var host = ScreenManager.Current;
+			if (host == null) {
+				Log.Error("TextEdit: an edit was started with no screen to hold it");
+				return false;
 			}
-
-			if (clipboardHeld && UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.V)) {
-				field.text = UnityEngine.GUIUtility.systemCopyBuffer;
-				Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.PASTED}, {field.text}");
-				ResetBaseline(field);
-				return true;
+			if (currentText != null) {
+				field.gameObject.SetActive(true);
+				field.text = currentText;
+				field.Select();
 			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)) {
-				Confirm();
-				_onEnd?.Invoke();
-				return true;
+			if (!Press.Enabled(field)) {
+				Press.Refused();
+				return false;
 			}
-
-			// Modified Up/Down belong to the field (Command+Up/Down jump to start and end on Mac).
-			if (!InputUtil.AnyCtrlHeld() && !clipboardHeld
-				&& (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.UpArrow)
-					|| UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.DownArrow))) {
-				string text = field.text;
-				if (string.IsNullOrEmpty(text)) {
-					Speech.SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK);
-				} else {
-					Speech.SpeechPipeline.SpeakInterrupt(text);
-				}
-				ResetBaseline(field);
-				return true;
-			}
-
-			if (_suppressNextDiff) {
-				_suppressNextDiff = false;
-				_lastText = field.text;
-				_lastCaret = field.caretPosition;
-				_lastAnchor = field.selectionAnchorPosition;
-				return true;
-			}
-
-			// Ctrl+Left/Right (Option on Mac, see TMP_InputField_KeyPressed_Patch) move by word.
-			DiffAndAnnounce(field, InputUtil.CtrlOptionHeld());
+			_field = field;
+			_original = field.text;
+			_onEnd = onEnd;
+			_hadFocus = false;
+			field.ActivateInputField();
+			_screen = new EditScreen();
+			host.PushChild(_screen);
+			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.EDITING + ", " + field.text, SpeechKind.KeyAnswer);
+			Baseline();
 			return true;
 		}
 
-		/// <summary>
-		/// Call from the owner's HandleKeyDown(). Returns true if the event was
-		/// consumed (Escape to cancel).
-		/// </summary>
-		public bool HandleKeyDown(KButtonEvent e) {
-			if (!IsEditing) return false;
-			if (e.TryConsume(Action.Escape)) {
-				Cancel();
-				_onEnd?.Invoke();
-				return true;
-			}
-			return false;
-		}
-
-		public void Confirm() {
-			IsEditing = false;
-			var field = _fieldAccessor?.Invoke();
-			if (field != null) {
-				field.DeactivateInputField();
-			} else {
-				Util.Log.Warn("TextEditHelper.Confirm: field accessor returned null, treating as cancel");
-				Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED}, {_cachedValue}");
-			}
-		}
-
-		public void Cancel() {
-			IsEditing = false;
-			WasCancelled = true;
-			var field = _fieldAccessor?.Invoke();
-			if (field != null) {
-				field.text = _cachedValue;
-				field.DeactivateInputField();
-				Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED}, {field.text}");
-			} else {
-				Util.Log.Warn("TextEditHelper.Cancel: field accessor returned null");
-				Speech.SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED);
-			}
-		}
-
-		private void ResetBaseline(KInputTextField field) {
-			_lastText = field.text;
-			_lastCaret = field.caretPosition;
-			_lastAnchor = field.selectionAnchorPosition;
-			_suppressNextDiff = true;
-		}
-
-		private void DiffAndAnnounce(KInputTextField field, bool ctrlHeld) {
-			string text = field.text;
-			int caret = field.caretPosition;
-			int anchor = field.selectionAnchorPosition;
-
-			if (text == _lastText && caret == _lastCaret && anchor == _lastAnchor) {
+		/// <summary>Every frame, from the common area's tick: say what changed in
+		/// the field, and notice an edit that ended without the mod's keys.</summary>
+		public static void Tick() {
+			if (!Active) return;
+			if (_field == null) {
+				// The game destroyed the field under the edit.
+				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
+				Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + _original, SpeechKind.KeyAnswer);
+				Finish(confirmed: false);
 				return;
 			}
-
-			if (text != _lastText) {
-				int p = CommonPrefixLength(_lastText, text);
-				int maxSuffix = System.Math.Min(_lastText.Length - p, text.Length - p);
-				int s = CommonSuffixLength(_lastText, text, maxSuffix);
-				int removedLen = _lastText.Length - p - s;
-				int insertedLen = text.Length - p - s;
-				if (removedLen > 0 && insertedLen == 0) {
-					string removed = _lastText.Substring(p, removedLen);
-					AnnounceDeletion(removed);
-				}
-				// insertion-only or replace: silent (typing rule; users review with Up/Down)
-			} else {
-				bool wasSelecting = _lastAnchor != _lastCaret;
-				bool isSelecting = anchor != caret;
-				if (isSelecting) {
-					AnnounceSelectionChange(_lastAnchor, _lastCaret, anchor, caret, text);
-				} else if (wasSelecting) {
-					// Selection collapsed via plain arrow; announce where the caret landed
-					AnnounceCharToRight(caret, text);
-				} else {
-					AnnounceCaretMove(caret, text, ctrlHeld);
-				}
+			if (_field.isFocused) _hadFocus = true;
+			else if (_hadFocus) {
+				// The field let go by itself: its own Enter or Escape reached it
+				// before the mod's keys did, or the game deactivated it.
+				bool cancelled = _field.wasCanceled;
+				if (cancelled) Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + _field.text, SpeechKind.KeyAnswer);
+				Finish(confirmed: !cancelled);
+				return;
 			}
+			if (_skipNextDiff) {
+				Baseline();
+				_skipNextDiff = false;
+				return;
+			}
+			SayChange();
+		}
 
+		/// <summary>End any edit without a word (module unload, the mod switched off).</summary>
+		public static void Reset() {
+			if (!Active) return;
+			if (_field != null) _field.DeactivateInputField();
+			Finish(confirmed: false, tell: false);
+		}
+
+		// The screen under the edit closed and took the edit screen with it.
+		private static void HostClosed() {
+			if (_field != null) _field.DeactivateInputField();
+			Finish(confirmed: false, tell: false, close: false);
+		}
+
+		private static void Confirm() {
+			if (!Active || _field == null) return; // Tick ends an edit whose field is gone
+			var field = _field;
+			Finish(confirmed: true, deactivate: field);
+		}
+
+		private static void Cancel() {
+			if (!Active || _field == null) return;
+			var field = _field;
+			field.text = _original;
+			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + field.text, SpeechKind.KeyAnswer);
+			Finish(confirmed: false, deactivate: field);
+		}
+
+		private static void ReadAll() {
+			if (!Active || _field == null) return;
+			string text = _field.text;
+			Tts.Speak(string.IsNullOrEmpty(text) ? (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK : text, SpeechKind.KeyAnswer);
+			Baseline();
+		}
+
+		private static void Copy() {
+			if (!Active || _field == null) return;
+			int anchor = _field.selectionAnchorPosition;
+			int caret = _field.caretPosition;
+			string text = _field.text;
+			GUIUtility.systemCopyBuffer = anchor != caret
+				? text.Substring(System.Math.Min(anchor, caret), System.Math.Abs(caret - anchor))
+				: text;
+			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.COPIED, SpeechKind.KeyAnswer);
+		}
+
+		private static void Paste() {
+			if (!Active || _field == null) return;
+			_field.text = GUIUtility.systemCopyBuffer;
+			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.PASTED + ", " + _field.text, SpeechKind.KeyAnswer);
+			Baseline();
+		}
+
+		// The edit is over: forget it first, so nothing the game's end-of-edit
+		// listeners do can come back into an edit that is ending, then let the
+		// field go, then tell the caller.
+		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true, bool close = true) {
+			var screen = _screen;
+			var onEnd = _onEnd;
+			_screen = null;
+			_field = null;
+			_onEnd = null;
+			_original = null;
+			_lastText = null;
+			if (deactivate != null) deactivate.DeactivateInputField();
+			// Before the edit screen leaves: the screen under it then comes back
+			// with what the caller changed already in place.
+			if (tell) onEnd?.Invoke(confirmed);
+			if (close) screen.Close();
+		}
+
+		// What the next change is measured against. The frame after it is not
+		// compared: the field settles its caret and selection then (on taking
+		// the focus, after a paste), and that is not the player's doing.
+		private static void Baseline() {
+			_lastText = _field.text;
+			_lastCaret = _field.caretPosition;
+			_lastAnchor = _field.selectionAnchorPosition;
+			_skipNextDiff = true;
+		}
+
+		private static void SayChange() {
+			string text = _field.text;
+			int caret = _field.caretPosition;
+			int anchor = _field.selectionAnchorPosition;
+			if (text == _lastText && caret == _lastCaret && anchor == _lastAnchor) return;
+
+			string say = null;
+			if (text != _lastText) {
+				say = Removed(_lastText, text); // typing and replacing are silent
+			} else if (anchor != caret) {
+				say = SelectionChange(_lastAnchor, _lastCaret, anchor, caret, text);
+			} else if (_lastAnchor != _lastCaret) {
+				say = CharAt(text, caret); // a selection collapsed: where the caret landed
+			} else {
+				// The key that moves by a word: Ctrl, or Option on a Mac (see
+				// TMP_InputField_KeyPressed_Patch). Only the wording depends on it.
+				bool byWord = InputUtil.IsMac ? KeyboardBinding.AltHeld : KeyboardBinding.CtrlHeld;
+				say = byWord ? WordAt(text, caret) : CharAt(text, caret);
+			}
 			_lastText = text;
 			_lastCaret = caret;
 			_lastAnchor = anchor;
+			if (say != null) Tts.Speak(say, SpeechKind.KeyAnswer);
 		}
 
-		private static int CommonPrefixLength(string a, string b) {
-			int n = System.Math.Min(a.Length, b.Length);
-			int i = 0;
-			while (i < n && a[i] == b[i]) i++;
-			return i;
+		// ---- what a change says; no game or Unity type below, so the offline tests cover it ----
+
+		/// <summary>What was deleted between two texts, or null when the change
+		/// was not a plain deletion (typing, a replacement).</summary>
+		internal static string Removed(string before, string after) {
+			int prefix = 0;
+			int shorter = System.Math.Min(before.Length, after.Length);
+			while (prefix < shorter && before[prefix] == after[prefix]) prefix++;
+			int suffix = 0;
+			while (suffix < shorter - prefix && before[before.Length - 1 - suffix] == after[after.Length - 1 - suffix]) suffix++;
+			int removed = before.Length - prefix - suffix;
+			int inserted = after.Length - prefix - suffix;
+			return removed > 0 && inserted == 0 ? Run(before.Substring(prefix, removed)) : null;
 		}
 
-		private static int CommonSuffixLength(string a, string b, int maxLen) {
-			int i = 0;
-			while (i < maxLen && a[a.Length - 1 - i] == b[b.Length - 1 - i]) i++;
-			return i;
+		/// <summary>The text a selection gained or lost when it changed, or null
+		/// when it did not change in size.</summary>
+		internal static string SelectionChange(int oldAnchor, int oldCaret, int anchor, int caret, string text) {
+			int from = oldAnchor == anchor ? oldCaret : anchor;
+			int length = System.Math.Abs(caret - from);
+			return length == 0 ? null : Run(text.Substring(System.Math.Min(from, caret), length));
 		}
 
-		private static void AnnounceCaretMove(int newCaret, string text, bool ctrlHeld) {
-			string toSpeak;
-			if (ctrlHeld) {
-				toSpeak = GetWordToRight(text, newCaret);
-			} else if (newCaret >= text.Length) {
-				toSpeak = (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK;
-			} else {
-				toSpeak = FormatChar(text[newCaret]);
-			}
-			Speech.SpeechPipeline.SpeakInterrupt(toSpeak);
-		}
+		/// <summary>The character to the right of the caret: "space" for a space, "blank" at the end.</summary>
+		internal static string CharAt(string text, int caret) =>
+			caret >= text.Length ? (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK : Char(text[caret]);
 
-		private static void AnnounceCharToRight(int newCaret, string text) {
-			string toSpeak = newCaret >= text.Length
-				? (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK
-				: FormatChar(text[newCaret]);
-			Speech.SpeechPipeline.SpeakInterrupt(toSpeak);
-		}
-
-		private static void AnnounceDeletion(string removed) {
-			Speech.SpeechPipeline.SpeakInterrupt(FormatSubstring(removed));
-		}
-
-		private static void AnnounceSelectionChange(int oldAnchor, int oldCaret, int newAnchor, int newCaret, string text) {
-			string substr;
-			if (oldAnchor == newAnchor) {
-				int start = System.Math.Min(oldCaret, newCaret);
-				int len = System.Math.Abs(newCaret - oldCaret);
-				if (len == 0) return;
-				substr = text.Substring(start, len);
-			} else {
-				int start = System.Math.Min(newAnchor, newCaret);
-				int len = System.Math.Abs(newCaret - newAnchor);
-				if (len == 0) return;
-				substr = text.Substring(start, len);
-			}
-			Speech.SpeechPipeline.SpeakInterrupt(FormatSubstring(substr));
-		}
-
-		private static string FormatChar(char c) {
-			return c == ' ' ? (string)STRINGS.ONIACCESS.TEXT_EDIT.SPACE : c.ToString();
-		}
-
-		private static string FormatSubstring(string s) {
-			return s.Length == 1 ? FormatChar(s[0]) : s;
-		}
-
-		private static string GetWordToRight(string text, int caret) {
+		/// <summary>The word to the right of the caret, or "blank" when there is none.</summary>
+		internal static string WordAt(string text, int caret) {
 			int i = caret;
 			while (i < text.Length && !char.IsLetterOrDigit(text[i])) i++;
-			if (i >= text.Length) return (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK;
+			if (i >= text.Length) return STRINGS.ONIACCESS.TEXT_EDIT.BLANK;
 			int start = i;
 			while (i < text.Length && char.IsLetterOrDigit(text[i])) i++;
 			return text.Substring(start, i - start);
+		}
+
+		private static string Char(char c) => c == ' ' ? (string)STRINGS.ONIACCESS.TEXT_EDIT.SPACE : c.ToString();
+
+		private static string Run(string s) => s.Length == 1 ? Char(s[0]) : s;
+
+		/// <summary>
+		/// The edit as a screen: a child of the screen the edit began on. It has
+		/// no content and no name. It holds the edit's keys and takes the menu
+		/// keys away from the screen under it, and when it leaves, focus is back
+		/// on the field's line, which is read again with its new text.
+		/// </summary>
+		private sealed class EditScreen: Screen {
+			private static readonly InputCategory[] Keys = { Category };
+
+			public override string Key => "text.edit";
+			public override bool IsActive() => true;
+			public override IReadOnlyList<InputCategory> InputCategories => Keys;
+			public override bool AllowsTypeahead => false;
+
+			public void Close() => ParentScreen?.RemoveChild(this);
+
+			public override void OnPop() {
+				if (_screen == this) HostClosed();
+			}
 		}
 	}
 }

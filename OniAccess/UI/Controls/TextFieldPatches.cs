@@ -2,7 +2,7 @@ using HarmonyLib;
 using TMPro;
 using UnityEngine;
 
-namespace OniAccess.Patches {
+namespace OniAccess.UI.Controls {
 	/// <summary>
 	/// Mac text-field keys. The game's text fields treat Command as Windows' Ctrl,
 	/// so Command+arrows move by word and Option+arrows by character. This rewrites
@@ -11,9 +11,11 @@ namespace OniAccess.Patches {
 	/// Command+Up/Down to the start and end of the text. Shift still selects.
 	/// Patched on Mac only.
 	/// </summary>
+	// By name: KeyPressed is protected, and TextMeshPro's assembly is not one
+	// the module references publicized.
 	[HarmonyPatch(typeof(TMP_InputField), "KeyPressed")]
 	internal static class TMP_InputField_KeyPressed_Patch {
-		private static bool Prepare() => Input.InputUtil.IsMac;
+		private static bool Prepare() => OniAccess.Input.InputUtil.IsMac;
 
 		private static void Prefix(Event evt) {
 			bool option = (evt.modifiers & EventModifiers.Alt) != 0;

@@ -401,20 +401,85 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
-		public void EscapeLeavesAGroupFirstThenIsTheScreens() {
-			var screen = new TestScreen { Content = Goods, GoesToGame = true };
+		public void EscapeInsideAGroupClosesTheScreenAndLeftLeavesTheGroup() {
+			var screen = new TestScreen { Content = Goods };
 			_nav = new NavKit(screen);
-			Assert.True(Navigation.BackGoesToGame);
 			_nav.Press("ui.down");
 			_nav.Press("ui.right");
 			_nav.Take();
-			Assert.False(Navigation.BackGoesToGame);
-			_nav.Press("ui.back");
+			_nav.Press("ui.left");
 			Assert.Equal(new[] { "KeyAnswer: food" }, _nav.Take());
-			Assert.Equal(0, screen.BackCalls);
-			Assert.True(Navigation.BackGoesToGame);
-			_nav.Press("ui.back"); // a screen that closes itself would not get this far: the key yields
+			_nav.Press("ui.right");
+			_nav.Press("ui.back");
 			Assert.Equal(1, screen.BackCalls);
+		}
+
+		[Fact]
+		public void EscapeInsideAGroupOfAGameScreenIsTheGames() {
+			_nav = new NavKit(new TestScreen { Content = Goods, GoesToGame = true });
+			_nav.Press("ui.down");
+			_nav.Press("ui.right");
+			Assert.True(Navigation.BackGoesToGame);
+		}
+
+		// ---- presses ----
+
+		[Fact]
+		public void APressOnADisabledButtonIsSentAndSaysUnavailable() {
+			int presses = 0;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("print"), GraphNodes.Button(() => "Print", () => presses++, () => false, () => "Needs research")),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(1, presses); // the game's control refuses, with its own sound
+			Assert.Equal(new[] { "KeyAnswer: unavailable, Needs research" }, _nav.Take());
+		}
+
+		[Fact]
+		public void AButtonThatDisablesItselfByThePressDoesNotSayUnavailable() {
+			bool enabled = true;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("apply"), GraphNodes.Button(() => "Apply", () => enabled = false, () => enabled)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void AScreensOwnKeyRunsOnTheFocusedLineAndSaysItsState() {
+			var pinned = new HashSet<string>();
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					foreach (string name in new[] { "water", "algae" }) {
+						string row = name;
+						b.AddItem(Id(row), GraphNodes.Text(() => row).On("test.pin",
+							() => { if (!pinned.Add(row)) pinned.Remove(row); },
+							() => pinned.Contains(row) ? "pinned" : "unpinned"));
+					}
+					b.AddItem(Id("total"), GraphNodes.Text(() => "total"));
+				},
+			});
+			_nav.Press("ui.down");
+			_nav.Take();
+			Assert.True(Navigation.RunKey("test.pin"));
+			Assert.True(pinned.Contains("algae"));
+			Assert.Equal(new[] { "KeyAnswer: pinned" }, _nav.Take());
+			// A line with nothing for the key leaves it to the caller.
+			_nav.Press("ui.down");
+			Assert.False(Navigation.RunKey("test.pin"));
+			Assert.False(Navigation.RunKey("test.other"));
+		}
+
+		[Fact]
+		public void ATooltipGivenToANodeReplacesTheOneItHad() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("dig"), GraphNodes.Button(() => "Dig", () => { })
+					.WithTooltip(() => "first").WithTooltip(() => "second").WithValue(() => "3 orders")),
+			});
+			Assert.Equal(new[] { "ScreenChange: Dig, 3 orders, second" }, _nav.Take());
 		}
 
 		// ---- failures ----

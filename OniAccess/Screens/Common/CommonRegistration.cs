@@ -1,3 +1,5 @@
+using OniAccess.UI.Controls;
+
 namespace OniAccess.Screens.Common {
 	/// <summary>
 	/// Screens every area meets: the confirm and file-name dialogs, options, key bindings.
@@ -10,7 +12,9 @@ namespace OniAccess.Screens.Common {
 	/// </summary>
 	internal static class CommonRegistration {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public static void RegisterInput() {
+			TextEdit.RegisterInput();
+		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
 		public static void RegisterSettings() { }
@@ -24,10 +28,14 @@ namespace OniAccess.Screens.Common {
 		public static void Start() { }
 
 		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() { }
+		public static void Tick() {
+			TextEdit.Tick();
+		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() { }
+		public static void Dispose() {
+			TextEdit.Reset();
+		}
 	}
 }
