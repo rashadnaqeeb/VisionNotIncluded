@@ -22,8 +22,8 @@ Nothing new in `ModuleMain`. The calls it already makes are the right ones, in t
 
 At load:
 
-- `CoreInput.Register()` (already called, step 2). It calls `Navigation.Start()` first, which sets `GraphErrors.OnError`, installs the announcer's words and rule (`AnnouncementRegistry.Install`), and sets `InputManager.UiDispatch`, `InputManager.TakesTypedText` and `InputManager.Searching`. Then it registers the shared keys.
-- One hook is not set, because the speech layer was not there: `GraphAnnouncer.SpokenForm = TextFilter.FilterForSpeech` (or whatever the filter is called). Set it once at load, after speech starts. It is how a tooltip that only repeats the line is told from one that adds something when one of the two still has markup, and how a search matches a name with markup in it. Without it both work on plain text only.
+- `CoreInput.Register()` (already called, step 2). It calls `Navigation.Start()` first, which sets `GraphErrors.OnError`, installs the announcer's words and rule (`AnnouncementRegistry.Install`), sets `GraphAnnouncer.SpokenForm` to `TextFilter.FilterForSpeech`, gives line review its two hooks (`LineReview.FocusedText`, `LineReview.FocusedIdentity`), and sets `InputManager.UiDispatch`, `InputManager.TakesTypedText` and `InputManager.Searching`. Then it registers the shared keys.
+- `SpokenForm` is how a tooltip that only repeats the line is told from one that adds something when one of the two still has markup, and how a search matches a name with markup in it. Nothing spoken is changed by it.
 - `InputManager.TypingInGameField` is the controls thread's to set.
 
 Every frame (already so in `ModuleMain.Tick`):
@@ -42,6 +42,8 @@ Names the other layers asked about, all kept: `Navigation.Active as GraphNavigat
 For the dev route `state`: `InputManager.StandDownReason()` (why the mod's keys are not live, or null) and `InputManager.IsLive(binding)` are there. `GraphNavigator.TypeaheadLive` and `Searching` say whether letters, and Space and Backspace, are the search's.
 
 ## For the speech helper: line review
+
+`Navigation.Start` sets `LineReview.FocusedText` and `LineReview.FocusedIdentity` to the two members below, so nothing is left to wire.
 
 - `Navigation.FocusedText()`: what the focused control says, read live on each call. Its own text, value, state and role word are one sentence joined with ", "; then the tooltip, then the position, each joined with ". " so each becomes a line of its own. Null when nothing is focused (the map, a screen with no content).
 - `Navigation.FocusedIdentity`: an object to compare with `Equals`. It changes only when focus moves to another control, and stays the same while the control's text changes. Null when nothing is focused.
@@ -212,6 +214,7 @@ Each is small and was needed for something in the brief or the rulings.
 - `Input/KeyboardBinding.cs`: `DisplayName` and `KeyName`.
 - `Screens/Screen.cs`: `SearchScope`, `SearchDepth`, `SearchGroupsByRoot`, `Crossing`, `OnStopGone`.
 - `Screens/ScreenManager.cs`: the `OnUpdate` guard written out (see below).
+- `UI/Controls/Press.cs`: one type name qualified (`UnityEngine.EventSystems.EventSystem.current`). The game has a class named `EventSystem` in the global namespace, which wins over the `using`, and the file did not compile.
 
 ## Commit 4095258b against F1's two files
 

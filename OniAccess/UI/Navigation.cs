@@ -30,6 +30,12 @@ namespace OniAccess.UI {
 			// that threw). Each costs the player speech, a key or a stable focus: an error.
 			GraphErrors.OnError = message => Log.Error("[nav] " + FocusedScreenKey() + ": " + message);
 			AnnouncementRegistry.Install();
+			// Two texts are compared as they are spoken, with the game's markup gone: a tooltip
+			// against the line it may only repeat, and a name against what is typed.
+			GraphAnnouncer.SpokenForm = TextFilter.FilterForSpeech;
+			// Line review reads the focused control through these two.
+			LineReview.FocusedText = FocusedText;
+			LineReview.FocusedIdentity = () => FocusedIdentity;
 			InputManager.UiDispatch = DispatchJustPressed;
 			InputManager.TakesTypedText = () => Active is GraphNavigator nav && nav.TypeaheadLive;
 			InputManager.Searching = () => Active is GraphNavigator nav && nav.Searching;
@@ -43,6 +49,7 @@ namespace OniAccess.UI {
 			Active = new GraphNavigator();
 			TypedText.Reset();
 			AnnouncementRegistry.Reset();
+			GraphAnnouncer.SpokenForm = null;
 			GraphErrors.OnError = null;
 			GraphErrors.Reset();
 			InputManager.UiDispatch = null;

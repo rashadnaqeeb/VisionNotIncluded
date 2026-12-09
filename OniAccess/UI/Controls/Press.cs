@@ -22,7 +22,7 @@ namespace OniAccess.UI.Controls {
 		public static bool Click(Component control) {
 			if (control == null || !control.gameObject.activeInHierarchy) return false;
 			var target = control.gameObject;
-			var data = new PointerEventData(EventSystem.current) {
+			var data = new PointerEventData(UnityEngine.EventSystems.EventSystem.current) {
 				button = PointerEventData.InputButton.Left,
 				clickCount = 1,
 				position = RectTransformUtility.WorldToScreenPoint(null, control.transform.position),
