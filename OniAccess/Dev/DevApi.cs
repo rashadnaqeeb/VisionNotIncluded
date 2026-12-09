@@ -1,30 +1,31 @@
 #if DEBUG
 using System.Reflection;
-using OniAccess.Handlers;
+using OniAccess.Screens;
 using OniAccess.Speech;
 
 namespace OniAccess.Dev {
 	/// <summary>
-	/// A tiny PUBLIC surface for eval'd code to reach from. Mono.CSharp eval runs
-	/// in its own dynamic assembly and sees only PUBLIC members, while much of the
-	/// mod is internal; rather than mirror the codebase, this exposes the module
-	/// assembly to reflect into plus a couple of high-use probes. DEBUG-only.
+	/// A small public surface for evaluated code. An eval runs in its own dynamic
+	/// assembly, compiled against the game's real assemblies, so it sees only
+	/// public members of the game and of the mod; this gives it the module
+	/// assembly to reflect into and a few probes.
 	/// </summary>
 	public static class DevApi {
-		/// <summary>The current module assembly: reflect into internals with
-		/// DevApi.Asm.GetType("OniAccess.Handlers.ContextDetector") etc.</summary>
+		/// <summary>The current module assembly, for reflection into internals.</summary>
 		public static Assembly Asm => typeof(DevApi).Assembly;
 
-		/// <summary>Speak a probe line through the real speech path (also lands in /speech).</summary>
-		public static void Say(string text) => SpeechPipeline.SpeakInterrupt(text);
+		/// <summary>Speak a probe line through the real speech path (it lands in /speech).</summary>
+		public static void Say(string text) => Tts.Speak(text, SpeechKind.KeyAnswer);
 
-		/// <summary>Game state and the active handler: "menu | MainMenuHandler | Main menu".</summary>
-		public static string Screen() {
-			string state = Game.Instance == null ? "menu"
-				: Game.Instance.GameStarted() && !Game.Instance.IsLoading() ? "ingame" : "loading";
-			var h = HandlerStack.ActiveHandler;
-			return h == null ? state + " | (no handler)" : state + " | " + h.GetType().Name + " | " + h.DisplayName;
+		/// <summary>The game's state in one word: menu, loading or ingame.</summary>
+		public static string Scene() {
+			if (App.isLoading) return "loading";
+			if (Game.Instance == null) return "menu";
+			return Game.Instance.GameStarted() && !Game.Instance.IsLoading() ? "ingame" : "loading";
 		}
+
+		/// <summary>The focused mod screen's key, or "(none)".</summary>
+		public static string Screen() => ScreenManager.Current?.Key ?? "(none)";
 	}
 }
 #endif
