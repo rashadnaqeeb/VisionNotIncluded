@@ -208,13 +208,7 @@ namespace OniAccess.Handlers.Tiles {
 			return Util.GridCoordinates.Format(_cell);
 		}
 
-		public string ReadTileDetails() {
-			if (!Grid.IsVisible(_cell))
-				return AttachCoordinates((string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-			string details = _detailsComposer.Compose(_cell);
-			if (details == null) return null;
-			return AttachCoordinates(details);
-		}
+		// ReadTileDetails (the A key) is in OniAccess/Map/Cursor/Readout/TileDetails.cs.
 
 		/// <summary>
 		/// Cycle Off -> Append -> Prepend -> Off.
