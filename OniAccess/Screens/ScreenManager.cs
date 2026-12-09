@@ -73,6 +73,11 @@ namespace OniAccess.Screens {
 			}
 		}
 
+		/// <summary>A screen has just come onto the stack (it became active). For
+		/// code that waits for a screen without owning it: the update notice waits
+		/// for the main menu. Subscribers are dropped with the module.</summary>
+		public static event Action<Screen> ScreenActivated;
+
 		/// <summary>While this answers true no screen is active: the game is showing
 		/// something over everything (a save loading), or the mod is switched off.
 		/// Set by the module at load.</summary>
@@ -278,7 +283,9 @@ namespace OniAccess.Screens {
 				}
 				for (int i = 0; i < desired.Count; i++) {
 					var s = desired[i];
-					if (!_stack.Contains(s)) Safe(s.OnPush, s, "OnPush");
+					if (_stack.Contains(s)) continue;
+					Safe(s.OnPush, s, "OnPush");
+					if (ScreenActivated != null) Safe(() => ScreenActivated(s), s, "ScreenActivated");
 				}
 			} finally {
 				_stack = desired;
@@ -389,6 +396,7 @@ namespace OniAccess.Screens {
 			_logged.Clear();
 			_uncoveredWarned.Clear();
 			Suspended = null;
+			ScreenActivated = null;
 		}
 	}
 }
