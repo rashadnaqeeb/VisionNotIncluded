@@ -1,88 +1,153 @@
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
+using System.Globalization;
 using System.Text;
-using OniAccess.Util;
-using UnityEngine;
 
-[assembly: InternalsVisibleTo("OniAccess.Tests")]
-
-namespace OniAccess.Handlers {
+namespace OniAccess.UI {
 	/// <summary>
-	/// Reusable type-ahead search helper for keyboard navigation.
-	/// Builds a filtered results list (tiered matching) that can be navigated with Up/Down.
-	/// Match priority: start-of-string whole word, start-of-string prefix,
-	/// mid-string whole word, mid-string prefix, substring anywhere.
-	/// Use HandleKey() with an ISearchable for centralized search behavior,
-	/// or the lower-level API (AddChar/Search/NavigateResults) for custom handling.
+	/// Which candidates type-ahead search ranges over.
+	/// </summary>
+	public enum SearchScope {
+		/// <summary>
+		/// Every candidate with no children, at any depth, in the order given. A depth-one
+		/// tool and a depth-two building are both leaves, so one search covers them. Leaves
+		/// inside groups that have not been opened are candidates like any other.
+		/// </summary>
+		Leaves,
+
+		/// <summary>
+		/// Only the candidates at the focused item's depth. Used by screens that search
+		/// the level you are on rather than the leaves.
+		/// </summary>
+		CurrentLevel,
+
+		/// <summary>
+		/// Always the root level, however deep the focus is. A match moves the focus back
+		/// out to that root.
+		/// </summary>
+		Roots,
+	}
+
+	/// <summary>
+	/// One thing type-ahead can land on, as plain data. The navigator builds these from the
+	/// graph's nodes, opened or not, on each key; the search never looks behind them.
+	/// </summary>
+	public sealed class SearchCandidate {
+		/// <summary>The name, as spoken, without markup. Null or empty is never matched.</summary>
+		public string Label;
+
+		/// <summary>
+		/// Other text the item is found by (a description, what a research unlocks), or null.
+		/// A match in the label always ranks ahead of a match here.
+		/// </summary>
+		public string Secondary;
+
+		/// <summary>Whatever the navigator needs to find the item again. Handed back untouched.</summary>
+		public object Id;
+
+		/// <summary>0 at the root level.</summary>
+		public int Depth;
+
+		/// <summary>The labels of the groups the item is inside, outermost first. Empty at the root level.</summary>
+		public IReadOnlyList<string> GroupPath = System.Array.Empty<string>();
+
+		/// <summary>The item is a group with items inside it, so it is not a leaf.</summary>
+		public bool HasChildren;
+	}
+
+	/// <summary>
+	/// Type-ahead search: the typed text, the matching and the results. Keys, typed characters
+	/// and speech belong to the navigator, which feeds characters in, steps the results and is
+	/// told what happened through the callbacks and return values here.
+	///
+	/// Match priority: start-of-string whole word, start-of-string prefix, mid-string whole
+	/// word, mid-string word prefix, substring anywhere, then space-delimited word-prefix
+	/// abbreviation ("ga pi" matches "gas pipe"). A match in the name ranks ahead of a match
+	/// in the description, whatever the tier. Within a tier the shorter name comes first.
+	/// Case and accents are ignored and ligatures are spelled out.
+	///
+	/// Typing the same letter again steps through the names that start with it. A letter that
+	/// takes the text past every candidate is kept aside: the search stays on its hit and
+	/// reports no match, and later letters join the unmatched ones until Backspace takes them
+	/// off or the search is cleared.
 	/// </summary>
 	public class TypeAheadSearch {
-		private StringBuilder _buffer = new StringBuilder(32);
+		private readonly StringBuilder _buffer = new StringBuilder(32);
+		// Letters typed after the buffer stopped matching. While there are any, the search stays on
+		// its current hit and every further letter is part of an attempt that matches nothing.
+		private readonly StringBuilder _unmatched = new StringBuilder(16);
 
 		// Filtered results state
 		private bool _isSearchActive;
 		private List<int> _resultIndices = new List<int>();
-		private List<string> _resultNames = new List<string>();
 		private int _resultCursor;
+		// How many results, from the top, match at the start of the name: the ones a repeated
+		// letter steps through.
+		private int _startOfStringCount;
+		// The candidates the result indices point into. They are the list given to the search
+		// that produced the results, not the latest list, so a letter that leaves the results
+		// standing cannot shift them onto other items.
+		private IReadOnlyList<SearchCandidate> _resultSource;
 
-		// Working lists for search, one pair per match tier (avoids allocation)
+		// Working lists for search, one set per match tier (avoids allocation)
 		private const int TierCount = 6;
-		private List<int>[] _tierIndices;
-		private List<string>[] _tierNames;
-		private List<int>[] _tierPositions;
-		private List<int>[] _tierSortLengths;
-		private List<int>[] _tierInSegment;
+		private readonly List<int>[] _tierIndices;
+		private readonly List<int>[] _tierPositions;
+		private readonly List<int>[] _tierSortLengths;
+		private readonly List<int>[] _tierInSegment;
 		private List<int> _workIndices = new List<int>();
-		private List<string> _workNames = new List<string>();
 
-		// Optional callback for full announcements (called with original index)
+		// Called with the original index of the result landed on
 		private System.Action<int> _announceResult;
 
+		private float _lastSearchKey = float.NegativeInfinity;
+
 		/// <summary>
-		/// Optional grouping function: maps an original item index to a group number.
-		/// During merge, all group-0 items (sorted by tier+position) appear before
-		/// group-1 items, etc. When null, all items are in a single group.
+		/// How long after its last key a search stays live, in seconds. After that the keys it
+		/// held are free again and the next letter starts a new search.
+		/// </summary>
+		public const float SearchEditWindow = 2f;
+
+		/// <summary>
+		/// Called when the typed text matches nothing, with everything typed in this search.
+		/// </summary>
+		public System.Action<string> OnNoMatch { get; set; }
+
+		/// <summary>
+		/// Optional grouping function for the index form of <see cref="Search(int, System.Func{int, string}, System.Action{int})"/>:
+		/// maps an original item index to a group number. All group-0 results appear before
+		/// group-1 results, and so on. When null, all items are in a single group.
 		/// </summary>
 		public System.Func<int, int> GroupOf { get; set; }
 
-		// Cached delegates for RunSearch (avoids allocation per call)
-		private readonly System.Func<int, string> _getLabelCached;
-		private readonly System.Action<int> _moveToIndexCached;
-
-		// Stored reference to the current searchable context, set each HandleKey call
-		private ISearchable _searchable;
-
 		public TypeAheadSearch() {
-			_getLabelCached = i => _searchable.GetSearchLabel(i);
-			_moveToIndexCached = i => _searchable.SearchMoveTo(i);
 			_tierIndices = new List<int>[TierCount];
-			_tierNames = new List<string>[TierCount];
 			_tierPositions = new List<int>[TierCount];
 			_tierSortLengths = new List<int>[TierCount];
 			_tierInSegment = new List<int>[TierCount];
 			for (int t = 0; t < TierCount; t++) {
 				_tierIndices[t] = new List<int>();
-				_tierNames[t] = new List<string>();
 				_tierPositions[t] = new List<int>();
 				_tierSortLengths[t] = new List<int>();
 				_tierInSegment[t] = new List<int>();
 			}
 		}
 
-		/// <summary>
-		/// Current search buffer contents.
-		/// </summary>
+		/// <summary>The letters that match: what the search is landed on.</summary>
 		public string Buffer => _buffer.ToString();
 
-		/// <summary>
-		/// Whether there is an active search buffer.
-		/// </summary>
-		public bool HasBuffer => _buffer.Length > 0;
+		/// <summary>Everything typed in this search, the letters that match nothing included.</summary>
+		public string Typed => _buffer.ToString() + _unmatched.ToString();
+
+		/// <summary>Whether anything has been typed.</summary>
+		public bool HasBuffer => _buffer.Length > 0 || _unmatched.Length > 0;
 
 		/// <summary>
-		/// Whether filtered results are currently being navigated.
-		/// True after Search() is called, false after Clear().
+		/// Whether a search is under way: it has results, or letters that match nothing.
 		/// </summary>
-		public bool IsSearchActive => _isSearchActive;
+		public bool IsSearchActive => _isSearchActive || _unmatched.Length > 0;
+
+		/// <summary>Letters were typed that match nothing (the search stays on its hit).</summary>
+		public bool HasUnmatched => _unmatched.Length > 0;
 
 		/// <summary>
 		/// Number of filtered results.
@@ -97,267 +162,294 @@ namespace OniAccess.Handlers {
 				? _resultIndices[_resultCursor]
 				: -1;
 
+		/// <summary>The candidate the search is landed on, or null when it has no results.</summary>
+		public SearchCandidate CurrentResult =>
+			_resultSource != null && _resultIndices.Count > 0
+				? _resultSource[_resultIndices[_resultCursor]]
+				: null;
+
+		/// <summary>The candidates the search stands on, best first. A new list on each read.</summary>
+		public IReadOnlyList<SearchCandidate> Results {
+			get {
+				var results = new List<SearchCandidate>(_resultIndices.Count);
+				if (_resultSource != null)
+					for (int i = 0; i < _resultIndices.Count; i++)
+						results.Add(_resultSource[_resultIndices[i]]);
+				return results;
+			}
+		}
+
+		// ========================================
+		// TIMING
+		// ========================================
+
 		/// <summary>
-		/// Add a character to the search buffer.
-		/// Resets the buffer if timeout has elapsed since last input.
+		/// Note a search key (a letter typed or taken off, a step through the results) at
+		/// <paramref name="now"/>, in seconds on the caller's clock.
 		/// </summary>
-		public string AddChar(char c) {
-			_buffer.Append(c);
-			return _buffer.ToString();
+		public void SearchKeyNow(float now) => _lastSearchKey = now;
+
+		/// <summary>
+		/// Whether the last search key was within <see cref="SearchEditWindow"/> of
+		/// <paramref name="now"/>. A search that is not fresh is over, even before it is cleared.
+		/// </summary>
+		public bool SearchFresh(float now) => now - _lastSearchKey <= SearchEditWindow;
+
+		// ========================================
+		// TYPING
+		// ========================================
+
+		/// <summary>
+		/// Add a character to the search. It joins the letters kept aside when there are any.
+		/// </summary>
+		public void AddChar(char c) {
+			if (_unmatched.Length > 0) _unmatched.Append(c);
+			else _buffer.Append(c);
 		}
 
 		/// <summary>
-		/// Remove the last character from the search buffer (backspace).
+		/// Take the last character off and forget the results, so the next search looks for the
+		/// shorter text afresh (not as a repeat of one letter). A letter that matched nothing
+		/// goes first, and the search stays where it is. Returns whether anything is left to
+		/// search for; when nothing is, the caller clears the search and says so.
 		/// </summary>
-		public bool RemoveChar() {
-			if (_buffer.Length == 0)
-				return false;
-
-			_buffer.Length--;
-			return true;
-		}
-
-		/// <summary>
-		/// Clear the search buffer and all results state.
-		/// </summary>
-		public void Clear() {
-			_buffer.Clear();
+		public bool Backspace() {
+			if (_unmatched.Length > 0) {
+				_unmatched.Length--;
+				if (_unmatched.Length > 0 || _isSearchActive) return true;
+				return _buffer.ToString().Trim().Length > 0;
+			}
+			if (_buffer.Length > 0) _buffer.Length--;
 			_isSearchActive = false;
 			_resultIndices.Clear();
-			_resultNames.Clear();
+			_resultSource = null;
 			_resultCursor = 0;
+			_startOfStringCount = 0;
+			return _buffer.ToString().Trim().Length > 0;
+		}
+
+		/// <summary>
+		/// Clear the typed text and all results state.
+		/// </summary>
+		public void Clear() {
+			_buffer.Length = 0;
+			_unmatched.Length = 0;
+			_isSearchActive = false;
+			_resultIndices.Clear();
+			_resultSource = null;
+			_resultCursor = 0;
+			_startOfStringCount = 0;
 			_announceResult = null;
 		}
 
 		// ========================================
-		// HANDLEKEY - CENTRALIZED SEARCH BEHAVIOR
+		// SCOPE
 		// ========================================
 
 		/// <summary>
-		/// Handle all search-related keyboard behavior.
-		/// Call this from HandleKeyDown after any modifier-key shortcuts (Ctrl+T, Alt+I, etc.).
-		/// Returns true if the key was consumed by search.
+		/// The candidates a search ranges over, in the order given.
 		/// </summary>
-		/// <param name="keyCode">The key that was pressed.</param>
-		/// <param name="ctrlHeld">Whether Ctrl is held.</param>
-		/// <param name="altHeld">Whether Alt is held.</param>
-		/// <param name="searchable">The searchable context to search within.</param>
+		/// <param name="candidates">Everything the screen part offers to search, opened or not.</param>
+		/// <param name="scope">Which of them to search.</param>
+		/// <param name="currentDepth">The focused item's depth, for <see cref="SearchScope.CurrentLevel"/>.</param>
+		/// <param name="searchDepth">When 0 or more, search the candidates at exactly this depth,
+		/// whatever the scope and the focus (a report always searches its stat level).</param>
+		public static List<SearchCandidate> InScope(IReadOnlyList<SearchCandidate> candidates,
+				SearchScope scope, int currentDepth, int searchDepth = -1) {
+			var inScope = new List<SearchCandidate>();
+			for (int i = 0; i < candidates.Count; i++) {
+				var candidate = candidates[i];
+				bool included;
+				if (searchDepth >= 0) included = candidate.Depth == searchDepth;
+				else if (scope == SearchScope.Roots) included = candidate.Depth == 0;
+				else if (scope == SearchScope.CurrentLevel) included = candidate.Depth == currentDepth;
+				else included = !candidate.HasChildren;
+				if (included) inScope.Add(candidate);
+			}
+			return inScope;
+		}
+
+		// ========================================
+		// SEARCH
+		// ========================================
+
 		/// <summary>
-		/// Handle a typed character for search. Accepts any letter in any script.
-		/// Returns true if the character was consumed by search.
+		/// Search the candidates for the typed text and land on the best one.
 		/// </summary>
-		public bool HandleChar(char c, ISearchable searchable) {
-			_searchable = searchable;
-
-			if (!_isSearchActive) {
-				if (searchable.SearchItemCount == 0)
-					return false;
-			}
-
-			AddChar(c);
-			RunSearch();
-			return true;
-		}
-
-		public bool HandleKey(KeyCode keyCode, bool ctrlHeld, bool altHeld, ISearchable searchable) {
-			_searchable = searchable;
-
-			if (_isSearchActive) {
-				switch (keyCode) {
-					case KeyCode.UpArrow:
-						NavigateResults(-1);
-						return true;
-					case KeyCode.DownArrow:
-						NavigateResults(1);
-						return true;
-					case KeyCode.Home:
-						JumpToFirstResult();
-						return true;
-					case KeyCode.End:
-						JumpToLastResult();
-						return true;
-					case KeyCode.Backspace:
-						if (!RemoveChar())
-							return true;
-						if (!HasBuffer) {
-							Clear();
-							Speech.SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.SEARCH.CLEARED);
-							return true;
-						}
-						RunSearch();
-						return true;
-					case KeyCode.Space:
-						if (!ctrlHeld && !altHeld) {
-							AddChar(' ');
-							RunSearch();
-							return true;
-						}
-						return false;
-				}
-			}
-
-			// Search inactive but has leftover buffer: handle Backspace
-			if (keyCode == KeyCode.Backspace && HasBuffer) {
-				if (!RemoveChar()) return true;
-				if (!HasBuffer) {
-					Clear();
-					Speech.SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.SEARCH.CLEARED);
-					return true;
-				}
-				RunSearch();
-				return true;
-			}
-
-			return false;
-		}
-
-		private void RunSearch() {
-			if (_searchable == null) return;
-			Search(_searchable.SearchItemCount, _getLabelCached, _moveToIndexCached);
+		/// <param name="candidates">The candidates in scope (see <see cref="InScope"/>).</param>
+		/// <param name="groupByRoot">Keep the results of one root group together: every match
+		/// under the first root, best first, then every match under the second, and so on.</param>
+		/// <param name="announceResult">Called with the candidate landed on, now and on each
+		/// later step through the results.</param>
+		/// <returns>The candidates the search stands on, best first. They are the earlier
+		/// results when this letter matched nothing or only stepped to the next one.</returns>
+		public IReadOnlyList<SearchCandidate> Search(IReadOnlyList<SearchCandidate> candidates,
+				bool groupByRoot, System.Action<SearchCandidate> announceResult) {
+			_announceResult = i => announceResult(_resultSource[i]);
+			RunSearch(candidates.Count, i => candidates[i].Label, i => candidates[i].Secondary,
+				groupByRoot ? RootGroups(candidates) : null, candidates);
+			return Results;
 		}
 
 		/// <summary>
-		/// Perform a tiered search and announce results.
+		/// Search a list of labels for the typed text and land on the best one. A label's name
+		/// is the part before its first comma; the rest is its description.
 		/// </summary>
 		/// <param name="itemCount">Number of items to search.</param>
-		/// <param name="nameByIndex">Function returning the searchable name for an index, or null to skip.</param>
-		/// <param name="announceResult">Optional callback for full announcements. Called with the original
-		/// index of the matched item. When null, falls back to announcing the search name.</param>
+		/// <param name="nameByIndex">Function returning the searchable label for an index, or null to skip.</param>
+		/// <param name="announceResult">Called with the original index of the result landed on,
+		/// now and on each later step through the results. When null, the callback of the
+		/// previous search stays.</param>
 		public void Search(int itemCount, System.Func<int, string> nameByIndex, System.Action<int> announceResult = null) {
+			if (announceResult != null)
+				_announceResult = announceResult;
+			RunSearch(itemCount, nameByIndex, null, GroupOf, null);
+		}
+
+		private void RunSearch(int itemCount, System.Func<int, string> nameByIndex,
+				System.Func<int, string> secondaryByIndex, System.Func<int, int> groupOf,
+				IReadOnlyList<SearchCandidate> source) {
+			// Letters typed after the search stopped matching: still nothing, and the search stays put.
+			if (_unmatched.Length > 0) {
+				OnNoMatch?.Invoke(Typed);
+				return;
+			}
+
 			// Repeat single-letter: typing the same letter again cycles through results
 			// e.g., b -> Beaver, b -> Bat, b -> Brewery
 			string bufferStr = _buffer.ToString();
 			if (_isSearchActive && _resultIndices.Count > 0 && _buffer.Length > 1 && IsAllSameChar(bufferStr)) {
 				_buffer.Length = 1;
-				if (announceResult != null)
-					_announceResult = announceResult;
 				CycleStartsWithResults();
 				return;
 			}
 
-			if (announceResult != null)
-				_announceResult = announceResult;
-
-			if (!HasBuffer || itemCount == 0) {
-				_resultIndices.Clear();
-				_resultNames.Clear();
-				_resultCursor = 0;
-				_isSearchActive = true;
-				Speech.SpeechPipeline.SpeakInterrupt(string.Format(STRINGS.ONIACCESS.SEARCH.NO_MATCH, bufferStr));
+			string trimmed = bufferStr.TrimEnd();
+			if (itemCount == 0 || trimmed.Length == 0) {
+				// Nothing to search, or nothing to search for: the search ends, and the next
+				// letter starts a new one.
+				Clear();
+				OnNoMatch?.Invoke(bufferStr);
 				return;
 			}
 
 			// Classify each item into a match tier
 			for (int t = 0; t < TierCount; t++) {
 				_tierIndices[t].Clear();
-				_tierNames[t].Clear();
 				_tierPositions[t].Clear();
 				_tierSortLengths[t].Clear();
 				_tierInSegment[t].Clear();
 			}
-			string trimmed = bufferStr.TrimEnd();
-			if (trimmed.Length == 0) {
-				_resultIndices.Clear();
-				_resultNames.Clear();
-				_resultCursor = 0;
-				_isSearchActive = true;
-				Speech.SpeechPipeline.SpeakInterrupt(string.Format(STRINGS.ONIACCESS.SEARCH.NO_MATCH, bufferStr));
-				return;
-			}
-			string lowerBuffer = trimmed.ToLowerInvariant();
+			string foldedBuffer = RemoveDiacritics(trimmed.ToLowerInvariant());
 
 			for (int i = 0; i < itemCount; i++) {
 				string name = nameByIndex(i);
 				if (string.IsNullOrEmpty(name)) continue;
-				int tier = MatchTier(name.ToLowerInvariant(), lowerBuffer, out int pos);
+				string folded = RemoveDiacritics(name.ToLowerInvariant());
+				// Matches inside the name rank ahead of matches inside the description. Folding
+				// changes lengths (a ligature grows, a Korean syllable becomes its letters), so
+				// the end of the name is measured in the folded text, where the match position
+				// is. The sort length is the name as written, so descriptions don't muddy the
+				// order and no script is counted longer than it reads.
+				int foldedNameLength;
+				int sortLength;
+				if (secondaryByIndex == null) {
+					int foldedComma = folded.IndexOf(',');
+					foldedNameLength = foldedComma >= 0 ? foldedComma : folded.Length;
+					int comma = name.IndexOf(',');
+					sortLength = comma >= 0 ? comma : name.Length;
+				} else {
+					foldedNameLength = folded.Length;
+					sortLength = name.Length;
+					string secondary = secondaryByIndex(i);
+					// Joined with a comma, which the matcher treats as a segment end: no match
+					// runs from the name into the description.
+					if (!string.IsNullOrEmpty(secondary))
+						folded = folded + ", " + RemoveDiacritics(secondary.ToLowerInvariant());
+				}
+				int tier = MatchFolded(folded, foldedBuffer, out int pos);
 				if (tier >= 0) {
 					_tierIndices[tier].Add(i);
-					_tierNames[tier].Add(name);
 					_tierPositions[tier].Add(pos);
-					// Matches inside the name (before the first comma) rank ahead of matches
-					// inside the appended metadata/description. Sort length is likewise the
-					// name-only length so descriptions don't muddy within-segment ordering.
-					int comma = name.IndexOf(',');
-					int nameLen = comma >= 0 ? comma : name.Length;
-					_tierSortLengths[tier].Add(nameLen);
-					_tierInSegment[tier].Add(pos < nameLen ? 0 : 1);
+					_tierSortLengths[tier].Add(sortLength);
+					_tierInSegment[tier].Add(pos < foldedNameLength ? 0 : 1);
 				}
 			}
 
 			// Sort each tier by name length, position as tiebreaker
 			for (int t = 0; t < TierCount; t++) {
 				if (_tierIndices[t].Count > 1)
-					SortByLength(_tierIndices[t], _tierNames[t], _tierPositions[t], _tierSortLengths[t], _tierInSegment[t]);
+					SortByLength(_tierIndices[t], _tierPositions[t], _tierSortLengths[t], _tierInSegment[t]);
 			}
 
-			// Merge: pre-comma (inSegment=0) matches across all tiers come before post-comma
-			// (inSegment=1) matches. If GroupOf is set, each GroupOf partition is still the
-			// outermost ordering.
-			_workIndices.Clear();
-			_workNames.Clear();
-			if (GroupOf == null) {
-				for (int inSeg = 0; inSeg <= 1; inSeg++)
-					for (int t = 0; t < TierCount; t++)
-						for (int i = 0; i < _tierIndices[t].Count; i++)
-							if (_tierInSegment[t][i] == inSeg) {
-								_workIndices.Add(_tierIndices[t][i]);
-								_workNames.Add(_tierNames[t][i]);
-							}
-			} else {
-				int maxGroup = 0;
+			// Merge: name (inSegment=0) matches across all tiers come before description
+			// (inSegment=1) matches. With groups, each group is still the outermost ordering.
+			int maxGroup = 0;
+			if (groupOf != null)
 				for (int t = 0; t < TierCount; t++)
 					for (int i = 0; i < _tierIndices[t].Count; i++) {
-						int g = GroupOf(_tierIndices[t][i]);
+						int g = groupOf(_tierIndices[t][i]);
 						if (g > maxGroup) maxGroup = g;
 					}
-				for (int g = 0; g <= maxGroup; g++)
-					for (int inSeg = 0; inSeg <= 1; inSeg++)
-						for (int t = 0; t < TierCount; t++)
-							for (int i = 0; i < _tierIndices[t].Count; i++)
-								if (GroupOf(_tierIndices[t][i]) == g && _tierInSegment[t][i] == inSeg) {
-									_workIndices.Add(_tierIndices[t][i]);
-									_workNames.Add(_tierNames[t][i]);
-								}
-			}
+			_workIndices.Clear();
+			int startOfStringCount = 0;
+			bool atStart = true;
+			for (int g = 0; g <= maxGroup; g++)
+				for (int inSeg = 0; inSeg <= 1; inSeg++)
+					for (int t = 0; t < TierCount; t++)
+						for (int i = 0; i < _tierIndices[t].Count; i++) {
+							if (_tierInSegment[t][i] != inSeg) continue;
+							if (groupOf != null && groupOf(_tierIndices[t][i]) != g) continue;
+							_workIndices.Add(_tierIndices[t][i]);
+							if (atStart && t <= 1) startOfStringCount++;
+							else atStart = false;
+						}
 
 			if (_workIndices.Count == 0) {
-				_resultIndices.Clear();
-				_resultNames.Clear();
-				_resultCursor = 0;
-				_isSearchActive = true;
-				Speech.SpeechPipeline.SpeakInterrupt(string.Format(STRINGS.ONIACCESS.SEARCH.NO_MATCH, bufferStr));
+				// The last letter took the text past every candidate: it is kept aside, the
+				// search stays on its current hit, and further letters join it until a pause
+				// ends the search or Backspace takes them off.
+				_unmatched.Insert(0, _buffer[_buffer.Length - 1]);
+				_buffer.Length--;
+				OnNoMatch?.Invoke(Typed);
 			} else {
 				var tempIndices = _resultIndices;
-				var tempNames = _resultNames;
 				_resultIndices = _workIndices;
-				_resultNames = _workNames;
 				_workIndices = tempIndices;
-				_workNames = tempNames;
+				_resultSource = source;
+				_startOfStringCount = startOfStringCount;
 				_resultCursor = 0;
 				_isSearchActive = true;
 				AnnounceCurrentResult();
 			}
 		}
 
+		// The group number of each candidate: its root group, numbered in order of appearance.
+		// A root-level candidate is its own group.
+		private static System.Func<int, int> RootGroups(IReadOnlyList<SearchCandidate> candidates) {
+			var numbers = new Dictionary<string, int>();
+			var groups = new int[candidates.Count];
+			for (int i = 0; i < candidates.Count; i++) {
+				var candidate = candidates[i];
+				// A null label is never matched, so its group never shows.
+				string root = candidate.GroupPath.Count > 0 ? candidate.GroupPath[0] : candidate.Label ?? "";
+				if (!numbers.TryGetValue(root, out int number)) {
+					number = numbers.Count;
+					numbers[root] = number;
+				}
+				groups[i] = number;
+			}
+			return i => groups[i];
+		}
+
 		/// <summary>
 		/// Cycle forward within start-of-string results only (tiers 0-1).
 		/// Used for single-letter repeat navigation so holding a key
-		/// doesn't wrap into mid-string or substring matches.
+		/// doesn't wrap into mid-string or substring matches. When no name starts with the
+		/// letter, the repeat steps through every result, so the key is never dead.
 		/// </summary>
 		private void CycleStartsWithResults() {
-			if (_resultIndices.Count == 0) return;
-
-			char letter = char.ToLowerInvariant(_buffer[0]);
-			int count = 0;
-			for (int i = 0; i < _resultNames.Count; i++) {
-				if (_resultNames[i].Length > 0 && char.ToLowerInvariant(_resultNames[i][0]) == letter)
-					count++;
-				else
-					break;
-			}
-
-			if (count == 0) return;
-
+			int count = _startOfStringCount > 0 ? _startOfStringCount : _resultIndices.Count;
 			_resultCursor = (_resultCursor + 1) % count;
 			AnnounceCurrentResult();
 		}
@@ -397,10 +489,7 @@ namespace OniAccess.Handlers {
 		private void AnnounceCurrentResult() {
 			if (_resultIndices.Count == 0) return;
 
-			if (_announceResult != null)
-				_announceResult(_resultIndices[_resultCursor]);
-			else
-				Speech.SpeechPipeline.SpeakInterrupt(_resultNames[_resultCursor]);
+			_announceResult?.Invoke(_resultIndices[_resultCursor]);
 		}
 
 		private static bool IsAllSameChar(string s) {
@@ -414,29 +503,30 @@ namespace OniAccess.Handlers {
 		/// <summary>
 		/// Insertion-sort parallel lists by the provided sort length ascending, with position as tiebreaker (stable, in-place).
 		/// </summary>
-		private static void SortByLength(List<int> indices, List<string> names, List<int> positions, List<int> sortLengths, List<int> inSegment) {
+		private static void SortByLength(List<int> indices, List<int> positions, List<int> sortLengths, List<int> inSegment) {
 			for (int i = 1; i < positions.Count; i++) {
 				int pos = positions[i];
 				int idx = indices[i];
-				string name = names[i];
 				int len = sortLengths[i];
 				int seg = inSegment[i];
 				int j = i - 1;
 				while (j >= 0 && (sortLengths[j] > len || (sortLengths[j] == len && positions[j] > pos))) {
 					positions[j + 1] = positions[j];
 					indices[j + 1] = indices[j];
-					names[j + 1] = names[j];
 					sortLengths[j + 1] = sortLengths[j];
 					inSegment[j + 1] = inSegment[j];
 					j--;
 				}
 				positions[j + 1] = pos;
 				indices[j + 1] = idx;
-				names[j + 1] = name;
 				sortLengths[j + 1] = len;
 				inSegment[j + 1] = seg;
 			}
 		}
+
+		// ========================================
+		// MATCHING
+		// ========================================
 
 		/// <summary>
 		/// Returns the match tier for a prefix against a name (both lowercase), or -1 for no match.
@@ -447,14 +537,20 @@ namespace OniAccess.Handlers {
 		/// 4 = substring anywhere ("wood" in "plywood")
 		/// 5 = space-delimited word-prefix abbreviation ("ga pi" in "gas pipe")
 		/// </summary>
-		internal static int MatchTier(string lowerName, string lowerPrefix) {
+		public static int MatchTier(string lowerName, string lowerPrefix) {
 			return MatchTier(lowerName, lowerPrefix, out _);
 		}
 
-		internal static int MatchTier(string lowerName, string lowerPrefix, out int position) {
+		/// <summary>
+		/// As <see cref="MatchTier(string, string)"/>. <paramref name="position"/> is where the
+		/// match starts in the name once its accents are stripped and its ligatures spelled out.
+		/// </summary>
+		public static int MatchTier(string lowerName, string lowerPrefix, out int position) {
+			return MatchFolded(RemoveDiacritics(lowerName), RemoveDiacritics(lowerPrefix), out position);
+		}
+
+		private static int MatchFolded(string lowerName, string lowerPrefix, out int position) {
 			position = -1;
-			lowerName = StringUtil.RemoveDiacritics(lowerName);
-			lowerPrefix = StringUtil.RemoveDiacritics(lowerPrefix);
 			int prefixLen = lowerPrefix.Length;
 			if (prefixLen > lowerName.Length)
 				return -1;
@@ -545,6 +641,31 @@ namespace OniAccess.Handlers {
 			}
 
 			return -1;
+		}
+
+		/// <summary>
+		/// Strips diacritics and expands ligatures so accented and composed
+		/// characters match their plain Latin equivalents
+		/// (é→e, ç→c, œ→oe, æ→ae, etc.). A Korean syllable becomes its letters, so the
+		/// syllable being composed matches the start of the finished one.
+		/// </summary>
+		private static string RemoveDiacritics(string text) {
+			var decomposed = text.Normalize(NormalizationForm.FormD);
+			var sb = new StringBuilder(decomposed.Length);
+			for (int i = 0; i < decomposed.Length; i++) {
+				char c = decomposed[i];
+				switch (c) {
+					case 'œ': sb.Append("oe"); break;
+					case 'Œ': sb.Append("oe"); break;
+					case 'æ': sb.Append("ae"); break;
+					case 'Æ': sb.Append("ae"); break;
+					default:
+						if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+							sb.Append(c);
+						break;
+				}
+			}
+			return sb.ToString();
 		}
 	}
 }
