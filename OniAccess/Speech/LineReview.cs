@@ -36,10 +36,11 @@ namespace OniAccess.Speech {
 		/// <summary>The previous line of the focused item.</summary>
 		public static void Previous() => Step(FocusedText?.Invoke(), FocusedIdentity?.Invoke(), -1);
 
-		// Split on hard line breaks and on sentence terminators followed by
+		// Split on hard line breaks, on bullets (the game's list marker, which
+		// speech turns into a pause) and on sentence terminators followed by
 		// whitespace. The lookbehind keeps the terminator attached to its line.
 		private static readonly Regex SplitRegex =
-			new Regex(@"\r\n|\r|\n|(?<=[.!?])\s+", RegexOptions.Compiled);
+			new Regex(@"\r\n|\r|\n|\u2022|(?<=[.!?])\s+", RegexOptions.Compiled);
 
 		// Identity of the focus the cursor is currently walking. The cursor rewinds
 		// only when this changes (the user moved to a different item), NOT when the
