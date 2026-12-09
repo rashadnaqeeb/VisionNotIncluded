@@ -28,17 +28,24 @@ namespace OniAccess.Events {
 		/// <summary>A clock in seconds that does not stop with the game's pause.</summary>
 		public static Func<double> Now { get; set; }
 
-		/// <summary>The load gate: true while a save is loading and the game is restoring its
-		/// state through the code that otherwise raises events.</summary>
+		/// <summary>True while a scene is loading, or the mod is switched off: nothing is spoken,
+		/// nothing waits, and the history is emptied, since its places belong to one colony.</summary>
 		public static Func<bool> Loading { get; set; }
+
+		/// <summary>True from a load until the game has run for a moment (a loaded save starts
+		/// paused). The game is restoring its state through the code that otherwise raises events,
+		/// so an event raised now is dropped, or waits if it is <see cref="EventDef.HeldAtLoad"/>.
+		/// An answer to a key the player pressed is spoken all the same: the player may press the
+		/// overlay, pause and speed keys before the game has ever run.</summary>
+		public static Func<bool> Settling { get; set; }
 
 		/// <summary>The history of spoken events. Null until <see cref="Start"/>.</summary>
 		public static EventHistory History { get; private set; }
 
 		/// <summary>After the settings have loaded: the pipeline and the history.</summary>
 		public static void Start() {
-			if (Speak == null || Answer == null || Now == null || Loading == null)
-				throw new InvalidOperationException("EventDispatcher.Speak, Answer, Now and Loading must be set before Start");
+			if (Speak == null || Answer == null || Now == null || Loading == null || Settling == null)
+				throw new InvalidOperationException("EventDispatcher.Speak, Answer, Now, Loading and Settling must be set before Start");
 			History = new EventHistory();
 			_pipeline = new EventPipeline {
 				Repeated = (text, count) => string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, text, count),
@@ -51,6 +58,7 @@ namespace OniAccess.Events {
 		public static void Raise(ModEvent e) {
 			if (e == null) throw new ArgumentNullException(nameof(e));
 			if (Loading() || Now() < _hushedUntil) return;
+			if (Settling() && !e.Def.HeldAtLoad) return;
 			_raised.Add(e);
 		}
 
@@ -67,7 +75,8 @@ namespace OniAccess.Events {
 		/// <summary>Announce an event that is the answer to a key the player just pressed. The
 		/// raiser knows that; nothing else can. It is spoken at once, as any answer to a key is,
 		/// cutting off what was being said, and it does not wait in the batch. It still has its
-		/// switch and its line in the history.</summary>
+		/// switch and its line in the history. Only a scene load or the mod being off silences
+		/// it: just after a load, before the game has run, the player's keys are still answered.</summary>
 		public static void RaiseAsAnswer(EventDef def, string text, EventPlace? place = null) {
 			if (Loading()) return;
 			if (!EventRegistry.Enabled(def) || string.IsNullOrEmpty(text)) return;
@@ -83,6 +92,8 @@ namespace OniAccess.Events {
 				History.Reset();
 				return;
 			}
+			// What was raised to be held waits here, and is asked for its line once the game runs.
+			if (Settling()) return;
 			double now = Now();
 			// Only what is present now: an event raised while another's line is worked out waits
 			// for the next tick.

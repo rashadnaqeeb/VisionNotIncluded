@@ -153,9 +153,11 @@ namespace OniAccess.Events {
 
 ## What the load gate does
 
-- An event raised while `Loading()` is true is dropped at `Raise`.
-- On every `Tick` while `Loading()` is true, what was raised and what waits in the pipeline is dropped, the repeat memory is forgotten and the history is emptied. Places belong to one colony.
-- So the delegate must be true only around a load. If it were true during an ordinary pause, the pause would empty the history.
+Two delegates, set in `EventsCore.Prepare`:
+
+- `Loading`: a scene is loading (`App.isLoading`) or the mod is switched off. Everything raised is dropped, answers to keys included; on every `Tick` what waits is dropped and the history is emptied. Places belong to one colony.
+- `Settling`: from a load until the game has been unpaused for a second (`LoadGate`). An event raised now is dropped, unless its `EventDef` says `heldAtLoad: true`: then it waits, and is asked for its line and spoken once the game runs, batched and collapsed like any other. `RaiseAsAnswer` is not gated by it: a loaded save starts paused, and the keys the player presses then are answered.
+- This follows 1.8.2: its patches for discoveries, diagnostics, world and trapped duplicants returned while the gate was closed, its notification announcer held what stood at load and spoke it one second after the first unpause, and its pause, speed and overlay lines were never gated.
 
 ## How to add an event
 

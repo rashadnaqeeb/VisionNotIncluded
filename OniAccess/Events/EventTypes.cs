@@ -63,13 +63,21 @@ namespace OniAccess.Events {
 		/// comes back).</summary>
 		public double RepeatSeconds { get; }
 
-		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, double repeatSeconds = 0) {
+		/// <summary>What happens to this event when it is raised just after a save has loaded,
+		/// before the game has run (<see cref="EventDispatcher.Settling"/>). False, the default:
+		/// it is dropped, because the game restores its state through the code that otherwise
+		/// raises events, and none of that is news. True: it waits and is spoken once the game
+		/// runs, for what the player must still be told (the notifications standing at load).</summary>
+		public bool HeldAtLoad { get; }
+
+		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, double repeatSeconds = 0, bool heldAtLoad = false) {
 			Key = key;
 			Group = group;
 			Label = label;
 			DefaultOn = defaultOn;
 			Priority = priority;
 			RepeatSeconds = repeatSeconds;
+			HeldAtLoad = heldAtLoad;
 		}
 	}
 
