@@ -1,31 +1,34 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles {
+namespace OniAccess.Map.Cursor.Tooltip {
 	/// <summary>
 	/// Captures the content drawn by HoverTextDrawer during each hover tooltip
-	/// render pass. Harmony patches call BeginFrame/BeginBlock/AppendText/
-	/// AppendIcon/AppendNewLine/EndFrame. TileCursorHandler reads
-	/// GetTooltipText() on Q press.
+	/// render pass. The Harmony patches in HoverTextDrawerPatches.cs call
+	/// BeginFrame/BeginBlock/AppendText/AppendIcon/AppendNewLine/EndFrame.
+	/// The I key (<see cref="TooltipKey"/>) reads the summary.
 	///
 	/// Text segments within a visual line are concatenated directly (no separator).
 	/// NewLine boundaries create separate lines, joined with ", " within a block.
 	/// Blocks (shadow bars) are joined with ", ".
 	/// Sprites are emitted as synthetic sprite tags that TextFilter resolves
-	/// during SpeechPipeline.SpeakInterrupt().
+	/// when the line is spoken.
 	///
 	/// _capturedText holds the assembled string from the most recent completed
 	/// draw pass. This is a deliberate exception to the "never cache game state"
 	/// rule: HoverTextDrawer has no queryable API, so capture-and-store is the
 	/// only way to read tooltip content. Staleness is at most one frame behind
-	/// the cursor position (drawing runs in LateUpdate, Q is read in Update).
+	/// the cursor position (drawing runs in LateUpdate, keys are read in Update).
+	/// The card is drawn for the cell under the mouse, so the capture describes
+	/// the cursor's cell only while the mouse lock holds the mouse on it.
 	/// </summary>
-	internal static class TooltipCapture {
+	public static class TooltipCapture {
 		private static readonly List<List<string>> _blocks = new List<List<string>>();
 		private static List<string> _currentBlock;
 		private static string _currentLine = "";
 		private static string _capturedText;
-		private static System.Collections.Generic.IReadOnlyList<string> _capturedLines;
+		private static IReadOnlyList<string> _capturedLines;
 		private static bool _capturing;
 
 		internal static void BeginFrame() {
@@ -79,26 +82,23 @@ namespace OniAccess.Handlers.Tiles {
 
 		internal static string GetTooltipText() => _capturedText;
 
-		internal static System.Collections.Generic.IReadOnlyList<string> GetTooltipLines()
-			=> _capturedLines;
+		/// <summary>The blocks of the last finished draw, one string per block,
+		/// or null when the card was empty.</summary>
+		public static IReadOnlyList<string> GetTooltipLines() => _capturedLines;
 
 		/// <summary>
-		/// Return the most relevant tooltip block for a quick summary.
-		/// Priority: overlay-specific block, then conduit block (in
-		/// utility overlays), then building, then first block.
-		/// Returns null when no tooltip is captured.
-		/// </summary>
-		internal static string GetPrioritySummary(int cell) =>
-			GetPrioritySummary(cell, out _);
-
-		/// <summary>
-		/// GetPrioritySummary, also reporting which entity at the cell the
-		/// returned block describes. Only the building branch names one;
-		/// every other branch hands back an overlay, conduit, or fallback
-		/// block, and sets describedEntity to null. Callers that want to
-		/// extend a building's own readout must check this rather than
-		/// assume the summary is about the building they care about, since
-		/// in most overlays it is not.
+		/// The most relevant tooltip block for a quick summary, or null when
+		/// no tooltip is captured. Priority: overlay-specific block, then
+		/// conduit block (in utility overlays), then building, then first block.
+		///
+		/// Also reports which entity at the cell the returned block describes.
+		/// Only the building branch names one; every other branch hands back
+		/// an overlay, conduit, or fallback block, and sets describedEntity to
+		/// null. Callers that want to extend a building's own readout must
+		/// check this rather than assume the summary is about the building
+		/// they care about, since in most overlays it is not.
+		///
+		/// The caller answers for the fog: the cell's objects are read here.
 		/// </summary>
 		internal static string GetPrioritySummary(
 				int cell, out GameObject describedEntity) {
@@ -137,8 +137,8 @@ namespace OniAccess.Handlers.Tiles {
 			}
 
 			// Outside utility overlays, skip conduit/wire blocks that the
-			// movement cursor doesn't mention — hearing them is disorienting.
-			if (GetUtilityConduitLayers() == null) {
+			// movement cursor doesn't mention: hearing them is disorienting.
+			if (LineOverlayNetwork() == null) {
 				var conduitNames = GetAllConduitNames(cell);
 				if (conduitNames.Count > 0) {
 					for (int i = 0; i < lines.Count; i++) {
@@ -156,14 +156,12 @@ namespace OniAccess.Handlers.Tiles {
 		/// at this cell and return it with the name stripped. Returns
 		/// null when not in a utility overlay or no conduit block found.
 		/// </summary>
-		private static string FindConduitBlock(
-				System.Collections.Generic.IReadOnlyList<string> lines,
-				int cell) {
-			int[] layers = GetUtilityConduitLayers();
-			if (layers == null) return null;
+		private static string FindConduitBlock(IReadOnlyList<string> lines, int cell) {
+			var network = LineOverlayNetwork();
+			if (network == null) return null;
 
 			var names = new List<string>(2);
-			foreach (int layer in layers)
+			foreach (int layer in network.Layers)
 				AddBuildingName(cell, layer, names);
 			if (names.Count == 0) return null;
 
@@ -189,7 +187,7 @@ namespace OniAccess.Handlers.Tiles {
 		/// <summary>
 		/// Like StripFirstSegment but requires at least two segments
 		/// after the name before stripping. A building with only one
-		/// extra line (typically just temperature) keeps its name —
+		/// extra line (typically just temperature) keeps its name:
 		/// hearing bare temperature with no context is disorienting.
 		/// </summary>
 		private static string StripFirstSegmentIfMultiple(string block) {
@@ -217,59 +215,39 @@ namespace OniAccess.Handlers.Tiles {
 			AddBuildingName(cell, (int)ObjectLayer.Building, names);
 			AddBuildingName(cell, (int)ObjectLayer.FoundationTile, names);
 
-			int[] conduitLayers = GetUtilityConduitLayers();
-			if (conduitLayers != null) {
-				foreach (int layer in conduitLayers)
+			var network = LineOverlayNetwork();
+			if (network != null) {
+				foreach (int layer in network.Layers)
 					AddBuildingName(cell, layer, names);
 			}
 
 			if (names.Count == 0) return null;
 			if (!MatchesAnyName(block, names)) return null;
 
-			bool isNoneOverlay = OverlayScreen.Instance == null
-				|| OverlayScreen.Instance.GetMode() == OverlayModes.None.ID;
+			bool isNoneOverlay = UtilityNetworks.ActiveOverlay == OverlayModes.None.ID;
 			return isNoneOverlay
 				? StripFirstSegmentIfMultiple(block)
 				: StripFirstSegment(block);
 		}
 
-		private static int[] GetUtilityConduitLayers() {
-			if (OverlayScreen.Instance == null) return null;
-			var mode = OverlayScreen.Instance.GetMode();
-			if (mode == OverlayModes.Power.ID)
-				return new[] {
-					(int)ObjectLayer.Wire,
-					(int)ObjectLayer.WireConnectors };
-			if (mode == OverlayModes.LiquidConduits.ID)
-				return new[] {
-					(int)ObjectLayer.LiquidConduit,
-					(int)ObjectLayer.LiquidConduitConnection };
-			if (mode == OverlayModes.GasConduits.ID)
-				return new[] {
-					(int)ObjectLayer.GasConduit,
-					(int)ObjectLayer.GasConduitConnection };
-			if (mode == OverlayModes.SolidConveyor.ID)
-				return new[] {
-					(int)ObjectLayer.SolidConduit,
-					(int)ObjectLayer.SolidConduitConnection };
-			return null;
+		/// <summary>
+		/// The network of the active overlay when that overlay's answer is the
+		/// line at the cell: Power, Plumbing, Ventilation and Conveyor. Null in
+		/// every other overlay, Automation included, which draws a block of its
+		/// own (see <see cref="HasOverlayTooltipBlock"/>).
+		/// </summary>
+		private static UtilityType LineOverlayNetwork() {
+			var network = UtilityNetworks.Active;
+			return network == UtilityNetworks.Automation ? null : network;
 		}
 
-		private static readonly int[] AllConduitLayers = {
-			(int)ObjectLayer.Wire, (int)ObjectLayer.WireConnectors,
-			(int)ObjectLayer.LiquidConduit,
-			(int)ObjectLayer.LiquidConduitConnection,
-			(int)ObjectLayer.GasConduit,
-			(int)ObjectLayer.GasConduitConnection,
-			(int)ObjectLayer.SolidConduit,
-			(int)ObjectLayer.SolidConduitConnection,
-			(int)ObjectLayer.LogicWire, (int)ObjectLayer.LogicGate,
-		};
-
+		/// <summary>The names of every wire, pipe, rail, automation wire and
+		/// bridge end at the cell.</summary>
 		private static List<string> GetAllConduitNames(int cell) {
 			var names = new List<string>(4);
-			foreach (int layer in AllConduitLayers)
-				AddBuildingName(cell, layer, names);
+			foreach (var network in UtilityNetworks.WithOverlay)
+				foreach (int layer in network.Layers)
+					AddBuildingName(cell, layer, names);
 			return names;
 		}
 
@@ -278,19 +256,15 @@ namespace OniAccess.Handlers.Tiles {
 		/// the entity loop in SelectToolHoverTextCard.UpdateHoverElements.
 		/// </summary>
 		private static bool HasOverlayTooltipBlock(int cell) {
-			if (OverlayScreen.Instance == null) return false;
-			var mode = OverlayScreen.Instance.GetMode();
+			var mode = UtilityNetworks.ActiveOverlay;
 
 			if (mode == OverlayModes.Decor.ID) return true;
 			if (mode == OverlayModes.Light.ID) return true;
 			if (mode == OverlayModes.Radiation.ID) return true;
 			if (mode == OverlayModes.Logic.ID) return true;
 			if (mode == OverlayModes.Rooms.ID)
-				return Game.Instance != null
-					&& Game.Instance.roomProber != null
-					&& Game.Instance.roomProber.GetCavityForCell(cell) != null;
+				return Game.Instance.roomProber.GetCavityForCell(cell) != null;
 			if (mode == OverlayModes.Temperature.ID
-				&& Game.Instance != null
 				&& Game.Instance.temperatureOverlayMode
 					== Game.TemperatureOverlayModes.HeatFlow
 				&& !Grid.Solid[cell])
@@ -363,6 +337,7 @@ namespace OniAccess.Handlers.Tiles {
 			return false;
 		}
 
+		/// <summary>Drop the capture and any draw in progress (module unload).</summary>
 		internal static void Reset() {
 			_blocks.Clear();
 			_currentBlock = null;
