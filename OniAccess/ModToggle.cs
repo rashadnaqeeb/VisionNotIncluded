@@ -1,0 +1,26 @@
+namespace OniAccess {
+	/// <summary>
+	/// The mod's on and off switch (Ctrl+Shift+F12, registered in
+	/// <see cref="CoreInput"/> in the one category that is live while the mod is
+	/// off). Off is a full stop: no speech, no screens, every key passes to the
+	/// game. "Off" is spoken before the stop and "on" after the start; turning on
+	/// reads no state, the screen manager's next frame finds what is showing.
+	/// </summary>
+	public static class ModToggle {
+		public static bool IsEnabled { get; private set; } = true;
+
+		public static void Toggle() {
+			if (IsEnabled) {
+				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_OFF, interrupt: true);
+				Speech.SpeechManager.Flush(); // spoken now: nothing is flushed while off
+				IsEnabled = false;
+			} else {
+				IsEnabled = true;
+				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_ON, interrupt: true);
+			}
+		}
+
+		/// <summary>Back on, for a module that starts afresh.</summary>
+		internal static void Reset() => IsEnabled = true;
+	}
+}

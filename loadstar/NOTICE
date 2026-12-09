@@ -1,5 +1,6 @@
 Loadstar (libloadstar.dylib, loadstar.dll). https://github.com/bradjrenshaw/loadstar
 Built from commit f8a3227. The Mac library is a universal binary (x86_64 and arm64); the Windows library is 64-bit.
+scripts/vendor-loadstar.sh copies them here, gives the Mac library the install name libloadstar.dylib and signs it again ad hoc; nothing else is changed.
 MIT: LICENSES/LICENSE-Loadstar.txt.
 
 Loadstar contains:
