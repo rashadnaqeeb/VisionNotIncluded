@@ -1,7 +1,8 @@
 namespace OniAccess.Events {
 	/// <summary>
-	/// The events area's entry points, called from <see cref="ModuleMain"/>: the history's keys, the
-	/// events and their switches, the per-frame tick, and the undoing of all of it.
+	/// The events area's entry points, called from <see cref="ModuleMain"/>. Events and their
+	/// switches register in <see cref="RegisterSettings"/>, the history's keys in
+	/// <see cref="RegisterInput"/>. The core itself needs the dispatcher started, ticked and undone.
 	/// </summary>
 	internal static class EventsRegistration {
 		public static void RegisterInput() { }
