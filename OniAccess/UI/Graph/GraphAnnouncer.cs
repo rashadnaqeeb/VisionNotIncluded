@@ -223,23 +223,25 @@ namespace OniAccess.UI.Graph {
 		/// <paramref name="separator"/>: a comma for speech, a full stop where each sentence is
 		/// to be a line of its own. Null when nothing is left.
 		///
-		/// Texts are compared as they will be spoken (<see cref="SpokenForm"/>) and without regard
-		/// to case; what is returned is the game's own text, less the full stop that ended each
+		/// Texts are compared as they will be spoken (<see cref="SpokenForm"/>), without regard to
+		/// case and without the pauses the speech filter makes of line breaks; what is returned is the game's own text, less the full stop that ended each
 		/// sentence.
 		/// </summary>
 		public static string NovelTooltip(string own, string tooltip, string separator) {
 			if (string.IsNullOrEmpty(tooltip)) return null;
-			string ownSpoken = Spoken(own ?? "").Trim();
-			var said = ownSpoken.Split(SegmentBreak, StringSplitOptions.None);
+			string ownSpoken = Comparable(own ?? "");
+			// The tooltip as a whole says what the control says.
+			if (ownSpoken.Length > 0 && string.Equals(Comparable(tooltip), ownSpoken, StringComparison.OrdinalIgnoreCase)) return null;
+			var said = Spoken(own ?? "").Split(SegmentBreak, StringSplitOptions.None);
 			StringBuilder novel = null;
 			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
 				string kept = sentence.TrimEnd('.', ' ');
-				string spoken = Spoken(kept).Trim().TrimEnd('.', ' ');
+				string spoken = Comparable(kept);
 				if (spoken.Length == 0) continue;
-				if (string.Equals(spoken, ownSpoken.TrimEnd('.', ' '), StringComparison.OrdinalIgnoreCase)) continue;
+				if (string.Equals(spoken, ownSpoken, StringComparison.OrdinalIgnoreCase)) continue;
 				bool repeats = false;
 				foreach (string part in said)
-					if (string.Equals(spoken, part.Trim(), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
+					if (string.Equals(spoken, Comparable(part), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
 				if (repeats) continue;
 				if (novel == null) novel = new StringBuilder();
 				else novel.Append(separator);
@@ -247,6 +249,11 @@ namespace OniAccess.UI.Graph {
 			}
 			return novel?.ToString();
 		}
+
+		// A text as it is compared: as spoken, and without the pauses a line break becomes
+		// when spoken, so "A", new line, "B" in a label and "A B" in its tooltip are one text.
+		private static string Comparable(string text) =>
+			Spoken(text).Replace(". ", " ").Trim().TrimEnd('.', ' ');
 
 		// Compared as spoken: a text may still have the game's markup.
 		private static string Spoken(string text) => SpokenForm != null ? SpokenForm(text) : text;
