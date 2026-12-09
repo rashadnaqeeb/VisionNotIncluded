@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OniAccess.UI;
 using Xunit;
+using SearchScope = OniAccess.UI.Graph.SearchScope;
 
 namespace OniAccess.Tests {
 	public class TypeAheadSearchTests {

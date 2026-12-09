@@ -158,6 +158,17 @@ namespace OniAccess.UI {
 		private float _lastIdleRender = float.MinValue;
 		// Set by Attach and by the waits below: the next EnsureFocus renders whatever the clock says.
 		private bool _renderDue = true;
+		// A press usually changes the screen (a row goes, a list fills), now or a moment later
+		// when the game gets to it. So after a press the screen is looked at again on the next
+		// frame and once more shortly after, not only at the idle pace: the player hears what
+		// their own key did without a half second's wait.
+		private const float LookAgainAfter = 0.15f;
+		private float _lookAgainAt = -1f;
+
+		private void Pressed() {
+			_renderDue = true;
+			_lookAgainAt = Navigation.Now() + LookAgainAfter;
+		}
 
 		/// <summary>The game object behind the focused node, or null when it has none (a line the
 		/// screen composed, a mod menu).</summary>
@@ -245,9 +256,11 @@ namespace OniAccess.UI {
 			// are still watched against the kept render (their functions read the live game), so
 			// a value that changes is spoken at once; only structure is late.
 			bool asked = _pendingFocus != null || _pendingStop != null;
-			bool mustRender = _renderDue || (!BuildFailing && (_state.CurKey == null || asked));
-			_renderDue = false;
 			float now = Navigation.Now();
+			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
+			if (lookAgain) _lookAgainAt = -1f;
+			bool mustRender = _renderDue || lookAgain || (!BuildFailing && (_state.CurKey == null || asked));
+			_renderDue = false;
 			if (!mustRender && now - _lastIdleRender < IdleRenderEvery) {
 				var kept = _graph.CurrentNode;
 				if (kept != null) WatchLive(kept);
@@ -395,6 +408,7 @@ namespace OniAccess.UI {
 				case "ui.activate": return Activate();
 				case "ui.delete":
 					if (_graph?.CurrentNode?.Vtable.OnDelete == null) return false;
+					Pressed();
 					_graph.Delete();
 					return true;
 				case "ui.back": return Back();
@@ -639,6 +653,7 @@ namespace OniAccess.UI {
 			_live.Activated(node.Id, Navigation.Now()); // a button disabling itself stays silent
 			_pressedHere = node.Id;
 			Acted(node.Id);
+			Pressed();
 			_graph.Activate();
 			node = _graph.CurrentNode;
 			var state = node?.Vtable.StateText;
@@ -647,6 +662,7 @@ namespace OniAccess.UI {
 		}
 
 		private void VtableAdjust(int sign, AdjustStep step) {
+			Pressed();
 			_graph.TryAdjust(sign, step);
 			var node = _graph.CurrentNode;
 			var state = node?.Vtable.StateText;
@@ -771,16 +787,13 @@ namespace OniAccess.UI {
 		// What the search ranges over: the focused stop's nodes in the scope the screen states,
 		// opened or not, read from a render with every group open. A table row is one candidate,
 		// and a node marked ExcludeFromSearch is none.
-		private List<SearchCandidate> Candidates() {
-			var scope = Screen.SearchScope == SearchScope.Roots ? Graph.SearchScope.Roots
-				: Screen.SearchScope == SearchScope.CurrentLevel ? Graph.SearchScope.CurrentLevel
-				: Graph.SearchScope.Leaves;
-			var found = _graph.SearchCandidates(scope, Screen.SearchDepth);
-			var candidates = new List<SearchCandidate>(found.Count);
+		private List<UI.SearchCandidate> Candidates() {
+			var found = _graph.SearchCandidates(Screen.SearchScope, Screen.SearchDepth);
+			var candidates = new List<UI.SearchCandidate>(found.Count);
 			foreach (var item in found) {
 				string label = SearchText(item.Node.Vtable.SearchText, item.Node);
 				if (string.IsNullOrEmpty(label)) continue;
-				candidates.Add(new SearchCandidate {
+				candidates.Add(new UI.SearchCandidate {
 					Label = label,
 					Secondary = SearchText(item.Node.Vtable.SearchSecondary, null),
 					Id = item,
@@ -809,7 +822,7 @@ namespace OniAccess.UI {
 
 		// Move focus onto a result and read it. The result may sit in a group that is not open,
 		// and may be gone by now: then nothing moves.
-		private void Land(SearchCandidate result) {
+		private void Land(UI.SearchCandidate result) {
 			var wanted = ((Graph.SearchCandidate)result.Id).Node;
 			bool there = Submenus ? _graph.FocusInSubmenu(wanted, _searchColumn)
 				: _graph.FocusInTree(wanted, _searchColumn, _searchOpened);

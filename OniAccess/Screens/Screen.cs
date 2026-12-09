@@ -90,7 +90,7 @@ namespace OniAccess.Screens {
 		/// focus is on; or always the top level. A line that must not be found (a
 		/// command row, a pinned duplicate) sets
 		/// <see cref="UI.Graph.NodeVtable.ExcludeFromSearch"/> on its node.</summary>
-		public virtual SearchScope SearchScope => SearchScope.Leaves;
+		public virtual UI.Graph.SearchScope SearchScope => UI.Graph.SearchScope.Leaves;
 
 		/// <summary>When 0 or more, the search always ranges over the lines exactly
 		/// this many groups deep, whatever <see cref="SearchScope"/> and the focus

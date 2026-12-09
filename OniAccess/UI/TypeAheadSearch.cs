@@ -1,32 +1,9 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using OniAccess.UI.Graph;
 
 namespace OniAccess.UI {
-	/// <summary>
-	/// Which candidates type-ahead search ranges over.
-	/// </summary>
-	public enum SearchScope {
-		/// <summary>
-		/// Every candidate with no children, at any depth, in the order given. A depth-one
-		/// tool and a depth-two building are both leaves, so one search covers them. Leaves
-		/// inside groups that have not been opened are candidates like any other.
-		/// </summary>
-		Leaves,
-
-		/// <summary>
-		/// Only the candidates at the focused item's depth. Used by screens that search
-		/// the level you are on rather than the leaves.
-		/// </summary>
-		CurrentLevel,
-
-		/// <summary>
-		/// Always the root level, however deep the focus is. A match moves the focus back
-		/// out to that root.
-		/// </summary>
-		Roots,
-	}
-
 	/// <summary>
 	/// One thing type-ahead can land on, as plain data. The navigator builds these from the
 	/// graph's nodes, opened or not, on each key; the search never looks behind them.
