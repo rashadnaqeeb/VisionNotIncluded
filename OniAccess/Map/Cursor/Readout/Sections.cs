@@ -17,19 +17,14 @@ namespace OniAccess.Map.Cursor.Readout {
 		public static readonly ICellSection Radiation = new RadiationSection();
 		public static readonly ICellSection Decor = new DecorSection();
 		public static readonly ICellSection Disease = new DiseaseSection();
-		public static readonly ICellSection Power = new NotBuilt();
-		public static readonly ICellSection Plumbing = new NotBuilt();
-		public static readonly ICellSection Ventilation = new NotBuilt();
-		public static readonly ICellSection Conveyor = new NotBuilt();
-		public static readonly ICellSection Automation = new NotBuilt();
+		public static readonly ICellSection Power = new ConduitSection(UtilityNetworks.Power);
+		public static readonly ICellSection Plumbing = new ConduitSection(UtilityNetworks.Liquid);
+		public static readonly ICellSection Ventilation = new ConduitSection(UtilityNetworks.Gas);
+		public static readonly ICellSection Conveyor = new ConduitSection(UtilityNetworks.Conveyor);
+		public static readonly ICellSection Automation = new AutomationSection();
 
 		/// <summary>The default view's order: building, element, entity, order, debris.</summary>
 		public static readonly IReadOnlyList<ICellSection> DefaultOrder = new[] { Building, Element, Entity, Order, Debris };
-
-		// A section that has not been carried over yet says nothing.
-		private sealed class NotBuilt: CellSection {
-			public override void Read(int cell, CellContext ctx, List<string> into) { }
-		}
 
 		/// <summary>The line section of a utility network's overlay.</summary>
 		public static ICellSection ForNetwork(UtilityType network) {

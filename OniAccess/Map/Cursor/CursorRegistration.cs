@@ -101,14 +101,14 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() {
 			Sections.RegisterProfiles();
-			// [start] Each part of the area sets itself up here.
+			ConduitTracking.FlowCapture.Start();
 			SkipSetup.Register();
 			SkipStrategies.Register(OverlayModes.Disease.ID, new DiseaseSkipStrategy());
-			// [start:end]
 		}
 
 		/// <summary>Every frame, after the screens.</summary>
 		public static void Tick() {
+			ConduitTracking.FlowCapture.Tick();
 			if (!TileCursor.GameReady) return;
 			MapOverlay.Tick();
 			if (MapInput.Live) TileCursor.Tick();
@@ -117,9 +117,8 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
-			// [dispose] Each part of the area undoes its hooks here.
+			ConduitTracking.FlowCapture.Dispose();
 			Tooltip.TooltipKey.Reset();
-			// [dispose:end]
 			MapOverlay.Reset();
 			TileCursor.Reset();
 			CursorSize.Reset();

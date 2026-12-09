@@ -390,6 +390,12 @@ With no reader registered the big cursor reads its centre cell.
 - An overlay's rule: `SkipStrategies.Register(overlayId, strategy)`, a signature (`ISkipStrategy`) or a step rule (`ILineSkipStrategy`).
 - A place every skip stops at: `SkipEngine.AddStop((startCell, cell) => bool)` (the ruler's lines).
 
+### The tooltip key and conduit flow
+
+- The I key reads the game's hover card for the cursor cell, then the building's settings. `TooltipKey.Lead` is a hook for text that goes first (the Auto-Sweeper's arm): it gets the cell, the object the chosen block describes or null, and whether anything was captured. `TooltipCapture.GetTooltipLines()` gives the captured card one line per block.
+- Conduit flow (`OniAccess/Map/Cursor/Conduit`, namespace `OniAccess.Map.Cursor.ConduitTracking`, because a namespace named `Conduit` would hide the game's class): `FlowTracker.For(network)` is the recent flow history of liquid, gas and rail; `FlowRouting.IsFlowConflict(network, cell)` is the game's Flow Conflict test; `BridgeFlowCapture.TryGetOutputCell(network, inputCell, out outputCell)` finds a bridge's output from its input.
+- `LineShapes.ShapesSpoken` is a function the sound area sets: while it answers false, lines do not speak their shape (the shape is heard).
+
 ### Settings
 
 The map core makes three categories other areas add their settings to with `ModSettings.GetCategory`: `CursorSettings.TileCursorCategory`, `CursorSkipCategory` and `UtilityCategory`.
