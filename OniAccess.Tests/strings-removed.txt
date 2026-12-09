@@ -1,0 +1,14 @@
+# Strings of strings_template.pot that the code no longer has, or whose English
+# it changed. StringsKeyTests reads this file.
+#
+# strings_template.pot is the template the game generated from release 1.8.2.
+# Translations are matched to it by key alone, so a key that is gone from the
+# code, or whose English differs, loses its translation in all six languages.
+# The test fails on such a key unless it is listed here with the reason.
+#
+# One string per line: the full key, a tab, then the reason.
+#   STRINGS.ONIACCESS.GROUP.NAME<tab>why it was removed or reworded
+#
+# The test also fails on a line whose key is still in the code with the same
+# English, or is not in the template at all: delete such a line.
+# Lines that start with # and empty lines are ignored.
