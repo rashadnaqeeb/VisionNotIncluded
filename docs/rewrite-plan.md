@@ -235,4 +235,9 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 
 - 2026-12-09: begun. Loadstar built universal for the Mac. T1 started on `main`: taking the game update, checking 1.8.2 on it, then fixtures and the scanner baseline.
 - Game slot: F1 has priority on the game. The orchestrator tells T1 "stand down" and waits for "game free" before F1 launches, and tells T1 "resume" after.
-- Waiting: T1's report on the update, then the pin, then wave 0.
+- Game update taken: U60-764961 to U60-766861 (Steam build 27244950). 1.8.2 works on it: T1 passed every check, 435 tests pass, no log errors. No hotfix needed.
+- Pinned at `~/oni-rig`: `Managed` and `game-source` from U60-766861. `GAME-BUILD.txt` there names the build.
+- The owner has every DLC (Spaced Out, Frosty Planet, Bionic Booster, Prehistoric Planet, DLC5, two cosmetic packs), and the Workshop mod "Falling Sand" plus three translation mods enabled.
+- Known tool bug for F1: `tools/gamewait.py ingame` never succeeds, because `/eval` output starts with "=> ".
+- Wave 0 done: branch `rewrite`, worktree, `CLAUDE.md` replaced, 386 files moved to `legacy/`. The host's files stayed in place.
+- Wave 1 running: F1 and F2.
