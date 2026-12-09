@@ -17,10 +17,12 @@ namespace OniAccess.Events {
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
 			EventDispatcher.Speak = text => Tts.Speak(text, SpeechKind.Event);
 			EventDispatcher.Answer = text => Tts.Speak(text, SpeechKind.KeyAnswer);
-			// True while the mod is off, and from a scene load until the game has
-			// run for a second: the dispatcher drops what is raised and empties the
-			// history while it holds.
-			EventDispatcher.Loading = () => !ModToggle.IsEnabled || !LoadGate.IsReady;
+			// While the mod is off or a scene loads, nothing is spoken or kept.
+			EventDispatcher.Loading = () => !ModToggle.IsEnabled || App.isLoading;
+			// From a load until the game has run for a second, only answers to the
+			// player's keys are spoken; what is raised is dropped, or held if its
+			// event says so.
+			EventDispatcher.Settling = () => !LoadGate.IsReady;
 		}
 
 		/// <summary>After the saved settings have loaded, before any area starts: the
@@ -37,6 +39,7 @@ namespace OniAccess.Events {
 			EventDispatcher.Speak = null;
 			EventDispatcher.Answer = null;
 			EventDispatcher.Loading = null;
+			EventDispatcher.Settling = null;
 		}
 	}
 }
