@@ -1,25 +1,25 @@
-# oni-env.sh - Locate the Mac game's Managed directory and export ONI_MANAGED.
-# Sourced by build.sh and test.sh. An ONI_MANAGED already in the environment
-# wins; otherwise every Steam library folder is checked.
+# oni-env.sh - Export ONI_MANAGED, the folder of game assemblies the build
+# compiles against. Sourced by build.sh and test.sh.
+#
+# The default is the pinned copy at ~/oni-rig/Managed, never Steam's live
+# folder: the module references Assembly-CSharp publicized, so a Steam update
+# would otherwise break every worktree's build at once. An ONI_MANAGED already
+# in the environment wins.
 if [ -z "${ONI_MANAGED:-}" ]; then
-	STEAM="$HOME/Library/Application Support/Steam"
-	LIBRARIES=("$STEAM")
-	VDF="$STEAM/steamapps/libraryfolders.vdf"
-	if [ -f "$VDF" ]; then
-		while IFS= read -r path; do
-			LIBRARIES+=("$path")
-		done < <(sed -n 's/^[[:space:]]*"path"[[:space:]]*"\(.*\)".*/\1/p' "$VDF")
-	fi
-	for lib in "${LIBRARIES[@]}"; do
-		candidate="$lib/steamapps/common/OxygenNotIncluded/OxygenNotIncluded.app/Contents/Resources/Data/Managed"
-		if [ -d "$candidate" ]; then
-			export ONI_MANAGED="$candidate"
-			break
-		fi
-	done
-	if [ -z "${ONI_MANAGED:-}" ]; then
-		echo "ERROR: Could not find ONI. Set ONI_MANAGED to" >&2
-		echo "  <SteamLibrary>/steamapps/common/OxygenNotIncluded/OxygenNotIncluded.app/Contents/Resources/Data/Managed" >&2
-		exit 1
-	fi
+	export ONI_MANAGED="$HOME/oni-rig/Managed"
 fi
+if [ ! -f "$ONI_MANAGED/Assembly-CSharp.dll" ]; then
+	echo "ERROR: no game assemblies at $ONI_MANAGED." >&2
+	echo "  Copy the game's Managed folder there (on the Mac:" >&2
+	echo "  <SteamLibrary>/steamapps/common/OxygenNotIncluded/OxygenNotIncluded.app/Contents/Resources/Data/Managed)," >&2
+	echo "  or set ONI_MANAGED to a folder that holds them." >&2
+	exit 1
+fi
+
+# Where the game keeps its data on the Mac, and the mod's two folders in it:
+# the deployed mod, and the mod's own data (settings, the dev server marker).
+ONI_DATA_DIR="$HOME/Library/Application Support/unity.Klei.Oxygen Not Included"
+ONI_MOD_DIR="$ONI_DATA_DIR/mods/local/OniAccess"
+ONI_MOD_DATA_DIR="$ONI_DATA_DIR/mods/OniAccess"
+ONI_DEV_PORT="${ONIACCESS_DEV_PORT:-8772}"
+ONI_PROCESS_PATTERN="Contents/MacOS/Oxygen Not Included"

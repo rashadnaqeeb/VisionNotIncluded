@@ -19,6 +19,10 @@
     <LangVersion>latest</LangVersion>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- Required by the publicized references: unsafe code makes the compiler
+         mark the assembly unverifiable, and Mono then skips the member access
+         checks at run time. Do not remove. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <!-- Everything under OniAccess/ EXCEPT the host's files (which compile into OniAccess.dll). -->
@@ -29,17 +33,19 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2" PrivateAssets="all" />
     <!-- The HOST: Mod statics, Log, the module loader, the dev server surface. -->
     <ProjectReference Include="..\OniAccess\OniAccess.csproj" />
   </ItemGroup>
 
   <!-- Game DLL references via ONI_MANAGED environment variable -->
   <ItemGroup>
-    <Reference Include="Assembly-CSharp">
+    <!-- The game, publicized: private members are ordinary, compiler-checked code. -->
+    <Reference Include="Assembly-CSharp" Publicize="true">
       <HintPath>$(ONI_MANAGED)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
-    <Reference Include="Assembly-CSharp-firstpass">
+    <Reference Include="Assembly-CSharp-firstpass" Publicize="true">
       <HintPath>$(ONI_MANAGED)\Assembly-CSharp-firstpass.dll</HintPath>
       <Private>false</Private>
     </Reference>
