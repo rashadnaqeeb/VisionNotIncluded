@@ -1,0 +1,59 @@
+using OniAccess.Input;
+using OniAccess.Screens;
+using OniAccess.Speech;
+
+namespace OniAccess.UI {
+	/// <summary>
+	/// The navigation contract <see cref="Navigation"/> drives: bind to a screen, take the menu
+	/// keys, keep focus established, and announce focus changes. The implementation is
+	/// <see cref="GraphNavigator"/>, where announcements are pulled: focus is compared every frame
+	/// and a change is spoken exactly once whatever caused it, so screens never decide at a call
+	/// site whether to announce.
+	/// </summary>
+	public abstract class Navigator {
+		protected Screen Screen { get; set; }
+
+		/// <summary>True when something is focused (the navigator owns the menu keys); false on an
+		/// unfocused screen, where the map has the keyboard.</summary>
+		public abstract bool HasFocus { get; }
+
+		/// <summary>Bind to a screen. Attaching the same screen again keeps focus and what was
+		/// last spoken; a new screen resets both.</summary>
+		public abstract void Attach(Screen screen);
+
+		/// <summary>Drop focus back to the screen's unfocused state, the same place Tab past the
+		/// end lands. On a <see cref="Screen.StartUnfocused"/> screen the keyboard returns to the
+		/// map and stays there; on other screens focus is established again next frame.</summary>
+		public abstract void Blur();
+
+		/// <summary>The per-frame pull, called after the focused screen updates: establish focus
+		/// when the screen has content, and announce any focus change exactly once.</summary>
+		public abstract void EnsureFocus();
+
+		public abstract bool OnInputJustPressed(InputAction action);
+
+		/// <summary>Per-frame hook for typed characters (type-ahead search).</summary>
+		public virtual void TickTypeahead() { }
+
+		/// <summary>A screen closed: drop its navigation state, so reopening starts fresh. A
+		/// screen that is only covered keeps its state.</summary>
+		public virtual void ScreenClosed(Screen screen) { }
+
+		/// <summary>Move focus to a node by id. <see cref="EnsureFocus"/> applies the request at
+		/// the next render that has content, so a node an action has just added can be focused;
+		/// when the node is not in that render the request is dropped. With
+		/// <paramref name="quiet"/> the landing is not spoken, for a node the player has just
+		/// heard.</summary>
+		public virtual void FocusNode(Graph.ControlId id, bool quiet = false) { }
+
+		/// <summary>Move focus into a Tab stop: onto its remembered node, else its selected one,
+		/// else its first.</summary>
+		public virtual void FocusStop(object stopKey) { }
+
+		/// <summary>The one place the navigator speaks from. The caller names the kind of line;
+		/// how it is spoken is the speech layer's business.</summary>
+		protected static void Speak(string text, SpeechKind kind) {
+			if (!string.IsNullOrEmpty(text)) Navigation.Say(text, kind);
+		}
+	}
+}

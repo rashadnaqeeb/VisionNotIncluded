@@ -1,0 +1,242 @@
+# The framework guide
+
+How to write a screen, a details section, a map key, an event, a setting and a string on the new spine. Read `CLAUDE.md` and `docs/rewrite-end-state.md` first: they hold the rules, and this page says which pieces to use.
+
+The three proof screens are the worked examples:
+
+- The main menu: `OniAccess/Screens/FrontEnd/MainMenuScreen.cs`. A plain list of the game's buttons.
+- The pause menu: `OniAccess/Screens/FrontEnd/PauseMenuScreen.cs`. A list read from the game's own button data, with a text line.
+- The details screen: `OniAccess/Screens/Details/EntityDetailsScreen.cs`, with a dialog over it: `OniAccess/Screens/Common/ConfirmDialogScreen.cs`. One game screen that shows, hides and changes its subject, and a second game screen stacked on top.
+
+## The idea
+
+- A screen is a class that says three things: when it is showing, what it contains, and how Escape leaves it.
+- "What it contains" is declared fresh from the live game every time the mod needs it (on every key press, and twice a second while idle). Declare nodes; keep nothing. Every label and value is a function that reads the game at the moment of speaking.
+- Every action presses or sets the game's own live control. A screen never calls the method a control would have called.
+- Focus follows the game object a node was made from. When the game rebuilds a list under the player, focus stays on the same thing, or lands on its neighbour and says so.
+- A screen writes no speech calls for navigation: the navigator reads what focus lands on, reads a value that changes under the focus, and says the screen's name.
+
+## Where things go
+
+Each area has a folder, a registration file and a strings file. Work inside yours.
+
+- Screens: `OniAccess/Screens/<Area>/`. Map features: `OniAccess/Map/<Area>/`. Events: `OniAccess/Events/`. Sound: `OniAccess/Audio/`.
+- The registration file, `<Area>Registration.cs`, has six entry points that the module calls for every area, in the order of `OniAccess/Areas.cs`:
+  - `RegisterInput()`: the area's keys and its own input categories.
+  - `RegisterSettings()`: its settings and its events, before the saved settings load.
+  - `RegisterScreens()`: its screens.
+  - `Start()`: after the saved settings have loaded and speech is up.
+  - `Tick()`: every frame, after the screens.
+  - `Dispose()`: undo what the area hooked into the game or the host. A hook left behind is doubled by the next reload.
+- Strings: `OniAccess/Strings/<Area>Strings.cs`.
+- Nothing area-specific goes in `ModuleMain.cs` or `Areas.cs`. Shared code (`UI`, `UI/Graph`, `UI/Controls`, `Input`, `Speech`, `Screens`' base classes, the details framework) changes only in its owner thread: ask the orchestrator, or add a helper in your own area.
+- A Harmony patch is a class with `[HarmonyPatch]` anywhere in your area, named `GameType_MethodName_Patch`. The module applies every such class at load and removes them at unload; you write no patching code. Private game methods are named directly (`nameof(InputInit.Awake)`).
+
+Two traps of this game's assemblies:
+
+- The game has global types named `Action` and `DateTime`. Write `System.Action` and `System.DateTime`.
+- The game replaces the object in a `LocString` field when a translation loads. Never keep a `LocString` in a field or pass one to something that keeps it. Where a label is kept for later, pass a function that reads the field: `() => STRINGS.ONIACCESS.HELP.SELECT_ITEM`. The settings classes are the one exception: they take the `LocString` and resolve it by its key each time.
+
+## A screen over one of the game's screens
+
+Most screens are this. The game keeps its open screens in `KScreenManager`'s stack; the mod's `ScreenManager` reads that stack every frame and makes one mod screen for each live instance of a registered class. Nothing is hooked: there is no patch on a show method and no event to miss.
+
+1. Open the game's class in `~/oni-rig/game-source` and read it: its fields, what `OnActivate`, `OnShow` and `OnKeyDown` do, what each button's listener does.
+2. Derive from `GameScreen<T>` with the game's class, and register it from your area's `RegisterScreens`:
+
+```csharp
+ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
+```
+
+3. Declare the content in `Build(GraphBuilder b, T view)` from the live `view`.
+
+What the base class does for you:
+
+- The screen is active while the game's screen is (`IsScreenActive()`), from the second frame on: the game is still filling a view in on the frame it opens.
+- It sits where the game puts its screen: its layer is `Layers.Game` plus the game's sort key, and screens of one layer keep the game's own order. A dialog the game opens over your screen is on top of it without either knowing the other.
+- Two live instances of one class are two screens, each with its own `View`.
+- A subclass of a registered class with no registration of its own uses its nearest base class's.
+- Escape is left to the game (`BackGoesToGame`): the game's screens close themselves on the game's own Escape, with their own sounds and side effects. The mod closes nothing.
+- The screen owns the keyboard (`Exclusive`): none of the game's hotkeys act under a menu.
+
+What you may override:
+
+- `ScreenName`: spoken when the screen gains focus. Read it from the game (the screen's title text) wherever the game has it.
+- `Shown(view)`: for a class whose object stays active while it shows nothing. Answer from the game's own state.
+- `Subject(view)`: for one view that serves many things in turn (the details screen). When the object it returns changes, the screen starts afresh in place: its name is spoken again and focus goes to the top.
+- `Layer`, when the game's order is not what the player sees.
+- `Exclusive => false` and `InputCategories`, for a screen that shares the keyboard with the map.
+- `KeepStateOnPop => true`, where leaving is not really closing.
+
+A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
+
+## A screen that is not in the game's stack
+
+The map, the mod's own menus, and game views that are not `KScreen`s or are shown by `SetActive` alone: derive from `Screen`, answer `IsActive()` from the live game every frame, give it a `Layer` from `Layers`, and register one instance with `ScreenManager.Register(new MyScreen())`.
+
+- A mod menu handles Escape itself: it leaves `BackGoesToGame` false and offers a back action (`GetActions` returning an `ElementAction` with `ActionIds.Back`).
+- A sub-screen the mod opens from a screen (a list of choices) is not registered: the parent calls `PushChild(child)` and `RemoveChild(child)`.
+- `ScreenManager.ScreenActivated` is raised when any screen comes onto the stack, for code that waits for a screen it does not own.
+
+## Declaring content
+
+`GraphBuilder` builds the screen. Declare top to bottom what the live view shows now.
+
+- `b.BeginStop("name")`: start a Tab stop. Everything added until the next `BeginStop` belongs to it. Up and Down move inside a stop; Tab and Shift+Tab move between stops. The key must be stable: the stop's remembered place is kept under it.
+- `b.AddItem(id, node)`: one line. `b.AddLabel(id, () => text)`: a line of text.
+- `b.StartRow(rowKey)` ... `b.EndRow()`: controls side by side, moved through with Left and Right.
+- `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
+- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
+- `b.SetStart(id)`: where focus lands first.
+- Tables: `GraphSheet` (see its class comment). Rows as rows, columns as columns, for values the player reads and compares.
+
+Identity, which is what makes focus follow the thing:
+
+- `ControlId.Referenced(gameObjectOrModel, key)`: the usual one. The reference is the game object the line stands for; the key is any stable value.
+- `ControlId.ForObject(gameObject)`: the object is the key too.
+- `ControlId.Structural(key)`: a line no game object stands behind.
+- Never key by list position where rows can come and go: the next row would silently take over the focus.
+
+The nodes (what a line says and does). Every text is a function read at the moment of speaking, and game text is passed through as it is: the speech layer strips rich text and names icons.
+
+- Over one live control, from `OniAccess/UI/Controls/ControlNodes.cs`: `ControlNodes.Button(kbutton)` (its label is the text the game shows inside it, it is unavailable while the game has it disabled, Enter clicks it), `ControlNodes.Tab(toggle, () => selected)`, and `ControlNodes.Id(control)` for the identity. `ControlNodes.Read(locText)` reads one text as the game shows it; `ControlNodes.Text(root)` joins the texts under an object. The controls thread adds the other control types here.
+- By hand, from `OniAccess/UI/GraphNodes.cs`: `Text(text)`, `Heading(text)`, `Button(label, activate, enabled, disabledReason)`, `Toggle(label, isChecked, onToggle, ...)`, `Slider(label, value, adjust, ...)` (`adjust` gets the sign and one of four `AdjustStep` sizes; `Adjust.OneSize` and `Adjust.TwoSizes` wrap a handler that knows fewer), `Dropdown`, `ChoiceOption`, `Tab`, `Group(label)`. The `activate` of a node built by hand still presses a game control.
+- `.WithTooltip(() => text)` on any node: the tooltip is spoken with the line, and is left out when it only repeats the line.
+- A value that changes while focused is spoken by itself: the value part of a node is live.
+- Role words ("button") and positions come from the control type and the announcer, behind the verbosity setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
+
+Moving focus from a handler: `Navigation.FocusNode(id)` or `Navigation.FocusStop(stopKey)`; it is applied and read on the next frame.
+
+The full surface is in `docs/f1-notes/graph.md` (the builder, identity and focus recovery), `docs/f1-notes/navigator.md` (the keys, the screen members the navigator reads, a longer worked example) and `docs/f1-notes/typeahead.md` (search scopes).
+
+A disabled control is still declared. It says it is unavailable, and why when the game gives a reason.
+
+## Pressing and setting
+
+`OniAccess/UI/Controls/Press.cs`:
+
+- `Press.Click(control)`: a real left click through Unity's event system on the live `KButton`, `KToggle`, `MultiToggle` or Unity control: pointer down, up and click, so the game's listeners, sounds and refusals come along.
+- `Press.Shown(control)`: whether the game shows the control. Do not declare controls the game hides.
+
+Never `SignalClick`, never the screen's own `OnClick...` method, never a delegate taken from `onClick`. The few places where the game has no control to press are listed in the end state ("Where calling the game directly is allowed") and in `docs/rewrite-inventory/rulings.md`; each such call carries a comment naming the game method it stands in for.
+
+## The keys every menu has
+
+Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being a screen.
+
+- Up and Down move through a list or the rows of a table, and wrap at the ends with the game's click sound.
+- Left and Right move across a row or a table's columns, open and close a tree, and change a focused value: no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (`AdjustStep`).
+- Tab and Shift+Tab move between the parts of a screen.
+- Enter presses. Escape goes back.
+- Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
+- Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
+
+There is no details key, no right-click key and no Plus and Minus. A screen gives none of the keys above a meaning of its own.
+
+## A key of your own
+
+One registration per key. It carries the binding, the help line and the handler; the key list, the context help and the rebinding rows are generated from it.
+
+```csharp
+public static readonly InputCategory Map = new InputCategory("map");
+
+public static void RegisterInput() {
+	InputManager.Register("map.read_coordinates", () => STRINGS.ONIACCESS.HELP.READ_COORDS, Map, ReadCoordinates)
+		.AddBinding(KeyCode.K);
+}
+```
+
+- The id is the saved name of the key's binding: do not rename it once released.
+- The help line is a function reading a `LocString`.
+- The category decides when the key is live. A screen lists the categories it uses in `InputCategories`, in priority order; the live keys are those of every active screen's categories, walked from the focused screen down to the first exclusive one, plus `InputCategory.Global`. The same chord in two live categories goes to the higher one. An area defines its own categories in its registration file; `category.LiveWith(other)` declares that it is live whenever `other` is, so their keys may not clash.
+- Write the combo the Windows way: `AddBinding(KeyCode.F, ctrl: true)`. On a Mac it becomes the Mac's combo by one rule (`KeyboardBinding.ForPlatform`): Ctrl with an arrow or Space is Option, Ctrl+F is Command, Alt is Command.
+- `.Repeating()` for a key that repeats while held. `InputManager.Held("id")` for per-frame polling of a held key.
+- Never poll a key yourself. Never name a key in a string: `InputManager.KeyOf("id")` gives the key the player has set.
+- The game keeps its own hotkeys on the map. A mod key takes its chord away from the game only while the key is live (`ModInputRouter` asks `InputManager`). A mod key that takes a chord the game binds by default is a deliberate decision, documented in `docs/hotkey-reference.md` with what the original did.
+- A key that does nothing in the current state says so.
+
+## Speech
+
+`Tts.Speak(text, kind)` is the only way to speak, and the kind is all the caller decides:
+
+- `SpeechKind.KeyAnswer`: the answer to a key the player just pressed (a cursor move, the result of a command). The only kind that cuts off what is being spoken.
+- `SpeechKind.ScreenChange`: a screen the game opened or closed. Queued.
+- `SpeechKind.LiveChange`: a value that changed under the focus. Queued.
+- `SpeechKind.Event`: something the game did. Queued. Use the event dispatcher, not this, for anything that should have a setting and a place in the history.
+
+Everything said in one frame goes out as one utterance. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup. A screen rarely calls `Tts.Speak` at all.
+
+## An event
+
+Something the game does that the player should hear: a notification, an alert, a discovery. The thread that owns the code that notices it registers it, from its own registration file.
+
+```csharp
+public static readonly EventGroup Colony = new EventGroup("colony", () => STRINGS.ONIACCESS.EVENTS.GROUP_COLONY, 1);
+public static EventDef Saved;
+
+public static void RegisterSettings() {
+	Saved = EventRegistry.Register(new EventDef("saved", Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED));
+}
+```
+
+- That is also the event's setting: its switch appears under "Game events" in its group. The keys are the saved path (`events.colony.saved.enabled`): do not rename them once released.
+- Raise it from your patch or your poll: `EventDispatcher.Raise(Saved, text)`, with `new EventPlace(worldId, cell)` when it happened somewhere, or a `ModEvent` subclass when the text has to be worked out (its `GetMessage` runs on the next tick, after the game method has finished).
+- The dispatcher does the rest: it drops what is raised while a save loads or the mod is off, batches for 0.2 seconds, collapses identical lines into one with a count, speaks queued, and keeps the line in the history with its place.
+- An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that.
+- Never speak from a patch directly.
+
+`docs/f1-notes/events.md` has the full description.
+
+## A setting
+
+In your area's `RegisterSettings`, which runs before the saved file is read:
+
+```csharp
+var category = new CategorySetting("map", STRINGS.ONIACCESS.CONFIG.SECTION_TILE_CURSOR);
+_lockZoom = new BoolSetting("lock_zoom", STRINGS.ONIACCESS.CONFIG.LOCK_ZOOM, true);
+category.Add(_lockZoom);
+ModSettings.Root.Add(category);
+```
+
+- Keep the setting in a static field and read `.Value` when you need it; set the field to null in `Dispose`.
+- The saved name is the path of keys (`map.lock_zoom`): do not rename a key once released. Only values that differ from the default are saved.
+- Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), the nullable ones (follow another setting until changed), and `CategorySetting` for a group.
+- The settings live in `settings.json` in the mod's data folder. The released mod's `oni-access-config.yml` is read once, on the first run, for the speech choices and the custom scanner categories, and is never written.
+
+`docs/f1-notes/settings.md` has the full description.
+
+## A string
+
+- Mod text is a `LocString` in your area's strings file, in a `public partial class GROUP` under `public partial class ONIACCESS` (namespace `STRINGS`). The game builds the key from the class names: `STRINGS.ONIACCESS.GROUP.NAME`.
+- Search the game's own `STRINGS` in `~/oni-rig/game-source` first, and use the game's string when it has one.
+- Reuse the existing key for an existing string. Translations in six languages are matched by key alone: a renamed key loses all six without a trace, and changed English blanks them. `./test.sh` compares every key and its English with the released template; a key that has to go or change is listed with its reason in `OniAccess.Tests/strings-removed.txt`, and in your report.
+- New English follows the concise-announcement rules in `CLAUDE.md`. A sentence with variables is one string with `{0}`, never pieces glued together.
+- Use it at the call site: `string.Format(STRINGS.ONIACCESS.SPEECH.MOD_LOADED, version)`. Never look a string up by key at run time.
+
+## A details section
+
+The details screen is one screen; each of its tabs is a Tab stop, and its configuration tab is built from one typed section per side screen class of the game. The details thread (K2) owns the screen, the tabs and the section registry, and documents how a section is written and registered. The rule the foundation fixes for it:
+
+- A section is typed on the game's side screen class, names that class's own fields, and presses that class's own controls.
+- An offline test lists every side screen class in the game and fails on any without a section, so a game update that adds one breaks the build, not the player's session.
+
+Until K2 lands, `OniAccess/Screens/Details/EntityDetailsScreen.cs` is the proof: the screen over the game's `DetailsScreen`, its tab buttons as real controls, and `Subject` restarting it when another thing is selected.
+
+## Errors
+
+- Every catch logs. `Log.Error` ends the player's session, on purpose: use it for anything that costs the player speech or a feature or falls back to something worse. `Log.Warn` is for what does not touch play.
+- No defensive null handling: null-check only where null is a legitimate, expected state.
+- A throw in a screen's `Build`, in a node's handler or in a screen hook is caught by the framework, logged as an error once, and does not take the other screens down. In the tester's game the session goes on and the error is read with `/log?level=error`.
+
+## Trying it
+
+Area threads do not launch the game. Ask the orchestrator for a test; the tester drives the game through the dev server:
+
+- `GET /state`: the scene, the mod's screen stack, the live key categories.
+- `GET /graph`: the focused screen as it would be spoken, one line per control. The fastest way to see a whole screen.
+- `GET /gui`: the game's screen stack and whether a mod screen covers each; `/gui?path=NAME` dumps the live UI under a name, for screens the mod does not cover yet.
+- `POST /input` with `key DownArrow`, `key Return`, `key F+ctrl` or `action Escape`: a physical key, seen by the mod and by the game. The reply ends with the lines spoken.
+- `POST /type`: letters for type-ahead. `GET /keys`: the keys live right now.
+- `GET /speech?since=N` and `GET /log?level=error`.
+
+Check every time: the screen's name is spoken when it opens; a screen the game opens by itself does not cut off speech; Escape closes it and focus returns where it was; a disabled control says so; nothing is read twice; no error in the log.

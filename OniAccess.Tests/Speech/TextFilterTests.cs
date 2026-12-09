@@ -1,0 +1,194 @@
+using OniAccess.Speech;
+using Xunit;
+
+namespace OniAccess.Tests.Speech {
+	/// <summary>
+	/// Offline tests for the filter every spoken line passes through. The
+	/// sprite words and the plant mutation label are the mod's and the game's
+	/// own strings, read as they are in English.
+	/// </summary>
+	static class TextFilterTests {
+		private static (string, bool, string) Assert(string name, bool ok, string detail)
+			=> (name, ok, ok ? "OK" : detail);
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsBold() {
+			string result = TextFilter.FilterForSpeech("<b>Warning</b>");
+			bool ok = result == "Warning";
+			return Assert("TextFilterStripsBold", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsColor() {
+			string result = TextFilter.FilterForSpeech("<color=#FF0000>Hot</color>");
+			bool ok = result == "Hot";
+			return Assert("TextFilterStripsColor", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsNested() {
+			string result = TextFilter.FilterForSpeech("<b><color=red>Alert</color></b>");
+			bool ok = result == "Alert";
+			return Assert("TextFilterStripsNested", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterConvertsSpriteToText() {
+			string result = TextFilter.FilterForSpeech("<sprite name=warning>Pipe broken");
+			bool ok = result == "warning: Pipe broken";
+			return Assert("TextFilterConvertsSpriteToText", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsUnregisteredSprite() {
+			string result = TextFilter.FilterForSpeech("<sprite name=decorative_icon>text");
+			bool ok = result == "text";
+			return Assert("TextFilterStripsUnregisteredSprite", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsTmpBracketSprites() {
+			string result = TextFilter.FilterForSpeech("[icon_name] some text");
+			bool ok = result == "some text";
+			return Assert("TextFilterStripsTmpBracketSprites", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterHandlesLinkTags() {
+			string result = TextFilter.FilterForSpeech("<link=\"LINK_ID\">Click here</link>");
+			bool ok = result == "Click here";
+			return Assert("TextFilterHandlesLinkTags", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterNormalizesWhitespace() {
+			string result = TextFilter.FilterForSpeech("word1   word2\n\nword3");
+			bool ok = result == "word1 word2 word3";
+			return Assert("TextFilterNormalizesWhitespace", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterHandlesEmptyAndNull() {
+			string nullResult = TextFilter.FilterForSpeech(null);
+			string emptyResult = TextFilter.FilterForSpeech("");
+
+			bool ok = nullResult == "" && emptyResult == "";
+			return Assert("TextFilterHandlesEmptyAndNull", ok,
+				$"null->\"{nullResult}\", empty->\"{emptyResult}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterPreservesPlainText() {
+			string input = "Copper Ore, 200 kg, 25\u00B0C";
+			string result = TextFilter.FilterForSpeech(input);
+			bool ok = result == "Copper Ore, 200 kg, 25\u00B0";
+			return Assert("TextFilterPreservesPlainText", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsHotkey() {
+			string result = TextFilter.FilterForSpeech("Build a Ladder {Hotkey}");
+			bool ok = result == "Build a Ladder";
+			return Assert("TextFilterStripsHotkey", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsSizeStyle() {
+			string result = TextFilter.FilterForSpeech("<size=10><style=\"KKeyword\">text</style></size>");
+			bool ok = result == "text";
+			return Assert("TextFilterStripsSizeStyle", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterUnclosedTag() {
+			string result = TextFilter.FilterForSpeech("<b>Bold text");
+			bool ok = result == "Bold text";
+			return Assert("TextFilterUnclosedTag", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterMismatchedTags() {
+			string result = TextFilter.FilterForSpeech("<b>text</color>");
+			bool ok = result == "text";
+			return Assert("TextFilterMismatchedTags", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterSpriteNameCaseInsensitive() {
+			string result = TextFilter.FilterForSpeech("<sprite name=WARNING>text");
+			bool ok = result == "warning: text";
+			return Assert("TextFilterSpriteNameCaseInsensitive", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterReplacesMasculineOrdinalDegree() {
+			string result = TextFilter.FilterForSpeech("21.9 \u00BAC");
+			bool ok = result == "21.9 \u00B0";
+			return Assert("TextFilterReplacesMasculineOrdinalDegree", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsTempUnitCelsius() {
+			string result = TextFilter.FilterForSpeech("21.9 \u00B0C");
+			bool ok = result == "21.9 \u00B0";
+			return Assert("TextFilterStripsTempUnitCelsius", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsTempUnitFahrenheit() {
+			string result = TextFilter.FilterForSpeech("71.4 \u00B0F");
+			bool ok = result == "71.4 \u00B0";
+			return Assert("TextFilterStripsTempUnitFahrenheit", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterPreservesKelvin() {
+			string result = TextFilter.FilterForSpeech("294.3 K");
+			bool ok = result == "294.3 K";
+			return Assert("TextFilterPreservesKelvin", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsBullet() {
+			string result = TextFilter.FilterForSpeech("\u2022 One or more Duplicants are missing a bed");
+			bool ok = result == "One or more Duplicants are missing a bed";
+			return Assert("TextFilterStripsBullet", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterPreservesNumericBrackets() {
+			string result = TextFilter.FilterForSpeech("Growing [45%]");
+			bool ok = result == "Growing 45%";
+			return Assert("TextFilterPreservesNumericBrackets", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsControlChars() {
+			string result = TextFilter.FilterForSpeech("Hello\x00World");
+			bool ok = result == "HelloWorld";
+			return Assert("TextFilterStripsControlChars", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterCombinedMarkup() {
+			string result = TextFilter.FilterForSpeech(
+				"<sprite name=warning><b><color=red>Overheat [45%]</color></b> {Hotkey}Ctrl+X");
+			bool ok = result == "warning: Overheat 45%";
+			return Assert("TextFilterCombinedMarkup", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterStripsOriginalMutation() {
+			string result = TextFilter.FilterForSpeech("Mealwood (Original)");
+			bool ok = result == "Mealwood";
+			return Assert("TextFilterStripsOriginalMutation", ok, $"got \"{result}\"");
+		}
+
+		[Fact]
+		private static (string, bool, string) TextFilterPreservesMutatedPlant() {
+			string result = TextFilter.FilterForSpeech("Mealwood (Squashed, Exuberant)");
+			bool ok = result == "Mealwood (Squashed, Exuberant)";
+			return Assert("TextFilterPreservesMutatedPlant", ok, $"got \"{result}\"");
+		}
+	}
+}

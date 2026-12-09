@@ -1,0 +1,470 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using OniAccess.UI;
+using OniAccess.UI.Graph;
+using Xunit;
+
+namespace OniAccess.Tests.UI {
+	/// <summary>The navigator on a screen a test declares: what a key moves, what is spoken and as
+	/// which kind of line, and which of the game's two menu sounds plays.</summary>
+	public class GraphNavigatorTests: IDisposable {
+		private NavKit _nav;
+
+		public void Dispose() => _nav?.Dispose();
+
+		private static ControlId Id(string key) => ControlId.Structural(key);
+		private static NodeVtable Line(string text) => GraphNodes.Text(() => text);
+
+		private static TestScreen List(params string[] lines) => new TestScreen {
+			Content = b => {
+				foreach (string line in lines) b.AddItem(Id(line), Line(line));
+			},
+		};
+
+		// A top level of total, food (meat, bread) and fuel (coal, wood).
+		private static void Goods(GraphBuilder b) {
+			b.AddItem(Id("total"), Line("total"));
+			b.BeginGroup(Id("food"), GraphNodes.Group(() => "food")).AddItem(Id("meat"), Line("meat")).AddItem(Id("bread"), Line("bread")).EndGroup();
+			b.BeginGroup(Id("fuel"), GraphNodes.Group(() => "fuel")).AddItem(Id("coal"), Line("coal")).AddItem(Id("wood"), Line("wood")).EndGroup();
+		}
+
+		// ---- landing and moving ----
+
+		[Fact]
+		public void TheLandingOnANewScreenIsSpokenOnceAsAScreenChange() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.PushContext("Options");
+					b.AddItem(Id("a"), Line("alpha")).AddItem(Id("b"), Line("beta"));
+					b.PopContext();
+				},
+			});
+			Assert.Equal(new[] { "ScreenChange: Options, alpha" }, _nav.Take());
+			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void DownAnswersTheKeyWithTheStepSoundAndGoesRoundWithTheClick() {
+			_nav = new NavKit(List("alpha", "beta"));
+			_nav.Take();
+			Assert.True(_nav.Press("ui.down"));
+			Assert.Equal(new[] { "KeyAnswer: beta" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+			_nav.Press("ui.down");
+			Assert.Equal(new[] { "KeyAnswer: alpha" }, _nav.Take());
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+			_nav.Press("ui.up");
+			Assert.Equal("beta", _nav.At);
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+		}
+
+		[Fact]
+		public void AListOfOneLineIsSilentOnUpAndDown() {
+			_nav = new NavKit(List("alone"));
+			_nav.Take();
+			_nav.Press("ui.down");
+			_nav.Press("ui.up");
+			Assert.Empty(_nav.Take());
+			Assert.Empty(_nav.TakeSounds());
+		}
+
+		[Fact]
+		public void HomeReadsTheFirstLineWithTheStepSoundEvenWhenFocusIsOnIt() {
+			_nav = new NavKit(List("alpha", "beta", "gamma"));
+			_nav.Take();
+			_nav.Press("ui.home");
+			Assert.Equal(new[] { "KeyAnswer: alpha" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+			_nav.Press("ui.end");
+			Assert.Equal(new[] { "KeyAnswer: gamma" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+		}
+
+		[Fact]
+		public void TabGoesRoundTheStopsWithTheClickAndIsSilentWithOneStop() {
+			var screen = new TestScreen {
+				Content = b => {
+					b.BeginStop("left").AddItem(Id("a"), Line("alpha"));
+					b.BeginStop("right").AddItem(Id("b"), Line("beta"));
+				},
+			};
+			_nav = new NavKit(screen);
+			_nav.Take();
+			_nav.Press("ui.next");
+			Assert.Equal(new[] { "KeyAnswer: beta" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+			_nav.Press("ui.next");
+			Assert.Equal("a", _nav.At);
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+			_nav.Press("ui.prev");
+			Assert.Equal("b", _nav.At);
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+
+			_nav.Dispose();
+			_nav = new NavKit(List("alpha", "beta"));
+			_nav.Take();
+			Assert.True(_nav.Press("ui.next"));
+			Assert.Empty(_nav.Take());
+			Assert.Empty(_nav.TakeSounds());
+		}
+
+		// ---- groups ----
+
+		[Fact]
+		public void RightGoesIntoAGroupAndLeftComesBackOutWithNoSound() {
+			_nav = new NavKit(new TestScreen { Content = Goods });
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.TakeSounds();
+			_nav.Press("ui.right");
+			// The group is where the player came from: only the line is read.
+			Assert.Equal(new[] { "KeyAnswer: meat" }, _nav.Take());
+			_nav.Press("ui.right"); // a line with nothing under it
+			Assert.Empty(_nav.Take());
+			_nav.Press("ui.left");
+			Assert.Equal(new[] { "KeyAnswer: food" }, _nav.Take());
+			_nav.Press("ui.left"); // the top level
+			Assert.Empty(_nav.Take());
+			Assert.Empty(_nav.TakeSounds());
+		}
+
+		[Fact]
+		public void EnterGoesIntoAGroupThatHasNoPressOfItsOwn() {
+			_nav = new NavKit(new TestScreen { Content = Goods });
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal("meat", _nav.At);
+			Assert.Equal(new[] { "KeyAnswer: meat" }, _nav.Take());
+		}
+
+		[Fact]
+		public void DownRunsOnIntoTheNextGroupAndNamesIt() {
+			_nav = new NavKit(new TestScreen { Content = Goods });
+			_nav.Press("ui.down");
+			_nav.Press("ui.right");
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.TakeSounds();
+			_nav.Press("ui.down"); // bread is the last line of food
+			Assert.Equal(new[] { "KeyAnswer: fuel, coal" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+			_nav.Press("ui.down");
+			_nav.Press("ui.down"); // round from the last line of the level to its first
+			Assert.Equal("meat", _nav.At);
+			Assert.Equal(new[] { "step", "wrap" }, _nav.TakeSounds());
+		}
+
+		[Fact]
+		public void TheGroupJumpGoesToTheFirstLineOfTheNextGroupAndIsDownOnTheTopLevel() {
+			_nav = new NavKit(new TestScreen { Content = Goods });
+			_nav.Press("ui.groupNext"); // top level: as Down
+			Assert.Equal("food", _nav.At);
+			_nav.Press("ui.right");
+			_nav.Take();
+			_nav.TakeSounds();
+			_nav.Press("ui.groupNext");
+			Assert.Equal(new[] { "KeyAnswer: fuel, coal" }, _nav.Take());
+			Assert.Equal(new[] { "step" }, _nav.TakeSounds());
+			_nav.Press("ui.groupNext"); // round to the first group
+			Assert.Equal("meat", _nav.At);
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+		}
+
+		[Fact]
+		public void AFlatListLeavesTheGroupJumpAlone() {
+			_nav = new NavKit(List("alpha", "beta"));
+			_nav.Take();
+			Assert.False(_nav.Press("ui.groupNext"));
+			Assert.Equal("alpha", _nav.At);
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void MovesOnTheThirdLevelStayInsideTheSectionWhenTheScreenSaysSo() {
+			// Two sections, each with stores of contents: Up and Down among the contents must
+			// not leave the section.
+			System.Action<GraphBuilder> content = b => {
+				b.BeginGroup(Id("north"), GraphNodes.Group(() => "north"));
+				b.BeginGroup(Id("bin"), GraphNodes.Group(() => "bin")).AddItem(Id("sand"), Line("sand")).EndGroup();
+				b.BeginGroup(Id("tank"), GraphNodes.Group(() => "tank")).AddItem(Id("water"), Line("water")).EndGroup();
+				b.EndGroup();
+				b.BeginGroup(Id("south"), GraphNodes.Group(() => "south"));
+				b.BeginGroup(Id("crate"), GraphNodes.Group(() => "crate")).AddItem(Id("ore"), Line("ore")).EndGroup();
+				b.EndGroup();
+			};
+			_nav = new NavKit(new TestScreen { Content = content, Cross = CrossingScope.WithinGrandparent });
+			_nav.Press("ui.right");
+			_nav.Press("ui.right");
+			Assert.Equal("sand", _nav.At);
+			_nav.Press("ui.down");
+			Assert.Equal("water", _nav.At);
+			_nav.Take();
+			_nav.Press("ui.down");
+			Assert.Equal("sand", _nav.At); // round inside north, not on to ore
+			_nav.Dispose();
+
+			_nav = new NavKit(new TestScreen { Content = content });
+			_nav.Press("ui.right");
+			_nav.Press("ui.right");
+			_nav.Press("ui.down");
+			_nav.Press("ui.down");
+			Assert.Equal("ore", _nav.At);
+		}
+
+		// ---- pressing and values ----
+
+		[Fact]
+		public void EnterSpeaksTheNewStateOnceAndAChangeFromTheGameIsALiveChange() {
+			bool on = false;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("sound"), GraphNodes.Toggle(() => "Sound", () => on, () => on = !on)),
+			});
+			Assert.Equal(new[] { "ScreenChange: Sound, off" }, _nav.Take());
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: on" }, _nav.Take());
+			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Empty(_nav.Take()); // the live value was just said in answer to the key
+			on = false;
+			_nav.Tick();
+			Assert.Equal(new[] { "LiveChange: off" }, _nav.Take());
+		}
+
+		[Fact]
+		public void LeftAndRightChangeAFocusedValueByTheStepTheModifiersAskFor() {
+			int value = 5;
+			var steps = new List<string>();
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("volume"), GraphNodes.Slider(() => "Volume", () => value.ToString(), (sign, step) => {
+					steps.Add(sign + " " + step);
+					value += sign;
+				})),
+			});
+			_nav.Take();
+			_nav.Step = AdjustStep.Large;
+			Assert.True(_nav.Press("ui.right"));
+			_nav.Step = AdjustStep.Small;
+			_nav.Press("ui.left");
+			Assert.Equal(new[] { "1 Large", "-1 Small" }, steps.ToArray());
+			Assert.Equal(new[] { "KeyAnswer: 6", "KeyAnswer: 5" }, _nav.Take());
+		}
+
+		[Fact]
+		public void ADisabledControlIsListedAndSaysWhy() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("print"), GraphNodes.Button(() => "Print", () => { }, () => false, () => "Needs research")),
+			});
+			Assert.Equal(new[] { "ScreenChange: Print, unavailable, Needs research" }, _nav.Take());
+		}
+
+		[Fact]
+		public void TheRoleWordAndThePositionAreSpokenOnlyWithTheVerboseInterfaceOn() {
+			var screen = new TestScreen {
+				Content = b => {
+					b.AddItem(Id("dig"), GraphNodes.Button(() => "Dig", () => { }).WithTooltip(() => "Marks tiles to be dug"));
+					b.AddItem(Id("mop"), GraphNodes.Button(() => "Mop", () => { }));
+				},
+			};
+			_nav = new NavKit(screen);
+			Assert.Equal(new[] { "ScreenChange: Dig, Marks tiles to be dug" }, _nav.Take());
+			_nav.Verbose = true;
+			_nav.Press("ui.down");
+			_nav.Press("ui.up");
+			// Today's order: the control's own text, the role, the tooltip, the count.
+			Assert.Equal(new[] { "KeyAnswer: Mop, button, 2 of 2", "KeyAnswer: Dig, button, Marks tiles to be dug, 1 of 2" }, _nav.Take());
+		}
+
+		// ---- the game changing things ----
+
+		[Fact]
+		public void WhenTheFocusedRowGoesFocusLandsOnItsNeighbourAndSaysSo() {
+			var rows = new List<string> { "alpha", "beta", "gamma" };
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					foreach (string row in rows) b.AddItem(Id(row), Line(row));
+				},
+			});
+			_nav.Press("ui.down");
+			_nav.Take();
+			rows.Remove("beta");
+			_nav.Tick(0.6f);
+			Assert.Equal("gamma", _nav.At);
+			Assert.Equal(new[] { "LiveChange: gamma" }, _nav.Take());
+		}
+
+		[Fact]
+		public void TheIdleRebuildRunsTwiceASecondAndAKeyRebuildsAtOnce() {
+			var screen = List("alpha", "beta");
+			_nav = new NavKit(screen);
+			int afterLanding = screen.Builds;
+			for (int i = 0; i < 20; i++) _nav.Tick(0.02f); // 0.4 seconds of frames
+			Assert.Equal(afterLanding, screen.Builds);
+			_nav.Tick(0.2f);
+			Assert.Equal(afterLanding + 1, screen.Builds);
+			_nav.Press("ui.down");
+			Assert.True(screen.Builds > afterLanding + 1);
+		}
+
+		[Fact]
+		public void AValueThatChangesBetweenRebuildsIsStillSpokenAtOnce() {
+			string amount = "5";
+			var screen = new TestScreen {
+				Content = b => b.AddItem(Id("water"), new NodeVtable {
+					Announcements = new[] { GraphNodes.LabelPart(() => "Water"), GraphNodes.ValuePart(() => amount) },
+				}),
+			};
+			_nav = new NavKit(screen);
+			_nav.Take();
+			int builds = screen.Builds;
+			amount = "6";
+			_nav.Tick(0.02f);
+			Assert.Equal(new[] { "LiveChange: 6" }, _nav.Take());
+			Assert.Equal(builds, screen.Builds);
+		}
+
+		[Fact]
+		public void APressedButtonThatGoesAwayIsFollowedAfterAMomentNotAHalfSecond() {
+			var rows = new List<string> { "open", "other" };
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					foreach (string row in rows) {
+						string name = row;
+						b.AddItem(Id(name), GraphNodes.Button(() => name, () => rows.Remove(name)));
+					}
+				},
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick(0.02f);
+			// The button may have opened a screen that is a moment in coming: where focus fell is
+			// not read in front of it.
+			Assert.Empty(_nav.Take());
+			_nav.Tick(0.1f);
+			Assert.Equal(new[] { "LiveChange: other" }, _nav.Take());
+		}
+
+		// ---- screens coming and going ----
+
+		[Fact]
+		public void FocusComingBackToAScreenReadsTheControlAloneNotItsPathAgain() {
+			var first = new TestScreen {
+				Name = "first",
+				Content = b => {
+					b.PushContext("Options");
+					b.AddItem(Id("a"), Line("alpha")).AddItem(Id("b"), Line("beta"));
+					b.PopContext();
+				},
+			};
+			_nav = new NavKit(first);
+			_nav.Press("ui.down");
+			_nav.Open(new TestScreen { Name = "second", Content = b => b.AddItem(Id("x"), Line("over")) });
+			_nav.Take();
+			_nav.Open(first);
+			Assert.Equal(new[] { "ScreenChange: beta" }, _nav.Take());
+			Assert.Equal("b", _nav.At);
+		}
+
+		[Fact]
+		public void AClosedScreenStartsAtItsTopAgain() {
+			var first = List("alpha", "beta");
+			_nav = new NavKit(first);
+			_nav.Press("ui.down");
+			_nav.Open(List("over"));
+			Navigation.ScreenClosed(first);
+			_nav.Take();
+			_nav.Open(first);
+			Assert.Equal(new[] { "ScreenChange: alpha" }, _nav.Take());
+		}
+
+		[Fact]
+		public void AScreenThatStartsUnfocusedIsEnteredWithTabAndLeftWithEscape() {
+			var map = new TestScreen {
+				Name = "Map", Unfocused = true, GoesToGame = true,
+				Content = b => b.BeginStop("hud").AddItem(Id("a"), Line("alpha")).AddItem(Id("b"), Line("beta")),
+			};
+			_nav = new NavKit(map);
+			Assert.Empty(_nav.Take());
+			Assert.False(Navigation.HasFocus);
+			Assert.True(Navigation.BackGoesToGame); // nothing of the mod's to close: Escape is the game's
+			Assert.False(_nav.Press("ui.down"));    // the arrows are the cursor's
+			_nav.Press("ui.next");
+			Assert.Equal(new[] { "KeyAnswer: alpha" }, _nav.Take());
+			Assert.False(Navigation.BackGoesToGame);
+			Assert.True(_nav.Press("ui.back"));
+			Assert.False(Navigation.HasFocus);
+			Assert.Equal(new[] { "KeyAnswer: Map" }, _nav.Take());
+			Assert.Equal(0, map.BackCalls);
+		}
+
+		[Fact]
+		public void EscapeLeavesAGroupFirstThenIsTheScreens() {
+			var screen = new TestScreen { Content = Goods, GoesToGame = true };
+			_nav = new NavKit(screen);
+			Assert.True(Navigation.BackGoesToGame);
+			_nav.Press("ui.down");
+			_nav.Press("ui.right");
+			_nav.Take();
+			Assert.False(Navigation.BackGoesToGame);
+			_nav.Press("ui.back");
+			Assert.Equal(new[] { "KeyAnswer: food" }, _nav.Take());
+			Assert.Equal(0, screen.BackCalls);
+			Assert.True(Navigation.BackGoesToGame);
+			_nav.Press("ui.back"); // a screen that closes itself would not get this far: the key yields
+			Assert.Equal(1, screen.BackCalls);
+		}
+
+		// ---- failures ----
+
+		[Fact]
+		public void ABuildThatThrowsIsReportedOnceAndTheFrameGoesOn() {
+			_nav = new NavKit(new TestScreen { Content = b => throw new InvalidOperationException("no view") });
+			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Equal(1, _nav.Errors.Count);
+			Assert.True(_nav.Errors[0].Contains("no view"), _nav.Errors[0]);
+			Assert.False(_nav.Press("ui.down"));
+		}
+
+		[Fact]
+		public void AHandlerThatThrowsIsReportedAndTheKeyCountsAsTaken() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("bad"), GraphNodes.Button(() => "Bad", () => throw new InvalidOperationException("gone"))),
+			});
+			Assert.True(_nav.Press("ui.activate"));
+			Assert.True(_nav.Errors.Count == 1 && _nav.Errors[0].Contains("ui.activate") && _nav.Errors[0].Contains("gone"), string.Join(" | ", _nav.Errors));
+		}
+
+		// ---- line review ----
+
+		[Fact]
+		public void TheReviewTextPutsTheTooltipAndTheCountOnLinesOfTheirOwn() {
+			string amount = "5";
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("water"), new NodeVtable {
+						ControlType = ControlTypes.Button,
+						Announcements = new[] { GraphNodes.LabelPart(() => "Water"), GraphNodes.ValuePart(() => amount), GraphNodes.TooltipPart(() => "Clean and cold") },
+					});
+					b.AddItem(Id("sand"), Line("Sand"));
+				},
+			});
+			Assert.Equal("Water, 5. Clean and cold", Navigation.FocusedText());
+			object identity = Navigation.FocusedIdentity;
+			amount = "6"; // read live, and the same control
+			Assert.Equal("Water, 6. Clean and cold", Navigation.FocusedText());
+			Assert.True(identity.Equals(Navigation.FocusedIdentity));
+			_nav.Verbose = true;
+			Assert.Equal("Water, 6, button. Clean and cold. 1 of 2", Navigation.FocusedText());
+			_nav.Press("ui.down");
+			Assert.False(identity.Equals(Navigation.FocusedIdentity));
+			_nav.Dispose();
+			_nav = null;
+			Assert.Null(Navigation.FocusedText());
+			Assert.Null(Navigation.FocusedIdentity);
+		}
+	}
+}

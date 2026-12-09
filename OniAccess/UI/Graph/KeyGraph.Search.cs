@@ -1,0 +1,126 @@
+using System.Collections.Generic;
+
+namespace OniAccess.UI.Graph {
+	/// <summary>Which nodes of the focused Tab stop a type-ahead search ranges over.</summary>
+	public enum SearchScope {
+		/// <summary>Every node with nothing under it, at any depth, in tree order. A group is left
+		/// out when it has lines of its own and counts when it has none, so a tool on the top level
+		/// and a building two groups down are found by the same search.</summary>
+		Leaves,
+
+		/// <summary>The nodes as deep as the focused one, in every group: the level the player is
+		/// on.</summary>
+		CurrentLevel,
+
+		/// <summary>The top level of the stop, however deep the focus is.</summary>
+		Roots,
+	}
+
+	/// <summary>One node a search may land on, with its place in the tree.</summary>
+	public sealed class SearchCandidate {
+		/// <summary>The node, from the render the search read. It may sit inside a closed group or
+		/// submenu and so be absent from the current render; land on it with
+		/// <see cref="KeyGraph.FocusInSubmenu"/> or <see cref="KeyGraph.FocusInTree"/>, which open
+		/// the way to it.</summary>
+		public GraphNode Node;
+
+		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
+		public int Depth;
+
+		/// <summary>The groups the node is inside, outermost first. Empty on the top level.</summary>
+		public IReadOnlyList<GraphNode> Groups;
+
+		/// <summary>The outermost group the node is inside, or null on the top level: what keeps
+		/// results of one top-level group together.</summary>
+		public GraphNode Root => Groups.Count > 0 ? Groups[0] : null;
+
+		/// <summary>The labels of <see cref="Groups"/>, outermost first, read live.</summary>
+		public List<string> GroupLabels() {
+			var labels = new List<string>(Groups.Count);
+			foreach (var group in Groups) labels.Add(GraphAnnouncer.FirstPartText(group));
+			return labels;
+		}
+	}
+
+	// What type-ahead searches. The candidates come from a render with every group open
+	// (RenderAll), so a line inside a closed group or a submenu is found without opening anything;
+	// only landing on a result opens the groups around it.
+	public sealed partial class KeyGraph {
+		/// <summary>
+		/// The nodes of the focused stop a search ranges over, in declaration order (tree order).
+		/// A table row gives one candidate, its first cell. Nodes marked
+		/// <see cref="NodeVtable.ExcludeFromSearch"/> are left out.
+		/// </summary>
+		/// <param name="scope">Which levels to take.</param>
+		/// <param name="fixedDepth">When 0 or more, the nodes exactly this deep are taken and
+		/// <paramref name="scope"/> is ignored.</param>
+		/// <param name="from">The render to read. Null = <see cref="RenderAll"/>, or the current
+		/// render when that is not set (then only what is open is found).</param>
+		public List<SearchCandidate> SearchCandidates(SearchScope scope, int fixedDepth = -1, GraphRender from = null) {
+			var found = new List<SearchCandidate>();
+			if (!Rerender()) return found;
+			var focus = CurrentNode;
+			if (focus == null) return found;
+			var all = from ?? RenderAll?.Invoke() ?? _current;
+
+			HashSet<ControlId> filled = null;
+			int depth = fixedDepth;
+			if (depth < 0) {
+				if (scope == SearchScope.Roots) depth = 0;
+				else if (scope == SearchScope.CurrentLevel) depth = LevelOf(focus);
+				else {
+					filled = new HashSet<ControlId>();
+					foreach (var n in all.Order) {
+						var group = SubmenuOf(n);
+						if (group != null) filled.Add(group.Id);
+					}
+				}
+			}
+
+			foreach (var n in all.Order) {
+				if (!Equals(n.StopKey, focus.StopKey)) continue;
+				if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0) continue;
+				var groups = new List<GraphNode>();
+				for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) groups.Insert(0, p);
+				if (filled != null ? filled.Contains(n.Id) : groups.Count != depth) continue;
+				// The level the player is on, kept inside the section they are in.
+				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(focus, SubmenuOf(n))) continue;
+				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
+			}
+			return found;
+		}
+
+		/// <summary>
+		/// Focus a node of the all-open render (a search result) in a tree: the closed groups around
+		/// it are opened, and no other group is closed. False when it is not there.
+		/// </summary>
+		/// <param name="column">The table column to land on in the node's row, or -1.</param>
+		/// <param name="searchOpened">The groups this search has opened so far. Those the node is
+		/// not inside are closed again, and the ones opened now are added, so stepping through
+		/// results leaves only the last result's groups open. Null = nothing is closed or
+		/// recorded.</param>
+		public bool FocusInTree(GraphNode wanted, int column, List<ControlId> searchOpened = null) {
+			if (!Rerender()) return false;
+			if (searchOpened != null) {
+				var around = new HashSet<ControlId>();
+				for (var p = SubmenuOf(wanted); p != null; p = SubmenuOf(p)) around.Add(p.Id);
+				bool closed = false;
+				for (int i = searchOpened.Count - 1; i >= 0; i--) {
+					if (around.Contains(searchOpened[i])) continue;
+					var group = _current.NodeAt(searchOpened[i]);
+					if (group != null && group.Expanded) {
+						SetExpanded(group, false);
+						closed = true;
+					}
+					searchOpened.RemoveAt(i);
+				}
+				if (closed && !Rerender()) return false;
+			}
+			if (Reveal(wanted, searchOpened) == null) return false;
+			var target = _current.NodeAt(SlideToColumn(_current, wanted.Id, column));
+			if (target == null) return false;
+			SetCurrent(target);
+			return true;
+		}
+	}
+}

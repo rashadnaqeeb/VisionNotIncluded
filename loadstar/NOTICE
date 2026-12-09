@@ -1,0 +1,11 @@
+Loadstar (libloadstar.dylib, loadstar.dll). https://github.com/bradjrenshaw/loadstar
+Built from commit f8a3227. The Mac library is a universal binary (x86_64 and arm64); the Windows library is 64-bit.
+scripts/vendor-loadstar.sh copies them here, gives the Mac library the install name libloadstar.dylib and signs it again ad hoc; nothing else is changed.
+MIT: LICENSES/LICENSE-Loadstar.txt.
+
+Loadstar contains:
+- miniaudio, public domain or MIT No Attribution: LICENSES/LICENSE-miniaudio.txt.
+- libloading, ISC: LICENSES/LICENSE-libloading.txt.
+- windows-rs, rtrb and the Rust standard library, used under Apache-2.0: ../prism/LICENSES/simdutf holds the Apache-2.0 text.
+
+Loadstar reaches screen readers through Prism, which it loads at run time from the same folder. Prism's own notice is ../prism/NOTICE.
