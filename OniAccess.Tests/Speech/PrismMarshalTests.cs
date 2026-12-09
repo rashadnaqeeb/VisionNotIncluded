@@ -3,8 +3,9 @@ using System.Runtime.InteropServices;
 using System.Text;
 
 using OniAccess.Speech;
+using Xunit;
 
-namespace OniAccess.Tests {
+namespace OniAccess.Tests.Speech {
 	/// <summary>
 	/// Offline tests for the boundaries that hand data to the native Prism library.
 	/// PrismBackend.ToUtf8: Prism reads to the first null byte and validates the
@@ -18,17 +19,8 @@ namespace OniAccess.Tests {
 	/// means the Macaw plugin's registry is silently never used, or a crash.
 	/// </summary>
 	static class PrismMarshalTests {
-		public static IEnumerable<(string, bool, string)> All() {
-			yield return AsciiRoundTrips();
-			yield return AccentedIsValidMultiByteUtf8();
-			yield return NotAnsiCodePage();
-			yield return NullTerminated();
-			yield return MultiByteGlyphEncoded();
-			yield return EmptyStringIsJustTerminator();
-			yield return ConfigMatchesPrismHeaderLayout();
-			yield return MacawPluginPathIsUnderHome();
-		}
 
+		[Fact]
 		private static (string, bool, string) ConfigMatchesPrismHeaderLayout() {
 			// prism.h (0.18): uint8_t version, then three pointers, three uint32_t and a
 			// bool. On 64-bit that is 48 bytes with the registry pointer at offset 8.
@@ -39,6 +31,7 @@ namespace OniAccess.Tests {
 			return Assert("ConfigMatchesPrismHeaderLayout", ok, $"size {size}, registry at {registry}, flag at {flag}");
 		}
 
+		[Fact]
 		private static (string, bool, string) MacawPluginPathIsUnderHome() {
 			// The plugin lives in the current user's home. A hardcoded user, or a
 			// relative path with a leading separator (which makes Path.Combine drop the
@@ -59,6 +52,7 @@ namespace OniAccess.Tests {
 
 		private static string Hex(byte[] b) => string.Join(" ", System.Array.ConvertAll(b, x => x.ToString("X2")));
 
+		[Fact]
 		private static (string, bool, string) AsciiRoundTrips() {
 			var bytes = PrismBackend.ToUtf8("hello");
 			// 68 65 6C 6C 6F 00
@@ -67,6 +61,7 @@ namespace OniAccess.Tests {
 			return Assert("AsciiRoundTrips", ok, Hex(bytes));
 		}
 
+		[Fact]
 		private static (string, bool, string) AccentedIsValidMultiByteUtf8() {
 			var bytes = PrismBackend.ToUtf8("café");
 			// 63 61 66 C3 A9 00 — "é" is the 2-byte sequence C3 A9, valid UTF-8.
@@ -75,6 +70,7 @@ namespace OniAccess.Tests {
 			return Assert("AccentedIsValidMultiByteUtf8", ok, Hex(bytes));
 		}
 
+		[Fact]
 		private static (string, bool, string) NotAnsiCodePage() {
 			// The bug: CharSet.Ansi (CP1252) would encode "é" as the lone byte 0xE9,
 			// which Prism rejects as an invalid UTF-8 lead byte. UTF-8 never produces
@@ -87,6 +83,7 @@ namespace OniAccess.Tests {
 			return Assert("NotAnsiCodePage", ok, Hex(bytes));
 		}
 
+		[Fact]
 		private static (string, bool, string) NullTerminated() {
 			// Prism reads to the first null, so the terminator must be the final byte
 			// and must not appear earlier in normal text.
@@ -97,6 +94,7 @@ namespace OniAccess.Tests {
 			return Assert("NullTerminated", ok, Hex(bytes));
 		}
 
+		[Fact]
 		private static (string, bool, string) MultiByteGlyphEncoded() {
 			// U+2248 (≈) is the 3-byte sequence E2 89 88. This is the character from
 			// the Prism issue that triggered the investigation.
@@ -111,6 +109,7 @@ namespace OniAccess.Tests {
 			return Assert("MultiByteGlyphEncoded", ok, Hex(bytes));
 		}
 
+		[Fact]
 		private static (string, bool, string) EmptyStringIsJustTerminator() {
 			var bytes = PrismBackend.ToUtf8("");
 			bool ok = bytes.Length == 1 && bytes[0] == 0x00;

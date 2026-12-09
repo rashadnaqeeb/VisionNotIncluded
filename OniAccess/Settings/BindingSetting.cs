@@ -52,6 +52,8 @@ namespace OniAccess.Settings {
 			ModSettings.MarkDirty();
 		}
 
+		public override bool IsDefault => !Changed;
+
 		public override object BoxedValue =>
 			_action.Bindings.Select(b => new Dictionary<string, string> {
 				{ "type", b.Type },

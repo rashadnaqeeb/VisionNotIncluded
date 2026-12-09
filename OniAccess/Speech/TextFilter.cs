@@ -8,7 +8,7 @@ namespace OniAccess.Speech {
 	/// Strips Unity Rich Text, TextMeshPro, and ONI-specific markup,
 	/// converting meaningful tags to spoken text and silently removing decorative ones.
 	///
-	/// All text must pass through FilterForSpeech before reaching SpeechEngine.
+	/// Every line passes through FilterForSpeech in <see cref="SpeechManager.Output"/>.
 	/// Filter order is critical -- sprite conversion must happen before tag stripping.
 	/// </summary>
 	public static class TextFilter {
@@ -48,15 +48,22 @@ namespace OniAccess.Speech {
 		private static readonly Regex WhitespaceRegex =
 			new Regex(@"\s+", RegexOptions.Compiled);
 
-		// Sprite name -> spoken text mapping
-		private static readonly Dictionary<string, string> _spriteTextMap =
-			new Dictionary<string, string>();
+		// Sprite name -> spoken text. The text is read when a line is filtered:
+		// the game replaces a translated string's object when a translation loads.
+		private static readonly Dictionary<string, System.Func<string>> _spriteTextMap =
+			new Dictionary<string, System.Func<string>> {
+				{ "warning", () => STRINGS.ONIACCESS.SPRITES.WARNING },
+				{ "logic_signal_green", () => STRINGS.ONIACCESS.SPRITES.LOGIC_GREEN },
+				{ "logic_signal_red", () => STRINGS.ONIACCESS.SPRITES.LOGIC_RED },
+			};
 
 		// Sprites already warned about (suppress repeated log spam)
 		private static readonly HashSet<string> _warnedSprites = new HashSet<string>();
 
 		// " (Original)" suffix the game appends to every non-mutated plant once
-		// any mutation is discovered for that species.
+		// any mutation is discovered for that species, built from the game's own
+		// word for it and rebuilt when that word changes (a translation loading).
+		private static string _originalMutationLabel;
 		private static string _originalMutationSuffix;
 
 		/// <summary>
@@ -68,27 +75,16 @@ namespace OniAccess.Speech {
 		/// <param name="spokenText">The text to speak instead of the sprite</param>
 		public static void RegisterSprite(string spriteName, string spokenText) {
 			if (!string.IsNullOrEmpty(spriteName))
-				_spriteTextMap[spriteName.ToLowerInvariant()] = spokenText ?? "";
+				_spriteTextMap[spriteName.ToLowerInvariant()] = () => spokenText ?? "";
 		}
 
-		/// <summary>
-		/// Initialize default ONI sprite mappings.
-		/// Called during mod startup to register known meaningful sprites.
-		/// </summary>
-		public static void InitializeDefaults() {
-			RegisterSprite("warning", (string)STRINGS.ONIACCESS.SPRITES.WARNING);
-			RegisterSprite("logic_signal_green", (string)STRINGS.ONIACCESS.SPRITES.LOGIC_GREEN);
-			RegisterSprite("logic_signal_red", (string)STRINGS.ONIACCESS.SPRITES.LOGIC_RED);
-			SetOriginalMutationLabel((string)STRINGS.CREATURES.PLANT_MUTATIONS.NONE.NAME);
-		}
-
-		/// <summary>
-		/// Set the "original plant" mutation label that should be stripped from
-		/// plant names. Called by InitializeDefaults with the game's localized
-		/// string; tests can call directly with a literal.
-		/// </summary>
-		public static void SetOriginalMutationLabel(string label) {
-			_originalMutationSuffix = string.IsNullOrEmpty(label) ? null : " (" + label + ")";
+		/// <summary>The suffix to strip for the game's "original plant" label <paramref name="label"/>.</summary>
+		private static string OriginalMutationSuffix(string label) {
+			if (!ReferenceEquals(label, _originalMutationLabel)) {
+				_originalMutationLabel = label;
+				_originalMutationSuffix = string.IsNullOrEmpty(label) ? null : " (" + label + ")";
+			}
+			return _originalMutationSuffix;
 		}
 
 		/// <summary>
@@ -128,8 +124,9 @@ namespace OniAccess.Speech {
 
 			// Strip "(Original)" mutation label the game appends to non-mutated
 			// plants once any mutation is discovered for that species.
-			if (_originalMutationSuffix != null)
-				text = text.Replace(_originalMutationSuffix, "");
+			string originalSuffix = OriginalMutationSuffix(STRINGS.CREATURES.PLANT_MUTATIONS.NONE.NAME);
+			if (originalSuffix != null)
+				text = text.Replace(originalSuffix, "");
 
 			// Resolve game template placeholders: {Hotkey/ActionName} → key name,
 			// (ClickType/click) → "click" or "press" depending on controller.
@@ -143,7 +140,8 @@ namespace OniAccess.Speech {
 			// 1. Convert known sprite tags to spoken text, log unrecognized ones
 			text = SpriteTagRegex.Replace(text, match => {
 				string spriteName = match.Groups[1].Value.Trim().ToLowerInvariant();
-				if (_spriteTextMap.TryGetValue(spriteName, out string spoken)) {
+				if (_spriteTextMap.TryGetValue(spriteName, out var word)) {
+					string spoken = word();
 					// Append space after spoken text so it separates from following content;
 					// whitespace normalization in step 7 will collapse any extra spaces
 					return string.IsNullOrEmpty(spoken) ? "" : spoken + " ";

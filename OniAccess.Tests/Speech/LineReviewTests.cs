@@ -1,29 +1,38 @@
 using System.Collections.Generic;
 
 using OniAccess.Speech;
+using Xunit;
 
-namespace OniAccess.Tests {
+namespace OniAccess.Tests.Speech {
 	/// <summary>
 	/// Offline tests for the Alt+Up/Down line reviewer. The reviewer is a pull:
-	/// the caller hands it the focused item's live announcement each press, and it
+	/// it is handed the focused item's live announcement each press, and it
 	/// splits and walks the lines with end clamping, re-splitting when the content
-	/// changes. Tests cover the splitter and the stepping/clamping logic.
+	/// changes. Tests cover the splitter, the stepping/clamping logic and the
+	/// navigator's two hooks.
 	/// </summary>
-	static class LineReviewTests {
+	public sealed class LineReviewTests: System.IDisposable {
 		private static (string, bool, string) Check(string name, bool ok, string detail)
 			=> (name, ok, ok ? "OK" : detail);
 
-		private static string _spoken;
+		private string _spoken;
 
-		private static void Arm() {
-			SpeechPipeline.Reset();
+		// Each test hears what the reviewer says through the speech manager's
+		// way out, a line per frame as in the game.
+		public LineReviewTests() {
 			LineReview.Reset();
-			_spoken = null;
-			SpeechPipeline.SpeakAction = (text, interrupt) => _spoken = text;
-			// Monotonic time so the interrupt dedup never swallows a re-spoken edge
-			// line; each Step that actually speaks must land in _spoken.
-			float t = 0f;
-			SpeechPipeline.TimeSource = () => { t += 1f; return t; };
+			SpeechManager.SendOverride = (text, interrupt) => _spoken = text;
+		}
+
+		public void Dispose() {
+			SpeechManager.Flush();
+			SpeechManager.SendOverride = null;
+			LineReview.Reset();
+		}
+
+		private void Step(string content, object focusKey, int direction) {
+			LineReview.Step(content, focusKey, direction);
+			SpeechManager.Flush();
 		}
 
 		private const string ABC = "A. B. C.";
@@ -37,7 +46,8 @@ namespace OniAccess.Tests {
 		// Segmentation (announcement -> lines)
 		// ========================================
 
-		private static (string, bool, string) SegmentSplitsOnSentence() {
+		[Fact]
+		private (string, bool, string) SegmentSplitsOnSentence() {
 			// The Vitals morale cell shape: parts joined with ". ".
 			var lines = LineReview.Segment("Mira, Morale, 7. Expectations: -5. Decor: +3.");
 			bool ok = lines.Count == 3
@@ -47,7 +57,8 @@ namespace OniAccess.Tests {
 			return Check("SegmentSplitsOnSentence", ok, string.Join(" | ", lines));
 		}
 
-		private static (string, bool, string) SegmentSplitsOnRawNewline() {
+		[Fact]
+		private (string, bool, string) SegmentSplitsOnRawNewline() {
 			// A newline survives as a line boundary because the split runs before
 			// TextFilter would collapse it to a space.
 			var lines = LineReview.Segment("First line\nSecond line\nThird line");
@@ -58,7 +69,8 @@ namespace OniAccess.Tests {
 			return Check("SegmentSplitsOnRawNewline", ok, string.Join(" | ", lines));
 		}
 
-		private static (string, bool, string) SegmentFiltersEachLine() {
+		[Fact]
+		private (string, bool, string) SegmentFiltersEachLine() {
 			var lines = LineReview.Segment("<b>Bold</b> text. <color=#fff>Colored</color> text.");
 			bool ok = lines.Count == 2
 				&& lines[0] == "Bold text."
@@ -66,7 +78,8 @@ namespace OniAccess.Tests {
 			return Check("SegmentFiltersEachLine", ok, string.Join(" | ", lines));
 		}
 
-		private static (string, bool, string) SegmentDropsEmptyLines() {
+		[Fact]
+		private (string, bool, string) SegmentDropsEmptyLines() {
 			// A fragment that filters to nothing must not become a blank line.
 			var lines = LineReview.Segment("Real line.\n<sprite name=unknownsprite>\n\nAnother line.");
 			bool ok = lines.Count == 2
@@ -75,7 +88,8 @@ namespace OniAccess.Tests {
 			return Check("SegmentDropsEmptyLines", ok, string.Join(" | ", lines));
 		}
 
-		private static (string, bool, string) SegmentEmptyInputYieldsNoLines() {
+		[Fact]
+		private (string, bool, string) SegmentEmptyInputYieldsNoLines() {
 			bool ok = LineReview.Segment(null).Count == 0
 				&& LineReview.Segment("").Count == 0;
 			return Check("SegmentEmptyInputYieldsNoLines", ok, "expected no lines");
@@ -85,107 +99,113 @@ namespace OniAccess.Tests {
 		// Stepping / clamping
 		// ========================================
 
-		private static (string, bool, string) ForwardThenClamps() {
-			Arm();
-			LineReview.Step(ABC, K1, 1); string a = _spoken;
-			LineReview.Step(ABC, K1, 1); string b = _spoken;
-			LineReview.Step(ABC, K1, 1); string c = _spoken;
-			LineReview.Step(ABC, K1, 1); string clamp = _spoken; // past the end
+		[Fact]
+		private (string, bool, string) ForwardThenClamps() {
+			Step(ABC, K1, 1); string a = _spoken;
+			Step(ABC, K1, 1); string b = _spoken;
+			Step(ABC, K1, 1); string c = _spoken;
+			Step(ABC, K1, 1); string clamp = _spoken; // past the end
 			bool ok = a == "A." && b == "B." && c == "C." && clamp == "C.";
 			return Check("ForwardThenClamps", ok, $"{a},{b},{c},{clamp}");
 		}
 
-		private static (string, bool, string) FreshUpEntersFirstLine() {
-			Arm();
-			LineReview.Step(ABC, K1, -1); // fresh state: enter at first line, not silence
+		[Fact]
+		private (string, bool, string) FreshUpEntersFirstLine() {
+			Step(ABC, K1, -1); // fresh state: enter at first line, not silence
 			bool ok = _spoken == "A.";
 			return Check("FreshUpEntersFirstLine", ok, $"spoken=\"{_spoken}\"");
 		}
 
-		private static (string, bool, string) BackwardThenClamps() {
-			Arm();
-			LineReview.Step(ABC, K1, 1); LineReview.Step(ABC, K1, 1); LineReview.Step(ABC, K1, 1); // at C
-			LineReview.Step(ABC, K1, -1); string b = _spoken;
-			LineReview.Step(ABC, K1, -1); string a = _spoken;
-			LineReview.Step(ABC, K1, -1); string clamp = _spoken; // before the start
+		[Fact]
+		private (string, bool, string) BackwardThenClamps() {
+			Step(ABC, K1, 1); Step(ABC, K1, 1); Step(ABC, K1, 1); // at C
+			Step(ABC, K1, -1); string b = _spoken;
+			Step(ABC, K1, -1); string a = _spoken;
+			Step(ABC, K1, -1); string clamp = _spoken; // before the start
 			bool ok = b == "B." && a == "A." && clamp == "A.";
 			return Check("BackwardThenClamps", ok, $"{b},{a},{clamp}");
 		}
 
-		private static (string, bool, string) SameFocusContinues() {
-			Arm();
-			LineReview.Step(ABC, K1, 1); string a = _spoken;
-			LineReview.Step(ABC, K1, 1); string b = _spoken; // same focus: advances, not rewinds
+		[Fact]
+		private (string, bool, string) SameFocusContinues() {
+			Step(ABC, K1, 1); string a = _spoken;
+			Step(ABC, K1, 1); string b = _spoken; // same focus: advances, not rewinds
 			bool ok = a == "A." && b == "B.";
 			return Check("SameFocusContinues", ok, $"{a},{b}");
 		}
 
-		private static (string, bool, string) NewFocusRewinds() {
-			Arm();
-			LineReview.Step(ABC, K1, 1); LineReview.Step(ABC, K1, 1); // at B of first item
-			LineReview.Step("X. Y.", K2, 1); // a different item rewinds to its first line
+		[Fact]
+		private (string, bool, string) NewFocusRewinds() {
+			Step(ABC, K1, 1); Step(ABC, K1, 1); // at B of first item
+			Step("X. Y.", K2, 1); // a different item rewinds to its first line
 			bool ok = _spoken == "X.";
 			return Check("NewFocusRewinds", ok, $"spoken=\"{_spoken}\"");
 		}
 
-		private static (string, bool, string) LiveValueDoesNotRewind() {
-			Arm();
+		[Fact]
+		private (string, bool, string) LiveValueDoesNotRewind() {
 			// Same focus, but its announced value ticks between presses. The cursor must
 			// keep advancing instead of resetting to line 0 -- the bug the focus key fixes.
-			LineReview.Step("A. B. C.", K1, 1); string a = _spoken;
-			LineReview.Step("A. B. D.", K1, 1); string b = _spoken; // C changed to D
-			LineReview.Step("A. B. E.", K1, 1); string c = _spoken; // D changed to E
+			Step("A. B. C.", K1, 1); string a = _spoken;
+			Step("A. B. D.", K1, 1); string b = _spoken; // C changed to D
+			Step("A. B. E.", K1, 1); string c = _spoken; // D changed to E
 			bool ok = a == "A." && b == "B." && c == "E.";
 			return Check("LiveValueDoesNotRewind", ok, $"{a},{b},{c}");
 		}
 
-		private static (string, bool, string) IdenticalContentNewFocusRewinds() {
-			Arm();
+		[Fact]
+		private (string, bool, string) IdenticalContentNewFocusRewinds() {
 			// Two distinct items whose announcements happen to be byte-identical. Moving
 			// between them must still rewind, since the focus key changed.
-			LineReview.Step("A. B.", K1, 1); LineReview.Step("A. B.", K1, 1); // at B
-			LineReview.Step("A. B.", K2, 1); // different item, same text -> rewind to A
+			Step("A. B.", K1, 1); Step("A. B.", K1, 1); // at B
+			Step("A. B.", K2, 1); // different item, same text -> rewind to A
 			bool ok = _spoken == "A.";
 			return Check("IdenticalContentNewFocusRewinds", ok, $"spoken=\"{_spoken}\"");
 		}
 
-		private static (string, bool, string) EmptyContentSaysNothing() {
-			Arm();
-			LineReview.Step(null, K1, 1); string n1 = _spoken;
+		[Fact]
+		private (string, bool, string) EmptyContentSaysNothing() {
+			Step(null, K1, 1); string n1 = _spoken;
 			_spoken = null;
-			LineReview.Step("", K1, -1); string n2 = _spoken;
+			Step("", K1, -1); string n2 = _spoken;
 			bool ok = n1 == NothingToReview && n2 == NothingToReview;
 			return Check("EmptyContentSaysNothing", ok, $"\"{n1}\",\"{n2}\"");
 		}
 
-		private static (string, bool, string) AllMarkupContentSaysNothing() {
-			Arm();
+		[Fact]
+		private (string, bool, string) AllMarkupContentSaysNothing() {
 			// Non-empty input that filters away to nothing yields no lines, so the
 			// reviewer reports nothing rather than speaking an empty string.
-			LineReview.Step("<sprite name=unknownsprite>", K1, 1);
+			Step("<sprite name=unknownsprite>", K1, 1);
 			bool ok = _spoken == NothingToReview;
 			return Check("AllMarkupContentSaysNothing", ok, $"spoken=\"{_spoken}\"");
 		}
 
-		public static IEnumerable<(string, bool, string)> All() {
-			yield return SegmentSplitsOnSentence();
-			yield return SegmentSplitsOnRawNewline();
-			yield return SegmentFiltersEachLine();
-			yield return SegmentDropsEmptyLines();
-			yield return SegmentEmptyInputYieldsNoLines();
-			yield return ForwardThenClamps();
-			yield return FreshUpEntersFirstLine();
-			yield return BackwardThenClamps();
-			yield return SameFocusContinues();
-			yield return NewFocusRewinds();
-			yield return LiveValueDoesNotRewind();
-			yield return IdenticalContentNewFocusRewinds();
-			yield return EmptyContentSaysNothing();
-			yield return AllMarkupContentSaysNothing();
-			// Restore the shared sinks the rest of the suite expects.
-			SpeechPipeline.SpeakAction = (text, interrupt) => { };
-			SpeechPipeline.TimeSource = () => 0f;
-			SpeechPipeline.Reset();
+
+		[Fact]
+		private void TheKeysReadTheNavigatorsFocusLiveAtEachPress() {
+			string text = "A. B.";
+			object focus = K1;
+			LineReview.FocusedText = () => text;
+			LineReview.FocusedIdentity = () => focus;
+			LineReview.Next();
+			SpeechManager.Flush();
+			Assert.Equal("A.", _spoken);
+			text = "A. Changed."; // the same item, a value that ticked
+			LineReview.Next();
+			SpeechManager.Flush();
+			Assert.Equal("Changed.", _spoken);
+			focus = K2; // focus moved: back to the first line
+			LineReview.Previous();
+			SpeechManager.Flush();
+			Assert.Equal("A.", _spoken);
+		}
+
+		[Fact]
+		private void WithNoNavigatorWiredThereIsNothingToReview() {
+			LineReview.Next();
+			SpeechManager.Flush();
+			Assert.Equal(NothingToReview, _spoken);
 		}
 	}
 }

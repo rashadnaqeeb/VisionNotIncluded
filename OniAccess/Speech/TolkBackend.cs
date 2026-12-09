@@ -25,67 +25,56 @@ namespace OniAccess.Speech {
 		[DllImport("Tolk.dll", CallingConvention = CallingConvention.Cdecl)]
 		private static extern bool Tolk_Silence();
 
-		private bool _initialized = false;
 		private bool _available = false;
 
-		public bool IsInitialized => _initialized;
 		public bool IsAvailable => _available;
 
-		public bool Initialize() {
-			if (_initialized) return _available;
+		/// <summary>Tolk's name for what it speaks through. Null when unavailable.</summary>
+		public string Name { get; private set; }
+
+		public bool Initialize(out string reason) {
+			reason = null;
+			if (_available) return true;
 
 			try {
 				Tolk_Load();
 				Tolk_TrySAPI(true);
-				_available = Tolk_HasSpeech();
-				_initialized = true;
-
-				if (_available) {
-					IntPtr namePtr = Tolk_DetectScreenReader();
-					string name = namePtr != IntPtr.Zero
-						? Marshal.PtrToStringUni(namePtr)
-						: "unknown";
-					Log.Info($"Tolk backend initialized with: {name}");
-				} else {
-					Log.Warn("Tolk found no speech output");
+				if (!Tolk_HasSpeech()) {
+					reason = "Tolk found no speech output";
+					Tolk_Unload();
+					return false;
 				}
-
-				return _available;
+				IntPtr namePtr = Tolk_DetectScreenReader();
+				Name = namePtr != IntPtr.Zero ? Marshal.PtrToStringUni(namePtr) : "unknown";
+				_available = true;
+				Log.Info($"Tolk backend initialized with: {Name}");
+				return true;
 			} catch (DllNotFoundException ex) {
-				Log.Error($"Tolk.dll not found: {ex}");
-				_initialized = true;
-				_available = false;
-				return false;
+				reason = "Tolk.dll was not found: " + ex.Message;
 			} catch (Exception ex) {
-				Log.Error($"Tolk init failed: {ex}");
-				_initialized = true;
-				_available = false;
-				return false;
+				reason = "Tolk failed to start: " + ex;
 			}
+			return false;
 		}
 
 		public void Shutdown() {
-			if (!_initialized) return;
-
+			if (!_available) return;
+			_available = false;
+			Name = null;
 			try {
 				Tolk_Unload();
 				Log.Info("Tolk backend shutdown");
 			} catch (Exception ex) {
 				Log.Warn($"Tolk shutdown error: {ex}");
-			} finally {
-				_initialized = false;
-				_available = false;
 			}
 		}
 
-		public void Say(string text, bool interrupt) {
-			if (!_available || string.IsNullOrEmpty(text)) return;
-
+		public string Say(string text, bool interrupt) {
+			if (!_available) return "Tolk is not open";
 			try {
-				if (!Tolk_Output(text, interrupt))
-					Log.Warn("Tolk_Output returned false");
+				return Tolk_Output(text, interrupt) ? null : "Tolk_Output returned false";
 			} catch (Exception ex) {
-				Log.Warn($"Tolk speech error: {ex}");
+				return "Tolk: " + ex;
 			}
 		}
 

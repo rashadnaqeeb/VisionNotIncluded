@@ -6,8 +6,9 @@ using System.Text;
 using System.Threading;
 
 using OniAccess.Speech;
+using Xunit;
 
-namespace OniAccess.Tests {
+namespace OniAccess.Tests.Speech {
 	/// <summary>
 	/// Offline tests for the two pure boundaries between the voice settings and Prism.
 	/// Prism rejects a rate or volume outside [0.0, 1.0] with RANGE_OUT_OF_BOUNDS, so a
@@ -25,32 +26,11 @@ namespace OniAccess.Tests {
 	/// would play whatever the oversized buffer holds.
 	/// </summary>
 	static class SpeechOutputTests {
-		public static IEnumerable<(string, bool, string)> All() {
-			yield return UnitEndpoints();
-			yield return UnitClampsOutOfRangeConfig();
-			yield return PercentRoundsFloat();
-			yield return PercentOfFailedReadIsZero();
-			yield return RateParsesWithPeriodUnderCommaLocale();
-			yield return RateRejectsOutOfRange();
-			yield return Utf8NameDecodes();
-			yield return NullNameIsNull();
-			yield return PrimaryLanguageSplitsRegionAndSuffix();
-			yield return PrimaryLanguageOfEmptyIsEmpty();
-			yield return TrimOfSilenceIsEmpty();
-			yield return TrimKeepsEdgesAndStopsAtCount();
-			yield return TrimClampsEdgesAtArrayEnds();
-			yield return TrimThresholdIsInclusive();
-			yield return NormalizeReachesTargetUnderCeiling();
-			yield return LimiterHoldsCeilingThroughSpike();
-			yield return LimiterGainIsDownBeforeThePeak();
-			yield return NormalizeLeavesSilenceAlone();
-			yield return FadeEdgesStartsAndEndsAtZero();
-			yield return FadeEdgesFitsAShortLine();
-		}
 
 		private static (string, bool, string) Assert(string name, bool ok, string detail)
 			=> (name, ok, ok ? "OK" : detail);
 
+		[Fact]
 		private static (string, bool, string) UnitEndpoints() {
 			float lo = SpeechOutputSelector.ToUnit(0);
 			float mid = SpeechOutputSelector.ToUnit(50);
@@ -59,6 +39,7 @@ namespace OniAccess.Tests {
 			return Assert("UnitEndpoints", ok, $"{lo} {mid} {hi}");
 		}
 
+		[Fact]
 		private static (string, bool, string) UnitClampsOutOfRangeConfig() {
 			// A hand-edited config of 150 or -5 must still land inside Prism's range.
 			float over = SpeechOutputSelector.ToUnit(150);
@@ -67,6 +48,7 @@ namespace OniAccess.Tests {
 			return Assert("UnitClampsOutOfRangeConfig", ok, $"{over} {under}");
 		}
 
+		[Fact]
 		private static (string, bool, string) PercentRoundsFloat() {
 			// 0.9f * 100 is 89.99999 in single precision; the slider must say 90.
 			int a = SpeechOutputSelector.ToPercent(0.9f);
@@ -76,12 +58,14 @@ namespace OniAccess.Tests {
 			return Assert("PercentRoundsFloat", ok, $"{a} {b} {c}");
 		}
 
+		[Fact]
 		private static (string, bool, string) PercentOfFailedReadIsZero() {
 			// PrismBackend.GetRate returns -1 on failure; the slider must stay in range.
 			int p = SpeechOutputSelector.ToPercent(-1f);
 			return Assert("PercentOfFailedReadIsZero", p == 0, $"{p}");
 		}
 
+		[Fact]
 		private static (string, bool, string) RateParsesWithPeriodUnderCommaLocale() {
 			var previous = Thread.CurrentThread.CurrentCulture;
 			Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
@@ -93,6 +77,7 @@ namespace OniAccess.Tests {
 			}
 		}
 
+		[Fact]
 		private static (string, bool, string) RateRejectsOutOfRange() {
 			// Prism refuses anything outside [0, 1]; a bad preference must not reach it.
 			float a = MacSpokenContent.ParseRate("1.5");
@@ -113,6 +98,7 @@ namespace OniAccess.Tests {
 			}
 		}
 
+		[Fact]
 		private static (string, bool, string) Utf8NameDecodes() {
 			// Multi-byte names (a Chinese voice, an accented one) survive intact.
 			string a = RoundTrip("婷婷");
@@ -121,11 +107,13 @@ namespace OniAccess.Tests {
 			return Assert("Utf8NameDecodes", ok, $"\"{a}\" \"{b}\"");
 		}
 
+		[Fact]
 		private static (string, bool, string) NullNameIsNull() {
 			string s = PrismBackend.PtrToUtf8(IntPtr.Zero);
 			return Assert("NullNameIsNull", s == null, $"\"{s}\"");
 		}
 
+		[Fact]
 		private static (string, bool, string) PrimaryLanguageSplitsRegionAndSuffix() {
 			// Voice tags use a hyphen (en-GB), the game's Klei codes an underscore
 			// (ru_klei), and a bare code (zh) has nothing to strip.
@@ -140,6 +128,7 @@ namespace OniAccess.Tests {
 			return Assert("PrimaryLanguageSplitsRegionAndSuffix", true, "");
 		}
 
+		[Fact]
 		private static (string, bool, string) TrimOfSilenceIsEmpty() {
 			// A line of pure silence schedules nothing, so it costs no time.
 			var samples = new float[200];
@@ -148,6 +137,7 @@ namespace OniAccess.Tests {
 			return Assert("TrimOfSilenceIsEmpty", n == 0, $"{n}");
 		}
 
+		[Fact]
 		private static (string, bool, string) TrimKeepsEdgesAndStopsAtCount() {
 			// At 1000 Hz the kept edge is 5 samples. Speech sits at 20..30 of a
 			// 100-sample render inside a 4096-sample buffer whose tail is garbage.
@@ -159,6 +149,7 @@ namespace OniAccess.Tests {
 			return Assert("TrimKeepsEdgesAndStopsAtCount", ok, $"length {trimmed.Length}");
 		}
 
+		[Fact]
 		private static (string, bool, string) TrimClampsEdgesAtArrayEnds() {
 			// Speech at the very start and end: the 5-sample edge cannot go outside the render.
 			var samples = new float[50];
@@ -169,6 +160,7 @@ namespace OniAccess.Tests {
 			return Assert("TrimClampsEdgesAtArrayEnds", ok, $"length {trimmed.Length}");
 		}
 
+		[Fact]
 		private static (string, bool, string) TrimThresholdIsInclusive() {
 			// Exactly the threshold is silence; just above it is speech, kept with
 			// its 5-sample edges at 1000 Hz.
@@ -192,6 +184,7 @@ namespace OniAccess.Tests {
 			return (float)Math.Sqrt(sum / s.Length);
 		}
 
+		[Fact]
 		private static (string, bool, string) NormalizeReachesTargetUnderCeiling() {
 			// A quiet sine (-23 dBFS RMS, like Zarvox) comes up to the target
 			// loudness with its peaks held under the ceiling; the limiter only has
@@ -204,6 +197,7 @@ namespace OniAccess.Tests {
 			return Assert("NormalizeReachesTargetUnderCeiling", ok, $"rms {rms:F3} peak {peak:F3}");
 		}
 
+		[Fact]
 		private static (string, bool, string) LimiterHoldsCeilingThroughSpike() {
 			// A lone full-scale spike in quiet speech at 4x gain: the spike is held
 			// under the ceiling and the quiet part still gets its gain.
@@ -215,6 +209,7 @@ namespace OniAccess.Tests {
 			return Assert("LimiterHoldsCeilingThroughSpike", ok, $"peak {Peak(s):F3} early {s[100]:F3} late {s[3900]:F3}");
 		}
 
+		[Fact]
 		private static (string, bool, string) LimiterGainIsDownBeforeThePeak() {
 			// The gain ramps down over the look-ahead window ahead of the peak (44
 			// samples at 22050 Hz), not at the peak; a limiter that only reacted at
@@ -228,6 +223,7 @@ namespace OniAccess.Tests {
 			return Assert("LimiterGainIsDownBeforeThePeak", ramped && s[2000] <= SpeechSamples.Ceiling + 1e-4f, $"{s[1900]:F3} {s[1970]:F3} {s[1990]:F3} {s[2000]:F3}");
 		}
 
+		[Fact]
 		private static (string, bool, string) NormalizeLeavesSilenceAlone() {
 			// Near-silence must not be lifted into audible noise: gain is capped.
 			var s = new float[1000];
@@ -239,6 +235,7 @@ namespace OniAccess.Tests {
 			return Assert("NormalizeLeavesSilenceAlone", ok && z[50] == 0f, $"{s[500]:F5} {z[50]}");
 		}
 
+		[Fact]
 		private static (string, bool, string) FadeEdgesStartsAndEndsAtZero() {
 			// A line cut off mid-waveform clicks; after fading, both ends sit at
 			// silence, the ramps rise steadily, and the middle is untouched.
@@ -258,6 +255,7 @@ namespace OniAccess.Tests {
 				$"first {s[0]} last {s[last]:F4} rising {rising} falling {falling} after-in {s[fadeIn]} before-out {s[s.Length - fadeOut - 1]}");
 		}
 
+		[Fact]
 		private static (string, bool, string) FadeEdgesFitsAShortLine() {
 			// A line shorter than both ramps still starts and ends at silence
 			// without the ramps running past each other.
@@ -272,6 +270,7 @@ namespace OniAccess.Tests {
 			return Assert("FadeEdgesFitsAShortLine", ok, $"first {s[0]} last {s[49]:F4} peak {Peak(s):F3} single {one[0]}");
 		}
 
+		[Fact]
 		private static (string, bool, string) PrimaryLanguageOfEmptyIsEmpty() {
 			// Empty never equals a real subtag, so an unknown game code or a voice
 			// without a language falls through to the unfiltered list.

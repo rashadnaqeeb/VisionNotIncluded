@@ -29,6 +29,7 @@ namespace OniAccess.Speech {
 		const byte PRISM_CONFIG_VERSION = 3;
 
 		const int PRISM_OK = 0;
+		const int PRISM_ERROR_NOT_IMPLEMENTED = 3;
 		const int PRISM_ERROR_NOT_SPEAKING = 10;
 		const int PRISM_ERROR_ALREADY_INITIALIZED = 15;
 
@@ -48,6 +49,7 @@ namespace OniAccess.Speech {
 		public const ulong BACKEND_SPEECH_DISPATCHER = 0xE3D6F895D949EBFE;
 
 		// PrismBackendFeature bits
+		const ulong FEATURE_OUTPUT = 1UL << 5;
 		const ulong FEATURE_SET_VOLUME = 1UL << 10;
 		const ulong FEATURE_SET_RATE = 1UL << 12;
 		const ulong FEATURE_GET_RATE = 1UL << 13;
@@ -107,6 +109,10 @@ namespace OniAccess.Speech {
 		[DllImport("prism", CallingConvention = CallingConvention.Cdecl)]
 		private static extern int prism_backend_speak(IntPtr backend, byte[] text, [MarshalAs(UnmanagedType.I1)] bool interrupt);
 
+		// Speech plus braille where the screen reader has both.
+		[DllImport("prism", CallingConvention = CallingConvention.Cdecl)]
+		private static extern int prism_backend_output(IntPtr backend, byte[] text, [MarshalAs(UnmanagedType.I1)] bool interrupt);
+
 		[DllImport("prism", CallingConvention = CallingConvention.Cdecl)]
 		private static extern int prism_backend_stop(IntPtr backend);
 
@@ -147,10 +153,9 @@ namespace OniAccess.Speech {
 		private readonly string _pluginLibrary;
 		private IntPtr _context = IntPtr.Zero;
 		private IntPtr _backend = IntPtr.Zero;
-		private bool _initialized = false;
 		private bool _available = false;
+		private bool _supportsOutput = false;
 
-		public bool IsInitialized => _initialized;
 		public bool IsAvailable => _available;
 
 		/// <summary>Create a backend that asks Prism for its best-ranked output.</summary>
@@ -197,8 +202,12 @@ namespace OniAccess.Speech {
 			}
 		}
 
-		public bool Initialize() {
-			if (_initialized) return _available;
+		/// <summary>True when the running backend is a screen reader: its user owns the voice and the stop key.</summary>
+		public bool IsScreenReader => _available && !SupportsVoiceControl;
+
+		public bool Initialize(out string reason) {
+			reason = null;
+			if (_available) return true;
 
 			try {
 				var config = new PrismConfig { version = PRISM_CONFIG_VERSION };
@@ -208,9 +217,7 @@ namespace OniAccess.Speech {
 				if (config.registry != IntPtr.Zero)
 					prism_registry_release(config.registry);
 				if (_context == IntPtr.Zero) {
-					Log.Error("prism_init returned null");
-					_initialized = true;
-					_available = false;
+					reason = "prism_init returned null";
 					return false;
 				}
 
@@ -221,26 +228,22 @@ namespace OniAccess.Speech {
 				}
 				if (_backend == IntPtr.Zero)
 					_backend = prism_registry_acquire_best(_context);
-				_available = _backend != IntPtr.Zero;
-				_initialized = true;
-
-				if (_available)
-					Log.Info($"Prism backend initialized with: {Name ?? "unknown"}");
-				else
-					Log.Warn("No Prism speech backend available");
-
-				return _available;
+				if (_backend == IntPtr.Zero) {
+					reason = "Prism has no speech backend that can speak";
+					Shutdown();
+					return false;
+				}
+				_available = true;
+				_supportsOutput = (prism_backend_get_features(_backend) & FEATURE_OUTPUT) != 0;
+				Log.Info($"Prism backend initialized with: {Name ?? "unknown"}");
+				return true;
 			} catch (DllNotFoundException ex) {
-				Log.Error($"Prism native library not found: {ex}");
-				_initialized = true;
-				_available = false;
-				return false;
+				reason = "the Prism native library was not found: " + ex.Message;
 			} catch (Exception ex) {
-				Log.Error($"Prism init failed: {ex}");
-				_initialized = true;
-				_available = false;
-				return false;
+				reason = "Prism failed to start: " + ex;
 			}
+			Shutdown();
+			return false;
 		}
 
 		/// <summary>The Macaw plugin's path under the current user's home.</summary>
@@ -298,23 +301,18 @@ namespace OniAccess.Speech {
 		}
 
 		public void Shutdown() {
-			if (!_initialized) return;
-
+			if (_backend == IntPtr.Zero && _context == IntPtr.Zero) return;
+			_available = false;
+			_supportsOutput = false;
+			IntPtr backend = _backend, context = _context;
+			_backend = IntPtr.Zero;
+			_context = IntPtr.Zero;
 			try {
-				if (_backend != IntPtr.Zero) {
-					prism_backend_free(_backend);
-					_backend = IntPtr.Zero;
-				}
-				if (_context != IntPtr.Zero) {
-					prism_shutdown(_context);
-					_context = IntPtr.Zero;
-				}
+				if (backend != IntPtr.Zero) prism_backend_free(backend);
+				if (context != IntPtr.Zero) prism_shutdown(context);
 				Log.Info("Prism backend shutdown");
 			} catch (Exception ex) {
 				Log.Warn($"Prism shutdown error: {ex}");
-			} finally {
-				_initialized = false;
-				_available = false;
 			}
 		}
 
@@ -351,15 +349,16 @@ namespace OniAccess.Speech {
 				: $"error code {err}";
 		}
 
-		public void Say(string text, bool interrupt) {
-			if (!_available || string.IsNullOrEmpty(text)) return;
-
+		public string Say(string text, bool interrupt) {
+			if (!_available) return "Prism is not open";
 			try {
-				int err = prism_backend_speak(_backend, ToUtf8(text), interrupt);
-				if (err != PRISM_OK)
-					Log.Warn($"Prism speech error: {ErrorText(err)}");
+				byte[] utf8 = ToUtf8(text);
+				int err = PRISM_ERROR_NOT_IMPLEMENTED;
+				if (_supportsOutput) err = prism_backend_output(_backend, utf8, interrupt);
+				if (err == PRISM_ERROR_NOT_IMPLEMENTED) err = prism_backend_speak(_backend, utf8, interrupt);
+				return err == PRISM_OK ? null : "Prism: " + ErrorText(err);
 			} catch (Exception ex) {
-				Log.Warn($"Prism speech error: {ex}");
+				return "Prism: " + ex;
 			}
 		}
 
