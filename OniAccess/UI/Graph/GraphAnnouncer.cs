@@ -4,12 +4,12 @@ using System.Text;
 
 namespace OniAccess.UI.Graph {
 	/// <summary>
-	/// Composes the spoken line for a focus change by diffing the old and new focus PATHS — each node's
+	/// Composes the spoken line for a focus change by diffing the old and new focus PATHS: each node's
 	/// ancestor chain (<see cref="GraphNode.Parent"/>) plus the node itself, compared by identity. Newly-
 	/// entered levels read outermost-first, then the landing control: "Difficulty settings, list, Normal,
 	/// radio button, selected", recursing as deep as the hierarchy goes. Sibling moves share the whole
 	/// prefix and read just the control; ascends likewise; and descending from a group onto its own child
-	/// re-announces nothing but the child — the group is on the child's chain AND is the from-node, so the
+	/// re-announces nothing but the child: the group is on the child's chain AND is the from-node, so the
 	/// prefix swallows it. The paths are rebuilt on every render from the parent pointers.
 	/// </summary>
 	public static class GraphAnnouncer {
@@ -22,7 +22,7 @@ namespace OniAccess.UI.Graph {
 			var toPath = PathOf(to);
 			var fromPath = from != null ? PathOf(from) : EmptyPath;
 
-			// Common prefix by identity — levels we were already inside (or ON: descending from a group
+			// Common prefix by identity: levels we were already inside (or ON: descending from a group
 			// onto its child keeps the group in the prefix) stay silent.
 			int i = 0;
 			while (i < fromPath.Count && i < toPath.Count && fromPath[i].Id.Equals(toPath[i].Id)) i++;
@@ -44,7 +44,7 @@ namespace OniAccess.UI.Graph {
 					var text = SubmenuText != null && j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
 					// Dedupe: a level whose label just duplicates the next level down (or the control
-					// itself — "a 'Game difficulty' section wrapping the 'Game difficulty' control").
+					// itself: "a 'Game difficulty' section wrapping the 'Game difficulty' control").
 					if (j + 1 < toPath.Count) {
 						var label = FirstPartText(toPath[j]);
 						var next = FirstPartText(toPath[j + 1]);
@@ -85,14 +85,14 @@ namespace OniAccess.UI.Graph {
 			return path;
 		}
 
-		/// <summary>Pluggable per-part filter — installed by the host to consult the user's announcement
+		/// <summary>Pluggable per-part filter: installed by the module to consult the user's announcement
 		/// settings (per control type + per kind); null (tests, boot) = everything speaks. Returning false
 		/// drops the part from readouts AND from the live watch.</summary>
 		public static Func<ControlType, NodeAnnouncement, bool> PartFilter;
 
 		/// <summary>
 		/// A node's EFFECTIVE announcement parts: the control type's common parts (the role word) merged
-		/// with the node's own — a node part overrides a common part of the same kind — sorted by the
+		/// with the node's own, a node part overrides a common part of the same kind, sorted by the
 		/// type's kind order (unknown/kindless parts append in declaration order), then filtered by the
 		/// user's settings. This is the single list readouts and the live watch operate on.
 		/// </summary>
@@ -116,7 +116,7 @@ namespace OniAccess.UI.Graph {
 					if (a != null) result.Add(a);
 
 			if (type?.Order != null && type.Order.Length > 0 && result.Count > 1) {
-				// Stable: composite key = (kind's order index, declaration index) — List.Sort alone is
+				// Stable: composite key = (kind's order index, declaration index): List.Sort alone is
 				// unstable and would scramble same-bucket (kindless) parts.
 				var keyed = new List<KeyValuePair<long, NodeAnnouncement>>(result.Count);
 				for (int i = 0; i < result.Count; i++)
@@ -151,7 +151,7 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>A node's own readout: its effective announcement parts, resolved live, non-empty ones
-		/// joined — plus, for an expandable group, its expanded/collapsed state word. The first part is
+		/// joined: plus, for an expandable group, its expanded/collapsed state word. The first part is
 		/// the control's label, so path dedupe's prefix check applies.</summary>
 		public static string LeafText(GraphNode node) => LeafText(node, null);
 
@@ -207,7 +207,7 @@ namespace OniAccess.UI.Graph {
 			return line.IndexOf(text, StringComparison.OrdinalIgnoreCase) >= 0;
 		}
 
-		/// <summary>Pluggable "n of m" wording (localized by the host); null = no auto positions.</summary>
+		/// <summary>Pluggable "n of m" wording (localized by the module); null = no auto positions.</summary>
 		public static Func<int, int, string> PositionText;
 
 		// A stand-in part handed to the PartFilter so the user's position-kind toggle governs the
@@ -215,7 +215,7 @@ namespace OniAccess.UI.Graph {
 		private static readonly NodeAnnouncement AutoPositionProbe =
 			new NodeAnnouncement(() => null, kind: AnnouncementKinds.Position);
 
-		/// <summary>Pluggable expanded/collapsed wording for group headers (localized by the host);
+		/// <summary>Pluggable expanded/collapsed wording for group headers (localized by the module);
 		/// null = groups don't speak their state.</summary>
 		public static Func<bool, string> ExpandedStateText;
 
@@ -225,7 +225,7 @@ namespace OniAccess.UI.Graph {
 
 		private static readonly NodeAnnouncement RoleProbe = new NodeAnnouncement(() => null, kind: AnnouncementKinds.Role);
 
-		/// <summary>The first announcement part's text (the label) — for dedupe and search fallbacks.</summary>
+		/// <summary>The first announcement part's text (the label): for dedupe and search fallbacks.</summary>
 		public static string FirstPartText(GraphNode node) {
 			var anns = node?.Vtable?.Announcements;
 			if (anns == null || anns.Count == 0) return null;

@@ -146,6 +146,13 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void ADuplicateDeclaredOnEveryRenderIsReportedOnce() {
+			for (int render = 0; render < 3; render++)
+				new GraphBuilder().AddItem(Id("a"), Vt("A")).AddItem(Id("a"), Vt("B")).Build();
+			Assert.Single(_reports);
+		}
+
+		[Fact]
 		public void TwoFaultsInOnePlaceAreToldApart() {
 			string message = "first";
 			var node = new GraphNode {

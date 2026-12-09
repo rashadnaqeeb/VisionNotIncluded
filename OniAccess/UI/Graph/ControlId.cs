@@ -2,16 +2,16 @@ using System;
 
 namespace OniAccess.UI.Graph {
 	/// <summary>
-	/// The identity of a control (graph node) — a two-tier identity so focus can be followed across
+	/// The identity of a control (graph node): a two-tier identity so focus can be followed across
 	/// rebuilds even when the world shifts under us. Adapted from Tanglebeep, with permission.
 	///
 	/// <para><b>Reference</b> (optional) is the game/domain object a node was derived from (a game
 	/// control, a model, an item), compared by reference identity. <b>StructuralKey</b> (always present) is a
-	/// value-equatable key — a string, or a composite such as a (region, row, col) tuple.</para>
+	/// value-equatable key: a string, or a composite such as a (region, row, col) tuple.</para>
 	///
-	/// <para>Two controls are "the same" when their references are identical (tier 1 — a perfect match
+	/// <para>Two controls are "the same" when their references are identical (tier 1: a perfect match
 	/// that follows an object that MOVED, its structural key changing) OR their structural keys are equal
-	/// (tier 2 — follows a logical control whose backing object was rebuilt: new instance, same identity).</para>
+	/// (tier 2: follows a logical control whose backing object was rebuilt: new instance, same identity).</para>
 	///
 	/// <para>Equality/hashing is defined on <see cref="StructuralKey"/> alone, so it is a stable
 	/// dictionary key (the graph stores nodes and traversal order by it). The reference tier is metadata,
@@ -37,7 +37,7 @@ namespace OniAccess.UI.Graph {
 		public static ControlId Referenced(object reference, object structuralKey)
 			=> new ControlId(reference, structuralKey);
 
-		/// <summary>A control identified by a backing object only — the object doubles as the structural
+		/// <summary>A control identified by a backing object only: the object doubles as the structural
 		/// key (equality collapses to identity). For wrapping a raw widget with no better key.</summary>
 		public static ControlId ForObject(object reference) {
 			if (reference == null) throw new ArgumentNullException(nameof(reference));

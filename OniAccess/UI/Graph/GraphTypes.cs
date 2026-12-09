@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace OniAccess.UI.Graph {
 	/// <summary>The four navigable directions between graph nodes (explicit edges). Tab-stop cycling and
 	/// region jumps are OPERATIONS over node metadata (<see cref="GraphNode.StopKey"/> /
-	/// <see cref="GraphNode.RegionKey"/>), not edges — they carry per-stop remembered positions, which a
+	/// <see cref="GraphNode.RegionKey"/>), not edges: they carry per-stop remembered positions, which a
 	/// static edge can't express.</summary>
 	public enum GraphDir {
 		Up,
@@ -34,7 +34,7 @@ namespace OniAccess.UI.Graph {
 	/// One part of a control's spoken focus readout ("Hold position" / "toggle" / "on"), resolved live at
 	/// speak time. A LIVE part is additionally watched while its node is focused: when its resolved text
 	/// changes (an async toggle settling, a value the game flips), the navigator speaks just that part
-	/// immediately — state feedback without re-reading the whole control, and without per-element watcher
+	/// immediately: state feedback without re-reading the whole control, and without per-element watcher
 	/// machinery.
 	/// </summary>
 	public sealed class NodeAnnouncement {
@@ -59,8 +59,8 @@ namespace OniAccess.UI.Graph {
 	}
 
 	/// <summary>
-	/// A CONTROL TYPE — "button", "toggle", "slider" — as a registry value rather than a C# class
-	/// (<see cref="ControlTypes"/> lists them). A type owns the speak ORDER
+	/// A CONTROL TYPE, "button", "toggle", "slider", as a registry value rather than a C# class
+	/// (the UI layer's ControlTypes lists them). A type owns the speak ORDER
 	/// of its announcement kinds and the parts COMMON to every control of the type (the localized role
 	/// word); nodes contribute their specific parts, overriding a common part of the same kind. The user's
 	/// per-type announcement settings key off <see cref="Key"/>.
@@ -104,7 +104,7 @@ namespace OniAccess.UI.Graph {
 	/// <summary>
 	/// The behaviors of a control, as data. <see cref="Announcements"/> is required (its parts compose the
 	/// spoken focus readout; the first part is the control's label for search/dedupe purposes); the rest
-	/// are optional — a null slot means the control doesn't have that behavior and the navigator speaks
+	/// are optional: a null slot means the control doesn't have that behavior and the navigator speaks
 	/// its "nothing there" feedback instead.
 	/// </summary>
 	public sealed class NodeVtable {
@@ -117,11 +117,11 @@ namespace OniAccess.UI.Graph {
 		/// applies; otherwise parts speak in declaration order.</summary>
 		public IReadOnlyList<NodeAnnouncement> Announcements;
 
-		/// <summary>The control's type (registry value) — supplies the role word, the speak order, and the
+		/// <summary>The control's type (registry value): supplies the role word, the speak order, and the
 		/// per-type announcement settings identity. Null = an untyped one-off.</summary>
 		public ControlType ControlType;
 
-		/// <summary>Optional. The node's LANDING group — the general row-vanish rule: when the
+		/// <summary>Optional. The node's LANDING group, for the general row-vanish rule: when the
 		/// focused node disappears on a rebuild, the reconcile fallback lands on the nearest
 		/// surviving node of the SAME group (next first, then previous), never on a header, lead
 		/// line or another panel. Sheets stamp their data rows with their key automatically; nodes
@@ -177,7 +177,7 @@ namespace OniAccess.UI.Graph {
 		public System.Action HoverSound;
 
 		/// <summary>Optional. The control's state line, spoken IMMEDIATELY (interrupting) after an
-		/// activation/adjust that changes state — the synchronous feedback path for rapid key repeats.
+		/// activation/adjust that changes state: the synchronous feedback path for rapid key repeats.
 		/// Asynchronous/game-driven changes ride the Live announcement watch instead.</summary>
 		public Func<string> StateText;
 
@@ -209,7 +209,7 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The node's LOGICAL COLUMN in a tabular row (0 = the row's primary), or -1 when not
 		/// tabular. Stamped by GraphSheet; the engine uses it to PRESERVE the column when focus jumps
-		/// non-directionally — the reconcile fallback after a row vanishes, and type-ahead landings —
+		/// non-directionally (the reconcile fallback after a row vanishes, and type-ahead landings)
 		/// by sliding along the destination row's Left/Right edges to the same column.</summary>
 		public int Column = -1;
 
@@ -218,7 +218,7 @@ namespace OniAccess.UI.Graph {
 	}
 
 	/// <summary>A directed edge to another node, with an optional spoken transition line (a "lane
-	/// change" — e.g. crossing into a new column band). Kept as plain data; contextual announcements are
+	/// change": e.g. crossing into a new column band). Kept as plain data; contextual announcements are
 	/// composed from node metadata by the announcer, not per-edge closures (GC discipline).</summary>
 	public sealed class Transition {
 		public ControlId Destination;
@@ -241,12 +241,12 @@ namespace OniAccess.UI.Graph {
 		/// chain IS the presentation hierarchy: the announcer prefix-diffs old/new chains by identity, so
 		/// entering a group reads its levels outermost-first and descending from a group onto its own
 		/// child re-announces nothing (the group is on the chain and is the from-node). A parent may be
-		/// non-focusable pure structure (a labeled panel — <see cref="Focusable"/> false, never in
+		/// non-focusable pure structure (a labeled panel: <see cref="Focusable"/> false, never in
 		/// Nodes/Order) or a real control (a tree group header).</summary>
 		public GraphNode Parent;
 
 		/// <summary>False for a pure-structure parent node (a labeled panel): it exists only on
-		/// <see cref="Parent"/> chains for announcements — never navigable, never in Nodes/Order.</summary>
+		/// <see cref="Parent"/> chains for announcements: never navigable, never in Nodes/Order.</summary>
 		public bool Focusable = true;
 
 		/// <summary>This node is a group that can expand/collapse (a tree section header). The engine's
@@ -266,12 +266,12 @@ namespace OniAccess.UI.Graph {
 		public object RegionKey;
 
 		/// <summary>Auto-stamped sibling position (1-based) and count, from the builder: menu-mode nodes
-		/// grouped by (parent, stop) — "3 of 10" among the siblings arrows actually reach. 0 = none
+		/// grouped by (parent, stop): "3 of 10" among the siblings arrows actually reach. 0 = none
 		/// (single sibling, raw/grid nodes, or a multi-item row member positioned within its row).</summary>
 		public int PositionIndex;
 		public int PositionCount;
 
-		/// <summary>On a parent (context/group) node: its direct children get NO auto position — for
+		/// <summary>On a parent (context/group) node: its direct children get NO auto position: for
 		/// log-like streams where "37 of 200" is noise.</summary>
 		public bool SuppressChildPositions;
 	}
@@ -279,13 +279,13 @@ namespace OniAccess.UI.Graph {
 	/// <summary>
 	/// One built snapshot of a graph: the nodes (keyed by structural identity), their order of
 	/// declaration, and where focus starts when there is no prior position. Rebuilt per operation and
-	/// thrown away — live state belongs in the node callbacks, not here.
+	/// thrown away: live state belongs in the node callbacks, not here.
 	/// </summary>
 	public sealed class GraphRender {
 		public ControlId StartKey;
 		public readonly Dictionary<ControlId, GraphNode> Nodes = new Dictionary<ControlId, GraphNode>();
 
-		/// <summary>Declaration order — drives stop/region cycling and type-ahead scan order.</summary>
+		/// <summary>Declaration order: drives stop/region cycling and type-ahead scan order.</summary>
 		public readonly List<GraphNode> Order = new List<GraphNode>();
 
 		public GraphNode NodeAt(ControlId key) {
@@ -296,7 +296,7 @@ namespace OniAccess.UI.Graph {
 	}
 
 	/// <summary>
-	/// The persistent cursor for a graph — the only thing that survives between renders. Holds where
+	/// The persistent cursor for a graph: the only thing that survives between renders. Holds where
 	/// focus is, the last computed traversal order (for closest-survivor recovery), per-stop remembered
 	/// positions (so Tab returns to where you were in a stop), and a one-shot move request.
 	/// </summary>
@@ -314,7 +314,7 @@ namespace OniAccess.UI.Graph {
 		/// -1. The reconcile fallback slides to this column when the focused row vanished.</summary>
 		public int LastColumn = -1;
 
-		/// <summary>The focused node's <see cref="NodeVtable.LandGroup"/> (null when it had none) —
+		/// <summary>The focused node's <see cref="NodeVtable.LandGroup"/> (null when it had none):
 		/// the row-vanish fallback prefers survivors of this group.</summary>
 		public string LastLandGroup;
 

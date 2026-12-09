@@ -79,7 +79,7 @@ namespace OniAccess.Tests.Graph {
 				.StartRow("grid").AddItem(Id("b1"), Vt("B1")).EndRow()
 				.Build();
 
-			// Column 2 doesn't exist below → first item.
+			// Column 2 doesn't exist below: first item.
 			Assert.Equal(Id("b1"), render.Nodes[Id("a3")].Transitions[GraphDir.Down].Destination);
 		}
 
@@ -135,7 +135,7 @@ namespace OniAccess.Tests.Graph {
 			Assert.True(collapsed.Nodes.ContainsKey(Id("combat")));
 			Assert.True(collapsed.Nodes[Id("combat")].Expandable);
 			Assert.False(collapsed.Nodes[Id("combat")].Expanded);
-			Assert.False(collapsed.Nodes.ContainsKey(Id("pause")));  // collapsed → children swallowed
+			Assert.False(collapsed.Nodes.ContainsKey(Id("pause")));  // collapsed: children swallowed
 			Assert.False(collapsed.Nodes.ContainsKey(Id("nested")));
 			Assert.True(collapsed.Nodes.ContainsKey(Id("after")));
 
@@ -143,8 +143,8 @@ namespace OniAccess.Tests.Graph {
 			var expanded = Build();
 			Assert.True(expanded.Nodes.ContainsKey(Id("pause")));
 			Assert.Same(expanded.Nodes[Id("combat")], expanded.Nodes[Id("pause")].Parent);
-			Assert.True(expanded.Nodes.ContainsKey(Id("nested"))); // nested header visible…
-			Assert.False(expanded.Nodes.ContainsKey(Id("deep")));  // …but its own subtree still collapsed
+			Assert.True(expanded.Nodes.ContainsKey(Id("nested"))); // nested header visible,
+			Assert.False(expanded.Nodes.ContainsKey(Id("deep")));  // but its own subtree still collapsed
 
 			expansion.Add(Id("nested"));
 			var deep = Build();
@@ -164,7 +164,7 @@ namespace OniAccess.Tests.Graph {
 					.AddItem(Id("c3"), Vt("C3"))
 				.EndGroup()
 				.BeginStop()
-				.AddItem(Id("lone"), Vt("Lone"))    // single sibling → no position
+				.AddItem(Id("lone"), Vt("Lone"))    // single sibling: no position
 				.BeginStop()
 				.StartRow().AddItem(Id("r1"), Vt("R1")).AddItem(Id("r2"), Vt("R2")).EndRow() // row members
 				.Build();
@@ -193,8 +193,8 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void MixedModesKeepDeclarationOrder() {
-			// A screen declaring list → raw grid → button must keep that Tab-stop order (raw nodes must
-			// NOT be appended after all menu rows — that displaced FlowSheet stops behind later buttons).
+			// A screen declaring a list, then a raw grid, then a button must keep that Tab-stop order (raw nodes must
+			// NOT be appended after all menu rows, which would put a sheet's stop behind later buttons).
 			var render = new GraphBuilder()
 				.AddItem(Id("list1"), Vt("L1"))
 				.BeginStop()
@@ -235,7 +235,7 @@ namespace OniAccess.Tests.Graph {
 				.AddNode(Id("a"), Vt("A"))
 				.AddNode(Id("b"), Vt("B"))
 				.Connect(Id("a"), GraphDir.Right, Id("b"), "crossing the aisle")
-				.Connect(Id("a"), GraphDir.Down, Id("ghost")) // undeclared → dropped
+				.Connect(Id("a"), GraphDir.Down, Id("ghost")) // undeclared: dropped
 				.SetStart(Id("b"))
 				.Build();
 
@@ -266,6 +266,101 @@ namespace OniAccess.Tests.Graph {
 			Assert.Equal(3, render.Order.Count);
 			Assert.Equal(Id("cell2"), render.Nodes[Id("cell1")].Transitions[GraphDir.Right].Destination);
 			Assert.Equal(Id("list1"), render.Nodes[Id("cell1")].Transitions[GraphDir.Up].Destination);
+		}
+
+		[Fact]
+		public void ARowWithNothingInItDeclaresNothing() {
+			var render = new GraphBuilder()
+				.AddItem(Id("a"), Vt("A"))
+				.StartRow().EndRow()
+				.AddItem(Id("b"), Vt("B"))
+				.Build();
+
+			Assert.Equal(2, render.Order.Count);
+			Assert.Equal(Id("b"), render.Nodes[Id("a")].Transitions[GraphDir.Down].Destination);
+		}
+
+		[Fact]
+		public void SalvageKeepsWhatWasDeclaredBeforeAThrow() {
+			var b = new GraphBuilder();
+			b.AddItem(Id("a"), Vt("A"));
+			b.StartRow().AddItem(Id("b"), Vt("B"));
+			// The declaration threw here, with the row still open.
+			Assert.Throws<InvalidOperationException>(() => b.Build());
+
+			var render = b.Salvage();
+			Assert.Equal(2, render.Order.Count);
+			Assert.Equal(Id("b"), render.Nodes[Id("a")].Transitions[GraphDir.Down].Destination);
+			Assert.Null(new GraphBuilder().Salvage());
+		}
+
+		[Fact]
+		public void ASearchBuildOpensOnlyTheGroupsMarkedForIt() {
+			GraphRender Build(bool forSearch) {
+				var inside = Vt("Searchable");
+				inside.SearchInside = true;
+				var b = new GraphBuilder(new System.Collections.Generic.HashSet<ControlId>()) { ForSearch = forSearch };
+				b.BeginGroup(Id("s"), inside);
+				Assert.Equal(forSearch, b.IsExpanded(Id("s")));
+				b.AddItem(Id("found"), Vt("Found")).EndGroup();
+				b.BeginGroup(Id("p"), Vt("Plain")).AddItem(Id("hidden"), Vt("Hidden")).EndGroup();
+				return b.Build();
+			}
+
+			Assert.False(Build(false).Nodes.ContainsKey(Id("found")));
+			var search = Build(true);
+			Assert.True(search.Nodes.ContainsKey(Id("found")));
+			Assert.False(search.Nodes.ContainsKey(Id("hidden")));
+		}
+
+		[Fact]
+		public void OpenAllOpensEveryGroupWhateverItsDeclaredState() {
+			var b = new GraphBuilder(new System.Collections.Generic.HashSet<ControlId>()) { OpenAll = true };
+			b.BeginGroup(Id("set"), Vt("From the set")).AddItem(Id("one"), Vt("One")).EndGroup();
+			b.BeginGroup(Id("own"), Vt("Own state"), expanded: false).AddItem(Id("two"), Vt("Two")).EndGroup();
+			var render = b.Build();
+
+			Assert.True(render.Nodes.ContainsKey(Id("one")));
+			Assert.True(render.Nodes.ContainsKey(Id("two")));
+			Assert.True(b.IsExpanded(Id("anything")));
+		}
+
+		[Fact]
+		public void OpenExpandsAGroupBeforeItIsDeclared() {
+			var expansion = new System.Collections.Generic.HashSet<ControlId>();
+			var b = new GraphBuilder(expansion);
+			b.Open(Id("g"));
+			var render = b.BeginGroup(Id("g"), Vt("G")).AddItem(Id("child"), Vt("Child")).EndGroup().Build();
+
+			Assert.True(render.Nodes.ContainsKey(Id("child")));
+			Assert.Contains(Id("g"), expansion);
+		}
+
+		[Fact]
+		public void AHeadingIsTheRegionOfTheNodesUnderIt() {
+			var render = new GraphBuilder()
+				.PushContext("Audio").AddItem(Id("volume"), Vt("Volume")).PopContext()
+				.PushContext("Video")
+				.BeginGroup(Id("g"), Vt("Advanced"), expanded: true).AddItem(Id("vsync"), Vt("Vsync")).EndGroup()
+				.PopContext()
+				.SetRegion("mine").PushContext("Named").AddItem(Id("own"), Vt("Own")).PopContext()
+				.Build();
+
+			Assert.NotNull(render.Nodes[Id("volume")].RegionKey);
+			Assert.NotEqual(render.Nodes[Id("volume")].RegionKey, render.Nodes[Id("g")].RegionKey);
+			// A line inside a group stands under the heading the group stands under.
+			Assert.Equal(render.Nodes[Id("g")].RegionKey, render.Nodes[Id("vsync")].RegionKey);
+			// A region the screen set itself wins.
+			Assert.Equal("mine", render.Nodes[Id("own")].RegionKey);
+		}
+
+		[Fact]
+		public void AddLabelDeclaresAReadOnlyLine() {
+			var render = new GraphBuilder().AddLabel(Id("note"), () => "Nothing stored").Build();
+			var node = render.Nodes[Id("note")];
+
+			Assert.Equal("Nothing stored", GraphAnnouncer.LeafText(node));
+			Assert.Null(node.Vtable.OnActivate);
 		}
 	}
 }

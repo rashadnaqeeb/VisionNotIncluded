@@ -5,19 +5,19 @@ namespace OniAccess.UI.Graph {
 	/// <summary>
 	/// Builds a <see cref="GraphRender"/>. Two construction styles, freely mixable in one build:
 	///
-	/// <para><b>Menu mode</b> — rows of controls, wired automatically: left/right within a row, up/down
-	/// between consecutive rows (two rows sharing a non-null row key get column navigation — up/down
+	/// <para><b>Menu mode</b>: rows of controls, wired automatically. Left/right within a row, up/down
+	/// between consecutive rows (two rows sharing a non-null row key get column navigation: up/down
 	/// preserves the position instead of snapping to the first item). Items added outside an explicit
 	/// row become single-item rows (a plain vertical menu).</para>
 	///
-	/// <para><b>Raw mode</b> — <see cref="AddNode"/> + <see cref="Connect"/> for arbitrary topologies.</para>
+	/// <para><b>Raw mode</b>: <see cref="AddNode"/> + <see cref="Connect"/> for arbitrary topologies.</para>
 	///
 	/// Orthogonal to both: <see cref="BeginStop"/> groups nodes into Tab-stops (arrows never cross a stop;
 	/// Tab cycles them), <see cref="SetRegion"/> tags nodes with a region for Ctrl+arrow jumps, and the
 	/// PARENT STACK builds the presentation hierarchy: <see cref="PushContext"/> pushes a non-focusable
-	/// structural level ("Difficulty settings, list" — announced when focus enters from outside), while
+	/// structural level ("Difficulty settings, list": announced when focus enters from outside), while
 	/// <see cref="BeginGroup"/> pushes a focusable, EXPANDABLE group header (a tree section) whose children
-	/// only emit while it's expanded — expansion state lives in the persistent set the builder is
+	/// only emit while it's expanded: expansion state lives in the persistent set the builder is
 	/// constructed with (<see cref="GraphState.Expanded"/>), so screens hold no tree state of their own.
 	/// Nesting recurses; a collapsed ancestor suppresses everything beneath it.
 	/// </summary>
@@ -47,12 +47,12 @@ namespace OniAccess.UI.Graph {
 		private readonly List<GraphNode> _rawNodes = new List<GraphNode>();
 		private readonly List<RawEdge> _rawEdges = new List<RawEdge>();
 
-		// Every node in DECLARATION order regardless of mode — the render's node order (and so the
+		// Every node in DECLARATION order regardless of mode: the render's node order (and so the
 		// Tab-stop cycle) must interleave menu rows and raw nodes as the screen declared them, not
 		// rows-then-raw (which would put a sheet's stop behind buttons declared after it).
 		private readonly List<GraphNode> _declared = new List<GraphNode>();
 
-		// The menu row each menu-mode node belongs to (null for raw nodes) — for stitching the
+		// The menu row each menu-mode node belongs to (null for raw nodes): for stitching the
 		// vertical gap where a stop mixes menu rows with raw content (a sheet below filter controls).
 		private readonly Dictionary<GraphNode, Row> _rowOf = new Dictionary<GraphNode, Row>();
 
@@ -111,7 +111,7 @@ namespace OniAccess.UI.Graph {
 		// ---- the parent stack: contexts + groups ----
 
 		/// <summary>Push one NON-FOCUSABLE level of presentation hierarchy ("Difficulty settings",
-		/// "list") onto nodes added from here — pure structure: never navigable, announced when focus
+		/// "list") onto nodes added from here, as pure structure: never navigable, announced when focus
 		/// enters from outside. The role word is a role-kind part, so the player's role setting
 		/// governs it like any control's. Close with <see cref="PopContext"/>.</summary>
 		/// <param name="hint">What the level is about: spoken after the control focus lands on.</param>
@@ -121,7 +121,7 @@ namespace OniAccess.UI.Graph {
 			if (!string.IsNullOrEmpty(role)) anns.Add(new NodeAnnouncement(() => role, kind: AnnouncementKinds.Role));
 			if (hint != null) anns.Add(new NodeAnnouncement(hint, kind: AnnouncementKinds.Hint));
 			var node = new GraphNode {
-				// Stable synthetic identity so cross-render chain diffs match up — SCOPED BY THE STOP:
+				// Stable synthetic identity so cross-render chain diffs match up, SCOPED BY THE STOP:
 				// a purely label-pathed id collided for same-named contexts on different stops (two
 				// lists both titled "Storage"), so the announcer's prefix diff thought focus never
 				// left the first one and tabbing spoke just the bare item.
@@ -144,7 +144,7 @@ namespace OniAccess.UI.Graph {
 		/// <summary>
 		/// Push a FOCUSABLE, expandable group header (a tree section): the header emits as a navigable
 		/// node here, and the children declared before <see cref="EndGroup"/> emit only while the group is
-		/// expanded (a collapsed ancestor suppresses the whole subtree — recursion just works). Expansion
+		/// expanded (a collapsed ancestor suppresses the whole subtree: recursion just works). Expansion
 		/// state: <paramref name="expanded"/> when given (a screen whose expansion lives in the game's
 		/// view or its own set), else the persistent expansion set the builder was constructed with, else
 		/// <paramref name="defaultExpanded"/>. The engine's tree operations (Right/Left) expand/collapse
@@ -179,7 +179,7 @@ namespace OniAccess.UI.Graph {
 
 		public GraphBuilder EndGroup() => PopContext();
 
-		/// <summary>Whether a group id is expanded in the persistent set — for screens that must avoid
+		/// <summary>Whether a group id is expanded in the persistent set: for screens that must avoid
 		/// even BUILDING a collapsed group's children (a lazy hierarchy whose child VMs materialize on
 		/// first access). Groups with an explicit expanded: argument manage their own state instead.</summary>
 		public bool IsExpanded(ControlId id)
@@ -213,7 +213,7 @@ namespace OniAccess.UI.Graph {
 			return this;
 		}
 
-		/// <summary>Add a control — into the open row, or as its own single-item row. A no-op inside a
+		/// <summary>Add a control: into the open row, or as its own single-item row. A no-op inside a
 		/// collapsed group's subtree.</summary>
 		public GraphBuilder AddItem(ControlId id, NodeVtable vtable) {
 			if (Suppressed) return this;
@@ -244,7 +244,7 @@ namespace OniAccess.UI.Graph {
 			return this;
 		}
 
-		/// <summary>Directed edge <paramref name="from"/> → <paramref name="to"/>, with an optional spoken
+		/// <summary>Directed edge from <paramref name="from"/> to <paramref name="to"/>, with an optional spoken
 		/// transition line ("lane change"). Edges to/from undeclared nodes are dropped at build.</summary>
 		public GraphBuilder Connect(ControlId from, GraphDir dir, ControlId to, string label = null) {
 			if (from == null || to == null)
@@ -279,7 +279,7 @@ namespace OniAccess.UI.Graph {
 		// The id a new node gets: its own, or for a colliding id a numbered one (the second
 		// declaration "#2", the third "#3"), so a screen with a duplicate stays readable instead of
 		// the whole build failing. The numbering follows declaration order, so it is the same every
-		// rebuild and focus stays put. Each colliding id is reported once per build.
+		// rebuild and focus stays put. Each colliding id is reported through GraphErrors.
 		private ControlId Unique(ControlId id) {
 			if (_ids.Add(id)) return id;
 			int n = _lastOrdinal.TryGetValue(id, out var last) ? last : 1;
@@ -335,10 +335,10 @@ namespace OniAccess.UI.Graph {
 
 		// Where a stop mixes MENU rows with RAW content (search/sort/filter controls above a sheet),
 		// the two wiring systems don't see each other: menu auto-wiring connects only menu rows, and
-		// the raw content's explicit edges stop at its own borders — leaving a vertical gap arrows
-		// can't cross. Stitch it: at each menu→raw boundary (declaration order, same stop), the menu
+		// the raw content's explicit edges stop at its own borders: leaving a vertical gap arrows
+		// can't cross. Stitch it: at each menu-to-raw boundary (declaration order, same stop), the menu
 		// row's cells gain Down edges into the first raw node still missing an Up edge, and that node
-		// gains the Up back; at raw→menu boundaries the reverse. Only MISSING edges are filled — the
+		// gains the Up back; at raw-to-menu boundaries the reverse. Only MISSING edges are filled: the
 		// raw content's own wiring is never overridden.
 		private void StitchModeBoundaries() {
 			var byStop = new Dictionary<object, List<GraphNode>>();
@@ -359,9 +359,9 @@ namespace OniAccess.UI.Graph {
 					var cur = nodes[i];
 					bool prevMenu = _rowOf.ContainsKey(prev);
 					bool curMenu = _rowOf.ContainsKey(cur);
-					if (prevMenu == curMenu) continue; // same mode — its own wiring covers it
+					if (prevMenu == curMenu) continue; // same mode: its own wiring covers it
 
-					if (prevMenu) // menu row above raw content: row cells ↓ first raw node without an Up
+					if (prevMenu) // menu row above raw content: the row's cells go down to the first raw node without an Up
 					{
 						if (cur.Transitions.ContainsKey(GraphDir.Up)) continue;
 						var row = _rowOf[prev];
@@ -369,7 +369,7 @@ namespace OniAccess.UI.Graph {
 							if (!cell.Transitions.ContainsKey(GraphDir.Down))
 								cell.Transitions[GraphDir.Down] = new Transition(cur.Id);
 						cur.Transitions[GraphDir.Up] = new Transition(row.Items[0].Id);
-					} else // raw content above a menu row: last raw node without a Down ↕ the row
+					} else // raw content above a menu row: the last raw node without a Down and the row are joined both ways
 					  {
 						var row = _rowOf[cur];
 						// The raw side's bottom = the latest raw node (walking back) missing a Down.
@@ -388,7 +388,7 @@ namespace OniAccess.UI.Graph {
 
 		// Auto-stamp "n of m" positions: a multi-item row's members are
 		// positioned within their ROW (a bar); single-item-row nodes among the siblings sharing their
-		// (parent, stop) — the vertical list/tree level arrows actually traverse. Raw/grid nodes get
+		// (parent, stop): the vertical list/tree level arrows actually traverse. Raw/grid nodes get
 		// none. Announced only when m > 1 (a lone button reads no position).
 		private void StampPositions() {
 			var groups = new Dictionary<object, List<GraphNode>>();
@@ -420,7 +420,7 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>The role word said on entering a stop of several lines that no heading names
-		/// ("list"), so Tab into it does not sound like a lone control. Set by the host; null leaves
+		/// ("list"), so Tab into it does not sound like a lone control. Set by the module; null leaves
 		/// such stops as they are (the core has no strings of its own).</summary>
 		public static Func<string> UnnamedListRole;
 
@@ -470,7 +470,7 @@ namespace OniAccess.UI.Graph {
 			// edges would skip straight over the raw block; the stitcher (which only fills missing
 			// edges) would find the gap already bridged, leaving the block an unreachable island.
 			var byStop = new List<List<Row>>();
-			var openSegment = new Dictionary<object, List<Row>>(); // stop → its currently-open segment
+			var openSegment = new Dictionary<object, List<Row>>(); // per stop, its currently open segment
 			foreach (var node in _declared) {
 				Row row;
 				if (_rowOf.TryGetValue(node, out row)) {

@@ -61,8 +61,8 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void DescendingFromGroupOntoItsChildReadsChildOnly() {
-			// The group is ON the child's chain AND is the from-node: the prefix swallows it — the old
-			// retained-path behavior (stepping into your own group never re-announces the group).
+			// The group is ON the child's chain AND is the from-node: the prefix swallows it
+			// (stepping into your own group never re-announces the group).
 			var group = Node("Combat");
 			group.Expandable = true;
 			group.Expanded = true;
@@ -124,7 +124,7 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void ControlTypeSuppliesRoleAndOrdering() {
-			// Parts declared out of order — the type's kind order sorts them; the common role merges in.
+			// Parts declared out of order: the type's kind order sorts them; the common role merges in.
 			var node = TypedNode(TestButton,
 				new NodeAnnouncement(() => "on", kind: AnnouncementKinds.Value),
 				new NodeAnnouncement(() => "Hold position", kind: AnnouncementKinds.Label));
@@ -171,8 +171,8 @@ namespace OniAccess.Tests.Graph {
 						NodeAnnouncement.Static("Hold position"),
 						NodeAnnouncement.Static("toggle"),
 						new NodeAnnouncement(() => "on", live: true),
-						new NodeAnnouncement(() => null), // empty at speak time — silent
-                    },
+						new NodeAnnouncement(() => null), // empty at speak time: silent
+					},
 				},
 			};
 			Assert.Equal("Hold position, toggle, on", GraphAnnouncer.ComposeFull(node));
@@ -191,6 +191,141 @@ namespace OniAccess.Tests.Graph {
 			var to = Node("Planks", Context("Building materials", "table"));
 
 			Assert.Equal("Building materials, table, Planks", GraphAnnouncer.Compose(from, to));
+		}
+
+		private static NodeAnnouncement Part(string text, string kind) => new NodeAnnouncement(() => text, kind: kind);
+
+		[Fact]
+		public void AHintIsSpokenLastAndOnlyOnEnteringItsLevel() {
+			var section = new GraphNode {
+				Id = ControlId.Structural("ctx:Vents"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Vents", AnnouncementKinds.Label), Part("Where gas leaves the room", AnnouncementKinds.Hint) } },
+				Focusable = false,
+			};
+			var first = Node("Gas vent", section);
+			var second = Node("High pressure vent", section);
+
+			Assert.Equal("Vents, Gas vent, Where gas leaves the room", GraphAnnouncer.Compose(null, first));
+			Assert.Equal("High pressure vent", GraphAnnouncer.Compose(first, second));
+		}
+
+		[Fact]
+		public void AHintTheControlHasJustSaidIsNotRepeated() {
+			var section = new GraphNode {
+				Id = ControlId.Structural("ctx:Vents"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Vents", AnnouncementKinds.Label), Part("Where gas leaves the room", AnnouncementKinds.Hint) } },
+				Focusable = false,
+			};
+			var node = new GraphNode {
+				Id = ControlId.Structural("vent"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Gas vent", AnnouncementKinds.Label), Part("Where gas leaves the room", AnnouncementKinds.Tooltip) } },
+				Parent = section,
+			};
+
+			Assert.Equal("Vents, Gas vent, Where gas leaves the room", GraphAnnouncer.Compose(null, node));
+		}
+
+		[Fact]
+		public void ATooltipThatRepeatsTheLineIsDropped() {
+			GraphNode With(string tooltip) => new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Gas vent", AnnouncementKinds.Label), Part(tooltip, AnnouncementKinds.Tooltip) } },
+			};
+
+			Assert.Equal("Gas vent", GraphAnnouncer.LeafText(With("gas vent")));
+			Assert.Equal("Gas vent, Releases gas", GraphAnnouncer.LeafText(With("Releases gas")));
+		}
+
+		[Fact]
+		public void TextsAreComparedAsTheyWillBeSpoken() {
+			var node = new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("<b>Gas</b> vent", AnnouncementKinds.Label), Part("Gas <i>vent</i>", AnnouncementKinds.Tooltip) } },
+			};
+			Assert.Equal("<b>Gas</b> vent, Gas <i>vent</i>", GraphAnnouncer.LeafText(node));
+
+			GraphAnnouncer.SpokenForm = text => text.Replace("<b>", "").Replace("</b>", "").Replace("<i>", "").Replace("</i>", "");
+			try {
+				// The tooltip goes; what is spoken is left as the game wrote it.
+				Assert.Equal("<b>Gas</b> vent", GraphAnnouncer.LeafText(node));
+			} finally {
+				GraphAnnouncer.SpokenForm = null;
+			}
+		}
+
+		[Fact]
+		public void TabOntoALineInAnOpenGroupReadsTheLineAlone() {
+			var group = Node("Storage");
+			group.Expandable = true;
+			group.Expanded = true;
+			group.StopKey = "list";
+			var line = Node("Sand", group);
+			line.StopKey = "list";
+			var elsewhere = Node("Close");
+			elsewhere.StopKey = "buttons";
+
+			Assert.Equal("Sand", GraphAnnouncer.Compose(elsewhere, line));
+			// From nothing, the group it is in is still said.
+			Assert.Equal("Storage, Sand", GraphAnnouncer.Compose(null, line));
+		}
+
+		[Fact]
+		public void APositionPartIsNeverInFrontOfWhatItIsThePositionOf() {
+			var type = new ControlType { Key = "cell", Order = new[] { AnnouncementKinds.Position, AnnouncementKinds.Label } };
+			var node = new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable {
+					ControlType = type,
+					Announcements = new[] { Part("row 2", AnnouncementKinds.Position), Part("Oxygen", AnnouncementKinds.Label), new NodeAnnouncement(() => "custom") },
+				},
+			};
+			Assert.Equal("Oxygen, custom, row 2", GraphAnnouncer.LeafText(node));
+		}
+
+		[Fact]
+		public void LeafTextCanLeaveOneKindOut() {
+			var node = new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Launch", AnnouncementKinds.Label), Part("disabled", AnnouncementKinds.Enabled) } },
+			};
+			Assert.Equal("Launch", GraphAnnouncer.LeafText(node, AnnouncementKinds.Enabled));
+			Assert.Equal("Launch, disabled", GraphAnnouncer.LeafText(node));
+		}
+
+		[Fact]
+		public void ANodeThatSaysItsOwnPositionGetsNoStampedOne() {
+			GraphNode Stamped(bool speaksOwn) => new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static("Entry") }, SpeaksOwnPosition = speaksOwn },
+				PositionIndex = 2,
+				PositionCount = 5,
+			};
+			GraphAnnouncer.PositionText = (index, count) => index + " of " + count;
+			try {
+				Assert.Equal("Entry, 2 of 5", GraphAnnouncer.LeafText(Stamped(false)));
+				Assert.Equal("Entry", GraphAnnouncer.LeafText(Stamped(true)));
+			} finally {
+				GraphAnnouncer.PositionText = null;
+			}
+		}
+
+		[Fact]
+		public void InSubmenusAGroupSaysItLeadsIntoOneAndItsNameWhenSteppedInto() {
+			var group = Node("Base");
+			group.Expandable = true;
+			group.Expanded = true;
+			var line = Node("Ladder", group);
+			var outside = Node("Dig");
+			GraphAnnouncer.ExpandedStateText = expanded => expanded ? "expanded" : "collapsed";
+			GraphAnnouncer.SubmenuText = () => "submenu";
+			try {
+				Assert.Equal("Base, submenu", GraphAnnouncer.LeafText(group));
+				// Stepping on from another submenu into this one: its name alone, then the line.
+				Assert.Equal("Base, Ladder", GraphAnnouncer.Compose(outside, line));
+			} finally {
+				GraphAnnouncer.ExpandedStateText = null;
+				GraphAnnouncer.SubmenuText = null;
+			}
 		}
 	}
 }

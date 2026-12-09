@@ -27,19 +27,21 @@ namespace OniAccess.UI.Graph {
 		/// throws throws on every frame it is read).</summary>
 		public static void Report(string what, Exception e) {
 			if (OnError == null) throw new InvalidOperationException(what + " (GraphErrors.OnError is not set)", e);
-			string key = what + "|" + Brief(e);
-			lock (_seen) {
-				if (_seen.Count >= MaxSeen) _seen.Clear();
-				if (!_seen.Add(key)) return;
-			}
-			OnError(what + ": " + e);
+			if (FirstTime(what + "|" + Brief(e))) OnError(what + ": " + e);
 		}
 
-		/// <summary>A failure with no exception behind it. Callers report the same message for the
-		/// same fault.</summary>
+		/// <summary>A failure with no exception behind it. The same message is passed on once (a
+		/// screen with a duplicate id declares it again on every render).</summary>
 		public static void Report(string message) {
 			if (OnError == null) throw new InvalidOperationException(message + " (GraphErrors.OnError is not set)");
-			OnError(message);
+			if (FirstTime(message)) OnError(message);
+		}
+
+		private static bool FirstTime(string key) {
+			lock (_seen) {
+				if (_seen.Count >= MaxSeen) _seen.Clear();
+				return _seen.Add(key);
+			}
 		}
 
 		/// <summary>An exception told apart without formatting its stack: its type, message and

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace OniAccess.UI.Graph {
 	/// <summary>The outcome of a navigation operation, for the caller (navigator) to announce. The core
-	/// never speaks — it returns what happened.</summary>
+	/// never speaks: it returns what happened.</summary>
 	public struct MoveResult {
 		public bool Moved;              // focus actually changed nodes
 		public GraphNode From;          // node before the operation (null on first landing)
@@ -18,11 +18,11 @@ namespace OniAccess.UI.Graph {
 	/// Tanglebeep's key graph, with permission. Two invariants:
 	///
 	/// <para><b>Down-right total order</b> (<see cref="ComputeOrder"/>): from the start node, go right
-	/// until stuck, queueing each down — visits a planar UI in reading order. Nodes down-right can't reach
+	/// until stuck, queueing each down: visits a planar UI in reading order. Nodes down-right can't reach
 	/// (later Tab-stops) are appended in declaration order, keeping the order total.</para>
 	///
 	/// <para><b>Focus recovery on rebuild</b> (<see cref="Reconcile"/>): if the focused control vanished,
-	/// land on the nearest survivor rather than jumping to the start — following the backing object that
+	/// land on the nearest survivor rather than jumping to the start: following the backing object that
 	/// moved (tier 1) or the logical control whose backing object was rebuilt (tier 2) first.</para>
 	///
 	/// Also: Tab-stop cycling and region jumps as operations over node metadata (with per-stop
@@ -94,8 +94,8 @@ namespace OniAccess.UI.Graph {
 					if (render.Nodes.TryGetValue(old, out structural)) resolved = structural.Id;
 				}
 
-				// Tier 3 — the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
-				// LANDING GROUP (this list's rows), next-first then previous — never a header, a
+				// Tier 3, the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
+				// LANDING GROUP (this list's rows), next-first then previous, never a header, a
 				// lead line (a summary row above the list) or another panel. Only nodes stamped with a
 				// LandGroup participate; the vanished node's group was remembered at focus time.
 				if (resolved == null && state.KeyOrder != null && state.LastLandGroup != null) {
@@ -131,7 +131,7 @@ namespace OniAccess.UI.Graph {
 
 				// Fallback: nearest survivor walking the previous order backward. The order interleaves
 				// row cells, so when a whole row vanished (an equipped item's row) the walk lands on
-				// the previous row's LAST cell — a different column. Slide along that row to the column
+				// the previous row's LAST cell: a different column. Slide along that row to the column
 				// focus was on, so acting on rows in sequence keeps your place in the table.
 				if (resolved == null && state.KeyOrder != null) {
 					int oldIndex = IndexOf(state.KeyOrder, old);
@@ -146,7 +146,7 @@ namespace OniAccess.UI.Graph {
 				}
 			}
 
-			// Nothing matched (or first render): the start node — but prefer the SELECTED member of its
+			// Nothing matched (or first render): the start node, but prefer the SELECTED member of its
 			// stop (initial focus lands on the checked radio/tab, not the top of a long list).
 			if (resolved == null) {
 				var startNode = render.Nodes.ContainsKey(render.StartKey) ? render.Nodes[render.StartKey] : null;
@@ -199,7 +199,7 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>From <paramref name="start"/>, walk its row's Left/Right edges to the cell at
-		/// <paramref name="prefCol"/> — or the nearest cell BELOW it in a sparse row. Returns
+		/// <paramref name="prefCol"/>, or the nearest cell BELOW it in a sparse row. Returns
 		/// <paramref name="start"/> unchanged when either side isn't tabular (Column &lt; 0) or the
 		/// column already matches. Horizontal edges never leave a row, so the walk can't escape it.</summary>
 		public static ControlId SlideToColumn(GraphRender render, ControlId start, int prefCol) {
@@ -224,7 +224,7 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>
 		/// The down-right total order: go right until stuck (recording each node), queue every down for a
-		/// later pass, repeat — then append any node the walk never reached (e.g. later Tab-stops, which
+		/// later pass, repeat, then append any node the walk never reached (e.g. later Tab-stops, which
 		/// have no cross-stop edges) in declaration order, so the order is total.
 		/// </summary>
 		public static List<ControlId> ComputeOrder(GraphRender render) {
@@ -289,7 +289,7 @@ namespace OniAccess.UI.Graph {
 
 		// ---- navigation operations ----
 
-		/// <summary>One step in <paramref name="dir"/>. Not moved (at an edge / empty) → To == From.</summary>
+		/// <summary>One step in <paramref name="dir"/>. Not moved (at an edge / empty): To == From.</summary>
 		public MoveResult Move(GraphDir dir) {
 			var result = default(MoveResult);
 			if (!Rerender()) return result;
@@ -463,9 +463,9 @@ namespace OniAccess.UI.Graph {
 			return stops;
 		}
 
-		/// <summary>Where focus lands when entering a stop: the remembered position, else the SELECTED
-		/// member (the checked radio, tab or option, so a long list opens on the current pick), else
-		/// the stop's first node.</summary>
+		/// <summary>Where focus lands when entering a stop: the remembered position, else the node
+		/// <see cref="SelectedNodeInStop"/> picks (a landing hint, or the checked radio, tab or option,
+		/// so a long list opens on the current pick), else the stop's first node.</summary>
 		public GraphNode StopLanding(object stopKey) => StopLanding(_current, _state, stopKey);
 
 		public static GraphNode StopLanding(GraphRender render, GraphState state, object stopKey) {
@@ -514,13 +514,13 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>What a tree side-step did (the caller composes the speech).</summary>
 		public enum TreeMove {
-			None,       // not applicable here (not in a tree / nothing to do) — caller decides consume/bubble
+			None,       // not applicable here (not in a tree / nothing to do): caller decides consume/bubble
 			Expanded,   // the focused group expanded (focus unchanged; speak its new state)
 			Collapsed,  // the focused group collapsed (focus unchanged; speak its new state)
-			EmptyGroup, // expanding found no children — auto-recollapsed (speak "no details")
+			EmptyGroup, // expanding found no children: auto-recollapsed (speak "no details")
 			Descended,  // moved to the group's first child (announce as a move)
 			Ascended,   // moved to the nearest focusable ancestor (announce as a move)
-			Leaf,       // Right on a non-group inside a tree — consumed, nothing to descend into
+			Leaf,       // Right on a non-group inside a tree: consumed, nothing to descend into
 		}
 
 		public struct TreeResult {
