@@ -29,6 +29,9 @@ Each area has a folder, a registration file and a strings file. Work inside your
   - `Tick()`: every frame, after the screens.
   - `Dispose()`: undo what the area hooked into the game or the host. A hook left behind is doubled by the next reload.
 - Strings: `OniAccess/Strings/<Area>Strings.cs`.
+- The order of the areas in `Areas.cs` must never matter to you. What every area needs is ready before the first area runs each step: the events core before `RegisterSettings` (register your events there) and started before `Start` (you may raise one there), speech, the settings no area owns. Two rules keep it so:
+  - Keys are registered in `RegisterInput` only. A key registered later is refused when the module loads, because it would have no saved binding.
+  - Settings and events are registered in `RegisterSettings` only, before the saved file is read. For a settings category two areas share, both call `ModSettingsRegistry.EnsureCategory(path, labels)`; neither assumes the other ran first.
 - Nothing area-specific goes in `ModuleMain.cs` or `Areas.cs`. Shared code (`UI`, `UI/Graph`, `UI/Controls`, `Input`, `Speech`, `Screens`' base classes, the details framework) changes only in its owner thread: ask the orchestrator, or add a helper in your own area.
 - A Harmony patch is a class with `[HarmonyPatch]` anywhere in your area, named `GameType_MethodName_Patch`. The module applies every such class at load and removes them at unload; you write no patching code. Private game methods are named directly (`nameof(InputInit.Awake)`).
 
@@ -210,6 +213,7 @@ public static void RegisterInput() {
 - The help line is a function reading a `LocString`.
 - The category decides when the key is live. A screen lists the categories it uses in `InputCategories`, in priority order; the live keys are those of every active screen's categories, walked from the focused screen down to the first exclusive one, plus `InputCategory.Global`. The same chord in two live categories goes to the higher one. An area defines its own categories in its registration file; `category.LiveWith(other)` declares that it is live whenever `other` is, so their keys may not clash.
 - Write the combo the Windows way: `AddBinding(KeyCode.F, ctrl: true)`. On a Mac it becomes the Mac's combo by one rule (`KeyboardBinding.ForPlatform`): Ctrl with an arrow or Space is Option, Ctrl+F is Command, Alt is Command.
+- A screen the player types into (a text field being edited) says `BlocksGlobalKeys`: while it is focused the `Global` keys are off, so the settings key and the help key do not fire on what is typed. The screen's own categories stay live, and so does the mod's on and off key.
 - `.Repeating()` for a key that repeats while held. `InputManager.Held("id")` for per-frame polling of a held key.
 - Never poll a key yourself. Never name a key in a string: `InputManager.KeyOf("id")` gives the key the player has set.
 - The game keeps its own hotkeys on the map. A mod key takes its chord away from the game only while the key is live (`ModInputRouter` asks `InputManager`). A mod key that takes a chord the game binds by default is a deliberate decision, documented in `docs/hotkey-reference.md` with what the original did.

@@ -41,6 +41,7 @@ Controls (K1):
 - A reader for the game's `MaterialSelectionPanel` and `FacadeSelectionPanel`, used by M2 and S3.
 - Text links inside a label (the extraction that `CodexHelper.ExtractTextLinks` does), used by S6 and S4.
 - The pointer following menu focus for a sighted observer (`Input/MousePointerSync.cs`), with the hover sound check.
+- `Patches/HoverSoundPatches.cs`, carried to `UI/Controls/`. E1 does not carry it again; its `KSelectable.Hover` patch serves the map cursor as before.
 - Generic table features on `GraphSheet`: sort on a header, type-ahead over column names, the row and column dedupe in cell speech. The world filter is S5's helper.
 
 Details framework (K2):
@@ -69,6 +70,7 @@ Others:
 - M4: `SweeperRangeSection.cs` (through K2's registration point), `PathabilityChecker.cs`, the germ overlay's disinfect panel, all of `GameStateMonitor.cs`, the ruler's and bookmark sounds as they are today.
 - M3: the Warnings category may walk the network layers it needs. The cluster map scanner (S7) reuses M3's core, so S7 starts after M3 is merged.
 - S5: the colony summary from both entries, the D, Shift+D, Shift+P and Shift+I keys and their readouts, `Util/DiagnosticText.cs`, `ResourceHelper.cs`, and the reader for achievements earned (E1 hands it the ids through an interface S5 owns).
+- S4, on the pause menu it takes over from F1: key the buttons with `ControlId.Referenced(entry, "button:" + entry.text)`, because the game makes its `ButtonInfo` entries anew each time; and the seed line needs its tooltip ("Share coordinates..."), which 1.8.2 read.
 - S4: the message dialog opened from a notification (E1 only opens it), the crash dialog reader, the `KModalButtonMenu.Unhide` crash guard.
 - S6: `CodexScreen.ChangeArticle`. Research and skills keep their other tabs as today; only the tree views become tables.
 - S7: the cluster map hooks, barter and item drop hooks from `ScreenLifecyclePatches.cs`, `PrinterceptorSideScreen`, the hex cursor on the screen manager's and input manager's ordinary hooks.

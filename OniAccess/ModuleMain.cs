@@ -45,7 +45,7 @@ namespace OniAccess {
 			// categories are taken over from its settings file, which is never written.
 			var imported = LegacyImport.Read(Mod.DataDir);
 			SpeechManager.Imported = imported?.Speech;
-			CoreSettings.Register();
+			BeforeAreaSettings();
 			foreach (var area in Areas.All) area.RegisterSettings();
 			CoreSettings.RegisterBindings(); // after every area's input, so every key gets a row
 			_settingsMessage = ModSettings.LoadMessage(ModSettings.Initialize(Mod.DataDir, imported));
@@ -61,6 +61,7 @@ namespace OniAccess {
 			// 6. Screens. None is active while a scene loads or the mod is switched off.
 			ScreenManager.Suspended = () => !ModToggle.IsEnabled || App.isLoading;
 			foreach (var area in Areas.All) area.RegisterScreens();
+			EventsCore.Start(); // before the areas: one may raise an event as it starts
 			foreach (var area in Areas.All) area.Start();
 
 #if DEBUG
@@ -79,6 +80,15 @@ namespace OniAccess {
 			WarnOnOtherBuild();
 			Log.Info($"Oni-Access module gen {ModuleLoader.Generation} loaded ({typeof(ModuleMain).Assembly.GetName().Name}): "
 				+ InputManager.Actions.Count + " keys");
+		}
+
+		/// <summary>What must be ready before the first area registers its settings:
+		/// the settings no area owns, and the events core, since each area
+		/// registers its own events with its settings. The offline test of the
+		/// areas' registration runs this same step.</summary>
+		internal static void BeforeAreaSettings() {
+			CoreSettings.Register();
+			EventsCore.Prepare();
 		}
 
 #if DEBUG
@@ -112,6 +122,7 @@ namespace OniAccess {
 			Stage("screens", ScreenManager.Tick);
 			Stage("typeahead", Navigation.TickTypeahead); // typed letters, after dispatch
 			foreach (var area in Areas.All) Stage(area.Name, area.Tick);
+			Stage("event dispatcher", EventsCore.Tick);   // after the areas: what they raised this frame
 			Stage("typed text", TypedText.EndFrame);     // drop characters nothing read this frame
 #if DEBUG
 			Stage("dev", Dev.DevModuleRoutes.Tick);       // last: a key queued now is seen by the next frame
@@ -143,6 +154,7 @@ namespace OniAccess {
 #endif
 			Step("harmony", () => _harmony?.UnpatchAll(_harmony.Id)); // first: nothing of this generation runs while it is torn down
 			for (int i = Areas.All.Length - 1; i >= 0; i--) Step(Areas.All[i].Name, Areas.All[i].Dispose);
+			Step("event dispatcher", EventsCore.Dispose); // after the areas: one may raise an event as it goes
 			Step("screens", ScreenManager.Reset);
 			Step("navigation", Navigation.Reset);
 			Step("input router", ModInputRouter.Unregister);

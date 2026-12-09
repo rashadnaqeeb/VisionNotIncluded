@@ -46,6 +46,7 @@ namespace OniAccess.Input {
 		/// <summary>Register a key: its id, its help line (a function, read when
 		/// spoken: <c>() =&gt; STRINGS.ONIACCESS.HELP.X</c>), its category and its handler.</summary>
 		public static InputAction Register(string key, System.Func<string> label, InputCategory category, System.Action onPerformed = null) {
+			if (_closed) throw new System.InvalidOperationException("input action '" + key + "' registered too late: register keys in the area's RegisterInput, so each gets its saved binding");
 			for (int i = 0; i < _actions.Count; i++)
 				if (_actions[i].Key == key) throw new System.ArgumentException("input action registered twice: " + key);
 			var action = new InputAction(key, label, category);
@@ -53,6 +54,14 @@ namespace OniAccess.Input {
 			_actions.Add(action);
 			return action;
 		}
+
+		private static bool _closed;
+
+		/// <summary>No key may register from here on. Called once every area has
+		/// registered its keys and each has its binding setting: a key registered
+		/// later would have none, so a rebind of it would be lost at the next launch
+		/// without a word.</summary>
+		public static void CloseRegistration() => _closed = true;
 
 		public static InputAction Find(string key) {
 			for (int i = 0; i < _actions.Count; i++)
@@ -154,10 +163,11 @@ namespace OniAccess.Input {
 
 		// Live categories: Always; then, with the mod on and the keyboard not in a
 		// text field, the union of every active screen's declaration, walked
-		// focus-first, stopping at the first exclusive screen; then Global. Then
+		// focus-first, stopping at the first exclusive screen; then Global, unless
+		// the focused screen is one the player types into. Then
 		// walk the categories in priority order marking bindings live, shadowing
 		// any identical chord already claimed by a higher category.
-		private static void RebuildLive() {
+		internal static void RebuildLive() {
 			_activeCats.Clear();
 			Exclusive = false;
 			_activeCats.Add(InputCategory.Always);
@@ -174,7 +184,10 @@ namespace OniAccess.Input {
 							break;
 						}
 					}
-					if (!_activeCats.Contains(InputCategory.Global)) _activeCats.Add(InputCategory.Global);
+					// Global keys are off while the focused screen is one the player types into.
+					bool typingScreen = _screens.Count > 0 && _screens[0].BlocksGlobalKeys;
+					if (typingScreen) _activeCats.Remove(InputCategory.Global);
+					else if (!_activeCats.Contains(InputCategory.Global)) _activeCats.Add(InputCategory.Global);
 				}
 			}
 
@@ -258,6 +271,7 @@ namespace OniAccess.Input {
 		/// <summary>Forget every action and hook. Called from the module's Dispose.</summary>
 		public static void Reset() {
 			_actions.Clear();
+			_closed = false;
 			_screens.Clear();
 			_activeCats.Clear();
 			_live.Clear();
