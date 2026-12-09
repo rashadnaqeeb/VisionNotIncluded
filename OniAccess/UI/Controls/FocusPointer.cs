@@ -22,6 +22,10 @@ namespace OniAccess.UI.Controls {
 		// Whether the lock held now is this class's.
 		private static bool _locked;
 
+		/// <summary>Whether the lock is held for a menu's focused control now. The map's cursor
+		/// holds the same lock on its cell and must leave it alone while this is true.</summary>
+		public static bool Holding => _locked;
+
 		/// <summary>Every frame, from the common area's tick, after the screens.</summary>
 		public static void Tick() {
 			var control = Focused();
