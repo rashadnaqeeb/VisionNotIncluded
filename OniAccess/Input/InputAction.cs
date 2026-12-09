@@ -12,10 +12,12 @@ namespace OniAccess.Input {
 		/// <summary>Stable id, e.g. "ui.activate". Saved key bindings are stored under it.</summary>
 		public string Key { get; }
 
-		private readonly LocString _label;
+		// A function, not a LocString: the game replaces a LocString field's object
+		// when a translation loads, so a kept reference would stay English.
+		private readonly System.Func<string> _label;
 
 		/// <summary>The help line, in the game's current language.</summary>
-		public string Label => _label;
+		public string Label => _label();
 
 		/// <summary>The input layer this action lives in (decides when it is live and
 		/// how identical chords across categories resolve; see <see cref="InputCategory"/>).</summary>
@@ -32,7 +34,7 @@ namespace OniAccess.Input {
 
 		public string BindingsDisplay => string.Join(", ", _bindings.Select(b => b.DisplayName));
 
-		public InputAction(string key, LocString label, InputCategory category) {
+		public InputAction(string key, System.Func<string> label, InputCategory category) {
 			Key = key;
 			_label = label;
 			Category = category;

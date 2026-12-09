@@ -35,7 +35,9 @@ namespace OniAccess.Input {
 		/// search of a focused menu), so the game must not act on them.</summary>
 		public static System.Func<bool> TakesTypedText;
 
-		public static InputAction Register(string key, LocString label, InputCategory category, System.Action onPerformed = null) {
+		/// <summary>Register a key: its id, its help line (a function, read when
+		/// spoken: <c>() =&gt; STRINGS.ONIACCESS.HELP.X</c>), its category and its handler.</summary>
+		public static InputAction Register(string key, System.Func<string> label, InputCategory category, System.Action onPerformed = null) {
 			for (int i = 0; i < _actions.Count; i++)
 				if (_actions[i].Key == key) throw new System.ArgumentException("input action registered twice: " + key);
 			var action = new InputAction(key, label, category);
