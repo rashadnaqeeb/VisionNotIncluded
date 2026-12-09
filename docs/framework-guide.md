@@ -196,7 +196,7 @@ Never `SignalClick`, never the screen's own `OnClick...` method, never a delegat
 `OniAccess/UI/Controls/TextEdit.cs`. `b.TextField(field, label)` is all a screen writes for one of the game's fields.
 
 - Enter on the line says "Editing" and the text, and gives the live field the keyboard: letters, the caret keys, selection and deletion are the field's own, and typed text goes through the input method editor.
-- While the edit runs the screen's keys are off. Enter confirms: the field is deactivated, so the game's own end-of-edit listeners run. Escape puts the old text back and says "Cancelled". Up or Down reads the whole text. Copy and paste use the clipboard.
+- While the edit runs every other mod key is off, the settings and help keys included: what is typed is text. Enter confirms: the field is deactivated, so the game's own end-of-edit listeners run. Escape puts the old text back and says "Cancelled". Up or Down reads the whole text. Copy and paste use the clipboard.
 - The mod speaks what the caret passes, what a selection gains or loses and what is deleted. Typing is silent.
 - When the edit ends, focus is back on the field's line, which is read again with its new text.
 - `TextEdit.Begin(field, onEnd, currentText)` starts an edit from a handler of your own. Pass `currentText` for a field the game normally puts into edit mode itself (a name that turns into a field when clicked): the field's own text is left over from its last edit.
@@ -217,7 +217,7 @@ Nothing to do. The game's confirm dialog, its dialog with a list of buttons, its
 
 ## The pointer
 
-`OniAccess/UI/Controls/FocusPointer.cs` keeps the game's mouse position on the focused line's control, for a sighted observer, and scrolls the control into view. It works for every line whose identity carries a game object (`ControlNodes.Id`, `ControlId.Referenced`, `ControlId.ForObject` with a `GameObject` or `Component`); a line keyed by a data object has no place on the screen and leaves the pointer where it was. The game's hover sounds are silent while the pointer is held.
+`OniAccess/UI/Controls/FocusPointer.cs` keeps the game's mouse position on the focused line's control, for a sighted observer, and scrolls the control into view. Every node made over a control (`b.Button(control)`, `ControlNodes.Button(control)` and the rest) knows its control, whatever its identity is. A node built by hand is placed by the game object in its identity (`ControlId.Referenced`, `ControlId.ForObject`), or by `node.Target = control` where its identity is a data object; a line with neither leaves the pointer where it was. The game's hover sounds are silent while the pointer is held.
 
 ## The keys every menu has
 

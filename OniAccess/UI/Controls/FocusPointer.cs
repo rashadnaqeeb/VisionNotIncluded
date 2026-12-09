@@ -58,7 +58,7 @@ namespace OniAccess.UI.Controls {
 
 		// The focused line's control, when a shown game object stands behind it.
 		private static Component Focused() {
-			object reference = Navigation.FocusedReference;
+			object reference = Navigation.FocusedTarget;
 			Transform transform = reference is GameObject go ? (go != null ? go.transform : null)
 				: reference is Component component && component != null ? component.transform : null;
 			return transform != null && transform.gameObject.activeInHierarchy ? transform : null;

@@ -22,6 +22,7 @@ namespace OniAccess.Screens.Common {
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
 		public static void RegisterScreens() {
+			TextEdit.RegisterScreens();
 			ScreenManager.RegisterGame<ConfirmDialogScreen>(view => new ConfirmDialogReader(view));
 			ScreenManager.RegisterGame<CustomizableDialogScreen>(view => new CustomizableDialogReader(view));
 			ScreenManager.RegisterGame<InfoDialogScreen>(view => new InfoDialogReader(view));

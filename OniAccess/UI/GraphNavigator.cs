@@ -180,6 +180,10 @@ namespace OniAccess.UI {
 		/// screen composed, a mod menu).</summary>
 		public object FocusedReference => _graph?.CurrentNode?.Id.Reference;
 
+		/// <summary>What on screen the focused node stands for: its target where it names one,
+		/// else the object behind its identity.</summary>
+		public object FocusedTarget => _graph?.CurrentNode?.Vtable.Target ?? FocusedReference;
+
 		/// <summary>The current render and the focused node's id.</summary>
 		public GraphRender CurrentRender => _graph?.Current;
 		public ControlId FocusedNodeId => _graph?.CurrentNode?.Id;

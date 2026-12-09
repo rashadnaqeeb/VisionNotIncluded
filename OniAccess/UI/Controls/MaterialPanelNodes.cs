@@ -50,7 +50,9 @@ namespace OniAccess.UI.Controls {
 			// The research section and its texts are hidden while it does not apply.
 			b.Line(panel.ResearchRequiredTitle);
 			b.Line(panel.ResearchRequiredDescription);
-			b.Button(panel.OpenResearchButton);
+			// The button is a picture with no text and no tooltip: the game's word
+			// for the same button on the research station's side screen.
+			b.Button(panel.OpenResearchButton, () => global::STRINGS.UI.UISIDESCREENS.RESEARCHSIDESCREEN.OPENRESEARCHBUTTON);
 
 			var slots = Slots(panel);
 			if (slots.Count == 1) {

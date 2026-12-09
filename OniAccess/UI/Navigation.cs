@@ -125,6 +125,10 @@ namespace OniAccess.UI {
 		/// the focused line has none.</summary>
 		public static object FocusedReference => (Active as GraphNavigator)?.FocusedReference;
 
+		/// <summary>What on screen the focused line stands for (the control a node was made over,
+		/// else the object behind its identity), or null.</summary>
+		public static object FocusedTarget => (Active as GraphNavigator)?.FocusedTarget;
+
 		/// <summary>The Tab stop focus is in, or null when nothing is focused.</summary>
 		public static object FocusedStop => (Active as GraphNavigator)?.FocusedStop;
 

@@ -231,6 +231,11 @@ namespace OniAccess.UI.Graph {
 		/// <summary>The cell's place in its table, kept by GraphSheet for what a move says.</summary>
 		public object Cell;
 
+		/// <summary>The thing on screen this node stands for, where its identity is something
+		/// else (a button made anew from a data entry that is the identity): what shows a sighted
+		/// observer where focus is. Null = the identity's reference.</summary>
+		public object Target;
+
 		/// <summary>The cells of one table row share this value (set by GraphSheet). Null outside a table.</summary>
 		public object RowKey;
 

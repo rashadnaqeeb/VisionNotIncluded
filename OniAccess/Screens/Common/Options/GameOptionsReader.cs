@@ -27,7 +27,7 @@ namespace OniAccess.Screens.Common.Options {
 			// The game shows this slider's name and value as one text.
 			b.WholeSlider(view.cameraSpeedSlider, null, () => Spoken.Text(view.cameraSpeedSliderLabel))
 				.SearchText = () => Spoken.Text(view.cameraSpeedSliderLabel);
-			b.Button(view.controlsButton, () => STRINGS.UI.FRONTEND.GAME_OPTIONS_SCREEN.CONTROLS_DESCRIPTION);
+			b.Button(view.controlsButton);
 			TemperatureUnits(b, view.unitConfiguration);
 
 			var save = view.saveConfiguration;

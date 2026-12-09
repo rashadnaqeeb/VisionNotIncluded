@@ -53,6 +53,9 @@ namespace OniAccess.Screens.Common {
 		private struct Row {
 			public Transform Object;
 			public BindingEntry Binding;
+			// Which of the action's entries this is: the game's table can hold an action twice.
+			public int Nth;
+			public ControlId Id => ControlId.Structural("binding:" + Binding.mAction + ":" + Nth);
 			public LocText ActionText => Object.GetChild(0).GetComponentInChildren<LocText>();
 			public LocText KeyText => Object.GetChild(1).GetComponentInChildren<LocText>();
 			public KButton Button => Object.GetComponentInChildren<KButton>();
@@ -66,14 +69,15 @@ namespace OniAccess.Screens.Common {
 			string category = view.screens[view.activeScreen];
 			var list = view.parent.transform;
 			int n = 0;
+			var seen = new Dictionary<Action, int>();
 			foreach (var binding in GameInputMapping.KeyBindings) {
 				if (binding.mGroup != category || !binding.mRebindable || !DlcManager.IsCorrectDlcSubscribed(binding.dlcIds, null)) continue;
 				if (n >= list.childCount) yield break; // the list is being rebuilt
-				yield return new Row { Object = list.GetChild(n++), Binding = binding };
+				seen.TryGetValue(binding.mAction, out int nth);
+				seen[binding.mAction] = nth + 1;
+				yield return new Row { Object = list.GetChild(n++), Binding = binding, Nth = nth };
 			}
 		}
-
-		private static ControlId RowId(Action action) => ControlId.Structural("binding:" + action);
 
 		protected override void Build(GraphBuilder b, InputBindingsScreen view) {
 			b.BeginStop(Stop);
@@ -82,7 +86,7 @@ namespace OniAccess.Screens.Common {
 			foreach (var each in Rows(view)) {
 				var row = each;
 				if (!row.Object.gameObject.activeInHierarchy) continue;
-				b.AddItem(RowId(row.Binding.mAction), GraphNodes.Button(
+				b.AddItem(row.Id, GraphNodes.Button(
 						() => Spoken.Text(row.ActionText),
 						() => ClickNextFrame(row.Button),
 						() => Press.Enabled(row.Button))
@@ -106,8 +110,10 @@ namespace OniAccess.Screens.Common {
 		// The rebind button to click, and the frame Enter was pressed in.
 		private KButton _toClick;
 		private int _pressedFrame;
-		// Whether the game was waiting for a key last frame, kept to tell when it starts and stops.
+		// Whether the game was waiting for a key last frame, kept to tell when it starts and
+		// stops, and the action it was waiting for: the game forgets it as it binds.
 		private bool _wasWaiting;
+		private Action _rebinding;
 
 		private void ClickNextFrame(KButton button) {
 			_toClick = button;
@@ -130,8 +136,9 @@ namespace OniAccess.Screens.Common {
 			bool waiting = View.waitingForKeyPress;
 			if (waiting == _wasWaiting) return;
 			_wasWaiting = waiting;
+			if (waiting) _rebinding = View.actionToRebind;
 			foreach (var row in Rows(View)) {
-				if (row.Binding.mAction != View.actionToRebind) continue;
+				if (row.Binding.mAction != _rebinding) continue;
 				// Started: what the game is waiting for. Done: the row with its new key.
 				string action = Spoken.Text(row.ActionText);
 				Tts.Speak(waiting ? string.Format(STRINGS.ONIACCESS.KEY_BINDINGS.PRESS_KEY_FOR, action)
@@ -151,7 +158,7 @@ namespace OniAccess.Screens.Common {
 			if (next ? view.activeScreen < before : view.activeScreen > before) Press.Sound("HUD_Click");
 			// The new category's first row, read with the category's name before it.
 			foreach (var row in Rows(view)) {
-				Navigation.FocusNode(RowId(row.Binding.mAction), byKey: true);
+				Navigation.FocusNode(row.Id, byKey: true);
 				break;
 			}
 		}
