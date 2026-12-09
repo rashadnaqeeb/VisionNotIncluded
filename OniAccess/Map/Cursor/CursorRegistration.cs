@@ -100,6 +100,7 @@ namespace OniAccess.Map.Cursor {
 		public static void Start() {
 			Sections.RegisterProfiles();
 			// [start] Each part of the area sets itself up here.
+			SkipSetup.Register();
 			// [start:end]
 		}
 
