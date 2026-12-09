@@ -109,10 +109,14 @@ namespace OniAccess.Speech {
 				VisibleWhen = () => !Mod.UseTolk,
 			};
 			ModSettings.Root.Add(speech);
-			Default = new SpeechConfig(speech, SystemRate());
+			Default = new SpeechConfig(speech, ReadSystemRate());
 			if (Imported != null) Default.Import(Imported);
 			Imported = null;
 		}
+
+		/// <summary>Reads the operating system's speech rate. A seam: the offline
+		/// tests have no operating system voice to ask.</summary>
+		internal static Func<int> ReadSystemRate = SystemRate;
 
 		/// <summary>The operating system's speech rate, 0 to 100: what the rate setting shows and uses until the player moves it.</summary>
 		private static int SystemRate() {
