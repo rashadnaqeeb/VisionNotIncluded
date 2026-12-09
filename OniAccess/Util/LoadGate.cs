@@ -2,11 +2,12 @@ using System;
 
 namespace OniAccess.Util {
 	/// <summary>
-	/// Gates startup speech spam from Harmony patches. During save load, the
-	/// game restores state through the same code paths used for live events,
-	/// producing bogus announcements. LoadGate stays closed until the player
-	/// unpauses and 1 second elapses, then opens permanently until the next
-	/// Reset().
+	/// Keeps a loading save from being announced. During a save load the game
+	/// restores state through the same code paths it uses for live events, which
+	/// would all be spoken. The gate closes when a scene starts loading, when
+	/// the mod is switched on and when the module starts, and opens once the
+	/// game has been unpaused for one second. The module ticks it every frame;
+	/// the event dispatcher asks it.
 	/// </summary>
 	internal static class LoadGate {
 		private const float DelayAfterUnpause = 1.0f;
@@ -27,7 +28,14 @@ namespace OniAccess.Util {
 		internal static Func<bool> IsPaused = () =>
 			SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused;
 
+		/// <summary>Injectable load check for offline testing.</summary>
+		internal static Func<bool> IsLoading = () => App.isLoading;
+
 		internal static void Tick() {
+			if (IsLoading()) {
+				Reset();
+				return;
+			}
 			if (IsReady) return;
 			if (!_sawUnpause) {
 				if (IsPaused()) return;
