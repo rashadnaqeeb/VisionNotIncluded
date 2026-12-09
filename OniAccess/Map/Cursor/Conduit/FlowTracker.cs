@@ -1,12 +1,17 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 
-namespace OniAccess.ConduitTracking {
+namespace OniAccess.Map.Cursor.ConduitTracking {
 	/// <summary>
-	/// Tracks per-conduit flow direction in a circular buffer.
-	/// One instance per conduit type (gas, liquid, solid).
-	/// Records are sampled once per game-second from Sim200ms postfixes.
+	/// The recent flow of every conduit of one kind (gas, liquid, rail): which
+	/// way its contents left and what they were, for the last
+	/// <see cref="BufferSize"/> game seconds. The game keeps only the last
+	/// step's flow, so this history is recorded as the game makes it: one
+	/// sample per step of the game's conduit flow (<see cref="FlowCapture"/>).
+	///
+	/// Public for the flow sound, which reads it as the readout does.
 	/// </summary>
-	public class FlowTracker {
+	public sealed class FlowTracker {
 		public const int BufferSize = 20;
 
 		/// <summary>
@@ -25,37 +30,26 @@ namespace OniAccess.ConduitTracking {
 		private int _conduitCount;
 		private int _samplesRecorded;
 
-		public static FlowTracker Gas { get; private set; }
-		public static FlowTracker Liquid { get; private set; }
-		public static FlowTracker Solid { get; private set; }
+		/// <summary>The trackers of the running game, made by
+		/// <see cref="FlowCapture"/>. Null while no game is running.</summary>
+		public static FlowTracker Gas { get; internal set; }
+		public static FlowTracker Liquid { get; internal set; }
+		public static FlowTracker Solid { get; internal set; }
 
-		/// <summary>
-		/// Creates the trackers for a game and clears each when its conduits
-		/// rebuild. Runs from Game.OnPrefabInit, and from ModuleMain.Reattach
-		/// when a reload lands mid-game.
-		/// </summary>
-		public static void Attach(Game game) {
-			Gas = new FlowTracker();
-			Liquid = new FlowTracker();
-			Solid = new FlowTracker();
-			game.gasConduitFlow.onConduitsRebuilt += Gas.Clear;
-			game.liquidConduitFlow.onConduitsRebuilt += Liquid.Clear;
-			game.solidConduitFlow.onConduitsRebuilt += Solid.Clear;
+		/// <summary>The tracker of a network that carries contents; null for
+		/// the others (power, automation, tubes).</summary>
+		public static FlowTracker For(UtilityType network) {
+			switch (network.ConduitType) {
+				case ConduitType.Gas: return Gas;
+				case ConduitType.Liquid: return Liquid;
+				case ConduitType.Solid: return Solid;
+				default: return null;
+			}
 		}
 
-		/// <summary>
-		/// Drops the rebuild subscriptions Attach made on the live game, if
-		/// there is one; a game that has ended took them with it.
-		/// </summary>
-		public static void Detach() {
-			var game = Game.Instance;
-			if (game == null || Gas == null) return;
-			game.gasConduitFlow.onConduitsRebuilt -= Gas.Clear;
-			game.liquidConduitFlow.onConduitsRebuilt -= Liquid.Clear;
-			game.solidConduitFlow.onConduitsRebuilt -= Solid.Clear;
-		}
-
-		public void Clear() {
+		/// <summary>Forget the history. The game renumbers its conduits when
+		/// it rebuilds them, so the old samples describe other pipes.</summary>
+		internal void Clear() {
 			_buffer = null;
 			_contentBuffer = null;
 			_writePos = 0;
@@ -63,45 +57,66 @@ namespace OniAccess.ConduitTracking {
 			_samplesRecorded = 0;
 		}
 
-		public void RecordFluid(ConduitFlow flow) {
+		/// <summary>Sample a liquid or gas flow, after its step.</summary>
+		internal void RecordFluid(ConduitFlow flow) {
 			int count = flow.soaInfo.NumEntries;
 			if (count == 0) return;
-			EnsureCapacity(count);
-			int baseIdx = _writePos * _conduitCount;
+			BeginSample(count);
 			for (int i = 0; i < count; i++) {
 				var info = flow.soaInfo.GetLastFlowInfo(i);
 				int dir = NormalizeFluidDirection(info.direction);
 				SimHashes element = info.contents.element;
-				if (dir == DirNone) {
-					int cell = flow.soaInfo.GetCell(i);
-					if (BridgeFlowCapture.TryGet(cell,
-							out SimHashes bridgeElement,
-							out int bridgeDir)) {
-						dir = bridgeDir;
-						element = bridgeElement;
-					}
+				// A bridge empties its input cell within the step, so the game
+				// records no direction there; the bridge's own transfer has it.
+				if (dir == DirNone
+						&& BridgeFlowCapture.TryGet(flow.soaInfo.GetCell(i),
+							out SimHashes bridgeElement, out int bridgeDir)) {
+					dir = bridgeDir;
+					element = bridgeElement;
 				}
-				_buffer[baseIdx + i] = dir;
-				_contentBuffer[baseIdx + i] = dir == DirNone
-					? Tag.Invalid : ElementTag(element);
+				SetSample(i, dir, dir == DirNone ? Tag.Invalid : ElementTag(element));
 			}
-			AdvanceWritePos();
+			EndSample();
 		}
 
-		public void RecordSolid(SolidConduitFlow flow) {
-			var soa = flow.GetSOAInfo();
+		/// <summary>Sample the rail flow, after its step.</summary>
+		internal void RecordSolid(SolidConduitFlow flow) {
+			var soa = flow.soaInfo;
 			int count = soa.NumEntries;
 			if (count == 0) return;
-			EnsureCapacity(count);
-			int baseIdx = _writePos * _conduitCount;
+			BeginSample(count);
 			for (int i = 0; i < count; i++) {
-				var info = soa.GetLastFlowInfo(i);
-				int dir = NormalizeSolidDirection(info.direction);
-				_buffer[baseIdx + i] = dir;
-				_contentBuffer[baseIdx + i] = dir == DirNone
-					? Tag.Invalid : CarriedItemTag(flow, soa, i);
+				int dir = NormalizeSolidDirection(soa.GetLastFlowInfo(i).direction);
+				SetSample(i, dir, dir == DirNone ? Tag.Invalid : CarriedItemTag(flow, soa, i));
 			}
-			AdvanceWritePos();
+			EndSample();
+		}
+
+		/// <summary>Start one sample of <paramref name="conduitCount"/>
+		/// conduits. A change in their number starts the history afresh: the
+		/// game renumbers its conduits when it rebuilds them.</summary>
+		internal void BeginSample(int conduitCount) {
+			if (_conduitCount == conduitCount && _buffer != null) return;
+			int size = conduitCount * BufferSize;
+			_buffer = new int[size];
+			_contentBuffer = new Tag[size];
+			_conduitCount = conduitCount;
+			_writePos = 0;
+			_samplesRecorded = 0;
+		}
+
+		/// <summary>One conduit's part of the sample: the direction its
+		/// contents left in (a <c>Dir</c> constant) and what they were.</summary>
+		internal void SetSample(int conduitIdx, int dir, Tag content) {
+			int idx = _writePos * _conduitCount + conduitIdx;
+			_buffer[idx] = dir;
+			_contentBuffer[idx] = content;
+		}
+
+		internal void EndSample() {
+			_writePos = (_writePos + 1) % BufferSize;
+			if (_samplesRecorded < BufferSize)
+				_samplesRecorded++;
 		}
 
 		/// <summary>
@@ -187,22 +202,6 @@ namespace OniAccess.ConduitTracking {
 				dirs[dir]++;
 			}
 			return samples;
-		}
-
-		private void EnsureCapacity(int conduitCount) {
-			if (_conduitCount == conduitCount && _buffer != null) return;
-			int size = conduitCount * BufferSize;
-			_buffer = new int[size];
-			_contentBuffer = new Tag[size];
-			_conduitCount = conduitCount;
-			_writePos = 0;
-			_samplesRecorded = 0;
-		}
-
-		private void AdvanceWritePos() {
-			_writePos = (_writePos + 1) % BufferSize;
-			if (_samplesRecorded < BufferSize)
-				_samplesRecorded++;
 		}
 
 		private static int NormalizeFluidDirection(ConduitFlow.FlowDirections dir) {

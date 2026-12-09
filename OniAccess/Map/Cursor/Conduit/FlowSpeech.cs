@@ -1,10 +1,33 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 
-namespace OniAccess.ConduitTracking {
+namespace OniAccess.Map.Cursor.ConduitTracking {
 	/// <summary>
-	/// Formats a FlowTracker's direction counts as a speech string.
+	/// The words for a conduit's recent flow: what moved and which way, as
+	/// shares of the sampled time ("Water, 80% right").
 	/// </summary>
 	public static class FlowSpeech {
+		/// <summary>
+		/// The recent flow of a network's line on a cell, from the network's
+		/// tracker and the live flow. Null when nothing has been sampled yet or
+		/// the cell has no line of this network. moved says whether anything
+		/// left the cell during the sampled window.
+		/// </summary>
+		public static string Read(UtilityType network, int cell, out bool moved) {
+			int conduitIdx;
+			bool empty;
+			var fluid = network.FluidFlow;
+			if (fluid != null) {
+				conduitIdx = fluid.GetConduit(cell).idx;
+				empty = fluid.IsConduitEmpty(cell);
+			} else {
+				var solid = network.SolidFlow;
+				conduitIdx = solid.GetConduit(cell).idx;
+				empty = solid.IsConduitEmpty(cell);
+			}
+			return Format(FlowTracker.For(network), conduitIdx, empty, out moved);
+		}
+
 		/// <summary>
 		/// Null when nothing has been sampled yet. moved says whether
 		/// anything left the conduit during the sampled window.
@@ -60,15 +83,11 @@ namespace OniAccess.ConduitTracking {
 
 		internal static string DirectionName(int dir) {
 			switch (dir) {
-				case FlowTracker.DirUp:
-					return STRINGS.ONIACCESS.SCANNER.DIRECTION_UP;
-				case FlowTracker.DirDown:
-					return STRINGS.ONIACCESS.SCANNER.DIRECTION_DOWN;
-				case FlowTracker.DirLeft:
-					return STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT;
-				case FlowTracker.DirRight:
-					return STRINGS.ONIACCESS.SCANNER.DIRECTION_RIGHT;
-				default: return "";
+				case FlowTracker.DirUp: return DirectionNames.Name(StepDirection.Up);
+				case FlowTracker.DirDown: return DirectionNames.Name(StepDirection.Down);
+				case FlowTracker.DirLeft: return DirectionNames.Name(StepDirection.Left);
+				case FlowTracker.DirRight: return DirectionNames.Name(StepDirection.Right);
+				default: throw new System.ArgumentOutOfRangeException(nameof(dir));
 			}
 		}
 
