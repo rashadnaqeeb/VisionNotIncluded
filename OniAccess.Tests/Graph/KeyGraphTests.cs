@@ -397,8 +397,7 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		private static NodeVtable Radio(string label, bool selected) => new NodeVtable {
-			Announcements = new[]
-			{
+			Announcements = new[] {
 				NodeAnnouncement.Static(label),
 				new NodeAnnouncement(() => selected ? "selected" : null, kind: AnnouncementKinds.Selected),
 			},

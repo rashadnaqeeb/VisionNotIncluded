@@ -166,8 +166,7 @@ namespace OniAccess.Tests.Graph {
 			var node = new GraphNode {
 				Id = ControlId.Structural("x"),
 				Vtable = new NodeVtable {
-					Announcements = new[]
-					{
+					Announcements = new[] {
 						NodeAnnouncement.Static("Hold position"),
 						NodeAnnouncement.Static("toggle"),
 						new NodeAnnouncement(() => "on", live: true),

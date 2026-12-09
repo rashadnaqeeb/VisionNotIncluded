@@ -16,8 +16,7 @@ namespace OniAccess.Tests.Graph {
 			c.Node = new GraphNode {
 				Id = ControlId.Structural(id),
 				Vtable = new NodeVtable {
-					Announcements = new List<NodeAnnouncement>
-					{
+					Announcements = new List<NodeAnnouncement> {
 						new NodeAnnouncement(() => "Quit", kind: AnnouncementKinds.Label),
 						new NodeAnnouncement(() => c.Value, live: true, kind: AnnouncementKinds.Value),
 						new NodeAnnouncement(() => c.Enabled ? null : "disabled", live: true, kind: AnnouncementKinds.Enabled),

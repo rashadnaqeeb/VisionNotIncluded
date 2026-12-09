@@ -361,16 +361,18 @@ namespace OniAccess.UI.Graph {
 					bool curMenu = _rowOf.ContainsKey(cur);
 					if (prevMenu == curMenu) continue; // same mode: its own wiring covers it
 
-					if (prevMenu) // menu row above raw content: the row's cells go down to the first raw node without an Up
-					{
+					if (prevMenu) {
+						// A menu row above raw content: the row's cells go down to the first raw node
+						// without an Up.
 						if (cur.Transitions.ContainsKey(GraphDir.Up)) continue;
 						var row = _rowOf[prev];
 						foreach (var cell in row.Items)
 							if (!cell.Transitions.ContainsKey(GraphDir.Down))
 								cell.Transitions[GraphDir.Down] = new Transition(cur.Id);
 						cur.Transitions[GraphDir.Up] = new Transition(row.Items[0].Id);
-					} else // raw content above a menu row: the last raw node without a Down and the row are joined both ways
-					  {
+					} else {
+						// Raw content above a menu row: the last raw node without a Down and the row
+						// are joined both ways.
 						var row = _rowOf[cur];
 						// The raw side's bottom = the latest raw node (walking back) missing a Down.
 						GraphNode bottom = null;
