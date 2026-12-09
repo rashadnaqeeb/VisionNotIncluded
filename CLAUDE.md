@@ -9,6 +9,8 @@ The mod is being rebuilt from scratch on the framework of the sibling mod WOTR. 
 - `docs/rewrite-end-state.md`: what the finished mod looks like and the rules it follows. This is the specification.
 - `docs/rewrite-must-not-lose.md`: game quirks the old code learned. Read your area's part before rebuilding it.
 - `docs/rewrite-plan.md`: how the work is split between threads. For the orchestrator.
+- `docs/rewrite-inventory/`: what the old mod did, area by area (`parity-<thread>.md`), who owns each old file (`legacy-owners.md`), every side screen class (`side-screens.md`), the old tests and strings by area, and questions only the live game can answer (`probes.md`).
+- `docs/rewrite-inventory/rulings.md`: the orchestrator's decisions on ownership and on behaviour the end state did not settle. It wins over the plan's thread list and over `legacy-owners.md`.
 
 The old source is in `legacy/`, outside the build, at the same relative paths it had before (`legacy/OniAccess/Handlers/...`). It is the reference for what the mod does today and for what it knows about the game. It is not a model for structure.
 

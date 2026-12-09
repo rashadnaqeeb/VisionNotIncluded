@@ -242,6 +242,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 0 done: branch `rewrite`, worktree, `CLAUDE.md` replaced, 386 files moved to `legacy/`. The host's files stayed in place.
 - Wave 1 running: F1 and F2.
 - F1 step 1 passed (2026-12-09): the module compiles against the publicized assemblies from the pinned folder, and private members read as ordinary code in the running game on the Mac. The design's gate is cleared.
+- F2 merged (2026-12-10): `docs/rewrite-inventory/`. The orchestrator's answers to its questions are in `rulings.md` there, with a list of provisional decisions to confirm with the owner. F2's thread can be settled.
+- Wave 2 order: K1 and K3 start when F1 merges. K2 starts with them on the parts that need no controls and rebases when K1 merges. S7 starts after M3.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
