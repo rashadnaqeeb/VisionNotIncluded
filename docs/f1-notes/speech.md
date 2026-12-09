@@ -35,7 +35,7 @@ Lines said before `Initialize` are not lost: `Flush` holds the frame until speec
 
 ## What F1 has to do
 
-1. `OniAccess/ModToggle.cs` does not compile against `Tts`: it calls `Tts.Speak(text, interrupt: true)` twice. Both should be `SpeechKind.KeyAnswer`. The test `SwitchedOffTheModSaysItsOffLineAndNothingAfterIt` covers the result.
+1. Nothing in `ModToggle.cs`: it already speaks its lines as `SpeechKind.KeyAnswer` and flushes before it switches off. The test `SwitchedOffTheModSaysItsOffLineAndNothingAfterIt` covers the result.
 2. Line review's two hooks, when the navigator lands, one line each, anywhere in `Load`:
    - `LineReview.FocusedText = Navigation.FocusedText;` (a `Func<string>`: the focused item's full announcement, null or empty when nothing is focused)
    - `LineReview.FocusedIdentity = () => Navigation.FocusedIdentity;` (a `Func<object>`)
@@ -197,7 +197,7 @@ Also measured outside the game, under Mono with the vendored libraries: the bind
 
 ## The build
 
-`rewrite-f1` did not build when I finished: `Input/InputManager.cs(56)` (`Screen` is ambiguous with `UnityEngine.Screen`), `Screens/Screen.cs(31)` (`ElementAction` missing), `Settings/BindingSetting.cs(15)` (`IsDefault` not implemented), and `ModToggle.cs` (point 1 above). None is in my files. So `./test.sh` could not be run on the real projects.
+`rewrite-f1` did not build when I finished (last merged at its commit of 2026-12-10 with `PauseMenuScreen.cs`): `Input/InputManager.cs(56)` (`Screen` is ambiguous with `UnityEngine.Screen`), `Screens/Screen.cs(31)` (`ElementAction` missing), `Settings/BindingSetting.cs(15)` (`IsDefault` not implemented). None is in my files. So `./test.sh` could not be run on the real projects; the scratch project stands in, with a stand-in for `InputManager.Register` and `ModToggle`.
 
 ## For the tester, in the game
 
