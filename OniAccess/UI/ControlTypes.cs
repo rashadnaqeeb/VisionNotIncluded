@@ -55,14 +55,15 @@ namespace OniAccess.UI {
 		/// <summary>A tab in a tab strip.</summary>
 		public static readonly ControlType Tab = Type("tab", () => STRINGS.ONIACCESS.VERBOSE.ROLE_TAB);
 
-		/// <summary>A text field: the value part is its text, and Enter starts typing in it.</summary>
-		public static readonly ControlType TextField = Type("text_field", () => STRINGS.ONIACCESS.STATES.INPUT_FIELD);
+		/// <summary>A text field: the value part is its text, and Enter starts typing in it. No
+		/// role word, as today.</summary>
+		public static readonly ControlType TextField = Type("text_field", null);
 
 		/// <summary>A group header: a line that leads into the lines under it. Its role word is
 		/// "submenu".</summary>
 		public static readonly ControlType Group = Type("group", () => STRINGS.ONIACCESS.VERBOSE.SUBMENU);
 
-		/// <summary>A read-only text line: no role word.</summary>
+		/// <summary>A read-only text line: no role word, as today.</summary>
 		public static readonly ControlType Text = Type("text", null);
 
 		/// <summary>Every type. New types are added here.</summary>

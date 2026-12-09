@@ -421,6 +421,7 @@ namespace OniAccess.UI {
 			if (_graph?.CurrentNode == null) return false;
 			if (VtableActivate()) return true;
 			if (!_graph.CurrentNode.Expandable) return true;
+			ClearSearch(announce: false); // going into a group ends a search
 			if (Submenus) {
 				Side(_graph.EnterSubmenu());
 				return true;
@@ -719,10 +720,21 @@ namespace OniAccess.UI {
 		private readonly List<ControlId> _searchOpened = new List<ControlId>();
 
 		/// <summary>Whether typed letters go to the type-ahead search now: a node is focused on a
-		/// screen that allows the search and does not take the raw keyboard. The input layer reads
-		/// this: while it holds, bare letters are the search's and no key bound to one fires.</summary>
-		public bool TypeaheadLive => Screen != null && !Screen.CapturesRawInput && Screen.AllowsTypeahead
-			&& _graph?.CurrentNode != null;
+		/// screen that allows the search and does not take the raw keyboard, and the focused part
+		/// of the screen has something to search. The input layer reads this: while it holds, bare
+		/// letters are the search's and no key bound to one fires. A part with nothing searchable
+		/// lets letters fall through to the screen's own keys.</summary>
+		public bool TypeaheadLive {
+			get {
+				if (Screen == null || Screen.CapturesRawInput || !Screen.AllowsTypeahead) return false;
+				var node = _graph?.CurrentNode;
+				if (node == null) return false;
+				if (!node.Vtable.ExcludeFromSearch) return true;
+				foreach (var n in _graph.Current.Order)
+					if (!n.Vtable.ExcludeFromSearch && Equals(n.StopKey, node.StopKey)) return true;
+				return false;
+			}
+		}
 
 		/// <summary>A search is under way: Space and Backspace are part of it.</summary>
 		public bool Searching => _search.HasBuffer;

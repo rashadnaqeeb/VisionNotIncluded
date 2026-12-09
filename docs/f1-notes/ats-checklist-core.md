@@ -597,3 +597,87 @@ In order. Each is something F1 loses by porting WOTR's file as it stands.
 13. Type-ahead and keys: `1dc0b694` (arrows are reserved for the search only while it has results), `d627fe28` (a search goes stale after two seconds), `TypedText.SpendKey` (a key that opens a menu does not start a search with its own letter), and the narrowed tag pattern in `StripRichText` (`68d798a3`).
 14. Dev server: an abandoned job never runs late (`1dc0b694`), evals are cached and can be interrupted (`7224d746`), requests from web pages are refused (`1dc0b694`), `CompileAll` at reload (`1dc0b694`).
 15. One thing not to take from ATS: its `KeyboardBinding`, `InputAction.AddBinding` and `OsKeyboard` have no Mac support at all. ONI runs natively on the Mac. Start from WOTR's and put ONI's Command rule in.
+
+## Final marks: the navigator group as ported
+
+Added after the port (the second task). These replace the suggested marks above for the files listed here: the navigator group, `CoreInput`, `TypedText`, and the items applied to F1's `InputManager`, `InputAction`, `KeyboardBinding`, `Screen` and `ScreenManager`. The sections on `ModuleMain`, the host, the dev server, `FocusMode`, `Message`, `TextUtil` and `TextEntry` keep their suggested marks; those files are not in this port. `Message` and `TextUtil` are not ported at all (mod text is a `LocString` read at the call site, rich text is stripped by the speech layer), and `TextEntry` is the controls thread's.
+
+Marks: applied, not needed (with the reason), ATS (specific to ATS). "Ruling" means the orchestrator's rulings and `docs/rewrite-inventory/parity-F1.md`: today's keys and today's behaviour.
+
+### UI/GraphNavigator.cs
+
+- `1dc0b694`: applied. The error hook is set in `Navigation.Start`; a throwing build is contained in `BuildRender`; a throwing search text is contained; arrows are the search's only while it has results. The `#if DEBUG` injection branches are not needed: ONI's dev key injection is physical, so there is no injected path in the navigator.
+- `f992366f` (LiveWatch): applied.
+- `fb064e13`: applied.
+- `6ee499b2`: applied in ONI's form. Left and Right adjust before any navigation, with one of four step sizes read off the binding that is down (`Navigation.StepOf`). There were never Plus and Minus actions here.
+- `635f1e45`: Enter on a group with no press of its own goes in: applied. `SecondaryRepeats`: ATS.
+- `d062d93b`: ATS (no secondary key).
+- `ca4d4e4b`, `cb231342`: applied (`_renderDue`; `_lastIdleRender` is a time and starts at `float.MinValue`).
+- `04f222a2`: applied.
+- `a943f653`: applied (`Answered`).
+- `6c57c54b`: ATS. `GraphNavigator.Searching` exists here for another reason: Space and Backspace are the search's while one is under way.
+- `06cf8cc6`: applied.
+- `20d9678c`: applied (a build that keeps throwing shows what it declared, and failing builds run at the idle pace). A throwing build is still an error.
+- `d627fe28`: Backspace edits a search: applied, through the typed character. The two-second staleness: not needed. Ruling: today's search has no timeout. `TypeAheadSearch.SearchFresh` is there and unused.
+- `ce600e30`: the unmatched-letters rule and the return hold: applied. `AnnounceCurrent`, `FocusedStopKey`, `OnInputHeld`, `OnInputReleased` and `regionEntry` are gone, as in ATS; nothing in ONI calls them. `PlayHover` became `PlayMove`, which plays the game's own two sounds.
+- `d4469f2a`: applied.
+- `6b86f360`: not needed (no staleness).
+- `90a7fa46`: ATS.
+- `b2bb302e`: ATS (KeyTaps).
+- `922ea2ac`: applied. Ruling: Tab wraps on every screen.
+- `f2227e88`, `1053fdef`: applied as sound only. `Navigation.MoveSound` plays `HUD_Mouseover` on a step and `HUD_Click` on a step that went round; a node's own `HoverSound` replaces the step sound. Highlighting the control and scrolling it into view are the controls thread's (`MousePointerSync`); `GraphNavigator.FocusedReference` gives it the object.
+- `cc4681f2`: applied (`Screen.OnStopGone`).
+- `ef82c259`: applied through the graph's `SearchCandidates` over the all-open render, which replaces ATS's `ForSearch` build and `OpenFor`.
+- `d1821bce`, `89f17965`, `9975dc6e`: not needed. Decision: "Enter does a screen's only option" is not taken.
+- `92f0062c`: applied (a hit inside a group is read without the group's name).
+- `ca88ee23`: applied.
+- `e64e1d69`, `6fa5c469`: ATS.
+- `6dc11bec`: applied (the lists around the map are entered at their top).
+- `d39da64c`: ATS.
+- `bc63df50`: applied (`FocusedStop`).
+- `1033e7bb`: applied. In ONI groups are always submenus; it is not a setting.
+- `e3948285`: applied. `fb2dc993` (wrap as a setting): not needed. Ruling: menus wrap. `KeyGraph.Wraps` is left unset.
+- `1d2c268f`: not needed here. It lives in ATS's control helpers; the controls thread decides whether a slider at its limit repeats its value.
+- `a9dc0644`: applied (`FocusNode(id, quiet)`).
+- `129e7294`, `d561f9d3`: applied, with one addition: after a press the screen is looked at again on the next frame and once more 0.15 seconds later (`Pressed`). With the idle rebuild at 0.5 seconds, ATS's 0.1 second wait had almost nothing left to wait for.
+- `782f60b6`: applied (`GraphSheet.From`).
+- `500e3eec`: not needed. Ruling: today a letter typed with Shift is a search letter like any other; only Ctrl, Alt and Command keep typed text out of the search.
+- `013368f7`: applied through `GraphErrors.Report(what, exception)`.
+- `e46e8493`: applied. "list" is a role word, so it is spoken only with the verbose interface on.
+- `e59046f0`: ATS.
+- `4095258b`: applied (the idle rebuild every 0.5 seconds of real time, the live watch every frame).
+- From the copy commits: `PeekRender` and `CursorId` applied. `InjectedSearchKey` not needed: the search keys are handled where every press arrives, so a real and an injected press take one path.
+
+### UI/GraphNodes.cs, GraphSheet.cs, Navigation.cs, Navigator.cs, NavTypes.cs, ControlTypes.cs, ElementAction.cs
+
+- `GraphNodes` `ce600e30` (no position parameter): applied. `ef82c259` (`searchInside`): applied. `6ee499b2`, `d19c8a4a`, `d39da64c`: ATS or comments. WOTR's view-model factories are left out. `Slider` takes the four step sizes.
+- `GraphSheet` `1dc0b694` (rows keyed by the object): applied. `ce600e30`: not applied, on purpose: `RowAt` and `FollowRowRefs` are kept from WOTR. `bc63df50`, `782f60b6` (a cell's row and column, each only when the move changed it): applied with ONI's "row {0} of {1}" and "column {0} of {1}", as position parts, so only with the verbose interface on. `b57423b9` (a row of nodes): applied. `6ee499b2`, `560eb3a7`: comments, applied.
+- `Navigation`, `Navigator` `ce600e30`: applied. `a9dc0644`: applied. `635f1e45`: ATS. `f2227e88`: sound only, see above.
+- `NavTypes`: no ATS commit.
+- `ControlTypes` `db9b7e53` (`TextField`): applied, with no role word, as today. `ce600e30` (`Item` removed): applied; `KeyBinding` and `Spell` are left out too, since nothing in ONI uses them. `d19c8a4a`: ATS. Role words come after the control's own text and before the tooltip, which is today's order.
+- `ElementAction` `ce600e30`, `83705783`: applied. F1's `Screen` is written against this shape.
+
+### UI/Announcements
+
+- Only `AnnouncementRegistry` is ported, and it is small: it holds the one rule (role words and positions are spoken only with the verbose interface on) and installs the announcer's words. `20d9678c` (the settings lookup kept per type and kind): not needed, there is no lookup. `ce600e30` (no reflection): applied, there is none. `fb1b409c`, `d19c8a4a`: ATS. `f6596c33` (`HintAnnouncement`): not needed; the hint kind is in the graph and has no setting.
+- `Announcement.cs`, `CommonAnnouncements.cs`, `AnnouncementSettingsAttributes.cs` and WOTR's `AnnouncementOrderAttribute.cs` are not ported. They exist to generate a setting per kind and per control type. ONI has the one switch.
+
+### Input
+
+- `InputManager` `8785db85` (a long frame fires no repeat): applied, with `InputAction.RepeatCountdown` and `RepeatArmed`. `26010b06` (`KeyOf`, `KeysOf`): applied. `8e88ef6d` (`IsLive(binding)`): applied. `1dc0b694` and `500e3eec` (the type-ahead rule): applied in ONI's form: while a menu's search takes typed text no action on a bare letter fires, and while a search is under way none on bare Space or Backspace. `6c57c54b`, `e2272db3` (`CharBinding`): not taken. `4552015d`, `90a7fa46`, `7f4200a6`, `b2bb302e`: ATS. `4095258b`: already in F1's file. `StandDownReason` added for the dev route.
+- `InputAction` `ad7d5293`: `Fixed` not taken (decision); `HelpAs` not taken yet, nothing needs it. `635f1e45` (`RepeatingWhen`): not needed.
+- `KeyboardBinding`: ATS's key naming is ATS's. The display name here uses the game's names, the Mac's Option and Command, and nine mod strings for keys the game has no name for.
+- `CoreInput.cs`: the file's shape applied, the keys are ONI's.
+- `TypedText.cs`: applied over `UnityEngine.Input.inputString`. `CharBinding`, `KeyTaps`: not taken.
+
+### Screens
+
+- `Screen` `cc4681f2` (`OnStopGone`): applied. `922ea2ac`: F1's file has no `Wrap`. The Enter-does-the-only-option members, `JumpKeys`, `IsModWindow`, `TakesTypedText`, the look members: not taken.
+- `ScreenManager`: checked against the checklist and against `4095258b`. Everything marked apply is there in ONI's form. One thing found: `Tick` handed `cur.OnUpdate` to `Safe`, which makes a delegate every frame; the guard is now written out.
+
+### Log sites in the ported code
+
+- `Navigation.Start`: `GraphErrors.OnError` is `Log.Error`. Through it go: an announcement part that throws, a control type's common parts that throw, two controls with one id, a `LandHere` hint that throws (all four from the graph layer), a screen's build that throws, the salvage of such a build that throws, a node's search text that throws, a key whose handler throws (`Navigation.DispatchJustPressed`), and a throw in the per-frame focus update (`Navigation.EnsureFocus`). Error in every case: the player loses speech, a key or a stable focus. In ATS each of these was logged as an error and play went on.
+- `Navigation.MoveSound`: `Log.Warn` when the game's menu sound cannot be played. The move is still spoken; only the sound is lost.
+- `ScreenManager.Tick`, the `OnUpdate` guard: `Log.Error` once per fault, as F1 had it.
+- WOTR sites that are gone: the empty catch around a live part in `WatchLive` (LiveWatch reports through `GraphErrors`), and the empty catch in `PlayHover` (a node's own sound that throws is now caught with its key and is an error, because the throw would also cost the spoken move).

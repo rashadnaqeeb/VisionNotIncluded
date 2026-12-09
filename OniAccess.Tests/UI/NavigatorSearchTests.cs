@@ -142,6 +142,28 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void APartWithNothingSearchableLeavesLettersToTheScreensOwnKeys() {
+			Open(new TestScreen {
+				Content = b => {
+					var only = Line("clear all");
+					only.ExcludeFromSearch = true;
+					b.AddItem(Id("clear"), only);
+				},
+			});
+			Assert.False(_nav.Nav.TypeaheadLive);
+		}
+
+		[Fact]
+		public void EnterIntoAGroupEndsTheSearch() {
+			Open(new TestScreen { Content = Goods, Scope = SearchScope.Roots });
+			_nav.Type("f");
+			Assert.Equal("food", _nav.At);
+			_nav.Press("ui.activate");
+			Assert.Equal("meat", _nav.At);
+			Assert.False(_nav.Nav.Searching); // Space and Backspace are ordinary keys again
+		}
+
+		[Fact]
 		public void ALineMarkedOutOfTheSearchIsNotFound() {
 			Open(new TestScreen {
 				Content = b => {
