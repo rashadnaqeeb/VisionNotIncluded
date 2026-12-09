@@ -90,6 +90,9 @@ Built as written here until the owner says otherwise.
 - Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
 - The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
 - The ruler's and bookmark sounds get no setting.
+- Type-ahead has no timeout, as today. The foundation took a two-second timeout from ATS; K1 removes it.
+- Escape inside an opened group closes the screen, as today; Left leaves the group.
+- An empty group says "empty". Today it is silent.
 - When Loadstar cannot load or speak and ONI's direct Prism backend takes over, that is a warning in the log plus one spoken line through the fallback, once per session, so the player knows. An error there would end the session the fallback exists to save. If the fallback cannot speak either, that is an error.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
 
