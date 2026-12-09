@@ -53,12 +53,26 @@ namespace OniAccess.Screens.Details {
 			if (!selection.gameObject.activeInHierarchy) {
 				// Disabled for a building whose research is not done; its tooltip names the research.
 				var open = panel.openChangeMaterialPanelButton;
-				if (Press.Shown(open)) w.Line(ControlNodes.Id(open), ControlNodes.Button(open));
+				if (Press.Shown(open)) w.Line(ControlNodes.Id(open), OpenButton(open, selection));
 				return;
 			}
 			Materials(w, selection);
 			var order = panel.orderChangeMaterialButton;
 			if (Press.Shown(order)) w.Line(ControlNodes.Id(order), OrderButton(order));
+		}
+
+		// The button that opens the material list goes away as the list appears:
+		// focus goes to the list's first material, not to whatever line is left.
+		private static NodeVtable OpenButton(KButton open, MaterialSelectionPanel selection) {
+			var node = ControlNodes.Button(open);
+			var press = node.OnActivate;
+			node.OnActivate = () => {
+				press();
+				if (!selection.gameObject.activeInHierarchy) return; // the game refused
+				var shown = ShownMaterials(selection.materialSelectors[0]);
+				if (shown.Count > 0) Navigation.FocusNode(MaterialId(shown[0]));
+			};
+			return node;
 		}
 
 		// The button that orders the rebuild, or cancels the order: the game
@@ -90,15 +104,22 @@ namespace OniAccess.Screens.Details {
 			var note = selector.OverallDescriptionText;
 			if (Press.Shown(note)) w.Line(DetailsIds.For(note.gameObject), ControlNodes.Line(note));
 
-			// The selector destroys and remakes its toggles; it hides those of
-			// materials not yet discovered, and orders the rest by moving them.
+			foreach (var pair in ShownMaterials(selector))
+				w.Line(MaterialId(pair), Material(selector, pair.Key, pair.Value));
+		}
+
+		// The selector destroys and remakes its toggles; it hides those of
+		// materials not yet discovered, and orders the rest by moving them.
+		private static List<KeyValuePair<Tag, KToggle>> ShownMaterials(MaterialSelector selector) {
 			var shown = new List<KeyValuePair<Tag, KToggle>>();
 			foreach (var pair in selector.ElementToggles)
 				if (pair.Value.gameObject.activeInHierarchy) shown.Add(pair);
 			shown.Sort((a, b) => a.Value.transform.GetSiblingIndex().CompareTo(b.Value.transform.GetSiblingIndex()));
-			foreach (var pair in shown)
-				w.Line(ControlId.Referenced(pair.Value.gameObject, ("material", pair.Key)), Material(selector, pair.Key, pair.Value));
+			return shown;
 		}
+
+		private static ControlId MaterialId(KeyValuePair<Tag, KToggle> material) =>
+			ControlId.Referenced(material.Value.gameObject, ("material", material.Key));
 
 		// "name, mass[, selected][, unavailable]", then the toggle's tooltip (what
 		// the material changes). The game takes no click on a material there is

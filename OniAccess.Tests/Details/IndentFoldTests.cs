@@ -11,7 +11,7 @@ namespace OniAccess.Tests.Details {
 		[Fact]
 		public void IndentedLinesJoinTheLineBeforeThem() {
 			Assert.Equal<System.Collections.Generic.IEnumerable<string>>(
-				new[] { "Requires power 120 W", "Stores water 20 kg 5 kg/s", "Decor" },
+				new[] { "Requires power, 120 W", "Stores water, 20 kg, 5 kg/s", "Decor" },
 				Fold("Requires power", "    120 W", "Stores water", "  20 kg", "  5 kg/s", "Decor"));
 		}
 
@@ -22,7 +22,7 @@ namespace OniAccess.Tests.Details {
 
 		[Fact]
 		public void BlankIndentedLinesAddNothing() {
-			Assert.Equal<System.Collections.Generic.IEnumerable<string>>(new[] { "Head tail" }, Fold("Head", "   ", " tail"));
+			Assert.Equal<System.Collections.Generic.IEnumerable<string>>(new[] { "Head, tail" }, Fold("Head", "   ", " tail"));
 		}
 
 		[Fact]

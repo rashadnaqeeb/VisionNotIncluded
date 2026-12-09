@@ -47,7 +47,7 @@ namespace OniAccess.Screens.Details {
 
 			if (duplicant) {
 				Categories(w, panel);
-				w.Section(DetailsIds.For(panel.selectionPanel, "outfits"), () => CategoryName(panel, panel.selectedOutfitCategory));
+				w.Section(DetailsIds.For(panel.selectionPanel, "outfits"), () => CategoryName(panel.selectedOutfitCategory));
 			}
 			Facades(w, panel.selectionPanel);
 			Vistas(w, panel);
@@ -106,13 +106,20 @@ namespace OniAccess.Screens.Details {
 				var toggle = pair.Value.GetComponent<MultiToggle>();
 				if (!Press.Shown(toggle)) continue;
 				w.Line(ControlId.Referenced(pair.Value, ("outfit category", type)),
-					ControlNodes.Choice(toggle, () => panel.selectedOutfitCategory == type));
+					ControlNodes.Choice(toggle, () => panel.selectedOutfitCategory == type, label: () => CategoryName(type)));
 			}
 		}
 
-		// A category's name, as its button shows it.
-		private static string CategoryName(CosmeticsPanel panel, ClothingOutfitUtility.OutfitType type) =>
-			Spoken.Text(panel.outfitCategories[type].GetComponent<HierarchyReferences>().GetReference<LocText>("Label"));
+		// A category's name: the string the game writes on its button
+		// (CosmeticsPanel.RefreshOutfitCategories). The button is made anew on
+		// every refresh, and its label cannot be read before its first layout.
+		private static string CategoryName(ClothingOutfitUtility.OutfitType type) {
+			switch (type) {
+				case ClothingOutfitUtility.OutfitType.AtmoSuit: return global::STRINGS.UI.UISIDESCREENS.BLUEPRINT_TAB.SUBCATEGORY_ATMOSUIT;
+				case ClothingOutfitUtility.OutfitType.JetSuit: return global::STRINGS.UI.UISIDESCREENS.BLUEPRINT_TAB.SUBCATEGORY_JETSUIT;
+				default: return global::STRINGS.UI.UISIDESCREENS.BLUEPRINT_TAB.SUBCATEGORY_OUTFIT;
+			}
+		}
 
 		// ---- blueprints and outfits ----
 

@@ -27,14 +27,15 @@ namespace OniAccess.Screens.Details {
 		private static bool Indented(string line) => !string.IsNullOrEmpty(line) && line[0] == ' ';
 
 		/// <summary>One run as it is spoken: the first line, then each following
-		/// line trimmed, with a space between. Blank lines are left out.</summary>
+		/// line trimmed, with a comma between so each is heard apart. Blank lines
+		/// are left out.</summary>
 		public static string Join(IReadOnlyList<string> lines, int start, int end) {
 			if (end - start == 1) return lines[start];
 			var sb = new StringBuilder(lines[start]);
 			for (int i = start + 1; i < end; i++) {
 				string text = lines[i]?.Trim();
 				if (string.IsNullOrEmpty(text)) continue;
-				sb.Append(' ').Append(text);
+				sb.Append(", ").Append(text);
 			}
 			return sb.ToString();
 		}
