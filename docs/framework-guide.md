@@ -6,7 +6,7 @@ The three proof screens are the worked examples:
 
 - The main menu: `OniAccess/Screens/FrontEnd/MainMenuScreen.cs`. A plain list of the game's buttons.
 - The pause menu: `OniAccess/Screens/FrontEnd/PauseMenuScreen.cs`. A list read from the game's own button data, with a text line.
-- The details screen: `OniAccess/Screens/Details/DetailsScreen.cs`, with a dialog over it: `OniAccess/Screens/Common/ConfirmDialogScreen.cs`. One game screen that shows, hides and changes its subject, and a second game screen stacked on top.
+- The details screen: `OniAccess/Screens/Details/EntityDetailsScreen.cs`, with a dialog over it: `OniAccess/Screens/Common/ConfirmDialogScreen.cs`. One game screen that shows, hides and changes its subject, and a second game screen stacked on top.
 
 ## The idea
 
@@ -210,7 +210,7 @@ The details screen is one screen; each of its tabs is a Tab stop, and its config
 - A section is typed on the game's side screen class, names that class's own fields, and presses that class's own controls.
 - An offline test lists every side screen class in the game and fails on any without a section, so a game update that adds one breaks the build, not the player's session.
 
-Until K2 lands, `OniAccess/Screens/Details/DetailsScreen.cs` is the proof: the screen over the game's `DetailsScreen`, its tab buttons as real controls, and `Subject` restarting it when another thing is selected.
+Until K2 lands, `OniAccess/Screens/Details/EntityDetailsScreen.cs` is the proof: the screen over the game's `DetailsScreen`, its tab buttons as real controls, and `Subject` restarting it when another thing is selected.
 
 ## Errors
 
