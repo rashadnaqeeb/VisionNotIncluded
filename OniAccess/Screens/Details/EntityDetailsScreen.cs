@@ -20,18 +20,22 @@ namespace OniAccess.Screens.Details {
 	/// the game is showing is a Tab stop here, so at most three are declared:
 	/// Tab and Shift+Tab press the game's next tab button of the part focus is
 	/// in, and Ctrl+Tab moves between the parts (<see cref="CycleTab"/>,
-	/// <see cref="CycleGroup"/>). The player's place in each tab is kept while
-	/// the same thing stays selected.
+	/// <see cref="CycleGroup"/>).
+	///
+	/// A tab is entered at its top, as a new subject is.
 	///
 	/// What is kept between renders: the frame of the last tab press, the tab
-	/// the player last asked for, and the subject the screen was showing when a
-	/// tool took the screen away (<see cref="DetailsReturn"/>).
+	/// the player last asked for and whether focus still has to land in it, the
+	/// subject the screen last started for, and the subject it was showing when
+	/// a tool took the screen away (<see cref="DetailsReturn"/>).
 	/// </summary>
 	public sealed class EntityDetailsScreen: GameScreen<DetailsScreen> {
 		/// <summary>The tabs, in the order they are cycled: the main panel's, the
 		/// side screen panel's, then the user menu.</summary>
+		private static readonly DetailsTab Status = new StatusTab();
+
 		internal static readonly DetailsTab[] Tabs = {
-			new StatusTab(), new PersonalityTab(), new ChoresTab(), new PropertiesTab(),
+			Status, new PersonalityTab(), new ChoresTab(), new PropertiesTab(),
 			new ConfigTab(), new ErrandsTab(), new MaterialTab(), new BlueprintTab(),
 			new ActionsTab(),
 		};
@@ -195,10 +199,44 @@ namespace OniAccess.Screens.Details {
 				_tabPressedFrame = Time.frameCount;
 			}
 			_asked = tab;
+			_landIn = tab;
+			_landing = true;
 			Navigation.MoveSound(wrapped);
 			Tts.Speak(TabLine(tab), SpeechKind.KeyAnswer);
-			// The tab's first line, or the player's place in it, is read when focus lands.
-			Navigation.FocusStop(tab.Key);
+		}
+
+		// ---- landing ----
+
+		// Focus is owed a landing at the top of a tab: of _landIn after a tab key,
+		// of the first tab showing when the screen has just opened. The tab's
+		// name has been spoken by then (with the screen's name, or by the tab
+		// key), so a first line that only repeats it, as the Status tab's
+		// "STATUS" header does, is landed on without being read.
+		private bool _landing;
+		private DetailsTab _landIn;
+
+		private void Land(GraphNavigator nav) {
+			if (Time.frameCount <= _tabPressedFrame) return; // the tab's body is not there yet
+			var tab = _landIn ?? FirstShowing();
+			if (tab == null) return;
+			var render = nav.PeekRender();
+			if (render == null) return;
+			GraphNode first = null;
+			foreach (var node in render.Order)
+				if (Equals(node.StopKey, tab.Key)) { first = node; break; }
+			if (first == null) return;
+			_landing = false;
+			_landIn = null;
+			Navigation.FocusNode(first.Id, quiet: SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
+		}
+
+		private static bool SameSpoken(string a, string b) {
+			var spoken = GraphAnnouncer.SpokenForm;
+			if (spoken != null) {
+				a = spoken(a ?? "");
+				b = spoken(b ?? "");
+			}
+			return string.Equals(a?.Trim(), b?.Trim(), System.StringComparison.OrdinalIgnoreCase);
 		}
 
 		// The tab's name, and with the verbose interface on its place among the tabs of its part.
@@ -235,18 +273,28 @@ namespace OniAccess.Screens.Details {
 			_asked = null;
 		}
 
+		// The thing the screen last started on the Status tab for. The same thing
+		// selected again keeps the main tab the game kept for it.
+		private GameObject _startedFor;
+
 		public override void OnPush() {
 			base.OnPush();
 			_asked = null;
-			_resumed = _leftFor != null && _leftFor == View.target;
+			_landing = false;
+			_landIn = null;
+			var target = View.target;
+			_resumed = _leftFor != null && ReferenceEquals(_leftFor, target);
 			_quiet = _resumed && DetailsReturn.TakeQuiet();
 			bool kept = _leftFor != null;
 			_leftFor = null;
 			if (_resumed) return;
 			if (kept) Navigation.ScreenClosed(this); // back for another thing: the kept place is void
 			// A new subject starts on the Status tab, whichever tab the game kept.
-			var status = Tabs[0];
-			if (status.Available(View) && !status.Showing(View) && status.Select(View))
+			// Coming back to the same thing (from under a dialog, or selected
+			// again) leaves the tabs as they are.
+			if (ReferenceEquals(_startedFor, target)) return;
+			_startedFor = target;
+			if (Status.Available(View) && !Status.Showing(View) && Status.Select(View))
 				_tabPressedFrame = Time.frameCount;
 		}
 
@@ -272,6 +320,11 @@ namespace OniAccess.Screens.Details {
 				_quiet = false;
 				if (nav.CursorId != null) Navigation.FocusNode(nav.CursorId, quiet: true);
 			}
+			// Nothing is focused: the screen has just opened, or started afresh for
+			// a new subject. (A screen that comes back with its place kept has a
+			// focus already.)
+			if (nav.CursorId == null) _landing = true;
+			if (_landing) Land(nav);
 		}
 
 		// ---- copy settings ----

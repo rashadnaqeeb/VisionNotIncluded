@@ -10,13 +10,10 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class SingleCheckboxSection: SideScreenSection<SingleCheckboxSideScreen> {
 		protected override void Build(GraphBuilder b, SingleCheckboxSideScreen screen, GameObject target) {
-			b.AddItem(ControlNodes.Id(screen.toggle),
-				GraphNodes.Toggle(
-					() => ControlNodes.Read(screen.label),
-					// The target's own value: the toggle only mirrors it.
-					() => screen.target.GetCheckboxValue(),
-					() => Press.Click(screen.toggle))
-				.WithTooltip(() => screen.target.CheckboxTooltip));
+			// The state is the target's own value, which the toggle and its check
+			// mark only mirror. The tooltip sits on the toggle's parent.
+			b.Toggle(screen.toggle, () => screen.target.GetCheckboxValue(), label: () => Spoken.Text(screen.label))
+				.WithTooltip(() => screen.target.CheckboxTooltip);
 		}
 	}
 }
