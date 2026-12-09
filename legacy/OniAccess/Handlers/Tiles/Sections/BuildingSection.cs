@@ -74,16 +74,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			return tokens;
 		}
 
-		/// <summary>
-		/// A finished tile whose cell is no longer solid. Its material was
-		/// replaced under it (the sandbox Fill tool does this), so nothing
-		/// stands there any more: it is not read as a tile, and the element
-		/// is read instead.
-		/// </summary>
-		internal static bool IsHollowTile(GameObject go, int cell) {
-			var occupier = go.GetComponent<SimCellOccupier>();
-			return occupier != null && occupier.doReplaceElement && !Grid.Solid[cell];
-		}
+		// IsHollowTile is in OniAccess/Game/Tiles.cs.
 
 		private static void ReadBuilding(GameObject go, int cell, List<string> tokens) {
 			var selectable = go.GetComponent<KSelectable>();
