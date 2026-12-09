@@ -97,7 +97,17 @@ Identity, which is what makes focus follow the thing:
 - `ControlId.Structural(key)`: a line no game object stands behind.
 - Never key by list position where rows can come and go: the next row would silently take over the focus.
 
-The nodes (what a line says and does) come from the node factories in `OniAccess/UI/GraphNodes.cs` and `OniAccess/UI/Controls`. A node's label, value, enabled state and tooltip are functions read at speaking time. A value that changes while focused is spoken by itself when its part is live. Pass the game's text through raw: the speech layer strips rich text and names icons. Role words ("button") and positions come from the control type and the announcer, behind the verbosity setting: never write them into a label.
+The nodes (what a line says and does). Every text is a function read at the moment of speaking, and game text is passed through as it is: the speech layer strips rich text and names icons.
+
+- Over one live control, from `OniAccess/UI/Controls/ControlNodes.cs`: `ControlNodes.Button(kbutton)` (its label is the text the game shows inside it, it is unavailable while the game has it disabled, Enter clicks it), `ControlNodes.Tab(toggle, () => selected)`, and `ControlNodes.Id(control)` for the identity. `ControlNodes.Read(locText)` reads one text as the game shows it; `ControlNodes.Text(root)` joins the texts under an object. The controls thread adds the other control types here.
+- By hand, from `OniAccess/UI/GraphNodes.cs`: `Text(text)`, `Heading(text)`, `Button(label, activate, enabled, disabledReason)`, `Toggle(label, isChecked, onToggle, ...)`, `Slider(label, value, adjust, ...)` (`adjust` gets the sign and one of four `AdjustStep` sizes; `Adjust.OneSize` and `Adjust.TwoSizes` wrap a handler that knows fewer), `Dropdown`, `ChoiceOption`, `Tab`, `Group(label)`. The `activate` of a node built by hand still presses a game control.
+- `.WithTooltip(() => text)` on any node: the tooltip is spoken with the line, and is left out when it only repeats the line.
+- A value that changes while focused is spoken by itself: the value part of a node is live.
+- Role words ("button") and positions come from the control type and the announcer, behind the verbosity setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
+
+Moving focus from a handler: `Navigation.FocusNode(id)` or `Navigation.FocusStop(stopKey)`; it is applied and read on the next frame.
+
+The full surface is in `docs/f1-notes/graph.md` (the builder, identity and focus recovery), `docs/f1-notes/navigator.md` (the keys, the screen members the navigator reads, a longer worked example) and `docs/f1-notes/typeahead.md` (search scopes).
 
 A disabled control is still declared. It says it is unavailable, and why when the game gives a reason.
 
