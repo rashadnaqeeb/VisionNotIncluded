@@ -205,6 +205,13 @@ Where the game has no field to type in (a name for a bookmark, a search): `TextP
 
 Nothing to do. The game's confirm dialog, its dialog with a list of buttons, its information dialog, the save-name dialog, the options screens and the key bindings screen are covered in `OniAccess/Screens/Common/`. When your screen presses a button that makes the game open one, the dialog is read by its own screen, and when it closes focus is back on the line it left, which is read again. Do not speak a dialog's text yourself and do not call its confirm method: the player presses its buttons.
 
+## Shared readers
+
+- `b.MaterialPanel(panel)` and `b.MaterialSlot(selector)` (`OniAccess/UI/Controls/MaterialPanelNodes.cs`): the game's `MaterialSelectionPanel`, wherever a screen hosts one. One slot's materials as lines ("Sandstone, 12.5 t, selected"; one the colony lacks says "unavailable"), several slots as one group each; Enter clicks the game's toggle. The panel's priority and rotate buttons are the host screen's.
+- `b.FacadePanel(panel)` (`FacadePanelNodes.cs`): the game's `FacadeSelectionPanel`: one line per blueprint, "name, selected", then the supply closet button.
+- `TextLinks.In(richText)` and `TextLinks.InLabel(label)` (`TextLinks.cs`): the `<link="ID">text</link>` tags of a text as a list of id and shown text, in order, for a screen that declares a line to follow each. Read the label's raw `text`, not the parsed text, which has no tags. Following a link is the screen's.
+- None of these opens a Tab stop: call `b.BeginStop` first, or add them to a stop of your own.
+
 ## The pointer
 
 `OniAccess/UI/Controls/FocusPointer.cs` keeps the game's mouse position on the focused line's control, for a sighted observer, and scrolls the control into view. It works for every line whose identity carries a game object (`ControlNodes.Id`, `ControlId.Referenced`, `ControlId.ForObject` with a `GameObject` or `Component`); a line keyed by a data object has no place on the screen and leaves the pointer where it was. The game's hover sounds are silent while the pointer is held.
