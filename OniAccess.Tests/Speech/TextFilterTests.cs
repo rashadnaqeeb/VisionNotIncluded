@@ -148,6 +148,28 @@ namespace OniAccess.Tests.Speech {
 			return Assert("TextFilterPreservesKelvin", ok, $"got \"{result}\"");
 		}
 
+		// A label that holds several facts, one per line, is spoken with a pause
+		// between them, and a sentence wrapped by hand reads on.
+		[Theory]
+		[InlineData("Atmosphere: Oxygen\nPolluted Oxygen\nCarbon Dioxide", "Atmosphere: Oxygen. Polluted Oxygen. Carbon Dioxide")]
+		[InlineData("Uptime:\nThis Cycle: 0%\nLast Cycle: 0%", "Uptime: This Cycle: 0%. Last Cycle: 0%")]
+		[InlineData("<b>Category</b>: Industrial machinery\n<b>Submergible</b>", "Category: Industrial machinery. Submergible")]
+		[InlineData("Total downtime in\nthe colony", "Total downtime in the colony")]
+		[InlineData("Done.\nNext", "Done. Next")]
+		[InlineData("\u2022 dig here\n\u2022 mop there", "dig here. mop there")]
+		[InlineData("Line\r\n\r\nOther\n", "Line. Other")]
+		public static void LineBreaksAndBulletsArePauses(string text, string spoken) {
+			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
+		}
+
+		// What a removed key hint, tag or trailing space leaves in front of a comma.
+		[Theory]
+		[InlineData("Halt the use of this building <b></b>, Disabled", "Halt the use of this building, Disabled")]
+		[InlineData("Wild Growth , 12%", "Wild Growth, 12%")]
+		public static void NoGapIsLeftInFrontOfAComma(string text, string spoken) {
+			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
+		}
+
 		[Fact]
 		private static (string, bool, string) TextFilterStripsBullet() {
 			string result = TextFilter.FilterForSpeech("\u2022 One or more Duplicants are missing a bed");

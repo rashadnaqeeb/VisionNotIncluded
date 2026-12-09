@@ -65,11 +65,12 @@ namespace OniAccess.UI {
 		public static NodeVtable WithoutTooltip(this NodeVtable node) => node.WithTooltip(null);
 
 		/// <summary>Add a value to a node that has none of its own: a button that shows a count,
-		/// a row whose second text is its state. Spoken after the label, and live.</summary>
-		public static NodeVtable WithValue(this NodeVtable node, Func<string> value) {
+		/// a row whose second text is its state. Spoken after the label, and live unless
+		/// <paramref name="live"/> is false (a value the screen announces itself when it changes).</summary>
+		public static NodeVtable WithValue(this NodeVtable node, Func<string> value, bool live = true) {
 			var parts = new List<NodeAnnouncement>(node.Announcements ?? new NodeAnnouncement[0]);
 			int at = parts.FindIndex(p => p.Kind != AnnouncementKinds.Label);
-			parts.Insert(at < 0 ? parts.Count : at, ValuePart(value));
+			parts.Insert(at < 0 ? parts.Count : at, ValuePart(value, live));
 			node.Announcements = parts;
 			return node;
 		}

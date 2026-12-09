@@ -66,7 +66,10 @@ namespace OniAccess.UI {
 		/// <summary>A read-only text line: no role word, as today.</summary>
 		public static readonly ControlType Text = Type("text", null);
 
+		/// <summary>A column header of a table that sorts the table on Enter.</summary>
+		public static readonly ControlType SortHeader = Type("sort_header", () => STRINGS.ONIACCESS.VERBOSE.SORT_BUTTON);
+
 		/// <summary>Every type. New types are added here.</summary>
-		public static readonly ControlType[] All = { Button, Toggle, Slider, RadioButton, ComboBox, Tab, TextField, Group, Text };
+		public static readonly ControlType[] All = { Button, Toggle, Slider, RadioButton, ComboBox, Tab, TextField, Group, Text, SortHeader };
 	}
 }

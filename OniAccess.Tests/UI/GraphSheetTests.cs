@@ -56,7 +56,7 @@ namespace OniAccess.Tests.UI {
 			_nav.Take();
 			dupes.RemoveAt(1);
 			_nav.Tick(0.6f);
-			Assert.Equal(new[] { "LiveChange: Farm" }, _nav.Take());
+			Assert.Equal(new[] { "LiveChange: Camille, Farm" }, _nav.Take()); // another row: its name first
 		}
 
 		[Fact]
@@ -94,6 +94,77 @@ namespace OniAccess.Tests.UI {
 			_nav.Take();
 			_nav.Press("ui.down"); // Gases stays Gases, though tier 2 has only that one cell
 			Assert.Equal(new[] { "KeyAnswer: Tier 2, Pressure" }, _nav.Take());
+		}
+
+		private static void Jobs(GraphBuilder b, IList<Dupe> dupes, bool searchColumns = false, System.Action<GraphSheet> header = null) {
+			var sheet = new GraphSheet(b, "jobs") { SearchColumns = searchColumns };
+			sheet.Region("Priorities", new[] { "Digging", "Cooking", "Farming" });
+			header?.Invoke(sheet);
+			foreach (var dupe in dupes) {
+				var d = dupe;
+				sheet.Row(GraphNodes.Text(() => d.Name), d, () => d.Job, () => "3", () => "7");
+			}
+			sheet.Finish();
+		}
+
+		[Fact]
+		public void ACellSaysItsRowAndColumnOnlyAsFarAsTheMoveChangedThem() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Bubbles", Job = "9" } };
+			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes) });
+			_nav.Press("ui.right");
+			_nav.Press("ui.right");
+			_nav.Press("ui.down");
+			Assert.Equal(new[] { "ScreenChange: Priorities, Ada", "KeyAnswer: Digging, 5", "KeyAnswer: Cooking, 3", "KeyAnswer: Bubbles, 3" }, _nav.Take());
+			// Read again where it stands (Home with nowhere to go): the whole of it.
+			_nav.Press("ui.end");
+			Assert.Equal(new[] { "KeyAnswer: Bubbles, Cooking, 3" }, _nav.Take());
+			// Line review always has all three.
+			Assert.Equal("Bubbles, Cooking, 3", _nav.Nav.FocusedText());
+		}
+
+		[Fact]
+		public void AHeaderRowIsLandedOnAndIsNotCountedAmongTheRows() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" } };
+			var sort = SheetSort.None;
+			_nav = new NavKit { Verbose = true };
+			_nav.Open(new TestScreen {
+				Content = b => Jobs(b, dupes, header: sheet => sheet.HeaderRow(GraphNodes.Text(() => "Name"),
+					GraphSheet.SortHeader(() => "Digging", () => sort, () => sort = GraphSheet.NextSort(sort)))),
+			});
+			Assert.Equal(new[] { "ScreenChange: Priorities, table, Name, column 1 of 4" }, _nav.Take());
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: Digging, sort button, column 2 of 4" }, _nav.Take());
+			_nav.Press("ui.activate");
+			_nav.Press("ui.activate");
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: Digging, sorted high to low", "KeyAnswer: Digging, sorted low to high", "KeyAnswer: Digging, sort cleared" }, _nav.Take());
+			_nav.Press("ui.down"); // the same column: only the row is new
+			Assert.Equal(new[] { "KeyAnswer: Ada, 5, row 1 of 1" }, _nav.Take());
+		}
+
+		[Fact]
+		public void ATableSearchedAcrossFindsTheColumnsOfTheFocusedRow() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Farah", Job = "9" } };
+			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes, searchColumns: true) });
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.Type("f"); // Farming, in Farah's row: the row does not change
+			Assert.Equal(new[] { "KeyAnswer: Farming, 7" }, _nav.Take());
+			_nav.Press("ui.back");
+			_nav.Take();
+			_nav.Type("c");
+			_nav.Type("o"); // the same cell again: read as it was the first time
+			Assert.Equal(new[] { "KeyAnswer: Cooking, 3", "KeyAnswer: Cooking, 3" }, _nav.Take());
+		}
+
+		[Fact]
+		public void ATableSearchedByRowsKeepsTheColumn() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Farah", Job = "9" } };
+			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes) });
+			_nav.Press("ui.right");
+			_nav.Take();
+			_nav.Type("f");
+			Assert.Equal(new[] { "KeyAnswer: Farah, 9" }, _nav.Take());
 		}
 	}
 }

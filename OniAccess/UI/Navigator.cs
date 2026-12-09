@@ -43,12 +43,13 @@ namespace OniAccess.UI {
 		/// the next render that has content, so a node an action has just added can be focused;
 		/// when the node is not in that render the request is dropped. With
 		/// <paramref name="quiet"/> the landing is not spoken, for a node the player has just
-		/// heard.</summary>
-		public virtual void FocusNode(Graph.ControlId id, bool quiet = false) { }
+		/// heard. With <paramref name="byKey"/> the move is the answer to a key the player just
+		/// pressed (a screen's own key that jumps somewhere), and its landing is spoken as one.</summary>
+		public virtual void FocusNode(Graph.ControlId id, bool quiet = false, bool byKey = false) { }
 
 		/// <summary>Move focus into a Tab stop: onto its remembered node, else its selected one,
 		/// else its first.</summary>
-		public virtual void FocusStop(object stopKey) { }
+		public virtual void FocusStop(object stopKey, bool byKey = false) { }
 
 		/// <summary>The one place the navigator speaks from. The caller names the kind of line;
 		/// how it is spoken is the speech layer's business.</summary>
