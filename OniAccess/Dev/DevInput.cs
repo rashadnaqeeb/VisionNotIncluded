@@ -8,21 +8,23 @@ using UnityEngine;
 
 namespace OniAccess.Dev {
 	/// <summary>
-	/// Key injection for the dev driver's /input. Two paths, matching the two ways
-	/// keys reach the mod:
-	///   key &lt;KeyCode&gt;[+modifier...]  a raw Unity key for one frame. Handlers
-	///       poll UnityEngine.Input.GetKeyDown directly, so a Harmony prefix on
-	///       GetKeyDown/GetKey answers true for the injected key (and held
-	///       modifiers) during that frame, and GetKeyUp answers true for it the
-	///       frame after; without the release the game's controller keeps the
-	///       key marked down and ignores every later press of it. ctrl and alt are the mod's logical
-	///       modifiers (whatever InputUtil.CtrlHeld/AltHeld check on this
-	///       platform: Control, and Command on Mac); control, option and cmd
+	/// Key injection for the dev driver's /input. A key is injected below the mod
+	/// and below the game: Harmony prefixes on Unity's own GetKeyDown, GetKey and
+	/// GetKeyUp answer for the injected key (and held modifiers) during one
+	/// frame, and GetKeyUp for it the frame after, so the mod's bindings and the
+	/// game's own input controller both see a physical key. This is the route
+	/// that shows a key reaches the mod and does not reach the game, or the
+	/// other way round. Without the release the game's controller keeps the key
+	/// marked down and ignores every later press of it.
+	///
+	///   key &lt;KeyCode&gt;[+modifier...]   ctrl, shift and alt are written the
+	///       Windows way and become the Mac's keys on a Mac, exactly as default
+	///       bindings do (KeyboardBinding.ForPlatform); control, option and cmd
 	///       are the physical keys.
-	///   action &lt;Action&gt;  a game action (Escape, Plan1...) as a KButtonEvent,
-	///       dispatched through the game's own input tree exactly as the
-	///       controller does, so it reaches ModInputRouter and the game's screens.
-	/// Patched only when the dev server is up; unpatched with the module. DEBUG-only.
+	///   action &lt;Action&gt;   a game action (Escape, Plan1...) as a KButtonEvent,
+	///       dispatched through the game's own input tree as the controller does,
+	///       so it reaches the mod's router and the game's screens.
+	/// Patched only when the dev server is up; removed with the module's patches.
 	/// </summary>
 	internal static class DevInput {
 		private static readonly HashSet<KeyCode> _down = new HashSet<KeyCode>();
@@ -69,25 +71,33 @@ namespace OniAccess.Dev {
 			} catch (ArgumentException) {
 				return "[unknown key] " + parts[0] + " (UnityEngine.KeyCode names, e.g. DownArrow, Slash, F12)\n";
 			}
+			bool ctrl = false, shift = false, alt = false;
+			var physical = new List<KeyCode>();
+			for (int i = 1; i < parts.Length; i++) {
+				switch (parts[i].Trim().ToLowerInvariant()) {
+					case "ctrl": ctrl = true; break;
+					case "shift": shift = true; break;
+					case "alt": alt = true; break;
+					case "control": physical.Add(KeyCode.LeftControl); break;
+					case "option": physical.Add(KeyCode.LeftAlt); break;
+					case "cmd": physical.Add(KeyCode.LeftCommand); break;
+					default: return "[unknown modifier] " + parts[i] + " (ctrl, shift, alt, control, option, cmd)\n";
+				}
+			}
+			var chord = KeyboardBinding.ForPlatform(key, ctrl, shift, alt, InputUtil.IsMac);
 			_down.Clear();
 			_held.Clear();
 			_up.Clear();
 			_down.Add(key);
 			_up.Add(key);
-			for (int i = 1; i < parts.Length; i++) {
-				switch (parts[i].Trim().ToLowerInvariant()) {
-					case "ctrl": _held.Add(KeyCode.LeftControl); break;
-					case "shift": _held.Add(KeyCode.LeftShift); break;
-					case "alt": _held.Add(InputUtil.IsMac ? KeyCode.LeftCommand : KeyCode.LeftAlt); break;
-					case "control": _held.Add(KeyCode.LeftControl); break;
-					case "option": _held.Add(KeyCode.LeftAlt); break;
-					case "cmd": _held.Add(KeyCode.LeftCommand); break;
-					default: return "[unknown modifier] " + parts[i] + " (ctrl, shift, alt, control, option, cmd)\n";
-				}
-			}
+			if (chord.Ctrl) _held.Add(KeyCode.LeftControl);
+			if (chord.Shift) _held.Add(KeyCode.LeftShift);
+			if (chord.Alt) _held.Add(KeyCode.LeftAlt);
+			if (chord.Cmd) _held.Add(KeyCode.LeftCommand);
+			_held.UnionWith(physical);
 			_up.UnionWith(_held);
 			_frame = Time.frameCount;
-			return "pressed " + spec + " (frame " + _frame + ")\n";
+			return "pressed " + spec + " as " + chord.DisplayName + " (frame " + _frame + ")\n";
 		}
 
 		/// <summary>Dispatch a game action as a key down then key up through the
@@ -107,7 +117,7 @@ namespace OniAccess.Dev {
 		}
 
 		public static string Available() {
-			var sb = new StringBuilder("body forms:\n  key <KeyCode>[+ctrl][+shift][+alt] (logical)\n  key <KeyCode>[+control][+option][+cmd] (physical)\n  action <Action>\nactions:\n");
+			var sb = new StringBuilder("body: one or more of these, one per line\n  key <KeyCode>[+ctrl][+shift][+alt]      written the Windows way\n  key <KeyCode>[+control][+option][+cmd]  physical keys\n  action <Action>\nactions:\n");
 			foreach (var name in Enum.GetNames(typeof(global::Action))) sb.Append("  ").Append(name).Append('\n');
 			return sb.ToString();
 		}
