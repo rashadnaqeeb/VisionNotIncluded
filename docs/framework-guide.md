@@ -68,12 +68,19 @@ What you may override:
 - `Exclusive => false` and `InputCategories`, for a screen that shares the keyboard with the map.
 - `KeepStateOnPop => true`, where leaving is not really closing.
 
+How a game screen comes and goes:
+
+- A screen that closed and opens again starts at its top and says its name, unless it says `KeepStateOnPop`.
+- Some game screens hide themselves while a dialog of their own is up (the pause menu behind its "quit?" question). That is covered, not closed: while another game screen is over its place the screen keeps its focus, and when it comes back the line the player left is read, without the screen's name.
+- When a screen leaves, the screen under it does not get the focus at once. The game's flows close one screen and open the next a frame or two later; the screen underneath is given the focus, its name and its focused line only if nothing new has opened after three frames. A screen that opens new takes the focus the frame it counts.
+
 A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
 
 ## A screen that is not in the game's stack
 
 The map, the mod's own menus, and game views that are not `KScreen`s or are shown by `SetActive` alone: derive from `Screen`, answer `IsActive()` from the live game every frame, give it a `Layer` from `Layers`, and register one instance with `ScreenManager.Register(new MyScreen())`.
 
+- Game views that need this, as the tester found them: `MinionSelectScreen` never activates (its `OnSpawn` skips the base), so it is not on the game's stack and `IsScreenActive()` is false for it, though its three `CharacterContainer`s are on the stack. `OutfitBrowserScreen` and its siblings are not `KScreen`s and are shown by `SetActive` alone. `LockerMenuScreen` and `LockerNavigator` are on the stack from launch, inactive until opened, so `GameScreen<T>` fits them. `LoadScreen` is on the stack only while open in an ordinary setup; the game can also keep it active behind the main menu for its save migration panel, and its screen must answer `Shown` false then.
 - A mod menu handles Escape itself: it leaves `BackGoesToGame` false and offers a back action (`GetActions` returning an `ElementAction` with `ActionIds.Back`).
 - A sub-screen the mod opens from a screen (a list of choices) is not registered: the parent calls `PushChild(child)` and `RemoveChild(child)`.
 - `ScreenManager.ScreenActivated` is raised when any screen comes onto the stack, for code that waits for a screen it does not own.
