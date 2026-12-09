@@ -68,6 +68,10 @@ namespace OniAccess.Speech {
 
 		private static string _loadstarWhy;    // why Loadstar is not in use; null while it is
 		private static string _prismWhy;       // why the direct backend could not be opened, when it was wanted
+		private static string _prismLastError; // the last failure of the direct backend, to open or to speak
+		private static int _prismLines;        // lines handed to the direct backend since it was last opened
+		private static bool _fallbackPending;  // the player is still to be told that the fallback speaks
+		private static bool _fallbackTold;     // told once; not again after a restart of speech in this module
 		private static SpeechRoute _lastRoute; // what the last line went through, and so what may still be speaking
 
 		// Read from the Mac once a second while the player's choice is the screen reader.
@@ -151,6 +155,12 @@ namespace OniAccess.Speech {
 			_initialized = true;
 			if (SpeechRouting.Choose(Facts()) == SpeechRoute.None)
 				Log.Error("Speech: nothing can speak. Loadstar: " + (_loadstarWhy ?? "open, without a voice") + ". Prism: " + (_prismWhy ?? "not tried"));
+			// The player finds out that the fallback speaks, through the fallback, once.
+			if (_fallbackPending && !_fallbackTold) {
+				_fallbackTold = true;
+				Output(STRINGS.ONIACCESS.SPEECH.FALLBACK_PRISM, SpeechKind.Event);
+			}
+			_fallbackPending = false;
 			Log.Info("Speech: " + Describe().Replace("\n", "; "));
 		}
 
@@ -196,7 +206,8 @@ namespace OniAccess.Speech {
 			_tolk?.Shutdown();
 			_tolk = null;
 			_macFailed = false;
-			_loadstarWhy = _prismWhy = _prismTried = null;
+			_loadstarWhy = _prismWhy = _prismTried = _prismLastError = null;
+			_fallbackPending = false;
 			_lastRoute = SpeechRoute.None;
 			_readerKnown = false;
 			_loadstarVoiceKnown = false;
@@ -208,6 +219,7 @@ namespace OniAccess.Speech {
 			_prism = null;
 			_prismUse = PrismUse.None;
 			_prismIsReader = false;
+			_prismLines = 0;
 		}
 
 		// ---- choosing what speaks ----
@@ -241,8 +253,12 @@ namespace OniAccess.Speech {
 			if (_loadstar == null) {
 				string line = "Speech: Loadstar is not in use (" + _loadstarWhy + "); speaking through the direct Prism backend";
 				// Linux has no Loadstar library: nothing went wrong there.
-				if (Application.platform == RuntimePlatform.LinuxPlayer) Log.Info(line);
-				else Log.Warn(line);
+				if (Application.platform == RuntimePlatform.LinuxPlayer) {
+					Log.Info(line);
+				} else {
+					Log.Warn(line);
+					_fallbackPending = true;
+				}
 			}
 
 			if (IsMac) ProbeReaders();
@@ -366,6 +382,7 @@ namespace OniAccess.Speech {
 					return;
 				}
 			}
+			_prismLastError = _prismWhy;
 			// The player's screen reader is running and cannot be spoken through.
 			if (want == PrismUse.Reader) Log.Error("Speech: the screen reader cannot be reached through Prism: " + _prismWhy);
 			else if (_initialized) Log.Error("Speech: the direct Prism backend could not be opened: " + _prismWhy);
@@ -499,6 +516,10 @@ namespace OniAccess.Speech {
 					continue;
 				}
 				_lastRoute = route;
+				if (route == SpeechRoute.Prism) {
+					_prismLines++;
+					if (error != null) _prismLastError = error;
+				}
 				if (error != null) Log.Error("Speech: a line was lost (" + route + ": " + error + "): \"" + text + "\"");
 				return;
 			}
@@ -796,8 +817,13 @@ namespace OniAccess.Speech {
 				}
 				sb.Append("\ndirect prism: ");
 				if (_prism != null) sb.Append("open as ").Append(_prismUse == PrismUse.Reader ? "the route to a screen reader" : "the fallback")
-					.Append(", ").Append(_prism.Name).Append(_prismIsReader ? " (screen reader)" : " (system voice)");
+					.Append(", its backend: ").Append(_prism.Name).Append(_prismIsReader ? " (screen reader)" : " (system voice)")
+					.Append(", lines handed to it: ").Append(_prismLines);
 				else sb.Append("closed").Append(_prismWhy == null ? "" : ", " + _prismWhy);
+				// Two Prism contexts in the process: Loadstar's own and the direct backend's.
+				bool second = _prism != null && _loadstar != null && _loadstar.PrismVersion.Length > 0;
+				sb.Append("\nsecond prism context: ").Append(second ? "open" : "no");
+				sb.Append("\ndirect prism's last error: ").Append(_prismLastError ?? "none");
 				if (facts.IsMac) {
 					sb.Append("\nmac readers through loadstar: ").Append(SpeechRouting.MacReadersThroughLoadstar ? "yes" : "no")
 						.Append(", voiceover: ").Append(_voiceOverOn ? "on" : "off").Append(", macaw: ").Append(_macawRunning ? "running" : "not running");
