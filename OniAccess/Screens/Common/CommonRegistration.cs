@@ -14,6 +14,7 @@ namespace OniAccess.Screens.Common {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
 		public static void RegisterInput() {
 			TextEdit.RegisterInput();
+			KeyBindingsScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
@@ -22,6 +23,12 @@ namespace OniAccess.Screens.Common {
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
 		public static void RegisterScreens() {
 			ScreenManager.RegisterGame<ConfirmDialogScreen>(view => new ConfirmDialogReader(view));
+			ScreenManager.RegisterGame<CustomizableDialogScreen>(view => new CustomizableDialogReader(view));
+			ScreenManager.RegisterGame<InfoDialogScreen>(view => new InfoDialogReader(view));
+			ScreenManager.RegisterGame<FileNameDialog>(view => new FileNameDialogReader(view));
+			ScreenManager.RegisterGame<GameOverScreen>(view => new GameOverReader(view));
+			ScreenManager.RegisterGame<VictoryScreen>(view => new VictoryReader(view));
+			ScreenManager.RegisterGame<InputBindingsScreen>(view => new KeyBindingsScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>

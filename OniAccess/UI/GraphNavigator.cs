@@ -140,15 +140,21 @@ namespace OniAccess.UI {
 		private bool AwaitingScreen => _acted != null && _acted.Equals(_lastSpokenKey)
 			&& Navigation.Now() - _actedAt < ScreenWait && !_graph.Current.Nodes.ContainsKey(_acted);
 
-		public override void FocusNode(ControlId id, bool quiet = false) {
+		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false) {
 			if (id == null) return;
 			_pendingFocus = id;
 			_quietLanding = quiet ? id : null;
+			_pendingByKey = byKey;
 		}
 
-		public override void FocusStop(object stopKey) {
+		public override void FocusStop(object stopKey, bool byKey = false) {
 			_pendingStop = stopKey;
+			_pendingByKey = byKey;
 		}
+
+		// Whether the pending focus request answers a key the player just pressed: its landing
+		// is then spoken as such.
+		private bool _pendingByKey;
 
 		// The idle rebuild (see EnsureFocus) runs only this often, in seconds of real time. A
 		// rebuild of a big screen makes a few hundred KB of garbage, and the collections that
@@ -256,6 +262,8 @@ namespace OniAccess.UI {
 			// are still watched against the kept render (their functions read the live game), so
 			// a value that changes is spoken at once; only structure is late.
 			bool asked = _pendingFocus != null || _pendingStop != null;
+			bool byKey = asked && _pendingByKey;
+			_pendingByKey = false;
 			float now = Navigation.Now();
 			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
 			if (lookAgain) _lookAgainAt = -1f;
@@ -340,7 +348,7 @@ namespace OniAccess.UI {
 					Speak(returned
 							? GraphAnnouncer.LeafText(node, pressedIt ? AnnouncementKinds.Enabled : null)
 							: ComposeMove(_lastSpokenNode, node, entry),
-						entry ? SpeechKind.ScreenChange : SpeechKind.LiveChange);
+						byKey ? SpeechKind.KeyAnswer : entry ? SpeechKind.ScreenChange : SpeechKind.LiveChange);
 				}
 				if (pressedIt) {
 					_live.Activated(node.Id, now);

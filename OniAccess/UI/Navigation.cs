@@ -96,10 +96,10 @@ namespace OniAccess.UI {
 		public static void ScreenClosed(Screen screen) => Active.ScreenClosed(screen);
 
 		/// <summary>Move focus to a node by id (see <see cref="Navigator.FocusNode"/>).</summary>
-		public static void FocusNode(ControlId id, bool quiet = false) => Active.FocusNode(id, quiet);
+		public static void FocusNode(ControlId id, bool quiet = false, bool byKey = false) => Active.FocusNode(id, quiet, byKey);
 
 		/// <summary>Move focus into a Tab stop (see <see cref="Navigator.FocusStop"/>).</summary>
-		public static void FocusStop(object stopKey) => Active.FocusStop(stopKey);
+		public static void FocusStop(object stopKey, bool byKey = false) => Active.FocusStop(stopKey, byKey);
 
 		/// <summary>
 		/// Run what one of a screen's own keys does on the focused control. A screen that gives a
