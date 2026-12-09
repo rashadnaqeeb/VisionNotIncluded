@@ -62,8 +62,8 @@ namespace OniAccess.UI.Controls {
 			=> b.Add(control, () => ControlNodes.Choice(control, selected, label));
 
 		/// <summary>See <see cref="ControlNodes.Slider"/>.</summary>
-		public static NodeVtable Slider(this GraphBuilder b, Slider slider, Func<string> label, Func<string> value = null)
-			=> b.Add(slider, () => ControlNodes.Slider(slider, label, value));
+		public static NodeVtable Slider(this GraphBuilder b, Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false)
+			=> b.Add(slider, () => ControlNodes.Slider(slider, label, value, appliesOnRelease));
 
 		/// <summary>See <see cref="ControlNodes.Dropdown(Dropdown, Func{string})"/>.</summary>
 		public static NodeVtable Dropdown(this GraphBuilder b, Dropdown dropdown, Func<string> label)

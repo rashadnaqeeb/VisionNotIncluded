@@ -99,8 +99,8 @@ namespace OniAccess.Speech {
 		/// 5. Extract numeric bracket content (e.g., [45%] -> 45%)
 		/// 6. Strip TMP bracket sprites
 		/// 7. Clean up empty brackets/parens
-		/// 8. Normalize whitespace
-		/// 9. Trim
+		/// 8. Line breaks and bullets become pauses; normalize whitespace
+		/// 9. Trim, and close a gap left in front of a comma
 		/// </summary>
 		public static string FilterForSpeech(string text) {
 			if (string.IsNullOrEmpty(text)) return "";
@@ -117,11 +117,6 @@ namespace OniAccess.Speech {
 			// Strip temperature unit suffixes now that º is normalized to °.
 			text = TempUnitRegex.Replace(text, "");
 
-			// Strip bullet (•, U+2022). ONI uses it as a list prefix in diagnostic
-			// messages and tooltips. Screen readers announce it as "bullet" which
-			// breaks speech flow.
-			text = text.Replace("\u2022", "");
-
 			// Strip "(Original)" mutation label the game appends to non-mutated
 			// plants once any mutation is discovered for that species.
 			string originalSuffix = OriginalMutationSuffix(STRINGS.CREATURES.PLANT_MUTATIONS.NONE.NAME);
@@ -135,7 +130,7 @@ namespace OniAccess.Speech {
 
 			// Fast path: skip regex pipeline for plain text (no markup)
 			if (text.IndexOf('<') < 0 && text.IndexOf('[') < 0 && text.IndexOf('{') < 0)
-				return WhitespaceRegex.Replace(text, " ").Trim();
+				return Tidy(WhitespaceRegex.Replace(BreakLines(text), " "));
 
 			// 1. Convert known sprite tags to spoken text, log unrecognized ones
 			text = SpriteTagRegex.Replace(text, match => {
@@ -174,11 +169,60 @@ namespace OniAccess.Speech {
 			text = text.Replace("[]", "");
 			text = text.Replace("()", "");
 
-			// 8. Normalize whitespace
-			text = WhitespaceRegex.Replace(text, " ");
+			// 8. Line breaks and bullets become pauses, now that no tag stands
+			// between a break and the words around it; then normalize whitespace
+			text = WhitespaceRegex.Replace(BreakLines(text), " ");
 
 			// 9. Trim
-			return text.Trim();
+			return Tidy(text);
+		}
+
+		/// <summary>
+		/// Turn the line breaks and bullets (U+2022) of a text into pauses. The
+		/// game lays several facts out in one label, one per line or per bullet
+		/// ("Atmosphere:", then a gas on each line); spoken with plain spaces
+		/// they run together. A screen reader would also say "bullet".
+		///
+		/// A break becomes a full stop and a space, except:
+		/// - at the start and the end of the text, where it is dropped;
+		/// - after punctuation that already pauses (. ! ? : ; ,), where a space
+		///   is enough;
+		/// - a line break (not a bullet) before a lower-case letter, which is a
+		///   sentence the game wrapped by hand and reads on with a space.
+		/// </summary>
+		public static string BreakLines(string text) {
+			if (text.IndexOf('\n') < 0 && text.IndexOf('\u2022') < 0 && text.IndexOf('\r') < 0) return text;
+			var sb = new System.Text.StringBuilder(text.Length + 8);
+			int i = 0;
+			while (i < text.Length) {
+				char c = text[i];
+				if (c != '\n' && c != '\r' && c != '\u2022') {
+					sb.Append(c);
+					i++;
+					continue;
+				}
+				// The whole gap: the white space before the break, the breaks and
+				// bullets, and the white space after.
+				while (sb.Length > 0 && char.IsWhiteSpace(sb[sb.Length - 1])) sb.Length--;
+				bool bullet = false;
+				while (i < text.Length && (char.IsWhiteSpace(text[i]) || text[i] == '\u2022')) {
+					if (text[i] == '\u2022') bullet = true;
+					i++;
+				}
+				if (sb.Length == 0 || i >= text.Length) continue;
+				char before = sb[sb.Length - 1];
+				bool pauses = before == '.' || before == '!' || before == '?' || before == ':' || before == ';' || before == ',';
+				bool readsOn = !bullet && char.IsLower(text[i]);
+				sb.Append(pauses || readsOn ? " " : ". ");
+			}
+			return sb.ToString();
+		}
+
+		// Trim, and close the gap a removed tag, key hint or icon leaves in
+		// front of a comma ("Halt the use of this building , Disabled").
+		private static string Tidy(string text) {
+			text = text.Trim();
+			return text.IndexOf(" ,", System.StringComparison.Ordinal) < 0 ? text : text.Replace(" ,", ",");
 		}
 
 		private static string StripControlChars(string text) {

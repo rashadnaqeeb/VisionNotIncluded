@@ -44,8 +44,12 @@ namespace OniAccess.UI.Controls {
 				return Spoken.IsBlank(text) ? Spoken.Tooltip(control) : text;
 			});
 
-		private static NodeVtable WithOwnTooltip(this NodeVtable node, Component control) =>
-			node.WithTooltip(() => Spoken.Tooltip(control));
+		// What every node over a control gets: the control's tooltip, and the
+		// control as the place on screen the node stands for.
+		private static NodeVtable WithOwnTooltip(this NodeVtable node, Component control) {
+			node.Target = control;
+			return node.WithTooltip(() => Spoken.Tooltip(control));
+		}
 
 		/// <summary>
 		/// A button over anything a left click presses: a <c>KButton</c>, a
@@ -117,10 +121,14 @@ namespace OniAccess.UI.Controls {
 		/// text beside the slider, or the game's own format for the setting);
 		/// without it the slider's number is spoken (<see cref="Spoken.SliderValue"/>).
 		/// A slider shows no name of its own, so <paramref name="label"/> is needed.
+		/// Pass <paramref name="appliesOnRelease"/> for a slider whose value the
+		/// game applies only when the handle is let go (<see cref="Set.SliderRelease"/>).
 		/// </summary>
-		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null) =>
+		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false) =>
 			GraphNodes.Slider(label, value ?? (() => Spoken.SliderValue(slider)),
-				(sign, step) => Set.SliderStep(slider, sign, step), () => Press.Enabled(slider)).WithOwnTooltip(slider);
+				(sign, step) => {
+					if (Set.SliderStep(slider, sign, step) && appliesOnRelease) Set.SliderRelease(slider);
+				}, () => Press.Enabled(slider)).WithOwnTooltip(slider);
 
 		/// <summary>
 		/// A Unity dropdown as a picker: "label, option". Left and Right pick the
@@ -155,7 +163,11 @@ namespace OniAccess.UI.Controls {
 			TextField(field.field, label);
 
 		/// <summary>A line of one of the game's texts, read live.</summary>
-		public static NodeVtable Line(LocText text) => GraphNodes.Text(() => Spoken.Text(text));
+		public static NodeVtable Line(LocText text) {
+			var node = GraphNodes.Text(() => Spoken.Text(text));
+			node.Target = text;
+			return node;
+		}
 
 		/// <summary>A line of every text the game shows under one object (a row
 		/// that is not a control), with the object's tooltip.</summary>

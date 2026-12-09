@@ -51,6 +51,27 @@ namespace OniAccess.UI.Controls {
 			return slider.value != before;
 		}
 
+		/// <summary>
+		/// Let go of a slider's handle, for a slider whose value the game applies
+		/// only then (<c>KSlider.onReleaseHandle</c> and nothing else: the
+		/// interface scale). The slider is sent the mouse button coming up over
+		/// it: <c>KSlider.OnPointerUp</c> plays the slider's end sound and raises
+		/// <c>onReleaseHandle</c>, as the game's own scroll wheel step does after
+		/// <c>onMove</c>. No pointer down goes before it, which would move the
+		/// handle to where the pointer is.
+		/// </summary>
+		public static void SliderRelease(Slider slider) {
+			var data = new PointerEventData(UnityEngine.EventSystems.EventSystem.current) {
+				button = PointerEventData.InputButton.Left,
+				position = Press.ScreenPoint(slider),
+			};
+			ExecuteEvents.Execute(slider.gameObject, data, ExecuteEvents.pointerUpHandler);
+			// On the release the slider shows its handle's tooltip as if the mouse
+			// were still over it. It is not: take it off again.
+			if (slider.handleRect != null)
+				ExecuteEvents.Execute(slider.handleRect.gameObject, data, ExecuteEvents.pointerExitHandler);
+		}
+
 		/// <summary>Pick the next (<paramref name="sign"/> 1) or the previous (-1)
 		/// option of a Unity dropdown, going round at the ends. The dropdown tells
 		/// its listeners itself; a listener that refuses the pick puts the old

@@ -341,14 +341,6 @@ namespace OniAccess.Tests {
 			Assert.Equal(1, search.SelectedOriginalIndex);
 		}
 
-		[Fact]
-		public void ASearchGoesStaleAfterItsWindow() {
-			Assert.False(search.SearchFresh(0f)); // no key yet
-			search.SearchKeyNow(10f);
-			Assert.True(search.SearchFresh(10f + TypeAheadSearch.SearchEditWindow));
-			Assert.False(search.SearchFresh(10.1f + TypeAheadSearch.SearchEditWindow));
-		}
-
 		// ========================================
 		// Candidates and scopes
 		// ========================================

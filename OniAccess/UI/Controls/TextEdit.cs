@@ -17,11 +17,11 @@ namespace OniAccess.UI.Controls {
 	/// moves, what a selection gained or lost, and what was deleted. Typing is
 	/// silent; Up or Down reads the whole text.
 	///
-	/// While an edit runs, the screen's own keys are off: the edit is a child
-	/// screen of the screen it began on, with five keys of its own. Enter
-	/// confirms (the field is deactivated, so the game's end-of-edit runs),
-	/// Escape puts the old text back and cancels, Up and Down read the text,
-	/// and copy and paste use the clipboard.
+	/// While an edit runs, the keys of the screen under it are off: the edit is
+	/// a screen of its own, on top of everything, with five keys. Enter confirms
+	/// (the field is deactivated, so the game's end-of-edit runs), Escape puts
+	/// the old text back and cancels, Up and Down read the text, and copy and
+	/// paste use the clipboard. No other mod key is live: what is typed is text.
 	///
 	/// One edit at a time. The only state is the edit under way: a reference to
 	/// the live field, the text to put back on Escape, and the text, caret and
@@ -32,7 +32,6 @@ namespace OniAccess.UI.Controls {
 		public static readonly InputCategory Category = new InputCategory("text_edit");
 
 		private static KInputTextField _field;
-		private static EditScreen _screen;
 		private static string _original;
 		private static System.Action<bool> _onEnd;
 
@@ -43,7 +42,10 @@ namespace OniAccess.UI.Controls {
 		private static bool _hadFocus;
 
 		/// <summary>Whether an edit is under way.</summary>
-		public static bool Active => _screen != null;
+		public static bool Active { get; private set; }
+
+		/// <summary>The edit as a screen. Called once per module load, from the common area's registration.</summary>
+		public static void RegisterScreens() => ScreenManager.Register(new EditScreen());
 
 		/// <summary>The edit keys. Called once per module load, from the common area's registration.</summary>
 		public static void RegisterInput() {
@@ -63,9 +65,8 @@ namespace OniAccess.UI.Controls {
 		}
 
 		/// <summary>
-		/// Start editing a field, on the focused screen. <paramref name="onEnd"/>
-		/// is told how the edit ended: true for Enter, false for Escape or a field
-		/// that went away.
+		/// Start editing a field. <paramref name="onEnd"/> is told how the edit
+		/// ended: true for Enter, false for Escape or a field that went away.
 		///
 		/// Pass <paramref name="currentText"/> for a field the game normally puts
 		/// into edit mode itself (a name that becomes a field when clicked): the
@@ -76,11 +77,6 @@ namespace OniAccess.UI.Controls {
 		/// </summary>
 		public static bool Begin(KInputTextField field, System.Action<bool> onEnd = null, string currentText = null) {
 			if (Active) return false;
-			var host = ScreenManager.Current;
-			if (host == null) {
-				Log.Error("TextEdit: an edit was started with no screen to hold it");
-				return false;
-			}
 			if (currentText != null) {
 				field.gameObject.SetActive(true);
 				field.text = currentText;
@@ -94,9 +90,8 @@ namespace OniAccess.UI.Controls {
 			_original = field.text;
 			_onEnd = onEnd;
 			_hadFocus = false;
+			Active = true;
 			field.ActivateInputField();
-			_screen = new EditScreen();
-			host.PushChild(_screen);
 			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.EDITING + ", " + field.text, SpeechKind.KeyAnswer);
 			Baseline();
 			return true;
@@ -113,8 +108,19 @@ namespace OniAccess.UI.Controls {
 				Finish(confirmed: false);
 				return;
 			}
-			if (_field.isFocused) _hadFocus = true;
-			else if (_hadFocus) {
+			if (!ModToggle.IsEnabled) {
+				Reset();
+				return;
+			}
+			if (_field.isFocused) {
+				if (!_hadFocus) {
+					// The field has just taken the keyboard, and with it selected all
+					// its text: that is not the player's doing, and is not read out.
+					_hadFocus = true;
+					Baseline();
+					return;
+				}
+			} else if (_hadFocus) {
 				// The field let go by itself: its own Enter or Escape reached it
 				// before the mod's keys did, or the game deactivated it.
 				bool cancelled = _field.wasCanceled;
@@ -130,17 +136,24 @@ namespace OniAccess.UI.Controls {
 			SayChange();
 		}
 
+#if DEBUG
+		/// <summary>Type characters into the field being edited, each as the key event the
+		/// keyboard would send it, so the field's own limits and listeners apply. For the dev
+		/// server, whose injected text otherwise reaches only the type-ahead search. False when
+		/// no edit is under way.</summary>
+		public static bool DevType(string chars) {
+			if (!Active || _field == null) return false;
+			foreach (char c in chars) _field.ProcessEvent(new Event { type = EventType.KeyDown, character = c });
+			_field.ForceLabelUpdate();
+			return true;
+		}
+#endif
+
 		/// <summary>End any edit without a word (module unload, the mod switched off).</summary>
 		public static void Reset() {
 			if (!Active) return;
 			if (_field != null) _field.DeactivateInputField();
 			Finish(confirmed: false, tell: false);
-		}
-
-		// The screen under the edit closed and took the edit screen with it.
-		private static void HostClosed() {
-			if (_field != null) _field.DeactivateInputField();
-			Finish(confirmed: false, tell: false, close: false);
 		}
 
 		private static void Confirm() {
@@ -184,20 +197,18 @@ namespace OniAccess.UI.Controls {
 
 		// The edit is over: forget it first, so nothing the game's end-of-edit
 		// listeners do can come back into an edit that is ending, then let the
-		// field go, then tell the caller.
-		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true, bool close = true) {
-			var screen = _screen;
+		// field go, then tell the caller. The edit's screen leaves the stack on
+		// the screen manager's next look, in this same frame, and the screen under
+		// it comes back with what the caller changed already in place.
+		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true) {
 			var onEnd = _onEnd;
-			_screen = null;
+			Active = false;
 			_field = null;
 			_onEnd = null;
 			_original = null;
 			_lastText = null;
 			if (deactivate != null) deactivate.DeactivateInputField();
-			// Before the edit screen leaves: the screen under it then comes back
-			// with what the caller changed already in place.
 			if (tell) onEnd?.Invoke(confirmed);
-			if (close) screen.Close();
 		}
 
 		// What the next change is measured against. The frame after it is not
@@ -277,24 +288,21 @@ namespace OniAccess.UI.Controls {
 		private static string Run(string s) => s.Length == 1 ? Char(s[0]) : s;
 
 		/// <summary>
-		/// The edit as a screen: a child of the screen the edit began on. It has
-		/// no content and no name. It holds the edit's keys and takes the menu
-		/// keys away from the screen under it, and when it leaves, focus is back
-		/// on the field's line, which is read again with its new text.
+		/// The edit as a screen, on top of every other while an edit runs. It has
+		/// no content and no name. It holds the edit's keys and takes every other
+		/// key away, and when it leaves, focus is back where it was: on the field's
+		/// line, which is read again with its new text.
 		/// </summary>
 		private sealed class EditScreen: Screen {
 			private static readonly InputCategory[] Keys = { Category };
 
 			public override string Key => "text.edit";
-			public override bool IsActive() => true;
+			public override bool IsActive() => Active;
+			public override int Layer => Layers.Overlay;
 			public override IReadOnlyList<InputCategory> InputCategories => Keys;
 			public override bool AllowsTypeahead => false;
-
-			public void Close() => ParentScreen?.RemoveChild(this);
-
-			public override void OnPop() {
-				if (_screen == this) HostClosed();
-			}
+			// What is typed is text: the settings key and the help key are not live in a field.
+			public override bool BlocksGlobalKeys => true;
 		}
 	}
 }

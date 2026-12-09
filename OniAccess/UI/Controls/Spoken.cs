@@ -15,13 +15,19 @@ namespace OniAccess.UI.Controls {
 
 		/// <summary>One text as the game shows it. The parsed text is what is on
 		/// screen: <c>text</c> can still hold the prefab's placeholder after the
-		/// game has set the label. A label the game has just rewritten keeps its
-		/// old parsed text until its next layout, so one with changes pending is
-		/// laid out first. Before a label's first layout the parsed text is empty,
-		/// and then <c>text</c> is all there is.</summary>
+		/// game has set the label with <c>SetText</c>. A label the game has just
+		/// written (or just made) has no parsed text of its own until its next
+		/// layout, so one with changes pending is laid out first, whether or not
+		/// it is active yet. Only a label that still parses to nothing falls back
+		/// on <c>text</c>.</summary>
 		public static string Text(LocText text) {
-			if (text.havePropertiesChanged && text.isActiveAndEnabled) text.ForceMeshUpdate();
+			if (text.havePropertiesChanged) text.ForceMeshUpdate(ignoreActiveState: true, forceTextReparsing: true);
 			string parsed = text.GetParsedText();
+			if (IsBlank(parsed)) {
+				// Never laid out at all (made this frame, with nothing marked as changed).
+				text.ForceMeshUpdate(ignoreActiveState: true, forceTextReparsing: true);
+				parsed = text.GetParsedText();
+			}
 			return IsBlank(parsed) ? text.text : parsed;
 		}
 
@@ -152,7 +158,7 @@ namespace OniAccess.UI.Controls {
 		/// <summary>
 		/// One tooltip entry with its layout turned into sentences, so a screen
 		/// reader pauses between the fields: new lines and bullets become sentence
-		/// breaks. The characters TextMeshPro puts in place of sprites (U+E000 to
+		/// breaks (<see cref="Speech.TextFilter.BreakLines"/>). The characters TextMeshPro puts in place of sprites (U+E000 to
 		/// U+F8FF, and the object replacement character) are removed; a screen
 		/// reader would read them as stray symbols. The words are not changed.
 		/// </summary>
@@ -167,13 +173,9 @@ namespace OniAccess.UI.Controls {
 			}
 			text = sb.ToString();
 
-			text = text.Replace(" \u2022 ", ". ");
-			text = text.Replace("\u2022 ", ". ");
-			text = text.Replace("\u2022", ".");
-
-			// The game separates a tooltip's fields with new lines, which the
-			// speech filter would otherwise turn into plain spaces.
-			text = text.Replace("\n", ". ");
+			// The game separates a tooltip's fields with new lines and bullets,
+			// which become pauses; a line wrapped in mid-sentence reads on.
+			text = Speech.TextFilter.BreakLines(text);
 
 			// Runs of spaces first, so an indented bullet line leaves no
 			// gap that keeps the doubled breaks below from being found.

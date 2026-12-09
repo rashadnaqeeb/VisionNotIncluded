@@ -1,7 +1,12 @@
 using HarmonyLib;
 using UnityEngine.EventSystems;
 
-namespace OniAccess.Patches {
+namespace OniAccess.UI.Controls {
+	// The game's hover sounds are silent while the mouse position is locked,
+	// which it is whenever the mod's focus stands in for the mouse: on a menu's
+	// focused control (FocusPointer) and on the map's cursor cell. The navigator
+	// and the cursor play the one sound of a move themselves.
+
 	[HarmonyPatch(typeof(KButton), nameof(KButton.OnPointerEnter),
 		typeof(PointerEventData))]
 	internal static class KButton_OnPointerEnter_Patch {

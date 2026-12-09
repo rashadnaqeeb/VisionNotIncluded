@@ -140,15 +140,21 @@ namespace OniAccess.UI {
 		private bool AwaitingScreen => _acted != null && _acted.Equals(_lastSpokenKey)
 			&& Navigation.Now() - _actedAt < ScreenWait && !_graph.Current.Nodes.ContainsKey(_acted);
 
-		public override void FocusNode(ControlId id, bool quiet = false) {
+		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false) {
 			if (id == null) return;
 			_pendingFocus = id;
 			_quietLanding = quiet ? id : null;
+			_pendingByKey = byKey;
 		}
 
-		public override void FocusStop(object stopKey) {
+		public override void FocusStop(object stopKey, bool byKey = false) {
 			_pendingStop = stopKey;
+			_pendingByKey = byKey;
 		}
+
+		// Whether the pending focus request answers a key the player just pressed: its landing
+		// is then spoken as such.
+		private bool _pendingByKey;
 
 		// The idle rebuild (see EnsureFocus) runs only this often, in seconds of real time. A
 		// rebuild of a big screen makes a few hundred KB of garbage, and the collections that
@@ -173,6 +179,10 @@ namespace OniAccess.UI {
 		/// <summary>The game object behind the focused node, or null when it has none (a line the
 		/// screen composed, a mod menu).</summary>
 		public object FocusedReference => _graph?.CurrentNode?.Id.Reference;
+
+		/// <summary>What on screen the focused node stands for: its target where it names one,
+		/// else the object behind its identity.</summary>
+		public object FocusedTarget => _graph?.CurrentNode?.Vtable.Target ?? FocusedReference;
 
 		/// <summary>The current render and the focused node's id.</summary>
 		public GraphRender CurrentRender => _graph?.Current;
@@ -256,6 +266,8 @@ namespace OniAccess.UI {
 			// are still watched against the kept render (their functions read the live game), so
 			// a value that changes is spoken at once; only structure is late.
 			bool asked = _pendingFocus != null || _pendingStop != null;
+			bool byKey = asked && _pendingByKey;
+			_pendingByKey = false;
 			float now = Navigation.Now();
 			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
 			if (lookAgain) _lookAgainAt = -1f;
@@ -340,7 +352,7 @@ namespace OniAccess.UI {
 					Speak(returned
 							? GraphAnnouncer.LeafText(node, pressedIt ? AnnouncementKinds.Enabled : null)
 							: ComposeMove(_lastSpokenNode, node, entry),
-						entry ? SpeechKind.ScreenChange : SpeechKind.LiveChange);
+						byKey ? SpeechKind.KeyAnswer : entry ? SpeechKind.ScreenChange : SpeechKind.LiveChange);
 				}
 				if (pressedIt) {
 					_live.Activated(node.Id, now);
@@ -575,8 +587,14 @@ namespace OniAccess.UI {
 					Speak(Screen.ScreenName, SpeechKind.KeyAnswer);
 					return true;
 				}
-				// Nowhere else to go: the only stop stays where it is, in silence.
-				if (stops.Count == 1) return true;
+				// Nowhere else to go: Tab comes round onto the line it left, which is read
+				// again, so the key is not a dead one.
+				if (stops.Count == 1) {
+					Speak(GraphAnnouncer.LeafText(curNode), SpeechKind.KeyAnswer);
+					Spoke(curNode);
+					_live.Rebaseline();
+					return true;
+				}
 				ni = ((ni % stops.Count) + stops.Count) % stops.Count;
 			}
 			return LandOnStop(stops[ni], wrapped);
@@ -686,11 +704,17 @@ namespace OniAccess.UI {
 		}
 
 		// GraphAnnouncer composes the line from the two nodes' paths. A table cell says only the
-		// row or the column the move changed, so it is told where the move came from.
-		private static string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null) {
-			GraphSheet.From = entry ? null : from;
+		// row or the column the move changed, so it is told where the move came from. A landing
+		// on the cell focus is already on (a search narrowing to the same result) is read as it
+		// was read the first time.
+		private GraphNode _cameFrom;
+
+		private string ComposeMove(GraphNode from, GraphNode to, bool entry, string transitionLabel = null) {
+			if (entry) from = null;
+			if (from == null || to == null || !from.Id.Equals(to.Id)) _cameFrom = from;
+			GraphSheet.From = _cameFrom;
 			try {
-				return GraphAnnouncer.Compose(entry ? null : from, to, transitionLabel);
+				return GraphAnnouncer.Compose(from, to, transitionLabel);
 			} finally {
 				GraphSheet.From = null;
 			}
@@ -791,7 +815,11 @@ namespace OniAccess.UI {
 		private void TypeChar(char c) {
 			if (_search.HasBuffer && SearchStale) ClearSearch(announce: false);
 			// A new search remembers the column focus is in, before the first result moves it.
-			if (!_search.HasBuffer) _searchColumn = _graph.CurrentNode?.Vtable?.Column ?? -1;
+			// A search across a row's cells lands on the cell found, whatever its column.
+			if (!_search.HasBuffer) {
+				var at = _graph.CurrentNode?.Vtable;
+				_searchColumn = at == null || at.SearchAcross ? -1 : at.Column;
+			}
 			var inScope = Candidates();
 			// Nothing to search and no search under way: the letter is not the search's.
 			if (inScope.Count == 0 && !_search.HasBuffer) return;
