@@ -14,10 +14,6 @@ namespace OniAccess.Screens.FrontEnd {
 
 		public override string ScreenName => ControlNodes.Read(View.title);
 
-		// The game hides the menu while its own save confirmation is up, and
-		// shows it again after: that is not the player closing it.
-		public override bool KeepStateOnPop => true;
-
 		protected override void Build(GraphBuilder b, PauseScreen view) {
 			b.BeginStop("buttons");
 			foreach (var info in view.buttons) {
