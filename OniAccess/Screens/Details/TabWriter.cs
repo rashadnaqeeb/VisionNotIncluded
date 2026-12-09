@@ -58,6 +58,13 @@ namespace OniAccess.Screens.Details {
 		/// The first line must still be declared, or the section has no header.</summary>
 		public bool SectionIsOpen => !_sectionsAreGroups || _sectionId == null || Graph.IsExpanded(_sectionId);
 
+		/// <summary>Declare the section's header though no line may follow: for a
+		/// section that is itself information (an errand nobody is doing). Only
+		/// where sections are groups; a heading with nothing under it is nothing.</summary>
+		public void ShowSection() {
+			if (_sectionsAreGroups) OpenSection();
+		}
+
 		public void Line(ControlId id, NodeVtable node) {
 			OpenSection();
 			Graph.AddItem(id, node);

@@ -334,20 +334,11 @@ namespace OniAccess.Screens.Details {
 		internal void CopySettings() {
 			var button = ActionsTab.CopySettingsButton(View);
 			if (button == null) {
-				PlaySound("Negative");
+				Press.Refused();
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.COPY_SETTINGS_UNAVAILABLE, SpeechKind.KeyAnswer);
 				return;
 			}
 			Press.Click(button);
-		}
-
-		internal static void PlaySound(string name) {
-			try {
-				KFMOD.PlayUISound(GlobalAssets.GetSound(name));
-			} catch (System.Exception e) {
-				// What the sound goes with is spoken; only the sound is lost.
-				Log.Warn("The sound " + name + " could not be played: " + e.Message);
-			}
 		}
 	}
 }

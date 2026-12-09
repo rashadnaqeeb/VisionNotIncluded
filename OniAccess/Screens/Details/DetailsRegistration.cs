@@ -55,6 +55,7 @@ namespace OniAccess.Screens.Details {
 			SecondaryScreens.Reset();
 			PropertiesSections.Reset();
 			DetailsReturn.Reset();
+			ActionsTab.Reset();
 		}
 	}
 }
