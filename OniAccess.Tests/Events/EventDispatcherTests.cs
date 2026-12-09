@@ -17,6 +17,7 @@ namespace OniAccess.Tests {
 		private readonly EventDef _cycle;
 		private double _now = 100;
 		private bool _loading;
+		private bool _settling;
 
 		private sealed class Probe: ModEvent {
 			public string Text = "probe";
@@ -49,6 +50,7 @@ namespace OniAccess.Tests {
 			EventDispatcher.Answer = _answered.Add;
 			EventDispatcher.Now = () => _now;
 			EventDispatcher.Loading = () => _loading;
+			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
 		}
 
@@ -58,6 +60,7 @@ namespace OniAccess.Tests {
 			EventDispatcher.Answer = null;
 			EventDispatcher.Now = null;
 			EventDispatcher.Loading = null;
+			EventDispatcher.Settling = null;
 			EventRegistry.Clear();
 			EventRegistry.Settings = null;
 			Log.ErrorFn = _errorFn;
@@ -228,6 +231,49 @@ namespace OniAccess.Tests {
 			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
 			Assert.Empty(_answered);
 			Assert.Equal(0, EventDispatcher.History.Count);
+		}
+
+		// A loaded save starts paused. The player may press the overlay, pause and speed keys
+		// before the game has ever run, and each must be answered.
+		[Fact]
+		public void An_answer_to_a_key_is_spoken_while_the_game_settles_after_a_load() {
+			_settling = true;
+			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
+			Assert.Equal(new List<string> { "paused" }, _answered);
+		}
+
+		// What the game replays while it restores a save is not news.
+		[Fact]
+		public void An_event_raised_while_the_game_settles_is_dropped_for_good() {
+			_settling = true;
+			EventDispatcher.Raise(_cycle, "restored");
+			EventDispatcher.Tick();
+			_settling = false;
+			_now += 1;
+			EventDispatcher.Tick();
+			_now += 1;
+			EventDispatcher.Tick();
+			Assert.Empty(_spoken);
+			Assert.Equal(0, EventDispatcher.History.Count);
+		}
+
+		// The notifications standing at load are held and spoken once the game runs.
+		[Fact]
+		public void A_held_event_waits_while_the_game_settles_and_is_spoken_after() {
+			var standing = EventRegistry.Register(new EventDef("standing", EventTestKit.Duplicants, () => "standing", heldAtLoad: true));
+			_settling = true;
+			EventDispatcher.Raise(standing, "Stress");
+			EventDispatcher.Raise(standing, "Stress");
+			_now += 5;
+			EventDispatcher.Tick();
+			Assert.Empty(_spoken);
+			_settling = false;
+			EventDispatcher.Tick();
+			_now += 1;
+			EventDispatcher.Tick();
+			Assert.Single(_spoken);
+			Assert.Contains("Stress", _spoken[0]);
+			Assert.Contains("2", _spoken[0]); // collapsed into one line with its count
 		}
 
 		[Fact]
