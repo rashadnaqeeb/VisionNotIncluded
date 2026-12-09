@@ -289,6 +289,8 @@ namespace OniAccess.UI.Controls {
 			public override bool IsActive() => true;
 			public override IReadOnlyList<InputCategory> InputCategories => Keys;
 			public override bool AllowsTypeahead => false;
+			// What is typed is text: the settings key and the help key are not live in a field.
+			public override bool BlocksGlobalKeys => true;
 
 			public void Close() => ParentScreen?.RemoveChild(this);
 
