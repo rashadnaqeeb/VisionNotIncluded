@@ -223,11 +223,19 @@ namespace OniAccess.Speech {
 			}
 
 			if (OpenLoadstar(out _loadstarWhy)) {
-				_loadstarWhy = LoadstarCannotSpeak();
+				try {
+					_loadstarWhy = LoadstarCannotSpeak();
+				} catch (Exception e) {
+					_loadstarWhy = "Loadstar opened and could not be asked for its voices: " + e.Message;
+				}
 				if (_loadstarWhy != null) {
 					var loadstar = _loadstar;
 					_loadstar = null;
-					loadstar.Dispose();
+					try {
+						loadstar.Dispose();
+					} catch (Exception e) {
+						Log.Warn("Speech: closing Loadstar failed: " + e.Message);
+					}
 				}
 			}
 			if (_loadstar == null) {
