@@ -54,9 +54,9 @@ namespace OniAccess.Map.Cursor {
 			InputManager.Register("map.return", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT_BACK, MapInput.Category, ReturnPoint.Return)
 				.AddBinding(KeyCode.Backspace);
 
-			// [keys] The readout keys (A, I) and the world list (W) are registered
-			// by their own files, below.
-			// [keys:end]
+			// The readout keys and the world list, registered by their own files.
+			Tooltip.TooltipKey.RegisterInput();
+			WorldList.RegisterInput();
 
 			// The game's management screen hotkeys, which the mod leaves to the
 			// game and the map's help lists so the player can find them.
@@ -94,6 +94,7 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>The area's screens.</summary>
 		public static void RegisterScreens() {
 			ScreenManager.Register(new MapScreen());
+			WorldList.RegisterScreens();
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
@@ -115,6 +116,7 @@ namespace OniAccess.Map.Cursor {
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
 			// [dispose] Each part of the area undoes its hooks here.
+			Tooltip.TooltipKey.Reset();
 			// [dispose:end]
 			MapOverlay.Reset();
 			TileCursor.Reset();
