@@ -16,7 +16,10 @@ namespace OniAccess.Screens.FrontEnd {
 		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() { }
+		public static void RegisterScreens() {
+			ScreenManager.RegisterGame<MainMenu>(view => new MainMenuScreen(view));
+			ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
+		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }
