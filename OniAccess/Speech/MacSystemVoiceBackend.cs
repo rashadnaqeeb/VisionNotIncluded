@@ -4,19 +4,17 @@ using OniAccess.Util;
 
 namespace OniAccess.Speech {
 	/// <summary>
-	/// The macOS system voice, spoken by the mod itself rather than through
-	/// Prism. <see cref="MacSpeechStream"/> renders each message through AVSpeech
-	/// and plays the audio back-to-back through an engine of the mod's own,
-	/// because AVSpeech's own queue leaves well over 100 ms of silence between
-	/// utterances, which a screen reader user hears as speech stopping and
-	/// restarting on every line. AVSpeech is only spoken through directly if
-	/// that stream cannot be set up. Voice, rate, and volume come from
-	/// <see cref="SpeechOutputSelector"/>, on AVSpeech's own [0, 1] scales.
-	/// Only constructed on macOS; every call happens on the game's main thread.
+	/// The macOS system voice, spoken by the mod itself. <see cref="MacSpeechStream"/>
+	/// renders each message through AVSpeech and plays the audio back-to-back
+	/// through an engine of the mod's own, because AVSpeech's own queue leaves
+	/// well over 100 ms of silence between utterances, which a screen reader user
+	/// hears as speech stopping and restarting on every line. When the stream
+	/// cannot be set up or can no longer render, the backend is unavailable and
+	/// <see cref="SpeechManager"/> speaks the system voice another way. Voice,
+	/// rate, and volume are on AVSpeech's own [0, 1] scales. Only constructed on
+	/// macOS; every call happens on the game's main thread.
 	/// </summary>
 	public class MacSystemVoiceBackend: ISpeechBackend, IVoiceControl {
-		const int BoundaryImmediate = 0; // AVSpeechBoundaryImmediate
-
 		// The name is AVSpeech's own, which already carries "(Enhanced)" or
 		// "(Premium)" for a downloaded voice quality, as System Settings shows it.
 		private class Voice {
@@ -25,57 +23,31 @@ namespace OniAccess.Speech {
 			public string Language;
 		}
 
-		private IntPtr _synth = IntPtr.Zero;  // owned (+1): AVSpeechSynthesizer for the fallback; also marks the backend as available
-		private MacSpeechStream _stream;
+		private MacSpeechStream _stream;      // also marks the backend as available
 		private readonly List<Voice> _voices = new List<Voice>();
 		private int _current = -1;            // index into _voices; -1 speaks AVSpeech's default voice
 		private float _rate = 0.5f;
 		private float _volume = 1f;
-		private bool _initialized;
 
-		public bool IsInitialized => _initialized;
-		public bool IsAvailable => _synth != IntPtr.Zero;
+		public bool IsAvailable => _stream != null;
 
-		/// <summary>True while messages go through the gapless stream rather than AVSpeech's own queue.</summary>
-		public bool IsStreaming => _stream != null;
+		public string Name => "AVSpeech";
 
-		public bool Initialize() {
-			if (_initialized) return IsAvailable;
-			_initialized = true;
+		public bool Initialize(out string reason) {
+			reason = null;
+			if (_stream != null) return true;
 			try {
 				ObjC.LoadSpeechFrameworks();
-				_synth = ObjC.Send(ObjC.Send(ObjC.Class("AVSpeechSynthesizer"), ObjC.Sel("alloc")), ObjC.Sel("init"));
-				if (_synth == IntPtr.Zero) {
-					Log.Error("Mac system voice: AVSpeechSynthesizer init returned nil");
-					return false;
-				}
 				ReadVoices();
-				CreateStream();
-				Log.Info($"Mac system voice initialized: {_voices.Count} voices, {(IsStreaming ? "streamed" : "AVSpeech queue")}");
-				return true;
-			} catch (Exception ex) {
-				Log.Error($"Mac system voice failed to initialize: {ex}");
-				DropStream();
-				ReleaseSynth();
-				return false;
-			}
-		}
-
-		/// <summary>Set up the streaming queue. If that fails, messages go to AVSpeech's own queue instead.</summary>
-		private void CreateStream() {
-			DropStream();
-			try {
 				_stream = new MacSpeechStream();
 				_stream.SetVolume(_volume);
+				Log.Info($"Mac system voice initialized: {_voices.Count} voices");
+				return true;
 			} catch (Exception ex) {
-				Log.Error($"Mac system voice: streamed queue unavailable, speaking through AVSpeech's own queue with gaps between lines: {ex}");
-				DropStream();
+				reason = "the streamed queue could not be set up: " + ex;
+				Shutdown();
+				return false;
 			}
-		}
-
-		private void DropStream() {
-			_stream?.Dispose();
-			_stream = null;
 		}
 
 		/// <summary>Every installed AVSpeech voice.</summary>
@@ -99,49 +71,29 @@ namespace OniAccess.Speech {
 		}
 
 		public void Shutdown() {
-			if (!_initialized) return;
-			DropStream();
-			ReleaseSynth();
+			_stream?.Dispose();
+			_stream = null;
 			_voices.Clear();
 			_current = -1;
-			_initialized = false;
-			Log.Info("Mac system voice shut down");
 		}
 
-		private void ReleaseSynth() {
-			if (_synth == IntPtr.Zero) return;
+		public string Say(string text, bool interrupt) {
+			if (_stream == null) return "the Mac system voice is not open";
 			try {
-				ObjC.Send(_synth, ObjC.Sel("stopSpeakingAtBoundary:"), (IntPtr)BoundaryImmediate);
-				ObjC.Release(_synth);
+				if (interrupt) _stream.Clear();
+				if (_stream.Enqueue(text, CurrentIdentifier, _rate)) return null;
+				// The stream has said why in the log. It cannot be used again.
+				Shutdown();
+				return "the Mac system voice's streamed queue can no longer render";
 			} catch (Exception ex) {
-				Log.Warn($"Mac system voice: release failed: {ex.Message}");
-			}
-			_synth = IntPtr.Zero;
-		}
-
-		public void Say(string text, bool interrupt) {
-			if (!IsAvailable || string.IsNullOrEmpty(text)) return;
-			try {
-				if (interrupt) Stop();
-				if (_stream == null) {
-					Utter(text);
-				} else if (!_stream.Enqueue(text, CurrentIdentifier, _rate)) {
-					Log.Error("Mac system voice: the streamed queue can no longer render; speaking through AVSpeech's own queue from now on");
-					DropStream();
-					Utter(text);
-				}
-			} catch (Exception ex) {
-				Log.Error($"Mac system voice: speak failed: {ex}");
+				return "the Mac system voice: " + ex;
 			}
 		}
 
 		public void Stop() {
-			if (!IsAvailable) return;
+			if (_stream == null) return;
 			try {
-				if (_stream != null)
-					_stream.Clear();
-				else
-					ObjC.Send(_synth, ObjC.Sel("stopSpeakingAtBoundary:"), (IntPtr)BoundaryImmediate);
+				_stream.Clear();
 			} catch (Exception ex) {
 				Log.Error($"Mac system voice: stop failed: {ex}");
 			}
@@ -150,23 +102,6 @@ namespace OniAccess.Speech {
 		/// <summary>Once per frame: drive the streamed queue.</summary>
 		public void Update() {
 			_stream?.Update();
-		}
-
-		/// <summary>Speak through AVSpeech's own queue: the fallback when the stream could not be set up.</summary>
-		private void Utter(string text) {
-			IntPtr pool = ObjC.AutoreleasePoolPush();
-			try {
-				IntPtr voice = CurrentIdentifier == null ? IntPtr.Zero : MacSpeechStream.LookupVoice(CurrentIdentifier);
-				IntPtr utterance = MacSpeechStream.MakeUtterance(text, voice, _rate);
-				if (utterance == IntPtr.Zero) {
-					Log.Error("Mac system voice: AVSpeechUtterance returned nil");
-					return;
-				}
-				ObjC.SendFloat(utterance, ObjC.Sel("setVolume:"), _volume);
-				ObjC.Send(_synth, ObjC.Sel("speakUtterance:"), utterance);
-			} finally {
-				ObjC.AutoreleasePoolPop(pool);
-			}
 		}
 
 		// ---- IVoiceControl ----

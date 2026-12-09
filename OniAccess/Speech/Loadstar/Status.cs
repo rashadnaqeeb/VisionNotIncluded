@@ -1,6 +1,6 @@
-// Vendored from WOTR's copy of Loadstar.Net (external/loadstar/bindings/csharp/Loadstar.Net/Native.cs,
-// MIT). Only the status surface the speech binding needs is kept: the navigation and audio types
-// are not used by this mod.
+// Vendored from Loadstar.Net (bindings/csharp/Loadstar.Net/Native.cs at Loadstar commit f8a3227, MIT;
+// the licence is in loadstar/LICENSES). Only the status surface the speech binding needs is kept:
+// the navigation and audio types are not used by this mod.
 
 using System;
 

@@ -1,7 +1,8 @@
-// Vendored from WOTR's copy of Loadstar.Net (external/loadstar/bindings/csharp/Loadstar.Net/Speech.cs,
-// MIT). Kept in the module so the byte-loaded assembly carries its own P/Invoke surface. Trimmed to
-// flat speech: rendering and positional speech (lv_render*, lv_speak_at) are not bound, because this
-// mod has no audio mixer to place speech in. Update by re-copying when Loadstar's ABI changes.
+// Vendored from Loadstar.Net (bindings/csharp/Loadstar.Net/Speech.cs at Loadstar commit f8a3227, MIT;
+// the licence is in loadstar/LICENSES). Kept in the module so the byte-loaded assembly carries its
+// own P/Invoke surface. Trimmed to flat speech: rendering and positional speech (lv_render*,
+// lv_speak_at) are not bound, because this mod places no speech in an audio mixer. Update by
+// re-copying when Loadstar's ABI changes.
 
 using System;
 using System.Collections.Generic;
