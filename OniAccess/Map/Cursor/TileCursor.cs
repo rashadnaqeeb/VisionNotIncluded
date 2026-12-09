@@ -90,6 +90,8 @@ namespace OniAccess.Map.Cursor {
 		private static MoveCause _pendingCause;
 		private static bool _wasPanning;
 		private static bool _wasTimelapsing;
+		// A world switch has put the cursor on the new world and its cell has not been spoken yet.
+		private static bool _arrivalDue;
 
 		/// <summary>The cursor's cell, or <c>Grid.InvalidCell</c> outside a game.</summary>
 		public static int Cell => _cell;
@@ -204,6 +206,7 @@ namespace OniAccess.Map.Cursor {
 			if (players) {
 				SnapCamera();
 				_wasPanning = false;
+				_arrivalDue = false;
 			}
 			LockMouse();
 			Raise(Moved, new CursorMoved(from, cell, cause));
@@ -269,6 +272,7 @@ namespace OniAccess.Map.Cursor {
 			_pendingWorldId = -1;
 			_wasPanning = false;
 			_wasTimelapsing = false;
+			_arrivalDue = false;
 			ReturnPoint.Clear();
 			TileReadout.ForgetRoom();
 			TileReadout.ForgetBiome();
@@ -322,17 +326,14 @@ namespace OniAccess.Map.Cursor {
 			TileReadout.ForgetRoom();
 			TileReadout.ForgetBiome();
 			TileReadout.TrackBiome(target);
-			// The game has placed its camera on the new world: the cursor does
-			// not move it, and a jump's own cause must not snap it either.
-			MoveWithoutCamera(target, cause);
-		}
-
-		private static void MoveWithoutCamera(int cell, MoveCause cause) {
+			// Not spoken here. The game puts its camera where it last was on this
+			// world, usually by a pan, and the cursor goes with the camera: the
+			// cell is said once, when the camera has settled (FollowCamera).
 			int from = _cell;
-			_cell = cell;
+			_cell = target;
 			LockMouse();
-			Raise(Moved, new CursorMoved(from, cell, cause));
-			Tts.Speak(TileReadout.OnArrival(cell, announceBiome: false), SpeechKind.LiveChange);
+			Raise(Moved, new CursorMoved(from, target, cause));
+			_arrivalDue = true;
 		}
 
 		// While the game moves the camera itself, the cursor is the camera's
@@ -349,7 +350,14 @@ namespace OniAccess.Map.Cursor {
 						MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
 				}
 			}
-			if (_wasPanning && !panning) MoveTo(_cell, MoveCause.CameraPan, MoveSpeech.Readout, null);
+			if (_wasPanning && !panning) {
+				_arrivalDue = false;
+				MoveTo(_cell, MoveCause.CameraPan, MoveSpeech.Readout, null);
+			} else if (_arrivalDue && !panning) {
+				// A world switch with no pan after it: the cursor is where it landed.
+				_arrivalDue = false;
+				Tts.Speak(TileReadout.OnArrival(_cell, announceBiome: false), SpeechKind.LiveChange);
+			}
 			_wasPanning = panning;
 		}
 
@@ -362,6 +370,7 @@ namespace OniAccess.Map.Cursor {
 			_pendingCell = Grid.InvalidCell;
 			_wasPanning = false;
 			_wasTimelapsing = false;
+			_arrivalDue = false;
 			Moved = null;
 			Blocked = null;
 		}
