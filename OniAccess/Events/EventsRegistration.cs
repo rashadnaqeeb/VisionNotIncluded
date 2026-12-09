@@ -8,13 +8,18 @@ namespace OniAccess.Events {
 		public static void RegisterInput() { }
 
 		/// <summary>Every event and its switch. Before the saved settings load.</summary>
-		public static void RegisterSettings() { }
+		public static void RegisterSettings() {
+			EventRegistry.Settings = new EventSettings();
+		}
 
 		public static void RegisterScreens() { }
 
 		/// <summary>After the saved settings have loaded: the dispatcher and the history.</summary>
 		public static void Start() {
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
+			EventDispatcher.Speak = text => Speech.Tts.Speak(text, Speech.SpeechKind.Event);
+			// True only around a load: the dispatcher empties the history while it holds.
+			EventDispatcher.Loading = () => App.isLoading || (Game.Instance != null && Game.Instance.IsLoading());
 			EventDispatcher.Start();
 		}
 
