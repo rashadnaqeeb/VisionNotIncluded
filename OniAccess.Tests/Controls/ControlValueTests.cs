@@ -1,0 +1,82 @@
+using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
+using Xunit;
+
+namespace OniAccess.Tests.Controls {
+	/// <summary>The parts of the control helpers that need no live control.</summary>
+	public class ControlValueTests {
+		[Theory]
+		[InlineData(AdjustStep.Small, 1f)]
+		[InlineData(AdjustStep.Medium, 10f)]
+		[InlineData(AdjustStep.Large, 100f)]
+		[InlineData(AdjustStep.Huge, 1000f)]
+		public void AWholeNumberSliderStepsByFixedAmounts(AdjustStep step, float size) {
+			Assert.Equal(size, Set.StepSize(wholeNumbers: true, range: 50f, step));
+		}
+
+		[Theory]
+		[InlineData(AdjustStep.Small, 2f)]
+		[InlineData(AdjustStep.Medium, 20f)]
+		[InlineData(AdjustStep.Large, 50f)]
+		[InlineData(AdjustStep.Huge, 100f)]
+		public void AnyOtherSliderStepsByPartsOfItsRange(AdjustStep step, float size) {
+			Assert.Equal(size, Set.StepSize(wholeNumbers: false, range: 200f, step), 3);
+		}
+
+		[Theory]
+		// Four states: off, selected, disabled, and both.
+		[InlineData(0, 4, "off")]
+		[InlineData(1, 4, "selected")]
+		[InlineData(2, 4, "disabled")]
+		[InlineData(3, 4, "selected, disabled")]
+		// Two or three: the last is on, one between is mixed.
+		[InlineData(0, 2, "off")]
+		[InlineData(1, 2, "on")]
+		[InlineData(1, 3, "mixed")]
+		[InlineData(2, 3, "on")]
+		public void AMultiToggleSaysTheStateItShows(int state, int count, string words) {
+			Assert.Equal(words, Spoken.MultiToggleState(state, count));
+		}
+
+		[Theory]
+		[InlineData("", true)]
+		[InlineData("  \n", true)]
+		// Zero-width characters, which the game uses as placeholders.
+		[InlineData("\u200B\u200B", true)]
+		[InlineData("\u200Ba", false)]
+		public void BlankText(string text, bool blank) {
+			Assert.Equal(blank, Spoken.IsBlank(text));
+		}
+
+		[Theory]
+		[InlineData("hello", "hllo", "e")]
+		[InlineData("a b", "ab", "space")]
+		[InlineData("hello world", "hello", " world")]
+		// Typing and replacing are silent.
+		[InlineData("helo", "hello", null)]
+		[InlineData("cat", "cot", null)]
+		public void OnlyADeletionIsSpoken(string before, string after, string said) {
+			Assert.Equal(said, TextEdit.Removed(before, after));
+		}
+
+		[Theory]
+		// Growing to the right from an anchor at 0.
+		[InlineData(0, 2, 0, 5, "llo")]
+		// Shrinking: the part given up.
+		[InlineData(0, 5, 0, 4, "o")]
+		// A new selection altogether (select all): the whole of it.
+		[InlineData(3, 3, 0, 5, "hello")]
+		public void ASelectionSaysWhatItGainedOrLost(int oldAnchor, int oldCaret, int anchor, int caret, string said) {
+			Assert.Equal(said, TextEdit.SelectionChange(oldAnchor, oldCaret, anchor, caret, "hello"));
+		}
+
+		[Theory]
+		[InlineData("ab cd", 0, "a", "ab")]
+		[InlineData("ab cd", 2, "space", "cd")]
+		[InlineData("ab cd", 5, "blank", "blank")]
+		public void TheCaretSaysWhatIsToItsRight(string text, int caret, string character, string word) {
+			Assert.Equal(character, TextEdit.CharAt(text, caret));
+			Assert.Equal(word, TextEdit.WordAt(text, caret));
+		}
+	}
+}

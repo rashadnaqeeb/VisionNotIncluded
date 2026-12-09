@@ -99,11 +99,40 @@ Identity, which is what makes focus follow the thing:
 
 The nodes (what a line says and does). Every text is a function read at the moment of speaking, and game text is passed through as it is: the speech layer strips rich text and names icons.
 
-- Over one live control, from `OniAccess/UI/Controls/ControlNodes.cs`: `ControlNodes.Button(kbutton)` (its label is the text the game shows inside it, it is unavailable while the game has it disabled, Enter clicks it), `ControlNodes.Tab(toggle, () => selected)`, and `ControlNodes.Id(control)` for the identity. `ControlNodes.Read(locText)` reads one text as the game shows it; `ControlNodes.Text(root)` joins the texts under an object. The controls thread adds the other control types here.
-- By hand, from `OniAccess/UI/GraphNodes.cs`: `Text(text)`, `Heading(text)`, `Button(label, activate, enabled, disabledReason)`, `Toggle(label, isChecked, onToggle, ...)`, `Slider(label, value, adjust, ...)` (`adjust` gets the sign and one of four `AdjustStep` sizes; `Adjust.OneSize` and `Adjust.TwoSizes` wrap a handler that knows fewer), `Dropdown`, `ChoiceOption`, `Tab`, `Group(label)`. The `activate` of a node built by hand still presses a game control.
-- `.WithTooltip(() => text)` on any node: the tooltip is spoken with the line, and is left out when it only repeats the line.
+Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderControls.cs`. The identity is the control's own object. A control that is null or hidden is left out; a disabled one is declared. The label is the text the game shows inside the control (for a control that is only a picture, its tooltip); pass `label` where the game shows the name elsewhere. The tooltip is the control's own.
+
+- `b.Button(control)`: anything a left click presses: a `KButton`, a `MultiToggle` used as a button, a Unity button, or a control that only handles pointer clicks (a skill widget, a row). `b.Button(control, () => enabled)` where the game keeps the enabled state somewhere else.
+- `b.Toggle(ktoggle)`: "label, on" or "off", from what the game shows (the toggle's picture where it has one, not `isOn`).
+- `b.Toggle(multiToggle)`: a `MultiToggle` used as a check box, up to four states: off, on, mixed, or off, selected, disabled.
+- `b.Toggle(control, () => isOn)`: a control whose state the game shows another way (a button with a check mark).
+- For all three, `settlesLater: true` where the game changes the state a frame or more after the click: the state is then spoken when it changes.
+- `b.Tab(control, () => selected)` and `b.Choice(control, () => selected)`: a tab, and one of several options.
+- `b.Slider(slider, label, value)`: a `KSlider` or Unity slider. Left and Right move it; no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (1, 10, 100, 1000 for a whole-number slider; 1, 10, 25 and 50 percent of the range for any other). Pass `value` to read the value as the game shows it; without it the bare number is spoken.
+- `b.Dropdown(unityDropdown, label)`: a picker. Left and Right pick the previous and next option and go round.
+- `b.DropDown(gameDropDown, label)`: the game's own `DropDown` (side screens). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
+- `b.TextField(field, label)`: a `KInputTextField`, `KInputField` or `KNumberInputField`. Enter starts typing (see "Text entry").
+- `b.Line(locText)`, `b.Line(rowObject)`, `b.Line("key", () => text)`: a line of text: one of the game's texts, every text under an object, or text the screen composes. Left out while blank.
+
+Each returns the node, to adjust in the same line:
+
+- `.WithTooltip(() => text)` replaces the tooltip, `.WithoutTooltip()` removes it.
+- `.WithValue(() => text)` adds a value after the label (a button that shows a count).
+- `.On("my.key", () => ..., () => state)` gives one of the screen's own keys a meaning on this line (see "A key of your own").
+
+The same nodes without adding them, for a table cell or a node under another identity: `ControlNodes.Button(control)`, `ControlNodes.Toggle(...)` and so on, in `OniAccess/UI/Controls/ControlNodes.cs`, with `ControlNodes.Id(control)` for the identity.
+
+By hand, from `OniAccess/UI/GraphNodes.cs`, for a line no single control stands behind: `Text(text)`, `Heading(text)`, `Button(label, activate, enabled, disabledReason)`, `Toggle(label, isChecked, onToggle, ...)`, `Switch(label, state, onToggle, ...)` (a state in words), `Slider(label, value, adjust, ...)` (`adjust` gets the sign and one of four `AdjustStep` sizes; `Adjust.OneSize` and `Adjust.TwoSizes` wrap a handler that knows fewer), `Picker(label, value, step, ...)`, `TextField(label, text, edit, ...)`, `ChoiceOption`, `Tab`, `Group(label)`. The `activate` of a node built by hand still presses a game control.
+
+What the reading helpers give, in `OniAccess/UI/Controls/Spoken.cs`: `Spoken.Text(locText)` (one text as the game shows it; `LocText.text` can hold the prefab's placeholder, and a label the game has just rewritten is laid out first, so it is never a frame behind), `Spoken.Texts(root)`, `Spoken.IsOn(ktoggle)`, `Spoken.MultiToggleState(toggle)`, `Spoken.SliderValue(slider)`, `Spoken.Tooltip(control)` and `Spoken.IsBlank(text)`.
+
+Rules the nodes follow, so a screen does not have to:
+
+- The tooltip is spoken with the line, after the role word. It is cleaned (new lines and bullets become sentence breaks, sprite characters go), and a sentence of it that only repeats the line, or one comma-separated part of the line, is left out.
+- A disabled control says "unavailable". The game's reason is nearly always its tooltip, which is spoken anyway; pass `disabledReason` only for a reason the game shows somewhere else.
+- A press on a disabled control is still sent. The control refuses it with the game's own sound, and "unavailable" is said again.
 - A value that changes while focused is spoken by itself: the value part of a node is live.
-- Role words ("button") and positions come from the control type and the announcer, behind the verbosity setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
+- After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
+- Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 
 Moving focus from a handler: `Navigation.FocusNode(id)` or `Navigation.FocusStop(stopKey)`; it is applied and read on the next frame.
 
@@ -113,12 +142,34 @@ A disabled control is still declared. It says it is unavailable, and why when th
 
 ## Pressing and setting
 
+The nodes above do this for you. For a node built by hand:
+
 `OniAccess/UI/Controls/Press.cs`:
 
-- `Press.Click(control)`: a real left click through Unity's event system on the live `KButton`, `KToggle`, `MultiToggle` or Unity control: pointer down, up and click, so the game's listeners, sounds and refusals come along.
+- `Press.Click(control)`: a real left click through Unity's event system on the live control: pointer down, up and click, so the game's listeners, sounds and refusals come along. It works for anything that handles a pointer click. A disabled control gets the click too and refuses it itself.
 - `Press.Shown(control)`: whether the game shows the control. Do not declare controls the game hides.
+- `Press.Enabled(control)`: whether a click would do the control's job: its own flag and every canvas group above it.
+- `Press.ScrollIntoView(control)`: scroll the lists the control is in until it is inside their windows.
+- `Press.Refused()`: the game's sound for a press that is refused.
+
+`OniAccess/UI/Controls/Set.cs`:
+
+- `Set.SliderStep(slider, sign, step)` and `Set.Slider(slider, value)`: set the live slider, then send it the keyboard's move event with no direction. A `KSlider` answers that with its own sound and with `onMove`, which is the only thing many of the game's screens apply a value from; setting the value alone fires neither. Both answer whether the value changed (the game may refuse a value by putting the old one back).
+- `Set.DropdownStep(dropdown, sign)` and `Set.Dropdown(dropdown, index)`: a Unity or TextMeshPro dropdown.
+- `Set.Text(field, text)`: write a field and end the edit, as typing and Enter do. For typing by the player use `TextEdit`.
 
 Never `SignalClick`, never the screen's own `OnClick...` method, never a delegate taken from `onClick`. The few places where the game has no control to press are listed in the end state ("Where calling the game directly is allowed") and in `docs/rewrite-inventory/rulings.md`; each such call carries a comment naming the game method it stands in for.
+
+## Text entry
+
+`OniAccess/UI/Controls/TextEdit.cs`. `b.TextField(field, label)` is all a screen writes for one of the game's fields.
+
+- Enter on the line says "Editing" and the text, and gives the live field the keyboard: letters, the caret keys, selection and deletion are the field's own, and typed text goes through the input method editor.
+- While the edit runs the screen's keys are off. Enter confirms: the field is deactivated, so the game's own end-of-edit listeners run. Escape puts the old text back and says "Cancelled". Up or Down reads the whole text. Copy and paste use the clipboard.
+- The mod speaks what the caret passes, what a selection gains or loses and what is deleted. Typing is silent.
+- When the edit ends, focus is back on the field's line, which is read again with its new text.
+- `TextEdit.Begin(field, onEnd, currentText)` starts an edit from a handler of your own. Pass `currentText` for a field the game normally puts into edit mode itself (a name that turns into a field when clicked): the field's own text is left over from its last edit.
+- A search field the game activates when a screen opens takes the letters meant for type-ahead. Deactivate it when the screen opens (`field.DeactivateInputField()`).
 
 ## The keys every menu has
 
@@ -131,7 +182,9 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
 
-There is no details key, no right-click key and no Plus and Minus. A screen gives none of the keys above a meaning of its own.
+Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
+
+There is no details key, no right-click key and no Plus and Minus (the rulings name the one screen that keeps Plus and Minus). A screen gives the keys above a meaning of its own only where `docs/rewrite-inventory/rulings.md` lists one (Tab as the world filter, Space to pin or paint); "A key of your own" says how.
 
 ## A key of your own
 
@@ -154,6 +207,13 @@ public static void RegisterInput() {
 - Never poll a key yourself. Never name a key in a string: `InputManager.KeyOf("id")` gives the key the player has set.
 - The game keeps its own hotkeys on the map. A mod key takes its chord away from the game only while the key is live (`ModInputRouter` asks `InputManager`). A mod key that takes a chord the game binds by default is a deliberate decision, documented in `docs/hotkey-reference.md` with what the original did.
 - A key that does nothing in the current state says so.
+
+A key of one screen, and a menu key with another meaning on one screen:
+
+- Give the screen a category of its own and list it before the menu's: `InputCategories => new[] { MyScreenKeys, InputCategory.UI }`. A chord bound in both goes to the earlier one, so Tab registered in `MyScreenKeys` is the screen's while that screen is focused and the menu's everywhere else.
+- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. A screen may bind Space; it acts whenever no search is running.
+- A key that acts on the focused line (pin this row, set this cell): register it once with a handler that calls `Navigation.RunKey("my.key")`, and declare on each node what it does there with `.On("my.key", () => Press.Click(row.pinButton), () => stateText)`. The state text is spoken at once as the key's answer. `RunKey` answers false when the focused line has nothing for the key, and the handler then says so.
+- `Navigation.FocusedReference` is the game object behind the focused line, for a handler that needs it.
 
 ## Speech
 

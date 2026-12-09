@@ -101,10 +101,36 @@ namespace OniAccess.UI {
 		/// <summary>Move focus into a Tab stop (see <see cref="Navigator.FocusStop"/>).</summary>
 		public static void FocusStop(object stopKey) => Active.FocusStop(stopKey);
 
+		/// <summary>
+		/// Run what one of a screen's own keys does on the focused control. A screen that gives a
+		/// key a meaning on its lines registers the key once (its binding, its help line, and a
+		/// handler that calls this with the key's id) and declares on each node what the key does
+		/// there: <c>.On("resources.pin", () =&gt; Press.Click(row.pin))</c>. The line the node gives
+		/// for the key is spoken at once, as the answer to the key.
+		///
+		/// False when nothing is focused or the focused control has nothing for this key; the
+		/// caller then says that the key does nothing here, or does what the key means for the
+		/// screen as a whole.
+		/// </summary>
+		public static bool RunKey(string actionKey) {
+			try {
+				return Active is GraphNavigator nav && nav.RunKey(actionKey);
+			} catch (Exception e) {
+				GraphErrors.Report("key " + actionKey + " threw", e);
+				return true;
+			}
+		}
+
+		/// <summary>The game object behind the focused control, or null when nothing is focused or
+		/// the focused line has none.</summary>
+		public static object FocusedReference => (Active as GraphNavigator)?.FocusedReference;
+
+		/// <summary>The Tab stop focus is in, or null when nothing is focused.</summary>
+		public static object FocusedStop => (Active as GraphNavigator)?.FocusedStop;
+
 		/// <summary>Whether Escape is the game's right now: the focused screen leaves it to the
 		/// game (<see cref="Screen.BackGoesToGame"/>) and the navigator has nothing of its own to
-		/// close first (a search under way, a submenu focus is inside, the focused part of a
-		/// screen that starts unfocused).</summary>
+		/// close first (a search under way, the focused part of a screen that starts unfocused).</summary>
 		public static bool BackGoesToGame => Active is GraphNavigator nav && nav.BackGoesToGame;
 
 		/// <summary>What the focused control says, read live, for line review: its own text and

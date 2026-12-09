@@ -438,14 +438,11 @@ namespace OniAccess.UI {
 			return true;
 		}
 
-		// Escape: out of a submenu first; then, on a screen that starts unfocused, back to the
-		// map; then the screen's own Back action.
+		// Escape: on a screen that starts unfocused, back to the map; else the screen's own Back
+		// action. From inside a group too: Escape closes the screen from any depth, and Left is
+		// the key that leaves a group.
 		private bool Back() {
 			if (Screen == null) return false;
-			if (InSubmenu) {
-				Side(_graph.LeaveSubmenu());
-				return true;
-			}
 			if (Screen.StartUnfocused && HasFocus) {
 				Blur();
 				Speak(Screen.ScreenName, SpeechKind.KeyAnswer);
@@ -456,7 +453,7 @@ namespace OniAccess.UI {
 
 		/// <summary>Whether Escape is left to the game now (see <see cref="Navigation.BackGoesToGame"/>).</summary>
 		public bool BackGoesToGame => Screen != null && Screen.BackGoesToGame
-			&& !_search.IsSearchActive && !InSubmenu && !(Screen.StartUnfocused && HasFocus);
+			&& !_search.IsSearchActive && !(Screen.StartUnfocused && HasFocus);
 
 		private static GraphDir ToDir(NavDirection dir) {
 			switch (dir) {
@@ -662,6 +659,24 @@ namespace OniAccess.UI {
 			return true;
 		}
 
+		/// <summary>Run what one of the screen's own keys does on the focused control (see
+		/// <see cref="Navigation.RunKey"/>). False when nothing is focused or the focused control
+		/// has nothing for this key.</summary>
+		public bool RunKey(string actionKey) {
+			if (_graph == null || !_graph.Rerender()) return false;
+			var node = _graph.CurrentNode;
+			System.Action run = null;
+			if (node?.Vtable.KeyActions == null || !node.Vtable.KeyActions.TryGetValue(actionKey, out run) || run == null) return false;
+			ClearSearch(announce: false);
+			_live.Activated(node.Id, Navigation.Now());
+			Pressed();
+			run();
+			Func<string> state = null;
+			node.Vtable.KeyStates?.TryGetValue(actionKey, out state);
+			if (state != null) Answered(node, state());
+			return true;
+		}
+
 		private void VtableAdjust(int sign, AdjustStep step) {
 			Pressed();
 			_graph.TryAdjust(sign, step);
@@ -689,10 +704,19 @@ namespace OniAccess.UI {
 			if (node == null) return null;
 			var body = new StringBuilder();
 			var tail = new StringBuilder();
+			var own = new StringBuilder(); // the control's own text, which a tooltip may only repeat
 			bool ownPosition = false;
 			foreach (var part in GraphAnnouncer.EffectiveAnnouncements(node)) {
 				string text = GraphAnnouncer.PartText(part);
 				if (string.IsNullOrEmpty(text)) continue;
+				if (part.Kind == AnnouncementKinds.Tooltip) {
+					// Each sentence the tooltip adds becomes a line of its own.
+					text = GraphAnnouncer.NovelTooltip(own.ToString(), text, ". ");
+					if (string.IsNullOrEmpty(text)) continue;
+				} else if (GraphAnnouncer.IsOwnText(part.Kind)) {
+					if (own.Length > 0) own.Append(", ");
+					own.Append(text);
+				}
 				if (part.Kind == AnnouncementKinds.Position) ownPosition = true;
 				bool ownLine = part.Kind == AnnouncementKinds.Tooltip || part.Kind == AnnouncementKinds.Position
 					|| part.Kind == AnnouncementKinds.Hint;

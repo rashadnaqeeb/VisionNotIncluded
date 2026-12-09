@@ -1,54 +1,164 @@
 using System;
-using System.Text;
 using OniAccess.UI.Graph;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace OniAccess.UI.Controls {
 	/// <summary>
-	/// Nodes over the game's live controls: what a control says is read from it
-	/// at speaking time, and Enter presses it (<see cref="Press"/>). The identity
-	/// is the control's own object, so focus follows the control.
+	/// Nodes over the game's live controls, one factory per kind of control.
+	/// What a node says is read from its control at speaking time: the label is
+	/// the text the game shows inside the control (pass <c>label</c> where the
+	/// game shows the name elsewhere), the value and state are the control's
+	/// own, and the tooltip is the control's own, cleaned for speech and left
+	/// out where it only repeats the line. A disabled control is still a node:
+	/// it says "unavailable", its tooltip gives the game's reason where the game
+	/// has one, and a press on it is sent anyway, so the game's own refusal
+	/// sound is heard. Every press and every change goes through
+	/// <see cref="Press"/> and <see cref="Set"/>.
 	///
-	/// The controls thread extends this file to every control type the game
-	/// has (toggles, sliders, dropdowns, text fields) and to their tooltips.
+	/// A screen usually writes one line per control with the builder's methods
+	/// (<see cref="GraphBuilderControls"/>), which add the node under the
+	/// control's own identity; the factories here are for a node that needs
+	/// another identity, or that goes in a table.
+	///
+	/// Each factory returns the node, to be adjusted in the same line:
+	/// <c>.WithTooltip(...)</c>, <c>.WithoutTooltip()</c>, <c>.WithValue(...)</c>,
+	/// <c>.On(key, handler)</c>.
 	/// </summary>
 	public static class ControlNodes {
 		/// <summary>The identity of a node that stands for one control.</summary>
 		public static ControlId Id(Component control) => ControlId.ForObject(control.gameObject);
 
-		/// <summary>A button over a live <c>KButton</c>: its label is the text the
-		/// game shows inside it unless <paramref name="label"/> says otherwise, it is
-		/// unavailable while the game has it disabled, and Enter clicks it.</summary>
-		public static NodeVtable Button(KButton button, Func<string> label = null, Func<string> disabledReason = null) =>
-			GraphNodes.Button(label ?? (() => Text(button)), () => Press.Click(button),
-				() => button.isInteractable, disabledReason);
+		/// <summary>One text as the game shows it (see <see cref="Spoken.Text"/>).</summary>
+		public static string Read(LocText text) => Spoken.Text(text);
 
-		/// <summary>A tab over a live <c>MultiToggle</c> or <c>KToggle</c>.</summary>
-		public static NodeVtable Tab(Component toggle, Func<bool> selected, Func<string> label = null) =>
-			GraphNodes.Tab(label ?? (() => Text(toggle)), selected, () => Press.Click(toggle));
+		/// <summary>The texts the game shows under one object, joined with commas
+		/// (see <see cref="Spoken.Texts"/>).</summary>
+		public static string Text(Component root) => Spoken.Texts(root);
 
-		/// <summary>The texts the game shows under one object, in its own order,
-		/// joined with commas. Hidden and empty texts are left out.</summary>
-		public static string Text(Component root) {
-			var texts = root.GetComponentsInChildren<LocText>(includeInactive: false);
-			if (texts.Length == 1) return Read(texts[0]);
-			var sb = new StringBuilder();
-			foreach (var text in texts) {
-				string line = Read(text);
-				if (string.IsNullOrWhiteSpace(line)) continue;
-				if (sb.Length > 0) sb.Append(", ");
-				sb.Append(line);
-			}
-			return sb.ToString();
+		// A control's name where the screen gives none: the text inside it, or,
+		// for a control that is only a picture, its tooltip.
+		private static Func<string> NameOf(Component control, Func<string> label) =>
+			label ?? (() => {
+				string text = Spoken.Texts(control);
+				return Spoken.IsBlank(text) ? Spoken.Tooltip(control) : text;
+			});
+
+		private static NodeVtable WithOwnTooltip(this NodeVtable node, Component control) =>
+			node.WithTooltip(() => Spoken.Tooltip(control));
+
+		/// <summary>
+		/// A button over anything a left click presses: a <c>KButton</c>, a
+		/// <c>MultiToggle</c> the game uses as a button, a Unity button, or a
+		/// control that only handles pointer clicks (a skill widget, a row).
+		/// Enter clicks it. <paramref name="disabledReason"/> is for a reason the
+		/// game shows somewhere other than the control's tooltip.
+		/// </summary>
+		public static NodeVtable Button(Component control, Func<string> label = null, Func<string> disabledReason = null) =>
+			GraphNodes.Button(NameOf(control, label), () => Press.Click(control), () => Press.Enabled(control), disabledReason)
+				.WithOwnTooltip(control);
+
+		/// <summary>A button for a control whose enabled state the game keeps
+		/// somewhere other than on the control (a row the game greys out by
+		/// colour alone): <paramref name="enabled"/> reads it.</summary>
+		public static NodeVtable Button(Component control, Func<bool> enabled, Func<string> label = null, Func<string> disabledReason = null) =>
+			GraphNodes.Button(NameOf(control, label), () => Press.Click(control), enabled, disabledReason)
+				.WithOwnTooltip(control);
+
+		/// <summary>
+		/// A switch over a <c>KToggle</c>: "label, on" or "label, off", read from
+		/// what the game shows (<see cref="Spoken.IsOn"/>). Enter clicks it and the
+		/// new state is spoken. Where the game changes the state a frame or more
+		/// after the click, pass <paramref name="settlesLater"/>: the state is then
+		/// spoken when it changes, not straight after the click, when it would
+		/// still be the old one.
+		/// </summary>
+		public static NodeVtable Toggle(KToggle toggle, Func<string> label = null, bool settlesLater = false) =>
+			GraphNodes.Toggle(NameOf(toggle, label), () => Spoken.IsOn(toggle), () => Press.Click(toggle),
+				() => Press.Enabled(toggle), announceOnActivate: !settlesLater).WithOwnTooltip(toggle);
+
+		/// <summary>
+		/// A switch over a <c>MultiToggle</c> the game uses as a check box, with
+		/// up to four states, said in words as the game shows them
+		/// (<see cref="Spoken.MultiToggleState"/>): off, on and mixed, or off,
+		/// selected and disabled. Enter clicks it.
+		/// </summary>
+		public static NodeVtable Toggle(MultiToggle toggle, Func<string> label = null, bool settlesLater = false) =>
+			GraphNodes.Switch(NameOf(toggle, label), () => Spoken.MultiToggleState(toggle), () => Press.Click(toggle),
+				announceOnActivate: !settlesLater).WithOwnTooltip(toggle);
+
+		/// <summary>
+		/// A switch over a control whose state the game shows some other way: a
+		/// button with a check mark beside it, a <c>MultiToggle</c> whose states
+		/// are not on and off. <paramref name="isOn"/> reads the state the game
+		/// shows. Enter clicks the control.
+		/// </summary>
+		public static NodeVtable Toggle(Component control, Func<bool> isOn, Func<string> label = null, bool settlesLater = false) =>
+			GraphNodes.Toggle(NameOf(control, label), isOn, () => Press.Click(control),
+				() => Press.Enabled(control), announceOnActivate: !settlesLater).WithOwnTooltip(control);
+
+		/// <summary>A tab over a live control ("label[, selected]"). Enter clicks it.</summary>
+		public static NodeVtable Tab(Component control, Func<bool> selected, Func<string> label = null) =>
+			GraphNodes.Tab(NameOf(control, label), selected, () => Press.Click(control)).WithOwnTooltip(control);
+
+		/// <summary>One of several options of which one is chosen, over the
+		/// control that chooses it ("label[, selected]"). Enter clicks it.</summary>
+		public static NodeVtable Choice(Component control, Func<bool> selected, Func<string> label = null) {
+			var node = GraphNodes.ChoiceOption(NameOf(control, label), selected, () => Press.Click(control));
+			node.StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null;
+			return node.WithOwnTooltip(control);
 		}
 
-		/// <summary>One text as the game shows it. The parsed text is what is on
-		/// screen: <c>text</c> can still hold the prefab's placeholder after the
-		/// game has set the label. Before the label's first layout the parsed text
-		/// is empty, and then <c>text</c> is all there is.</summary>
-		public static string Read(LocText text) {
-			string parsed = text.GetParsedText();
-			return string.IsNullOrWhiteSpace(parsed) ? text.text : parsed;
-		}
+		/// <summary>
+		/// A slider over a <c>KSlider</c> or a Unity slider: "label, value". Left
+		/// and Right move it, with Shift, Ctrl and Ctrl+Shift for the three larger
+		/// steps (<see cref="Set.StepSize"/>), and the value is spoken after each
+		/// step. <paramref name="value"/> reads the value as the game shows it (the
+		/// text beside the slider, or the game's own format for the setting);
+		/// without it the slider's number is spoken (<see cref="Spoken.SliderValue"/>).
+		/// A slider shows no name of its own, so <paramref name="label"/> is needed.
+		/// </summary>
+		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null) =>
+			GraphNodes.Slider(label, value ?? (() => Spoken.SliderValue(slider)),
+				(sign, step) => Set.SliderStep(slider, sign, step), () => Press.Enabled(slider)).WithOwnTooltip(slider);
+
+		/// <summary>
+		/// A Unity dropdown as a picker: "label, option". Left and Right pick the
+		/// previous and the next option, going round, and the option is spoken.
+		/// The dropdown shows its option where a name would be, so
+		/// <paramref name="label"/> is needed.
+		/// </summary>
+		public static NodeVtable Dropdown(Dropdown dropdown, Func<string> label) =>
+			GraphNodes.Picker(label, () => dropdown.options.Count > 0 ? dropdown.options[dropdown.value].text : null,
+				sign => Set.DropdownStep(dropdown, sign), () => Press.Enabled(dropdown)).WithOwnTooltip(dropdown);
+
+		/// <summary>The same over a TextMeshPro dropdown.</summary>
+		public static NodeVtable Dropdown(TMPro.TMP_Dropdown dropdown, Func<string> label) =>
+			GraphNodes.Picker(label, () => dropdown.options.Count > 0 ? dropdown.options[dropdown.value].text : null,
+				sign => Set.DropdownStep(dropdown, sign), () => Press.Enabled(dropdown)).WithOwnTooltip(dropdown);
+
+		/// <summary>
+		/// A text field: "label, text". Enter starts typing in the live field
+		/// (<see cref="TextEdit"/>); Enter again confirms and the game's own
+		/// end-of-edit runs. <paramref name="currentText"/> is for a field the game
+		/// puts into edit mode itself and whose own text is stale until then (see
+		/// <see cref="TextEdit.Begin"/>): it gives the text shown and edited.
+		/// </summary>
+		public static NodeVtable TextField(KInputTextField field, Func<string> label = null, Func<string> currentText = null) =>
+			GraphNodes.TextField(label, currentText ?? (() => field.text),
+				() => TextEdit.Begin(field, currentText: currentText?.Invoke()), () => Press.Enabled(field)).WithOwnTooltip(field);
+
+		/// <summary>A number field (<c>KNumberInputField</c>) or another
+		/// <c>KInputField</c>: "label, number". Typed like any text field; on Enter
+		/// the game parses and clamps what was typed.</summary>
+		public static NodeVtable TextField(KInputField field, Func<string> label = null) =>
+			TextField(field.field, label);
+
+		/// <summary>A line of one of the game's texts, read live.</summary>
+		public static NodeVtable Line(LocText text) => GraphNodes.Text(() => Spoken.Text(text));
+
+		/// <summary>A line of every text the game shows under one object (a row
+		/// that is not a control), with the object's tooltip.</summary>
+		public static NodeVtable Line(Component owner) => GraphNodes.Text(() => Spoken.Texts(owner)).WithOwnTooltip(owner);
 	}
 }

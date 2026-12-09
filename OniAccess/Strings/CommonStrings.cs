@@ -151,6 +151,12 @@ namespace STRINGS {
 			public static LocString BLANK = "blank";
 			// Spoken when the character at the caret is a literal space
 			public static LocString SPACE = "space";
+			// Help lines for the keys of a text field being edited
+			public static LocString HELP_CONFIRM = "Confirm text";
+			public static LocString HELP_CANCEL = "Cancel and restore text";
+			public static LocString HELP_READ = "Read text";
+			public static LocString HELP_COPY = "Copy selection or all text";
+			public static LocString HELP_PASTE = "Replace text with clipboard";
 		}
 
 		// Standalone state labels appended to item names.

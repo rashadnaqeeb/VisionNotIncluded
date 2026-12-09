@@ -254,9 +254,21 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Old scanner baseline on `fixture-scanner-stress` (base game, 256x384, 98,304 cells, 16,700 buildings, 20,819 entries, 12,323 element clusters, 2,191 order clusters), median of 7: refresh 204.7 ms (worst 205.8). Forward pass 126.9, warning backend 20.7, validate entries 17.7, extract clusters 16.4, entity backend 12.0, taxonomy and sort 7.1, allocate 0.8. On `fixture-midgame` 43.9 ms; on the Spaced Out save 62 ms. This is M3's target to beat per key press.
   - For M3: `GridScanResult.Bridges` was 0 on every save although every bridge type is built. Check whether the old scanner lists bridges at all.
 - T1 is idle. F1 has the game without asking until its final report, and runs `~/oni-rig/restore-owner.sh` when it closes its last session.
+- F1 merged (2026-12-10, `rewrite` at f7abb12): builds without deploying, 481 tests pass, the three proof screens work in the game with a dialog stacked over the details screen, reload rolls back, Loadstar speaks through Macaw with the Prism fallback, 1,501 lines render in 2.1 ms. Its report is `docs/rewrite-f1-report.md`, the guide `docs/framework-guide.md`. F1's thread stays open as the owner of `Input`, `Speech`, `Settings`, `Events`, the `Screens` base classes, the host and `Dev`.
+- The owner's check of F1 is waiting (the script is in F1's report, "What only the owner can check", and in the orchestrator's message). Wave 2 started without it.
+- Wave 2 running: K1, K3 and K2 together. K1 and K3 each deliver a stage 1 (controls; `Game/`) for an early merge, and the orchestrator then tells K2 to merge `rewrite`.
+- Testing: workers send requests straight to T1 (mode `queue`) and T1 replies to the worker. T1 tests in its own checkout `~/oni-rig/wt`. T1 writes to the orchestrator only for build number changes, owner-state incidents, forbidden requests, a build that does not compile, or a long queue.
+- After K1 merges: K1's thread owns `UI/`. Provisional decisions it applies: no type-ahead timeout (as today), Escape inside a group closes the screen (as today), an empty group says "empty".
+- K3 stage 1 merged: `OniAccess/Game/` (namespace `OniAccess.GameHelpers`).
+- T1's smoke test of the merged foundation passed. Two faults went back to F1: the pause menu reopens with focus on its last item, and a screen that regains focus for a moment between two game screens says its name ("Main menu" between every new-game step).
+- Probe answers for S4 and S7: `MinionSelectScreen` is not on the game's stack (its three `CharacterContainer`s are); `LoadScreen` is not on the stack until opened; `LockerMenuScreen` and `LockerNavigator` are on the stack from launch, inactive; `OutfitBrowserScreen` is not a `KScreen` and is shown by `SetActive` only; nothing is spoken during a colony load.
+- To tell the owner: the game moved the base-game fixture saves into Steam Cloud (`cloud_save_files`), so `fixture-*` saves show in the owner's load list, and Steam Cloud restored two stray colony-creation saves T1 had moved out ("Brigade", "The Septic Dump"). They can be deleted when the rewrite is over.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
-  - F2 inventory: `mcp:launch:df602d2b8af80aae851349bd353dee3b7ab3c14152458ae8beeafd54110b920d` (branch `rewrite-f2`)
+  - F2 inventory: `mcp:launch:df602d2b8af80aae851349bd353dee3b7ab3c14152458ae8beeafd54110b920d` (merged, settled)
+  - K1 controls: `mcp:launch:6063949222b5744645374365e1cc6148b6c089751362412935e8159a3f0be339` (branch `rewrite-k1`)
+  - K2 details framework: `mcp:launch:9e57c30d4b65058f558c44cda9a17c8e54a5d1e23df23f2ee48d8745e79f08ea` (branch `rewrite-k2`)
+  - K3 map core: `mcp:launch:96bb74b127b9eb9c5819c6e0542138797ed345b5bd55c9b997e5e1a27e9e654b` (branch `rewrite-k3`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.
