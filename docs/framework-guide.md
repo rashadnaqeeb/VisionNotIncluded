@@ -290,8 +290,9 @@ public static void RegisterSettings() {
 
 - That is also the event's setting: its switch appears under "Game events" in its group. The keys are the saved path (`events.colony.saved.enabled`): do not rename them once released.
 - Raise it from your patch or your poll: `EventDispatcher.Raise(Saved, text)`, with `new EventPlace(worldId, cell)` when it happened somewhere, or a `ModEvent` subclass when the text has to be worked out (its `GetMessage` runs on the next tick, after the game method has finished).
-- The dispatcher does the rest: it drops what is raised while a save loads or the mod is off, batches for 0.2 seconds, collapses identical lines into one with a count, speaks queued, and keeps the line in the history with its place.
-- An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that.
+- The dispatcher does the rest: it batches for 0.2 seconds, collapses identical lines into one with a count, speaks queued, and keeps the line in the history with its place.
+- Around a load: while a scene loads or the mod is off, nothing is spoken or kept. From then until the game has run for a second (a loaded save starts paused) the game replays its state through the code that raises events, so an event raised then is dropped. An event the player must still be told once the game runs (the notifications standing at load) is declared with `heldAtLoad: true`: it waits and is spoken then. Do not check for a load yourself.
+- An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that. It is spoken just after a load too, before the game has run: the overlay, pause and speed keys work then.
 - Never speak from a patch directly.
 
 `docs/f1-notes/events.md` has the full description.
