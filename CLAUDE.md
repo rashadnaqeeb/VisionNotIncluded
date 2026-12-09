@@ -79,14 +79,21 @@ The game's hotkeys can be rebound by the player; never name them as fixed letter
 
 ## Build, test, dev server
 
-The foundation thread is changing these; this section describes the target and is corrected when the foundation merges.
+- `./build.sh` (`--release` for the shipping build) only compiles, then stages the result in `build/<Configuration>/`, laid out exactly as the mod folder and `release.zip`. It never copies into the game and never reloads it. It compiles against the pinned assemblies at `~/oni-rig/Managed` (`scripts/oni-env.sh`), not Steam's live folder.
+- Deploying and reloading are `scripts/deploy.sh` (`--module` copies only the module and reloads it in the running game). `scripts/run-game.sh` deploys, launches the game with the dev server on and blocks until it exits. `scripts/use-build.sh released|rewrite|status` swaps the deployed mod between the published release and this checkout's build. Only the tester and the owner run these three.
+- `./test.sh` builds and runs the offline tests under Mono. Tests never need the game. A test is any `[Fact]` or `[Theory]` method in a `.cs` file under `OniAccess.Tests/` (a small xUnit-compatible runner finds them; there is no list to add to). Do not test individual screens. Every test should have a plausible failure not covered by another test, and test real code paths. `StringsKeyTests` compares every key and its English with `strings_template.pot`, which stays as it is on `main`.
+- The mod is two assemblies. The host (`OniAccess/OniAccess.csproj`, `OniAccess.dll`) is loaded and locked by the game and holds the entry point, the native speech preload (Prism and Loadstar), the per-frame tick, the module loader, logging and the dev server core. Its files are the ones listed in its project file. The module (`OniAccess.Module/`) compiles every other `.cs` file under `OniAccess/` and hot-reloads. The module's assembly name is timestamped per build, because Mono binds by simple name; do not "fix" this.
+- The module references `Assembly-CSharp` and `Assembly-CSharp-firstpass` publicized, and is compiled with unsafe code allowed, which is what makes Mono skip the access checks at run time. Do not remove `AllowUnsafeBlocks`. The game has global types named `Action` and `DateTime`: write `System.Action` and `System.DateTime`.
+- A reload checks the new build before it touches the running one (every type resolves, every method compiles against the running game), and rolls back to the old one if the new one throws while loading.
+- Anything that hooks into the game or the host must be undone when the module is disposed, or a reload doubles it. Each area's registration file holds its undo steps. Harmony patches declared with attributes are applied and removed by `ModuleMain`.
+- A Debug build carries a loopback dev server (port 8772), inert without its marker file. It is how the tester drives the game: `/health`, `/eval`, `/wait`, `/speech`, `/log`, `/screenshot`, `/reload`, `/module`, `/mute`, `/quit` from the host, and `/input`, `/type`, `/state`, `/graph`, `/gui`, `/keys`, `/speechinfo`, `/measure`, `/loadsave` from the module. While it is enabled, an error does not end the session: the game's crash dialog is kept away and errors are read with `/log?level=error`.
 
-- The build only compiles. It never copies into the game and never reloads it. It compiles against `~/oni-rig/Managed`.
-- Deploying and reloading are a separate script that only the tester and the owner run.
-- `./test.sh` builds and runs the offline tests under Mono. Tests never need the game. Do not test individual screens. Every test should have a plausible failure not covered by another test, and test real code paths.
-- The mod is two assemblies. The host (`OniAccess/OniAccess.csproj`, `OniAccess.dll`) is loaded and locked by the game and holds the entry point, the native speech preload, the module loader, logging and the dev server core. The module (`OniAccess.Module/`) is everything else and hot-reloads. The module's assembly name is timestamped per build, because Mono binds by simple name; do not "fix" this.
-- Anything that hooks into the game or the host must be undone when the module is disposed, or a reload doubles it. Each area's registration file holds its undo steps.
-- A Debug build carries a loopback dev server (port 8772), inert without its marker file. It is how the tester drives the game.
+## Where code goes
+
+`docs/framework-guide.md` says how to write a screen, a details section, a map key, an event, a setting and a string. In short:
+
+- Each area has a folder under `OniAccess/Screens` or `OniAccess/Map` (and `OniAccess/Events`, `OniAccess/Audio`), a registration file in it (`<Area>Registration.cs`: its keys, settings, events, screens, per-frame work and undo steps), and a strings file (`OniAccess/Strings/<Area>Strings.cs`). `OniAccess/Areas.cs` lists the areas; `ModuleMain.cs` holds nothing area-specific.
+- Shared layers: `UI/Graph` (the navigation engine, base class library only), `UI` (the navigator, type-ahead, tables), `UI/Controls` (pressing and setting the game's controls), `Screens` (`Screen`, `GameScreen<T>`, `ScreenManager`), `Input`, `Speech`, `Events`, `Settings`, `Dev`.
 
 ## Code style
 

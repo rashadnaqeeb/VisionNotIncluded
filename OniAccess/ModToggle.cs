@@ -16,6 +16,8 @@ namespace OniAccess {
 				IsEnabled = false;
 			} else {
 				IsEnabled = true;
+				// What happened while the mod was off is not announced now.
+				Util.LoadGate.Reset();
 				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_ON, Speech.SpeechKind.KeyAnswer);
 			}
 		}

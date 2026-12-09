@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 
-namespace OniAccess.Handlers.Tiles.Scanner {
+namespace OniAccess.Map.Scanner {
 	/// <summary>
 	/// A user-defined scanner category: a named bundle of taxonomy
 	/// category/subcategory filters that sorts ahead of the built-in
-	/// categories in the scan cycle. Persisted globally in the mod config
-	/// (oni-access-config.yml), so a player's preferred scan scopes follow
-	/// them to every colony. Public get/set properties so YAML round-trips.
+	/// categories in the scan cycle. Persisted with the mod's settings (the key
+	/// <c>scanner.custom_categories</c>, which the import of the 1.8.2 settings
+	/// file fills; see <c>LegacyImport</c>)
+	/// , so a player's preferred scan scopes follow
+	/// them to every colony. Public get and set properties, named as 1.8.2 saved them.
 	/// </summary>
 	public class CustomScannerCategory {
 		/// <summary>

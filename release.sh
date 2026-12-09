@@ -3,7 +3,8 @@
 #
 # Bumps the version in OniAccess.csproj and mod_info.yaml, turns the
 # "Unreleased changes" section of changes.md into the new version's section,
-# builds and deploys the mod locally (build.sh), commits "Release <version>",
+# builds the Release configuration (build.sh, which only compiles and stages),
+# commits "Release <version>",
 # tags v<version>, pushes, publishes the GitHub release with the manual-install
 # release.zip, the Loadstone mod manager's loadstone-release.json, and the
 # changelog entries as notes, checks that both assets landed intact, and fills
@@ -23,9 +24,8 @@ usage() {
 	echo "  <version>   The new version, e.g. 1.7.3"
 	echo "  --dry-run   Bump, build, package, and build and validate"
 	echo "              loadstone-release.json, print the release notes, then undo the"
-	echo "              file edits. Nothing is committed, pushed, or published. Like a"
-	echo "              real release it deploys the Release build to the local game;"
-	echo "              run ./build.sh afterwards to put the Debug build back."
+	echo "              file edits. Nothing is committed, pushed, or published, and"
+	echo "              nothing is copied into the game."
 	echo "Environment: LOADSTONE_DIR  the Loadstone checkout (default: ../loadstone)"
 }
 
@@ -160,39 +160,37 @@ if ! grep -q "<Version>$VERSION</Version>" "$CSPROJ" || ! grep -q "^version: \"$
 	exit 1
 fi
 
-# --- Build and deploy the local copy (Release: no dev server) ---
+# --- Build (Release: no dev server). build.sh only compiles and stages. ---
 ./build.sh --release
 
 # --- Fill release/ for the Workshop uploader ---
+# build/Release is laid out exactly as the mod folder: the host at the top,
+# Module/, native/ (Prism and Loadstar), translations/ and audio/.
 echo "Packaging release/..."
-rm -rf "$RELEASE_DIR"
-mkdir -p "$RELEASE_DIR"
-cp "OniAccess/bin/Release/net48/OniAccess.dll" "$MOD_INFO" "OniAccess/mod.yaml" "$RELEASE_DIR/"
-# The feature module the host byte-loads; its build output name is timestamped,
-# the deployed file name is fixed (see OniAccess.Module/OniAccess.Module.csproj).
-MODULE_DLL="$(ls -t OniAccess.Module/bin/Release/net48/OniAccess.Module_*.dll | head -1)"
-mkdir -p "$RELEASE_DIR/Module"
-cp "$MODULE_DLL" "$RELEASE_DIR/Module/OniAccess.Module.dll"
-for entry in win-x64/prism.dll linux-x64/libprism.so osx/libprism.dylib; do
-	src="prism/native/$entry"
-	if [ ! -f "$src" ]; then
-		echo "ERROR: native library missing: $src" >&2
+STAGE="$REPO/build/Release"
+for required in OniAccess.dll mod.yaml mod_info.yaml Module/OniAccess.Module.dll \
+	native/win-x64/prism.dll native/linux-x64/libprism.so native/osx/libprism.dylib \
+	native/win-x64/loadstar.dll native/osx/libloadstar.dylib; do
+	if [ ! -f "$STAGE/$required" ]; then
+		echo "ERROR: the staged build has no $required" >&2
 		exit 1
 	fi
-	mkdir -p "$RELEASE_DIR/native/$(dirname "$entry")"
-	cp "$src" "$RELEASE_DIR/native/$entry"
 done
-shopt -s nullglob
-PO_FILES=(translations/*.po)
-OGG_FILES=(audio/*.ogg)
-shopt -u nullglob
-if [ "${#PO_FILES[@]}" -eq 0 ] || [ "${#OGG_FILES[@]}" -eq 0 ]; then
-	echo "ERROR: expected translations/*.po and audio/*.ogg to exist." >&2
+if [ -f "$STAGE/Mono.CSharp.dll" ]; then
+	echo "ERROR: the staged build carries the dev server's compiler; it is not a Release build." >&2
 	exit 1
 fi
-mkdir -p "$RELEASE_DIR/translations" "$RELEASE_DIR/audio"
-cp "${PO_FILES[@]}" "$RELEASE_DIR/translations/"
-cp "${OGG_FILES[@]}" "$RELEASE_DIR/audio/"
+shopt -s nullglob
+PO_FILES=("$STAGE"/translations/*.po)
+OGG_FILES=("$STAGE"/audio/*.ogg)
+shopt -u nullglob
+if [ "${#PO_FILES[@]}" -eq 0 ] || [ "${#OGG_FILES[@]}" -eq 0 ]; then
+	echo "ERROR: expected translations/*.po and audio/*.ogg in the staged build." >&2
+	exit 1
+fi
+rm -rf "$RELEASE_DIR"
+mkdir -p "$RELEASE_DIR"
+cp -R "$STAGE/." "$RELEASE_DIR/"
 find "$RELEASE_DIR" -name .DS_Store -delete
 
 # The manual-install zip holds the same files at its top level, so extracting
@@ -268,5 +266,5 @@ echo
 echo "Released $VERSION."
 echo "Next: in the Windows VM, run the Oxygen Not Included Mod Uploader on"
 echo "  C:\\Users\\rashadnaqeeb\\Documents\\access-mods\\VisionNotIncluded\\release"
-echo "to replace the Workshop build, and run ./build.sh to put the Debug build back"
-echo "in the local game (this release deployed the Release build)."
+echo "to replace the Workshop build. The local game was not touched;"
+echo "scripts/use-build.sh puts a build into it."

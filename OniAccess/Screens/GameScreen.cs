@@ -31,6 +31,25 @@ namespace OniAccess.Screens {
 		/// it: a screen that stays active while it shows nothing.</summary>
 		protected virtual bool Shown(T view) => true;
 
+		/// <summary>For one view that serves many things in turn (the details
+		/// screen): the game's object it is showing now. When that changes, the
+		/// screen starts afresh in place: its name is spoken again and focus goes
+		/// to the top. Null for a view with one subject.</summary>
+		protected virtual object Subject(T view) => null;
+
+		// The subject last seen: a reference to the live object, kept only to
+		// notice that the view has turned to another one.
+		private object _subject;
+
+		public override void OnPush() => _subject = Subject(View);
+
+		public override void OnUpdate() {
+			var now = Subject(View);
+			if (ReferenceEquals(now, _subject)) return;
+			_subject = now;
+			ScreenManager.Restart(this);
+		}
+
 		public override int Layer => Layers.Game + (int)View.GetSortKey();
 
 		// The game's own screens close themselves on the game's Escape.

@@ -18,8 +18,11 @@ namespace OniAccess.Events {
 		public static void Start() {
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
 			EventDispatcher.Speak = text => Speech.Tts.Speak(text, Speech.SpeechKind.Event);
-			// True only around a load: the dispatcher empties the history while it holds.
-			EventDispatcher.Loading = () => App.isLoading || (Game.Instance != null && Game.Instance.IsLoading());
+			EventDispatcher.Answer = text => Speech.Tts.Speak(text, Speech.SpeechKind.KeyAnswer);
+			// True while the mod is off, and from a scene load until the game has
+			// run for a second: the
+			// dispatcher drops what is raised and empties the history while it holds.
+			EventDispatcher.Loading = () => !ModToggle.IsEnabled || !Util.LoadGate.IsReady;
 			EventDispatcher.Start();
 		}
 
