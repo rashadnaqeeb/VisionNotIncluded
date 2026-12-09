@@ -169,7 +169,10 @@ namespace OniAccess.Screens.Details {
 			var group = new List<DetailsTab>();
 			foreach (var tab in Tabs)
 				if (tab.Group == current.Group && tab.Available(View)) group.Add(tab);
-			if (group.Count < 2) return;
+			if (group.Count < 2) {
+				ReadFocused();
+				return;
+			}
 			int at = group.IndexOf(current) + step;
 			bool wrapped = at < 0 || at >= group.Count;
 			GoTo(group[(at + group.Count) % group.Count], wrapped);
@@ -184,10 +187,23 @@ namespace OniAccess.Screens.Details {
 				if (!tab.Available(View)) continue;
 				if (firsts.Count == 0 || firsts[firsts.Count - 1].Group != tab.Group) firsts.Add(tab);
 			}
-			if (firsts.Count < 2) return;
+			if (firsts.Count < 2) {
+				ReadFocused();
+				return;
+			}
 			int at = firsts.FindIndex(tab => tab.Group == current.Group) + step;
 			bool wrapped = at < 0 || at >= firsts.Count;
 			GoTo(firsts[(at + firsts.Count) % firsts.Count], wrapped);
+		}
+
+		// Nowhere to go: the focused line is read again, as the navigator does
+		// for Tab on a screen with one part.
+		private static void ReadFocused() {
+			var nav = Navigation.Active as GraphNavigator;
+			var id = nav?.FocusedNodeId;
+			if (id == null) return;
+			var node = nav.CurrentRender.NodeAt(id);
+			if (node != null) Tts.Speak(GraphAnnouncer.LeafText(node), SpeechKind.KeyAnswer);
 		}
 
 		private void GoTo(DetailsTab tab, bool wrapped) {
