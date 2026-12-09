@@ -7,7 +7,7 @@ namespace OniAccess.Map.Cursor.Readout {
 	/// and the profile of every overlay built from them.
 	/// </summary>
 	public static class Sections {
-		public static readonly ICellSection Building = new NotBuilt();
+		public static readonly ICellSection Building = new BuildingSection();
 		public static readonly ICellSection Element = new ElementSection();
 		public static readonly ICellSection Entity = new EntitySection();
 		public static readonly ICellSection Order = new OrderSection();
