@@ -1,9 +1,9 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Distinguishes cells by what occupies them: each building type,
 	/// each tile type, each liquid element, or natural solid.
 	/// All gases are treated as one zone.
-	/// Used for the default view and all unmapped overlays.
+	/// The rule of the default view and of every overlay without its own.
 	/// </summary>
 	public class DefaultSkipStrategy: ISkipStrategy {
 		private static readonly Tag PoiTileTag = new Tag(TilePOIConfig.ID);

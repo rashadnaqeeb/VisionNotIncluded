@@ -1,4 +1,4 @@
-namespace OniAccess.Handlers.Tiles.Skip {
+namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
 	/// Grid object lookups for skip signatures. While the build tool holds
 	/// a tile, the game parks the tile's preview in the tile layer at the
