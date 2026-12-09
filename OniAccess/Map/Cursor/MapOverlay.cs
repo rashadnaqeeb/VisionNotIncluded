@@ -36,10 +36,6 @@ namespace OniAccess.Map.Cursor {
 		public static void QueueNext() => _queueFrames = 3;
 
 		internal static void RegisterEvent() {
-			// The events area, which gives the registry its place in the settings,
-			// is set up after this one. The place holds no state, so one made here
-			// and the one made there are the same thing.
-			if (EventRegistry.Settings == null) EventRegistry.Settings = new EventSettings();
 			Changed = EventRegistry.Register(new EventDef("overlay_changed", Group, () => STRINGS.ONIACCESS.EVENTS.OVERLAY_CHANGED));
 		}
 
