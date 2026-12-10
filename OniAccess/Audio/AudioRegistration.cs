@@ -49,8 +49,8 @@ namespace OniAccess.Audio {
 
 		/// <summary>Every frame, after the screens.</summary>
 		public static void Tick() {
-			// Off, or out of a game: nothing sounds, and nothing waits to.
-			if (!ModToggle.IsEnabled || Game.Instance == null) {
+			// Off, the crash dialog up, or out of a game: nothing sounds, and nothing waits to.
+			if (ModToggle.StandsAside || Game.Instance == null) {
 				if (!_stopped) StopAll();
 				_stopped = true;
 				return;

@@ -43,8 +43,8 @@ namespace OniAccess.Input {
 			Action.PanUp, Action.PanDown, Action.PanLeft, Action.PanRight,
 			// Building search: PlanScreen.OnKeyUp crashes on a null BuildingGroupScreen
 			Action.Find,
-			// Move To / Relocate To on bare Q; the tile cursor reads cycle status
-			// on Q, and the action menu still offers Move To
+			// Move To / Relocate To: its default key is the tile cursor's key for the
+			// cycle status, and the action menu still offers Move To
 			Action.MoveRelocateTo,
 		};
 
@@ -151,6 +151,27 @@ namespace OniAccess.Input {
 				if (_consumedDown.Remove(bindings[i].mKeyCode)) was = true;
 			}
 			return was;
+		}
+
+		/// <summary>
+		/// Whether a press of this key, with these modifiers, would reach the game
+		/// now: the game binds it to something, the router does not block that
+		/// action, no live mod key has it, and no mod menu owns the keyboard.
+		/// Answered from the live registrations and the game's live binding table.
+		/// </summary>
+		internal static bool GameReceives(KKeyCode key, Modifier modifier) {
+			var bindings = GameInputMapping.KeyBindings;
+			bool bound = false;
+			for (int i = 0; i < bindings.Length; i++) {
+				if (bindings[i].mKeyCode != key || bindings[i].mModifier != modifier) continue;
+				if (_globalBlockedActions.Contains(bindings[i].mAction)) return false;
+				bound = true;
+			}
+			if (!bound) return false;
+			if (key < KKeyCode.KleiKeys && InputManager.Claims((KeyCode)key,
+					(modifier & Modifier.Ctrl) != 0, (modifier & Modifier.Shift) != 0, (modifier & Modifier.Alt) != 0))
+				return false;
+			return key == KKeyCode.Escape || !InputManager.Exclusive;
 		}
 
 		private static bool IsGloballyBlocked(KButtonEvent e) {

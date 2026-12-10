@@ -52,7 +52,6 @@ namespace OniAccess.UI {
 		private Func<string> _rowName; // the current row's primary label (for vertical edge labels)
 		private object _rowRef;        // the current row's domain object (identity keys), or null
 		private System.Action _rowActivate;   // the primary's Enter, inherited by the row's cells
-		private System.Action _rowSecondary;
 
 		/// <summary>Whether a row's primary cell carries the row's object as its reference, so
 		/// focus follows the object when it moves (the default). Turn it off for a table whose
@@ -206,7 +205,6 @@ namespace OniAccess.UI {
 
 			// The row is one thing: every cell in it answers Enter as the primary does (see EmitCell).
 			_rowActivate = primary.OnActivate;
-			_rowSecondary = primary.OnSecondary;
 
 			EmitCell(primary, 0);
 		}
@@ -233,7 +231,6 @@ namespace OniAccess.UI {
 			// primary unless the cell has its own, so acting does not mean walking back to column 0.
 			if (col > 0) {
 				if (vt.OnActivate == null) vt.OnActivate = _rowActivate;
-				if (vt.OnSecondary == null) vt.OnSecondary = _rowSecondary;
 			}
 			string header = Header(col);
 			// What a search finds the cell by: its column's name where the table is searched

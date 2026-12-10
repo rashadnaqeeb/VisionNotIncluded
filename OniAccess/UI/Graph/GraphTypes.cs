@@ -131,33 +131,6 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Optional. Primary activation: the left-click equivalent (Enter).</summary>
 		public System.Action OnActivate;
 
-		/// <summary>Optional. Secondary activation: the right-click equivalent. The navigator binds no
-		/// key to it in this game; the slot stays so a screen that needs one has it.</summary>
-		public System.Action OnSecondary;
-
-		/// <summary>Optional. The line spoken right after a secondary activation, as
-		/// <see cref="StateText"/> is after Enter. Null = <see cref="StateText"/> is used, so a
-		/// node whose state the secondary action changes says its new state either way.</summary>
-		public Func<string> SecondaryText;
-
-		/// <summary>Whether holding the secondary key repeats <see cref="OnSecondary"/>. Off for a
-		/// right click, which must never repeat. On for a node where the key deletes typed text (a
-		/// line the player types into), so holding it keeps deleting.</summary>
-		public bool SecondaryRepeats;
-
-		/// <summary>Optional. Read or open the control's details. The action owns the whole behavior
-		/// (speak, or open a drill-in reader), so the core stays game-agnostic. The navigator binds no
-		/// key to it in this game.</summary>
-		public System.Action OnTooltip;
-
-		/// <summary>Optional. Drag and drop: pick up here, or place the held thing here. The action
-		/// owns the whole pick-up and place state; the core only dispatches.</summary>
-		public System.Action OnDrag;
-
-		/// <summary>Optional. Remove or clear the focused thing (Delete). The action owns the
-		/// behavior; the core only dispatches.</summary>
-		public System.Action OnDelete;
-
 		/// <summary>What a screen's own keys do on this control, by the id of the key's
 		/// registration ("resources.pin"). The key's one handler asks the navigator to run the
 		/// focused control's entry; a control without one leaves the key with nothing to do.
