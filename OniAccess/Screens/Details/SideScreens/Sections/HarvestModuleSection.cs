@@ -11,6 +11,10 @@ namespace OniAccess.Screens.Details {
 	/// from the module and written as the game writes its two bars.
 	/// </summary>
 	internal sealed class HarvestModuleSection: SideScreenSection<HarvestModuleSideScreen> {
+		// The screen's title key has no string; the game has one for the screen
+		// that it never sets as its key.
+		protected override string Title(HarvestModuleSideScreen screen) => STRINGS.UI.UISIDESCREENS.HARVESTMODULESIDESCREEN.TITLE;
+
 		protected override void Build(GraphBuilder b, HarvestModuleSideScreen screen, GameObject target) {
 			// The game shows the screen only for a rocket with a Drillcone.
 			var module = screen.GetResourceHarvestModule(screen.targetCraft);
