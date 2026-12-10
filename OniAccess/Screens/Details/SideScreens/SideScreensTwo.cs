@@ -11,7 +11,7 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Register(new AccessControlSection());
 			SideScreens.Register(new AssignableSection());
 			SideScreens.Register(new BionicSection());
-			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
+			SideScreens.Register(new ComplexFabricatorSection());
 			SideScreens.Register(new DispenserSection());
 			SideScreens.Register(new FilterSection());
 			SideScreens.Register(new FlatTagFilterSection());
@@ -28,7 +28,7 @@ namespace OniAccess.Screens.Details {
 			SideScreens.NeverShown<TagFilterScreen>("not among the details screen's side screens; only ScreenPrefabs holds its prefab");
 			SideScreens.Register(new TreeFilterableSection());
 
-			SecondaryScreens.Pending<SelectedRecipeQueueScreen>("S2");
+			SecondaryScreens.Register<SelectedRecipeQueueScreen>(view => new RecipeQueueScreen(view));
 			SecondaryScreens.Register<OwnablesSecondSideScreen>(view => new OwnablesSlotScreen(view));
 		}
 	}
