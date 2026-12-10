@@ -16,15 +16,15 @@ namespace OniAccess.Screens.Details {
 
 		// Rocket modules, launch and crew.
 		private static void RegisterRockets() {
-			SideScreens.Pending<RocketModuleSideScreen>("S3");
-			SideScreens.Pending<LaunchButtonSideScreen>("S3");
-			SideScreens.Pending<ClusterDestinationSideScreen>("S3");
-			SideScreens.Pending<AssignPilotAndCrewSideScreen>("S3");
-			SideScreens.Pending<SummonCrewSideScreen>("S3");
-			SideScreens.Pending<RocketInteriorSectionSideScreen>("S3");
-			SideScreens.Pending<RocketRestrictionSideScreen>("S3");
-			SideScreens.Pending<SelfDestructButtonSideScreen>("S3");
-			SideScreens.Pending<LaunchPadSideScreen>("S3");
+			SideScreens.Register(new RocketModuleSection());
+			SideScreens.Register(new LaunchButtonSection());
+			SideScreens.Register(new ClusterDestinationSection());
+			SideScreens.Register(new AssignPilotAndCrewSection());
+			SideScreens.Register(new SummonCrewSection());
+			SideScreens.Register(new RocketInteriorSectionSection());
+			SideScreens.Register(new RocketRestrictionSection());
+			SideScreens.Register(new SelfDestructButtonSection());
+			SideScreens.Register(new LaunchPadSection());
 		}
 
 		// Rockets in flight, the cluster map, telescopes, research and the Meteor Blaster.
