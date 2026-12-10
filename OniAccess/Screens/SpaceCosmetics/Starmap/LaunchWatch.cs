@@ -41,8 +41,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			if (outcome == Outcome.Launched) return string.Format(STRINGS.ONIACCESS.STARMAP.LAUNCHED, rocket.GetRocketName());
 			string why = StarmapHelper.RefusalText(StarmapHelper.LaunchProblems(rocket.launchConditions));
 			if (why != null) return why;
-			// The game refused for a reason its conditions do not show: say that it did.
-			Log.Warn("Starmap: the game did not launch " + rocket.GetRocketName() + " and none of its launch conditions fails");
+			// The game refused for a reason its conditions do not show: the player hears that it did,
+			// without the reason, which is an error.
+			Log.Error("Starmap: the game did not launch " + rocket.GetRocketName() + " and none of its launch conditions fails");
 			return string.Format(STRINGS.ONIACCESS.STARMAP.NOT_LAUNCHED, rocket.GetRocketName());
 		}
 
