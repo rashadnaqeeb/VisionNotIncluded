@@ -350,6 +350,15 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Sent to F1: the text filter drops key names ("[A]", "[SPACE]") from tutorial text; world generation's "complete" lands after the duplicant screen's name; the load gate may miss the one-frame `isLoading`.
   - Open for the owner: Escape inside a message's link list closes the whole dialog (the provisional ruling); the codex returns to its line instead.
 - Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S4, S5. In progress S6, S7, X1. Held: F1's host crash dialog reader and background launch.
+- K2's `DetailsReturn.KeepPlace(Func<bool> whileTrue)` merged (e3e2923a) for S7's destination pick started from the colony; not yet run in the game.
+- S6 merged (2026-12-10, `rewrite` e1762712, 1140 tests): research (Browse, Queue, Tree), skills (Duplicants, Dupe Info, Available, Locked, Mastered, Boosters, Tree), codex (categories, content, links, history, the database button). Every tab passed T1.
+  - The trees are one Tab stop, built as `TierGrid` in S6's area: a tier is a row, columns are the game's categories or skill groups; Left and Right walk the tier, Up and Down stay in the category, Ctrl+Up and Down change tier, Shift+Up and Down jump to prerequisites and to what it leads to. For the owner to judge.
+  - Not tested: stored duplicants, "installed first" on unassign, the booster column names fix.
+  - With K1: `DropDown` without a `selectedLabel` throws; type-ahead cannot land on a group that has lines.
+  - Exception accepted: codex buildings two levels deep have no button, so opening one calls `ChangeArticle`.
+  - For D1, unused: `SKILLS.BOOSTER_HINT`, `BOOSTER_HELP`.
+- F1's `rewrite-f1-s4items` (text filter key names, world generation's "complete" before the load, the dispatcher cleared on a scene load) is held until T1 confirms it.
+- Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S4, S5, S6. In progress S7, X1. Held: F1's crash dialog reader, background launch and S4 items. Follow-ups awaiting T1: M1, M3, M4, E1.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
