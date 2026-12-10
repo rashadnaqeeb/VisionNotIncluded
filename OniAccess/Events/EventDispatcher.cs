@@ -87,9 +87,7 @@ namespace OniAccess.Events {
 		/// <summary>Every frame: take up what was raised, speak what is due.</summary>
 		public static void Tick() {
 			if (Loading()) {
-				_raised.Clear();
-				_pipeline.Clear();
-				History.Reset();
+				Forget();
 				return;
 			}
 			// What was raised to be held waits here, and is asked for its line once the game runs.
@@ -101,6 +99,18 @@ namespace OniAccess.Events {
 			for (int i = 0; i < n; i++) Dispatch(_raised[i], now);
 			_raised.RemoveRange(0, n);
 			_pipeline.Tick(now);
+		}
+
+		/// <summary>The game is about to swap scenes: what was raised, what waits to be spoken
+		/// and the history all belong to the game being left. A tick cannot be relied on to see
+		/// the load (<see cref="Loading"/> is true for part of one frame, after the module's
+		/// tick), so this is called at the swap itself.</summary>
+		public static void SceneLoading() => Forget();
+
+		private static void Forget() {
+			_raised.Clear();
+			_pipeline.Clear();
+			History.Reset();
 		}
 
 		private static void Dispatch(ModEvent e, double now) {

@@ -45,7 +45,9 @@ namespace OniAccess.Screens.FrontEnd {
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() { }
+		public static void Start() {
+			Util.LoadGate.BeforeSceneLoad += WorldGenProgress.SceneLoading;
+		}
 
 		/// <summary>Every frame, after the screens.</summary>
 		public static void Tick() {
@@ -55,6 +57,7 @@ namespace OniAccess.Screens.FrontEnd {
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
+			Util.LoadGate.BeforeSceneLoad -= WorldGenProgress.SceneLoading;
 			WorldGenProgress.Reset();
 		}
 	}

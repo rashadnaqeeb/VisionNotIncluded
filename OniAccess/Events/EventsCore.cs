@@ -27,11 +27,15 @@ namespace OniAccess.Events {
 
 		/// <summary>After the saved settings have loaded, before any area starts: the
 		/// pipeline and the history.</summary>
-		public static void Start() => EventDispatcher.Start();
+		public static void Start() {
+			EventDispatcher.Start();
+			LoadGate.BeforeSceneLoad += EventDispatcher.SceneLoading;
+		}
 
 		public static void Tick() => EventDispatcher.Tick();
 
 		public static void Dispose() {
+			LoadGate.BeforeSceneLoad -= EventDispatcher.SceneLoading;
 			EventDispatcher.Dispose();
 			EventRegistry.Clear();
 			EventRegistry.Settings = null;
