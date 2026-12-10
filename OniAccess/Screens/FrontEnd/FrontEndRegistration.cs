@@ -63,7 +63,6 @@ namespace OniAccess.Screens.FrontEnd {
 			Util.LoadGate.BeforeSceneLoad -= WorldGenProgress.SceneLoading;
 			WorldGenProgress.Reset();
 			CharacterNaming.Reset();
-			CustomizeParts.Settling.Clear();
 		}
 	}
 }

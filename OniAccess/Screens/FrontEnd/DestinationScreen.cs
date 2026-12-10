@@ -64,16 +64,6 @@ namespace OniAccess.Screens.FrontEnd {
 			else if (View.selectedMenuTabIdx != DestinationTab) yield return new ElementAction(ActionIds.Back, () => GoToTab(DestinationTab, wrapped: false));
 		}
 
-		public override void OnUpdate() {
-			base.OnUpdate();
-			CustomizeParts.Settling.Tick();
-		}
-
-		public override void OnPop() {
-			base.OnPop();
-			CustomizeParts.Settling.Clear();
-		}
-
 		public override void OnPush() {
 			base.OnPush();
 			// A field the game focuses takes the letters meant for type-ahead.
