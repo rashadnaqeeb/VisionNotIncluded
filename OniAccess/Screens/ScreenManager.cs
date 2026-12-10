@@ -49,6 +49,12 @@ namespace OniAccess.Screens {
 		/// the control focus returns to is.</summary>
 		public static bool Regained { get; private set; }
 
+		/// <summary>True while focus is coming back to a screen after a screen over
+		/// it left, and a key was answered in words since then: the player closed
+		/// that screen with a key and has heard what the key did. The screen's name
+		/// would only follow that answer, so it is not said.</summary>
+		public static bool AnsweredWhileAway { get; private set; }
+
 		// The screens that have had the focus since they came onto the stack.
 		private static readonly HashSet<Screen> _hadFocus = new HashSet<Screen>();
 
@@ -164,6 +170,7 @@ namespace OniAccess.Screens {
 			// Once the focused screen has content, make sure something is focused,
 			// announce focus changes and watch live values.
 			Navigation.EnsureFocus();
+			_answersSeen = Speech.Tts.KeyAnswers;
 			if (++_sweepCountdown >= 600) {
 				_sweepCountdown = 0;
 				Sweep();
@@ -454,6 +461,10 @@ namespace OniAccess.Screens {
 			if (cur != null && _tick < _gapUntil && !_fresh.Contains(OuterOf(cur))) {
 				// Focus is falling back to a screen that was already there. Hold it:
 				// if a new screen opens in the next moment, this one is never read.
+				if (!_holding) {
+					_holding = true;
+					_answersAtHold = _answersSeen;
+				}
 				if (_focused == null) return;
 				_heldFrom = _focused;
 				Safe(_focused.OnUnfocus, _focused, "OnUnfocus");
@@ -462,6 +473,8 @@ namespace OniAccess.Screens {
 				return;
 			}
 			_gapUntil = _tick; // focus has settled
+			AnsweredWhileAway = _holding && Speech.Tts.KeyAnswers != _answersAtHold;
+			_holding = false;
 			var prev = _focused ?? _heldFrom;
 			_heldFrom = null;
 			if (_focused != null) Safe(_focused.OnUnfocus, _focused, "OnUnfocus");
@@ -487,6 +500,12 @@ namespace OniAccess.Screens {
 
 		// The screen focus was on when a wait began, for what its leaving means to the next one.
 		private static Screen _heldFrom;
+		// A wait is under way, and how many key answers had been spoken when the
+		// tick before it ended: the key that closed the screen is answered in the
+		// same frame, before this manager sees the screen go.
+		private static bool _holding;
+		private static int _answersAtHold;
+		private static int _answersSeen;
 
 		private static int _sweepCountdown;
 		private static readonly List<KScreen> _dead = new List<KScreen>();
@@ -537,6 +556,9 @@ namespace OniAccess.Screens {
 			_parkedAt.Clear();
 			_fresh.Clear();
 			_heldFrom = null;
+			_holding = false;
+			AnsweredWhileAway = false;
+			_answersSeen = Speech.Tts.KeyAnswers;
 			_tick = 0;
 			_gapUntil = 0;
 			_arriving = false;
