@@ -49,6 +49,25 @@ namespace OniAccess.Tests {
 			EventTestKit.AssertLines(_spoken, "Stress x3");
 		}
 
+		// The owner's rule: what happened is never heard out of order.
+		[Fact]
+		public void A_line_between_two_identical_ones_keeps_them_apart() {
+			Raise(Research, "Low oxygen", 0);
+			Raise(Research, "Low oxygen ended", 0);
+			Raise(Research, "Low oxygen", 0);
+			_pipeline.Flush(1);
+			EventTestKit.AssertLines(_spoken, "Low oxygen", "Low oxygen ended", "Low oxygen");
+		}
+
+		[Fact]
+		public void Identical_lines_that_follow_each_other_are_one_with_their_count() {
+			Raise(Research, "Delivered", 0);
+			Raise(Research, "Delivered", 0);
+			Raise(Research, "Delivered", 0);
+			_pipeline.Flush(1);
+			EventTestKit.AssertLines(_spoken, "Delivered x3");
+		}
+
 		[Fact]
 		public void The_same_text_from_two_events_is_not_collapsed() {
 			// The same key in two groups: they are two events all the same.
