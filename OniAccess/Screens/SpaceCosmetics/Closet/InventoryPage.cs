@@ -23,10 +23,11 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// </summary>
 	internal static class InventoryPage {
 		internal static void Build(GraphBuilder b, KleiInventoryScreen k) {
+			// Tab from the details goes on to the gallery they were chosen from.
 			Categories(b, k);
-			Gallery(b, k);
 			Filters(b, k);
 			Details(b, k);
+			Gallery(b, k);
 		}
 
 		private static void Categories(GraphBuilder b, KleiInventoryScreen k) {

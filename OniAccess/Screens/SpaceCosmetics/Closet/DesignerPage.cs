@@ -12,8 +12,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	///  - Slots: the outfit's name, then the game's slot buttons, each saying
 	///    what the outfit has in it ("Top: Basic Blue Top"), the game's Save and
 	///    Copy buttons (Apply to the duplicant and Apply to template when
-	///    editing a duplicant) and its DLC filter. Enter on a slot presses it,
-	///    which makes the game show that slot's blueprints, and goes to them.
+	///    editing a duplicant) and its DLC filter. A slot opens like a group, which
+	///    presses it, and lists the slot's items, so type-ahead finds an item in
+	///    any slot; Enter on one presses the slot and then the item.
 	///  - Blueprints: the game's default item for the slot, then its blueprints,
 	///    under the game's subcategory headings, which open and close with the
 	///    game's own buttons. Enter presses one, which puts it in the outfit.
@@ -36,18 +37,66 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var pair in ClosetControls.Pair(categories, ClosetControls.Borrowed(d.categoryRowPool))) {
 				var category = pair.Key;
 				var toggle = pair.Value.GetComponent<MultiToggle>();
-				var node = ControlNodes.Choice(toggle, () => d.SelectedCategory == category,
+				var header = ControlNodes.Choice(toggle, () => d.SelectedCategory == category,
 					() => OutfitHelper.GetSlotLabel(category, d.outfitState.GetItemForCategory(category)));
-				node.SearchText = () => PermitCategories.GetDisplayName(category);
-				node.OnActivate = () => {
-					Press.Click(toggle);
-					Navigation.FocusStop("blueprints", byKey: true);
+				header.SearchText = () => PermitCategories.GetDisplayName(category);
+				// Opening a slot presses it, so the game shows its blueprints too.
+				header.OnExpand = () => {
+					if (d.SelectedCategory != category) Press.Click(toggle);
 				};
-				b.AddItem(ControlId.Referenced(pair.Value, "slot:" + category), node.WithoutTooltip());
+				b.BeginGroup(ControlId.Referenced(pair.Value, "slot:" + category), header.WithoutTooltip());
+				SlotItems(b, d, category, toggle);
+				b.EndGroup();
 			}
 			b.Button(d.primaryButton);
 			b.Button(d.secondaryButton);
 			ClosetControls.DlcFilter(b, d.dlcFilter);
+		}
+
+		/// <summary>
+		/// A slot's items, as the game would list them once the slot is pressed
+		/// (<c>OutfitDesignerScreen.PopulateGallery</c>): its default item, then every
+		/// clothing item of the slot and the outfit's type, without the game's
+		/// visual-only ones. They are declared closed or open, so type-ahead finds
+		/// an item in any slot. Enter presses the slot, then the item's own button
+		/// in the game's gallery.
+		/// </summary>
+		private static void SlotItems(GraphBuilder b, OutfitDesignerScreen d, PermitCategory category, MultiToggle slot) {
+			SlotItem(b, d, category, slot, null);
+			var type = d.Config.sourceTarget.OutfitType;
+			foreach (var item in Db.Get().Permits.ClothingItems.resources)
+				if (item.Category == category && item.outfitType == type && !item.Id.StartsWith("visonly_"))
+					SlotItem(b, d, category, slot, item);
+		}
+
+		private static void SlotItem(GraphBuilder b, OutfitDesignerScreen d, PermitCategory category, MultiToggle slot, ClothingItemResource item) {
+			string name = item != null ? item.Name : KleiItemsUI.GetNoneClothingItemStrings(category).name;
+			System.Func<bool> chosen = () => {
+				var worn = d.outfitState.GetItemForCategory(category);
+				return item != null ? worn.HasValue && worn.Value == item : !worn.HasValue;
+			};
+			var node = GraphNodes.Button(() => {
+				string label = item != null ? OutfitHelper.GetItemLabel(item) : name;
+				return chosen() ? label + ", " + STRINGS.ONIACCESS.OUTFIT_DESIGNER.SELECTED : label;
+			}, () => PickFromSlot(d, category, slot, item));
+			node.SearchText = () => name;
+			b.AddItem(ControlId.Structural("slotitem:" + category + ":" + (item != null ? item.Id : "none")), node);
+		}
+
+		// The slot's button, then the item's button in the gallery the game fills
+		// for it, opening the item's subcategory first if the game has it closed.
+		private static void PickFromSlot(OutfitDesignerScreen d, PermitCategory category, MultiToggle slot, ClothingItemResource item) {
+			if (d.SelectedCategory != category) Press.Click(slot);
+			GameObject button;
+			if (item != null) d.permitItemToggles.TryGetValue(item.Id, out button);
+			else button = d.nonPermitItemToggles.Count > 0 ? d.nonPermitItemToggles[0] : null;
+			var sub = button != null ? button.GetComponentInParent<KleiInventoryUISubcategory>() : null;
+			if (sub != null && !sub.IsOpen) Press.Click(sub.expandButton);
+			// The DLC filter hides it: the game offers no button to press.
+			if (button == null || !Press.Click(button.GetComponent<MultiToggle>())) {
+				Press.Refused();
+				Speech.Tts.Speak(STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE, Speech.SpeechKind.KeyAnswer);
+			}
 		}
 
 		private static void Blueprints(GraphBuilder b, OutfitDesignerScreen d) {

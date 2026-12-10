@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using OniAccess.UI;
 using OniAccess.UI.Graph;
 using UnityEngine;
 
@@ -26,6 +28,29 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		}
 
 		protected override bool Shown(LockerNavigator view) => Page(view) != null;
+
+		// The designer's search results stay with their slot.
+		public override bool SearchGroupsByRoot => Page(View) == View.outfitDesignerScreen;
+
+		// The list a page's details belong to, on the pages that have both.
+		private string ListStop {
+			get {
+				var page = Page(View);
+				if (page == View.kleiInventoryScreen) return "gallery";
+				if (page == View.outfitBrowserScreen) return "outfits";
+				if (page == View.duplicantCatalogueScreen) return "duplicants";
+				return null;
+			}
+		}
+
+		// Escape on a page's details goes back to its list, on the entry the details are of;
+		// anywhere else it is the navigator's own, which leaves the page.
+		public override bool BackGoesToGame =>
+			base.BackGoesToGame && !(ListStop != null && Equals(Navigation.FocusedStop, "details"));
+
+		public override IEnumerable<ElementAction> GetActions() {
+			yield return new ElementAction(ActionIds.Back, () => Navigation.FocusStop(ListStop, byKey: true));
+		}
 
 		protected override object Subject(LockerNavigator view) => Page(view);
 
