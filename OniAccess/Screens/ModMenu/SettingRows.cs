@@ -87,7 +87,7 @@ namespace OniAccess.Screens.ModMenu {
 				case BoolSetting s:
 					node = GraphNodes.Toggle(label, () => s.Value, () => {
 						s.Set(!s.Value);
-						Press.Sound("HUD_Click");
+						MenuSound.Play("HUD_Click");
 					});
 					break;
 				case IntSetting s:
@@ -134,13 +134,13 @@ namespace OniAccess.Screens.ModMenu {
 			for (int i = 0; i < choices.Count; i++)
 				if (choices[i].Id == setting.ValueId) at = i;
 			setting.Set(choices[(at + sign + choices.Count) % choices.Count].Id);
-			Press.Sound("HUD_Click");
+			MenuSound.Play("HUD_Click");
 		}
 
 		private static void StepNumber(IntSetting setting, int sign, AdjustStep size) {
 			int target = setting.Value + sign * StepOf(setting.Percent, setting.Step, size);
 			setting.Set(target);
-			Press.Sound(Set.SliderSound(setting.Value, setting.Min, setting.Max, sign));
+			MenuSound.Play(Set.SliderSound(setting.Value, setting.Min, setting.Max, sign));
 		}
 
 		// 1.8.2's two kinds of number: whole numbers from 0 to 100 (the voice's rate

@@ -29,7 +29,7 @@ namespace OniAccess.Screens.ModMenu {
 		/// <summary>The Voice row's action, run from the settings screen.</summary>
 		public static void Open() {
 			var host = (SettingsScreen)ScreenManager.Focused;
-			Press.Sound("HUD_Click_Open");
+			MenuSound.Play("HUD_Click_Open");
 			host.PushChild(new VoicePickerScreen(host, SpeechManager.SystemVoices(Localization.GetCurrentLanguageCode())));
 		}
 
@@ -40,7 +40,7 @@ namespace OniAccess.Screens.ModMenu {
 
 		public override IEnumerable<ElementAction> GetActions() {
 			yield return new ElementAction(ActionIds.Back, () => {
-				Press.Sound("HUD_Click_Close");
+				MenuSound.Play("HUD_Click_Close");
 				Leave();
 			});
 		}
@@ -78,7 +78,7 @@ namespace OniAccess.Screens.ModMenu {
 
 		private void Keep(VoiceOffer voice) {
 			SpeechManager.Default.KeepVoice(voice);
-			Press.Sound("HUD_Click");
+			MenuSound.Play("HUD_Click");
 			Leave();
 		}
 
