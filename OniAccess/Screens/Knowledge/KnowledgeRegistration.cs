@@ -13,6 +13,7 @@ namespace OniAccess.Screens.Knowledge {
 		public static void RegisterInput() {
 			TierGrid.RegisterInput();
 			SkillsTreeScreen.RegisterInput();
+			CodexDatabaseScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
@@ -22,6 +23,7 @@ namespace OniAccess.Screens.Knowledge {
 		public static void RegisterScreens() {
 			ScreenManager.RegisterGame<global::ResearchScreen>(view => new ResearchTreeScreen(view));
 			ScreenManager.RegisterGame<SkillsScreen>(view => new SkillsTreeScreen(view));
+			ScreenManager.RegisterGame<CodexScreen>(view => new CodexDatabaseScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
