@@ -74,6 +74,16 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
 		}
 
+		[Fact]
+		public void OnlyTheFieldsOwnSelectionIsGivenUp() {
+			object field = new object();
+			object panel = new object();
+			Assert.True(Press.IsSelected(field, field));
+			// Another object selected (a panel that closes when it loses the selection) is left alone.
+			Assert.False(Press.IsSelected(panel, field));
+			Assert.False(Press.IsSelected(null, field));
+		}
+
 		[Theory]
 		[InlineData("abc", "Editing, abc")]
 		[InlineData("", "Editing")]
