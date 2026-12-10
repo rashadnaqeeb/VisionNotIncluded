@@ -66,7 +66,7 @@ namespace OniAccess.Tests.Controls {
 			// the item's name.
 			string novel = GraphAnnouncer.NovelTooltip("Nutrient Bar, 21.9 °C, 12.6 kg",
 				"Nutrient Bar. <sprite=\"oni_sprite_assets\" name=\"germs\"> 2,125 germs [<link=\"FP\">Food Poisoning</link>].", ", ");
-			Assert.Equal("2,125 germs", TextFilter.FilterForSpeech(novel));
+			Assert.Equal("2,125 germs [Food Poisoning]", TextFilter.FilterForSpeech(novel));
 		}
 
 		[Fact]
