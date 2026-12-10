@@ -14,7 +14,8 @@ namespace OniAccess.Tests.Map.Scanner {
 	/// packed late-game map: how the navigator and the snapshot grow with the
 	/// number of things, and the flood with the number of cells and of runs.
 	///
-	/// As a test it runs small and checks only that a key answers. With
+	/// As a test it runs small and checks that a key answers and that a step
+	/// through a list allocates next to nothing. With
 	/// SCAN_BENCH=1 in the environment it runs the full sizes and prints a
 	/// table: <c>SCAN_BENCH=1 mono OniAccess.Tests.exe ScanBench</c>.
 	/// </summary>
@@ -102,6 +103,9 @@ namespace OniAccess.Tests.Map.Scanner {
 					for (int i = 0; i < 3; i++) nav.CycleItem(1);
 					var category = Time(repeats, () => { nav.Reset(); nav.CycleCategory(1); });
 					var item = Time(repeats, () => nav.CycleItem(1));
+					// The lists and entries are used again from key to key: what a key
+					// allocates is its answer, whatever the number of things.
+					if (!Full) Assert.True(Time(5, () => nav.CycleItem(1)).Bytes < 8 * 1024, "an item key allocated " + item.Bytes + " bytes");
 					var instance = Time(repeats, () => nav.CycleInstance(1));
 					var subcategory = Time(repeats, () => nav.CycleSubcategory(1));
 					var itemInSub = Time(repeats, () => nav.CycleItem(1));

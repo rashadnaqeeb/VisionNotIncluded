@@ -242,6 +242,38 @@ namespace OniAccess.Tests.Map.Scanner {
 		}
 
 		[Fact]
+		public void AnEntryTakenAgainForTheNextScanIsBlank() {
+			var pool = new ScanEntryPool();
+			var first = pool.Take();
+			first.Source = new FakeSource();
+			first.Category = C.Solids;
+			first.Subcategory = S.Ores;
+			first.ItemName = "Iron";
+			first.Key = new ScanKey("k", 1, 2, "d");
+			first.At(new ScanPos(3, 4));
+			first.Rank = 5;
+			first.Count = 12;
+			first.Data = this;
+			first.Tag = 7;
+			Assert.NotSame(first, pool.Take());
+
+			pool.Reset();
+			var again = pool.Take();
+			Assert.Same(first, again);
+			Assert.Null(again.Source);
+			Assert.Null(again.Category);
+			Assert.Null(again.Subcategory);
+			Assert.Null(again.ItemName);
+			Assert.Equal(default(ScanKey), again.Key);
+			Assert.Equal(default(ScanPos), again.Position);
+			Assert.Equal(default(ScanPos), again.SortPosition);
+			Assert.Equal(0, again.Rank);
+			Assert.Equal(1, again.Count);
+			Assert.Null(again.Data);
+			Assert.Equal(0, again.Tag);
+		}
+
+		[Fact]
 		public void AStableSortKeepsEqualThingsAsTheyCameAtEveryLength() {
 			var random = new Random(7);
 			for (int count = 0; count < 200; count++) {
