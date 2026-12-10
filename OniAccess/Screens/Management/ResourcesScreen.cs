@@ -16,8 +16,8 @@ namespace OniAccess.Screens.Management {
 	///  - A category says its total and trend; a resource its total, what is reserved and
 	///    what is left, and its trend.
 	///  - Space presses a resource's pin toggle (pinning clears its "new" mark, as the game
-	///    does). Shift+N presses its notify toggle. Shift+C presses the pinned panel's
-	///    clear-all button.
+	///    does). Shift+C presses the pinned panel's clear-all button. (Each row also has a
+	///    notify toggle, which this build of the game keeps hidden, so it is not offered.)
 	///  - Enter on a resource lists where it is; Enter on a place closes the browser and moves
 	///    the tile cursor there.
 	/// Type-ahead finds resources from anywhere, never the pinned copies.
@@ -26,7 +26,6 @@ namespace OniAccess.Screens.Management {
 		public static readonly InputCategory Keys = new InputCategory("resources");
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string PinKey = "resources.pin";
-		private const string NotifyKey = "resources.notify";
 
 		public ResourcesScreen(AllResourcesScreen view) : base(view) { }
 
@@ -34,9 +33,6 @@ namespace OniAccess.Screens.Management {
 			InputManager.Register(PinKey, () => STRINGS.ONIACCESS.RESOURCES.HELP_PIN, Keys, () => {
 				if (!Navigation.RunKey(PinKey)) Press.Refused();
 			}).AddBinding(KeyCode.Space);
-			InputManager.Register(NotifyKey, () => STRINGS.ONIACCESS.RESOURCES.HELP_NOTIFY, Keys, () => {
-				if (!Navigation.RunKey(NotifyKey)) Press.Refused();
-			}).AddBinding(KeyCode.N, shift: true);
 			InputManager.Register("resources.clear_pins", () => STRINGS.ONIACCESS.RESOURCES.HELP_CLEAR_PINS, Keys, ClearPins)
 				.AddBinding(KeyCode.C, shift: true);
 		}
@@ -116,9 +112,7 @@ namespace OniAccess.Screens.Management {
 			var tag = row.Tag;
 			var node = GraphNodes.Text(() => Label(view, tag))
 				.On(PinKey, () => PressRow(row.pinToggle, row), () => Inventory.pinnedResources.Contains(tag)
-					? (string)STRINGS.ONIACCESS.RESOURCES.PINNED : STRINGS.ONIACCESS.RESOURCES.UNPINNED)
-				.On(NotifyKey, () => PressRow(row.notificiationToggle, row), () => Inventory.notifyResources.Contains(tag)
-					? (string)STRINGS.ONIACCESS.RESOURCES.NOTIFY_ON : STRINGS.ONIACCESS.RESOURCES.NOTIFY_OFF);
+					? (string)STRINGS.ONIACCESS.RESOURCES.PINNED : STRINGS.ONIACCESS.RESOURCES.UNPINNED);
 			node.SearchText = () => tag.ProperNameStripLink();
 			node.ExcludeFromSearch = inPinned;
 			node.Target = row.pinToggle;
@@ -128,8 +122,7 @@ namespace OniAccess.Screens.Management {
 
 		private static string Label(AllResourcesScreen view, Tag tag) {
 			var measure = view.units.TryGetValue(tag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
-			string label = ResourceHelper.BuildResourceLabel(tag, measure);
-			return Inventory.notifyResources.Contains(tag) ? label + ", " + STRINGS.ONIACCESS.RESOURCES.NOTIFY_ON : label;
+			return ResourceHelper.BuildResourceLabel(tag, measure);
 		}
 
 		private void OpenPlaces(AllResourcesScreen view, Tag tag) {
