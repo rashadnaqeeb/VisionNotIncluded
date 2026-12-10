@@ -65,6 +65,21 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void TheLineReadAfterAPartGoesBlankIsReadAsALandingReadsIt() {
+			var c = Make();
+			c.Enabled = false;
+			var parts = new List<NodeAnnouncement>(c.Node.Vtable.Announcements) {
+				new NodeAnnouncement(() => "Ends the game.", kind: AnnouncementKinds.Tooltip),
+			};
+			c.Node.Vtable = new NodeVtable { Announcements = parts };
+			var watch = new LiveWatch();
+			watch.Poll(c.Node, 0f);
+			c.Enabled = true;
+			Assert.Equal<IEnumerable<string>>(new[] { GraphAnnouncer.LeafText(c.Node) }, watch.Poll(c.Node, 0.1f));
+			Assert.Equal("Quit, off, Ends the game", GraphAnnouncer.LeafText(c.Node));
+		}
+
+		[Fact]
 		public void MovingToAnotherNodeBaselinesInSilence() {
 			var a = Make("a");
 			var b = Make("b");

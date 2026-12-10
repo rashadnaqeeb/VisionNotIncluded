@@ -320,6 +320,12 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void TextsAScreenJoinsItselfFollowTheSameRule() {
+			Assert.Equal("Tile, 1x1, Increases Duplicant runspeed. Missing resources: Raw Mineral",
+				GraphAnnouncer.Join(new[] { "Tile", "1x1", null, "Increases Duplicant runspeed.", "Missing resources: Raw Mineral" }));
+		}
+
+		[Fact]
 		public void AfterASentenceEndTheNextPartFollowsWithASpaceAlone() {
 			// A message's text, then its link count: parts joined to parts.
 			var message = new GraphNode {

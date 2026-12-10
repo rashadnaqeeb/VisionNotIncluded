@@ -221,6 +221,19 @@ namespace OniAccess.UI.Graph {
 			return tail.Length > 0 && PausesItself(tail[tail.Length - 1]) ? " " : ", ";
 		}
 
+		/// <summary>Texts joined into one line as the announcer joins a line's parts (see
+		/// <see cref="Joint"/>): for a screen that writes a line of several texts itself, so a
+		/// text ending in a full stop is not followed by a comma. Blank texts are left out.</summary>
+		public static string Join(IEnumerable<string> parts) {
+			var line = new StringBuilder();
+			foreach (string part in parts) {
+				if (string.IsNullOrEmpty(part)) continue;
+				if (line.Length > 0) line.Append(Joint(line));
+				line.Append(part);
+			}
+			return line.ToString();
+		}
+
 		private static bool PausesItself(char c) =>
 			c == ':' || c == '.' || c == '!' || c == '?'
 			|| c == '\uFF1A' || c == '\u3002' || c == '\uFF01' || c == '\uFF1F';

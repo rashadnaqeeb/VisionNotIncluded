@@ -46,7 +46,7 @@ namespace OniAccess.UI.Graph {
 			// compared one by one, so the node is read again as a whole, if what it says changed.
 			bool reshaped = _key != null && _key.Equals(node.Id) && _values.Count != anns.Count;
 			bool baseline = _key == null || !_key.Equals(node.Id) || reshaped;
-			string whole = baseline ? Whole(anns) : null;
+			string whole = baseline ? Whole(node) : null;
 			string before = _whole;
 			if (baseline) {
 				_key = node.Id;
@@ -79,7 +79,7 @@ namespace OniAccess.UI.Graph {
 			// A part that went blank has no words of its own ("unavailable" or "selected" gone):
 			// the line as it is now says it is gone.
 			if (blanked) {
-				string line = Whole(anns);
+				string line = Whole(node);
 				if (!string.IsNullOrEmpty(line)) return new List<string> { line };
 			}
 			return spoken;
@@ -88,15 +88,7 @@ namespace OniAccess.UI.Graph {
 		// What the node says in full, at the last baseline.
 		private string _whole;
 
-		private static string Whole(List<NodeAnnouncement> anns) {
-			var line = new System.Text.StringBuilder();
-			foreach (var ann in anns) {
-				string text = GraphAnnouncer.PartText(ann);
-				if (string.IsNullOrEmpty(text)) continue;
-				if (line.Length > 0) line.Append(GraphAnnouncer.Joint(line));
-				line.Append(text);
-			}
-			return line.ToString();
-		}
+		// The line as focus landing on the node reads it.
+		private static string Whole(GraphNode node) => GraphAnnouncer.LeafText(node) ?? "";
 	}
 }
