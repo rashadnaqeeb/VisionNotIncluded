@@ -148,8 +148,7 @@ namespace OniAccess.UI.Controls {
 		/// <summary>End any edit without a word (module unload, the mod switched off).</summary>
 		public static void Reset() {
 			if (!Active) return;
-			if (_field != null) _field.DeactivateInputField();
-			Finish(confirmed: false, tell: false);
+			Finish(confirmed: false, deactivate: _field, tell: false);
 		}
 
 		private static void Confirm() {
@@ -198,11 +197,14 @@ namespace OniAccess.UI.Controls {
 		// it comes back with what the caller changed already in place.
 		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true) {
 			var onEnd = _onEnd;
+			var field = _field;
 			Active = false;
 			_field = null;
 			_onEnd = null;
 			_original = null;
 			if (deactivate != null) deactivate.DeactivateInputField();
+			// However the edit ended (the mod's Enter or Escape, the field's own, the game).
+			if (field != null) Press.Unselect(field);
 			if (tell) onEnd?.Invoke(confirmed);
 		}
 
