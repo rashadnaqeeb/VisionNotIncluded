@@ -33,13 +33,13 @@ namespace OniAccess.Map.Cursor.Readout {
 			if (buildingGo != null && !ctx.IsClaimed(buildingGo))
 				ReadBuilding(buildingGo, cell, ctx, into);
 			// Transit tubes are on the Building layer
-			ReadReplacement(cell, UtilityNetworks.TravelTube.ReplacementLayer, into);
+			ReadReplacement(cell, UtilityNetworks.TravelTube.ReplacementLayer, ctx, into);
 
 			if (foundationGo != null && foundationGo != buildingGo
 				&& !ctx.IsClaimed(foundationGo))
 				ReadBuilding(foundationGo, cell, ctx, into);
-			ReadReplacement(cell, ObjectLayer.ReplacementTile, into);
-			ReadReplacement(cell, ObjectLayer.ReplacementLadder, into);
+			ReadReplacement(cell, ObjectLayer.ReplacementTile, ctx, into);
+			ReadReplacement(cell, ObjectLayer.ReplacementLadder, ctx, into);
 
 			// A gantry's walkway cells also hold it on FoundationTile
 			if (gantryGo != null && gantryGo != foundationGo
@@ -57,7 +57,7 @@ namespace OniAccess.Map.Cursor.Readout {
 						GetBuildingName(backwallGo, ctx)));
 					ReadPixelPack(backwallGo, cell, into);
 				}
-				ReadReplacement(cell, ObjectLayer.ReplacementBackwall, into);
+				ReadReplacement(cell, ObjectLayer.ReplacementBackwall, ctx, into);
 			}
 
 			var attachableGo = Grid.Objects[cell, (int)ObjectLayer.AttachableBuilding];
@@ -127,9 +127,9 @@ namespace OniAccess.Map.Cursor.Readout {
 		}
 
 		private static void ReadReplacement(
-				int cell, ObjectLayer layer, List<string> tokens) {
+				int cell, ObjectLayer layer, CellContext ctx, List<string> tokens) {
 			var go = Grid.Objects[cell, (int)layer];
-			if (go == null) return;
+			if (go == null || ctx.IsClaimed(go)) return;
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
 				go.GetComponent<KSelectable>().GetName()));

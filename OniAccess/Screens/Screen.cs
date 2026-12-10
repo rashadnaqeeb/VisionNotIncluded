@@ -146,6 +146,9 @@ namespace OniAccess.Screens {
 			// that comes back with nothing focused (the map), where the name is all
 			// there is to hear.
 			if (ScreenManager.Regained && !StartUnfocused) return;
+			// The key that closed the screen over this one was answered in words
+			// (a jump's readout, the world picked): the name would only trail it.
+			if (ScreenManager.AnsweredWhileAway) return;
 			Tts.Speak(ScreenName, SpeechKind.ScreenChange);
 		}
 

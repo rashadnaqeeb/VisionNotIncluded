@@ -66,6 +66,19 @@ namespace OniAccess.Tests {
 			Assert.NotNull(ModSettings.GetCategory(EventRegistry.Path(def)));
 		}
 
+		// The events' groups are listed by their number, whichever area registered first.
+		[Fact]
+		public void EventGroupsAreListedByTheirOrderNotByWhoRegisteredFirst() {
+			ModuleMain.BeforeAreaSettings();
+			var later = new EventGroup("later", () => "later", 2);
+			var sooner = new EventGroup("sooner", () => "sooner", 1);
+			EventRegistry.Register(new EventDef("a", later, () => "a"));
+			EventRegistry.Register(new EventDef("b", sooner, () => "b"));
+			var groups = ModSettings.GetCategory(EventRegistry.RootKey).Children;
+			Assert.Equal("sooner", groups[0].Key);
+			Assert.Equal("later", groups[1].Key);
+		}
+
 		// A key registered after the binding settings were made would have none,
 		// and a rebind of it would be lost: that is refused loudly.
 		[Fact]
