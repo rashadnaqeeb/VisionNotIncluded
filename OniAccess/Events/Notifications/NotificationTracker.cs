@@ -58,7 +58,7 @@ namespace OniAccess.Events.Notifications {
 			_announcer = new NotificationAnnouncer(
 				() => UnityEngine.Time.unscaledTimeAsDouble,
 				EventDispatcher.Settling,
-				() => manager.notifications,
+				() => Shown(manager),
 				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => Stands(manager, title))));
 			manager.notificationAdded += OnAdded;
 			if (announceStanding) _announcer.Arrived();
@@ -73,8 +73,15 @@ namespace OniAccess.Events.Notifications {
 
 		private static void OnAdded(Notification notification) => _announcer.Arrived();
 
+		// What the game's notification panel shows, which the menu lists. The
+		// manager goes on holding a notification the panel has let expire.
+		private static List<Notification> Shown(NotificationManager manager) {
+			var screen = NotificationScreen.Instance;
+			return screen != null ? screen.notifications : manager.notifications;
+		}
+
 		private static bool Stands(NotificationManager manager, string title) {
-			foreach (var notification in manager.notifications)
+			foreach (var notification in Shown(manager))
 				if (notification.titleText == title) return true;
 			return false;
 		}
