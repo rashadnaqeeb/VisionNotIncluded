@@ -28,7 +28,7 @@ namespace OniAccess.Audio {
 		}
 
 		public override string ToString() =>
-			(Lands ? "lands" : "silent") + (ResetsBand ? ", band reset" : "") + (FogTest ? ", fog test" : "")
+			(Lands ? "lands" : "no landing") + (ResetsBand ? ", band reset" : "") + (FogTest ? ", fog test" : "")
 			+ (ShapeTones ? ", shape" : "") + (Footstep ? ", footstep" : "") + (FollowTone ? ", follow tone" : "");
 	}
 
@@ -39,9 +39,12 @@ namespace OniAccess.Audio {
 	///
 	/// - A step or a skip: everything, comparing the temperature band with the last cell.
 	/// - A jump, a pan's arrival and a world switch: everything, the band history reset first.
+	///   A move onto another world lands when the camera has settled there, as
+	///   the cursor's readout does: at the pan's arrival, or at once with no pan.
 	/// - A scanner auto-move: the earcon sequence and the flow tone only, no fog test.
 	/// - A jump from another screen: no footstep, no fog test.
-	/// - A follow step: only the follow movement tone.
+	/// - A follow step: only the follow movement tone, from the second step of a
+	///   follow on (the first is the camera catching up with what it follows).
 	/// - A pan step: nothing; the pan's arrival plays.
 	/// </summary>
 	internal static class LandingAudio {
@@ -65,17 +68,44 @@ namespace OniAccess.Audio {
 			}
 		}
 
+		// A move onto another world whose landing waits for the camera.
+		private static bool _arrivalDue;
+		private static LandingRule _arrivalRule;
+
 		internal static void OnMoved(CursorMoved move) {
 			var rule = For(move.Cause);
+			if (move.Cause != MoveCause.FollowStep) FollowMovementEarcon.Reset();
 			// A pan's steps, every frame of a pan, play nothing and log nothing.
 			if (!rule.Lands && !rule.FollowTone) return;
 			AudioTrace.Write("moved " + move.Cause + " from " + move.From + " to " + move.Cell + ": " + rule);
 			if (rule.FollowTone) FollowMovementEarcon.Play(move.From, move.Cell);
 			if (!rule.Lands) return;
 			if (rule.ResetsBand) EarconScheduler.ResetTransitionState();
+			_arrivalDue = false;
+			// The cursor reads a new world only where the camera settles (TileCursor
+			// speaks it then): the sound waits for the same moment, and a pan's
+			// arrival plays it in place of this move.
+			if (Grid.IsValidCell(move.From) && Grid.WorldIdx[move.From] != Grid.WorldIdx[move.Cell]) {
+				AudioTrace.Write("landing waits for the camera");
+				_arrivalDue = true;
+				_arrivalRule = rule;
+				return;
+			}
+			Land(move.Cell, rule);
+		}
 
-			int cell = move.Cell;
-			if (rule.FogTest && !move.Revealed) {
+		/// <summary>Every frame: a world switch with no pan after it lands where it is.</summary>
+		internal static void Tick() {
+			if (!_arrivalDue || !TileCursor.Active || CameraController.Instance.isTargetPosSet) return;
+			_arrivalDue = false;
+			AudioTrace.Write("arrived at " + TileCursor.Cell + " with no pan");
+			Land(TileCursor.Cell, _arrivalRule);
+		}
+
+		internal static void Reset() => _arrivalDue = false;
+
+		private static void Land(int cell, LandingRule rule) {
+			if (rule.FogTest && !Fog.IsRevealed(cell)) {
 				AudioTrace.Write("unrevealed: all stopped, band reset");
 				EarconScheduler.CancelAll();
 				EarconScheduler.ResetTransitionState();

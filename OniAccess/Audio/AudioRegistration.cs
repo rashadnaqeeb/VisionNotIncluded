@@ -52,6 +52,8 @@ namespace OniAccess.Audio {
 				return;
 			}
 			_stopped = false;
+			LandingAudio.Tick();
+			FollowMovementEarcon.Tick();
 			EarconScheduler.Tick();
 			ShapeEarconPlayer.Tick();
 			ScannerDirectionEarcon.Tick();
@@ -64,6 +66,8 @@ namespace OniAccess.Audio {
 			EarconScheduler.StopAll();
 			ShapeEarconPlayer.CancelAll();
 			SonifierController.Stop();
+			LandingAudio.Reset();
+			FollowMovementEarcon.Reset();
 			// The flow tone's fade needs frames that will not come.
 			Sonifier.StopNow();
 		}
@@ -74,6 +78,7 @@ namespace OniAccess.Audio {
 			TileCursor.Moved -= LandingAudio.OnMoved;
 			TileCursor.Blocked -= LandingAudio.OnBlocked;
 			LineShapes.Reset();
+			LandingAudio.Reset();
 			// Channels stopped before the sounds they play are released.
 			EarconScheduler.StopAll();
 			SonifierController.Stop();
