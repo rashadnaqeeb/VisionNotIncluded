@@ -383,17 +383,32 @@ namespace OniAccess.Map.Cursor {
 		/// a jump across worlds asked for.</summary>
 		internal static bool FollowsCamera(bool pinned, bool panning, bool following) => !pinned && (panning || following);
 
+		// How many frames running the camera has not moved while the game says
+		// it is still panning, and where it was. A pan aimed past what the game
+		// lets the camera show (the edge of a small rocket interior) is never
+		// finished by the game: its pan flag stays set. A camera that has stood
+		// still for a few frames has arrived.
+		private const int StillFramesToArrive = 3;
+		private static int _stillFrames;
+		private static Vector3 _lastCameraPos;
+
 		private static void FollowCamera() {
 			var controller = CameraController.Instance;
-			bool panning = controller.isTargetPosSet;
+			var camera = Camera.main;
 			bool following = controller.followTarget != null;
-			if (FollowsCamera(_pinned, panning, following)) {
-				var camera = Camera.main;
-				if (camera != null) {
-					int centre = Grid.PosToCell(camera.transform.position);
-					if (centre != _cell && IsInWorldBounds(centre))
-						MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
-				}
+			bool panning = controller.isTargetPosSet;
+			if (panning && camera != null) {
+				var position = camera.transform.position;
+				_stillFrames = position == _lastCameraPos ? _stillFrames + 1 : 0;
+				_lastCameraPos = position;
+				if (_stillFrames >= StillFramesToArrive) panning = false;
+			} else {
+				_stillFrames = 0;
+			}
+			if (FollowsCamera(_pinned, panning, following) && camera != null) {
+				int centre = Grid.PosToCell(camera.transform.position);
+				if (centre != _cell && IsInWorldBounds(centre))
+					MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
 			}
 			if (!panning) _pinned = false;
 			if (_wasPanning && !panning) {
