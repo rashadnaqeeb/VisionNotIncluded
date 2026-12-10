@@ -94,11 +94,19 @@ namespace OniAccess.Tests.ModMenu {
 		}
 
 		[Theory]
-		[InlineData(0, 100, new[] { 1, 10, 100, 1000 })]
-		[InlineData(0, 200, new[] { 1, 10, 25, 50 })]
-		public void NumbersStepAs1_8_2Did(int min, int max, int[] steps) {
+		[InlineData(false, new[] { 1, 10, 100, 1000 })]
+		[InlineData(true, new[] { 1, 10, 25, 50 })]
+		public void NumbersStepAs1_8_2Did(bool percent, int[] steps) {
 			var sizes = new[] { AdjustStep.Small, AdjustStep.Medium, AdjustStep.Large, AdjustStep.Huge };
-			Assert.Equal(steps, sizes.Select(s => SettingRows.StepOf(min, max, 1, s)).ToArray());
+			Assert.Equal(steps, sizes.Select(s => SettingRows.StepOf(percent, 1, s)).ToArray());
+		}
+
+		// The earcon volumes say they are percents; the voice's rate and volume do not.
+		[Fact]
+		public void TheEarconVolumesArePercentsAndTheVoicesNumbersAreNot() {
+			Assert.True(ModSettings.GetCategory("tile_cursor").Get<IntSetting>("footstep_volume").Percent);
+			Assert.False(ModSettings.GetCategory("speech").Get<IntSetting>("rate").Percent);
+			Assert.False(ModSettings.GetCategory("speech").Get<IntSetting>("volume").Percent);
 		}
 	}
 }

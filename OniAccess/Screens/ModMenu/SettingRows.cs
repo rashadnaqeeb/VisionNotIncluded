@@ -122,10 +122,10 @@ namespace OniAccess.Screens.ModMenu {
 			return string.IsNullOrEmpty(more) ? value : value + ", " + more;
 		}
 
-		// A whole percent (the earcon volumes, 0 to 200) as the game writes a
-		// percent; any other number bare.
+		// A setting that says it is a percent (the earcon volumes) as the game
+		// writes a percent; any other number bare.
 		private static string Number(IntSetting setting) =>
-			IsPercent(setting.Min, setting.Max, setting.Step) ? GameUtil.GetFormattedPercent(setting.Value) : setting.Value.ToString();
+			setting.Percent ? GameUtil.GetFormattedPercent(setting.Value) : setting.Value.ToString();
 
 		private static void StepChoice(ChoiceSetting setting, int sign) {
 			var choices = setting.Choices;
@@ -138,7 +138,7 @@ namespace OniAccess.Screens.ModMenu {
 		}
 
 		private static void StepNumber(IntSetting setting, int sign, AdjustStep size) {
-			int target = setting.Value + sign * StepOf(setting.Min, setting.Max, setting.Step, size);
+			int target = setting.Value + sign * StepOf(setting.Percent, setting.Step, size);
 			setting.Set(target);
 			Press.Sound(Set.SliderSound(setting.Value, setting.Min, setting.Max, sign));
 		}
@@ -146,20 +146,13 @@ namespace OniAccess.Screens.ModMenu {
 		// 1.8.2's two kinds of number: whole numbers from 0 to 100 (the voice's rate
 		// and volume), stepped 1, 10, 100 and 1000, and volumes in hundredths from 0
 		// to 2 (the earcons), stepped 0.01, 0.1, 0.25 and 0.5. The earcon volumes are
-		// now whole percents from 0 to 200, the only settings with more than 100
-		// steps, and step 1, 10, 25 and 50 percent.
+		// now whole percents, declared so (IntSetting.Percent), stepped 1, 10, 25
+		// and 50 percent.
 		private static readonly int[] WholeSteps = { 1, 10, 100, 1000 };
 		private static readonly int[] PercentSteps = { 1, 10, 25, 50 };
 
-		/// <summary>Whether a number is a whole percent of a range wider than 100:
-		/// the earcon volumes, 0 to 200 percent. The voice's rate and volume, 0 to
-		/// 100, are numbers as 1.8.2 said them.</summary>
-		internal static bool IsPercent(int min, int max, int step) => (max - min) / step > 100;
-
 		/// <summary>How far one step of <paramref name="size"/> moves a number.</summary>
-		internal static int StepOf(int min, int max, int step, AdjustStep size) {
-			var steps = IsPercent(min, max, step) ? PercentSteps : WholeSteps;
-			return step * steps[(int)size];
-		}
+		internal static int StepOf(bool percent, int step, AdjustStep size) =>
+			step * (percent ? PercentSteps : WholeSteps)[(int)size];
 	}
 }
