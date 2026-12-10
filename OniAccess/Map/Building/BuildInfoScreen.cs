@@ -55,16 +55,23 @@ namespace OniAccess.Map.Building {
 		}
 
 		// One of the panel's texts, read whether or not the game shows it now.
-		private static void Text(GraphBuilder b, LocText text) {
-			if (Spoken.IsBlank(Spoken.Text(text))) return;
-			b.AddItem(ControlId.ForObject(text.gameObject), GraphNodes.Text(() => Spoken.Text(text)));
+		private static NodeVtable Text(GraphBuilder b, LocText text) {
+			if (Spoken.IsBlank(Spoken.Text(text))) return null;
+			var node = GraphNodes.Text(() => Spoken.Text(text));
+			b.AddItem(ControlId.ForObject(text.gameObject), node);
+			return node;
 		}
 
 		// The rows the game has put in one of the panel's descriptor lists, in
-		// its order: a heading row, then its entries.
+		// its order: a heading row, then its entries, each with the tooltip the
+		// game gives the row.
 		private static void Rows(GraphBuilder b, DescriptorPanel panel) {
-			for (int i = 0; i < panel.activeLabelCount && i < panel.labels.Count; i++)
-				Text(b, panel.labels[i].locText);
+			for (int i = 0; i < panel.activeLabelCount && i < panel.labels.Count; i++) {
+				var label = panel.labels[i];
+				var node = Text(b, label.locText);
+				var tooltip = label.GetComponent<ToolTip>();
+				if (node != null && tooltip != null) node.WithTooltip(() => Spoken.Tooltip(tooltip));
+			}
 		}
 	}
 }
