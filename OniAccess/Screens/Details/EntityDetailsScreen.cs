@@ -26,8 +26,9 @@ namespace OniAccess.Screens.Details {
 	///
 	/// What is kept between renders: the frame of the last tab press, the tab
 	/// the player last asked for and whether focus still has to land in it, the
-	/// subject the screen last started for, and the subject it was showing when
-	/// a tool took the screen away (<see cref="DetailsReturn"/>).
+	/// subject the screen last started for, the subject it was showing when
+	/// a tool took the screen away (<see cref="DetailsReturn"/>), and the control
+	/// the player left for a secondary screen.
 	/// </summary>
 	public sealed class EntityDetailsScreen: GameScreen<DetailsScreen> {
 		/// <summary>The tabs, in the order they are cycled: the main panel's, the
@@ -63,7 +64,7 @@ namespace OniAccess.Screens.Details {
 
 		public override SearchScope SearchScope => SearchScope.CurrentLevel;
 
-		public override object InitialFocusStop => FirstShowing()?.Key;
+		public override object InitialFocusStop => LandingTab()?.Key;
 
 		/// <summary>"Name, tab": the thing's name as the title bar gives it (with a
 		/// duplicant's hat and skills, a critter's or plant's subtitle), then the
@@ -71,7 +72,7 @@ namespace OniAccess.Screens.Details {
 		public override string ScreenName {
 			get {
 				string name = SubjectName(View.target);
-				var tab = FirstShowing();
+				var tab = LandingTab();
 				return tab == null ? name : string.Format(STRINGS.ONIACCESS.DETAILS.ENTITY_TAB, name, tab.Name);
 			}
 		}
@@ -237,20 +238,33 @@ namespace OniAccess.Screens.Details {
 		// "STATUS" header does, is landed on without being read.
 		private bool _landing;
 		private DetailsTab _landIn;
+		// The line to land on in that tab, when it is there: the control the
+		// player left for a secondary screen (see OnUnfocus). It is read.
+		private ControlId _landAt;
+
+		// The tab focus lands in: the one asked for while the game shows it,
+		// else the first tab showing.
+		private DetailsTab LandingTab() =>
+			_landIn != null && _landIn.Available(View) && _landIn.Showing(View) ? _landIn : FirstShowing();
 
 		private void Land(GraphNavigator nav) {
 			if (Time.frameCount <= _tabPressedFrame) return; // the tab's body is not there yet
-			var tab = _landIn ?? FirstShowing();
+			var tab = LandingTab();
 			if (tab == null) return;
 			var render = nav.PeekRender();
 			if (render == null) return;
-			GraphNode first = null;
-			foreach (var node in render.Order)
-				if (Equals(node.StopKey, tab.Key)) { first = node; break; }
+			GraphNode first = null, wanted = null;
+			foreach (var node in render.Order) {
+				if (!Equals(node.StopKey, tab.Key)) continue;
+				if (first == null) first = node;
+				if (_landAt != null && node.Id.Equals(_landAt)) wanted = node;
+			}
 			if (first == null) return;
 			_landing = false;
 			_landIn = null;
-			Navigation.FocusNode(first.Id, quiet: SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
+			_landAt = null;
+			if (wanted != null) Navigation.FocusNode(wanted.Id);
+			else Navigation.FocusNode(first.Id, quiet: SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
 		}
 
 		private static bool SameSpoken(string a, string b) {
@@ -324,9 +338,21 @@ namespace OniAccess.Screens.Details {
 			_asked = null;
 			_landing = false;
 			_landIn = null;
+			_landAt = null;
 			var target = View.target;
 			_visitFor = target;
 			_resumed = _leftFor != null && ReferenceEquals(_leftFor, target);
+			// The game turned to this subject while a secondary screen was up (the
+			// module picker's Build selects the new module): the screen starts
+			// afresh for it, and focus lands on the control the player left, which
+			// the game shows for the new subject too. Its name is said with that tab.
+			if (_carryFor != null && ReferenceEquals(_carryFor, target)) {
+				_landIn = _carryTab;
+				_landAt = _carryAt;
+			}
+			_carryFor = null;
+			_carryTab = null;
+			_carryAt = null;
 			_quiet = _resumed && DetailsReturn.TakeQuiet();
 			bool kept = _leftFor != null;
 			_leftFor = null;
@@ -353,7 +379,39 @@ namespace OniAccess.Screens.Details {
 			base.OnFocus();
 		}
 
+		// Where focus was, and in which tab, when a secondary screen took the
+		// focus; and, once focus is back, the new subject the game turned to
+		// meanwhile, with that place carried over to it.
+		private ControlId _leftAt, _carryAt;
+		private DetailsTab _leftTab, _carryTab;
+		private GameObject _carryFor;
+
+		public override void OnUnfocus() {
+			base.OnUnfocus();
+			// Only for a secondary screen: any other screen over this one leaves
+			// the subject alone.
+			if (View.activeSideScreen2 == null) return;
+			var nav = Navigation.Active as GraphNavigator;
+			if (nav == null || nav.FocusedNodeId == null) return;
+			_leftAt = nav.FocusedNodeId;
+			_leftTab = null;
+			foreach (var tab in Tabs)
+				if (Equals(tab.Key, nav.FocusedStop)) _leftTab = tab;
+		}
+
 		public override void OnUpdate() {
+			// The first update since a secondary screen had the focus. With the
+			// same subject the navigator has kept the place. With a new one the
+			// base class starts the screen afresh, which drops it: carry it over.
+			if (_leftTab != null) {
+				if (!ReferenceEquals(View.target, _visitFor)) {
+					_carryFor = View.target;
+					_carryTab = _leftTab;
+					_carryAt = _leftAt;
+				}
+				_leftTab = null;
+				_leftAt = null;
+			}
 			base.OnUpdate();
 			_shownUnder = DetailsReturn.ActiveTool();
 			var nav = Navigation.Active as GraphNavigator;
