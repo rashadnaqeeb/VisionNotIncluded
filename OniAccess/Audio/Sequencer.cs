@@ -131,8 +131,8 @@ namespace OniAccess.Audio {
 			// at the right volume, place and pitch.
 			var result = RuntimeManager.CoreSystem.playSound(step.Sound, default(ChannelGroup), true, out var channel);
 			if (result != RESULT.OK) {
-				// The player misses this one sound; the next landing tries again.
-				Util.Log.Warn($"Audio {_name}: FMOD playSound failed for '{step.Name}': {result}");
+				// The player misses this sound.
+				Util.Log.Error($"Audio {_name}: FMOD playSound failed for '{step.Name}': {result}");
 				return;
 			}
 			channel.setVolume(step.Volume);
