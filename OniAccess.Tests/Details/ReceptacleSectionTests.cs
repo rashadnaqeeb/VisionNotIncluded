@@ -36,15 +36,5 @@ namespace OniAccess.Tests.Details {
 		public void APlantOfOneCellHasNoExtent() {
 			Assert.Null(PlanterSection.ExtentWords(new[] { new CellOffset(0, 0) }, ceiling: false));
 		}
-
-		[Theory]
-		// The receptacle's own tooltip: name, then the description.
-		[InlineData("Pedestal Item\n\nA fine thing.", "A fine thing.")]
-		// The planter's: name, description, then the seeds available.
-		[InlineData("Mealwood\n\nGrows in the dark.\n\n<b>3</b> seeds available", "Grows in the dark.")]
-		[InlineData("Only a name", null)]
-		public void AnEntrysDescriptionIsTheTooltipsSecondParagraph(string tooltip, string description) {
-			Assert.Equal(description, ReceptacleLines.TooltipDescription(tooltip));
-		}
 	}
 }

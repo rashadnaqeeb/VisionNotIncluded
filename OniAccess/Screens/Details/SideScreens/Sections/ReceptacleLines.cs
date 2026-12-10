@@ -76,7 +76,7 @@ namespace OniAccess.Screens.Details {
 					GraphNodes.ValuePart(() => string.Format(STRINGS.ONIACCESS.RECEPTACLE.AMOUNT_AVAILABLE, screen.GetAvailableAmount(entity.tag))),
 					GraphNodes.SelectedPart(selected),
 					GraphNodes.DisabledPart(() => screen.CanDepositEntity(entity), () => CannotDepositReason(screen, entity)),
-					GraphNodes.TooltipPart(() => TooltipDescription(screen.GetEntityTooltip(entity.tag))),
+					GraphNodes.TooltipPart(() => Description(screen, entity.tag)),
 				},
 				SearchText = () => screen.GetEntityName(entity.tag),
 				StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null,
@@ -97,13 +97,16 @@ namespace OniAccess.Screens.Details {
 			}
 		}
 
-		/// <summary>The paragraphs of an entry's tooltip after the first, which
-		/// only repeats the name; the planter's last paragraph repeats the amount
-		/// the line already says. Null when there is no description.</summary>
-		internal static string TooltipDescription(string tooltip) {
-			if (tooltip == null) return null;
-			var parts = tooltip.Split(new[] { "\n\n" }, StringSplitOptions.None);
-			return parts.Length < 2 || Spoken.IsBlank(parts[1]) ? null : parts[1];
+		/// <summary>The description the game puts in an entry's tooltip, after the
+		/// name the line already says (and, on a planter, before the seeds
+		/// available, which the line says too): the seed's description on a
+		/// planter, else the entity's own. Null where the entity has none.</summary>
+		private static string Description(ReceptacleSideScreen screen, Tag tag) {
+			var prefab = Assets.GetPrefab(tag);
+			if (screen is PlanterSideScreen) return prefab.GetComponent<PlantableSeed>().domesticatedDescription;
+			// The game adds a description only where the entity has one.
+			var info = prefab.GetComponent<InfoDescription>();
+			return info != null ? info.description : null;
 		}
 
 		/// <summary>The button that orders, cancels or removes: its label is the

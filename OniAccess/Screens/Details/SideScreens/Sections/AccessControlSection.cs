@@ -28,9 +28,9 @@ namespace OniAccess.Screens.Details {
 	/// passing upward and its right downward (<c>Grid.HasPermission</c>).
 	///
 	/// The tooltips are left out: they name the mouse ("Click to ...") and say
-	/// "Left" and "Right" on a door turned on its side. The one thing in them
-	/// that is not about the mouse, that the permissions apply only while the
-	/// door is set to auto, is the first line, taken from the game's tooltip.
+	/// "Left" and "Right" on a door turned on its side. The one that says the
+	/// permissions apply only while the door is set to auto is the first line,
+	/// whole.
 	/// </summary>
 	internal sealed class AccessControlSection: SideScreenSection<AccessControlSideScreen> {
 		protected override void Build(GraphBuilder b, AccessControlSideScreen screen, GameObject target) {
@@ -39,7 +39,7 @@ namespace OniAccess.Screens.Details {
 				b.Line("access locked", () => ACCESS.LOCKED);
 				return;
 			}
-			b.Line("access auto only", () => LastParagraph(STRINGS.UI.UISIDESCREENS.ACCESS_CONTROL_SIDE_SCREEN.MINION_SELECT_TOOLTIP));
+			b.Line("access auto only", () => GAME_ACCESS.MINION_SELECT_TOOLTIP);
 			var building = access.GetComponent<Building>();
 			bool rotated = building != null && building.Orientation != Orientation.Neutral;
 
@@ -54,14 +54,6 @@ namespace OniAccess.Screens.Details {
 			Category(b, screen.robotSectionHeader, screen.robotSectionContent, GameTags.Robot, access, rotated, owners);
 		}
 
-		/// <summary>The last paragraph of a text whose paragraphs are separated by
-		/// a blank line: the game's note after the mouse instructions. The whole
-		/// text where it has one paragraph.</summary>
-		internal static string LastParagraph(string text) {
-			int at = text.LastIndexOf("\n\n", System.StringComparison.Ordinal);
-			return at < 0 ? text : text.Substring(at + 2);
-		}
-
 		private static void Category(GraphBuilder b, GameObject header, GameObject content, Tag category,
 			AccessControl access, bool rotated, Dictionary<GameObject, object> owners) {
 			if (header == null || !header.activeInHierarchy) return;
@@ -71,8 +63,9 @@ namespace OniAccess.Screens.Details {
 			Permission Default() => access.GetDefaultPermission(category);
 
 			var node = GraphNodes.Group(() => Spoken.Text(label))
-				.WithValue(() => DirectionLabel(rotated, left: true, isDefault: false) + " " + AllowedWord(Default(), left: true)
-					+ ", " + DirectionLabel(rotated, left: false, isDefault: false) + " " + AllowedWord(Default(), left: false));
+				.WithValue(() => string.Format(ACCESS.DEFAULT_PERMISSIONS,
+					DirectionLabel(rotated, left: true, isDefault: false), AllowedWord(Default(), left: true),
+					DirectionLabel(rotated, left: false, isDefault: false), AllowedWord(Default(), left: false)));
 			node.Target = collapse;
 			// The game's own open state; its toggle switches it.
 			node.OnExpand = () => { if (!content.activeSelf) Press.Click(collapse); };
