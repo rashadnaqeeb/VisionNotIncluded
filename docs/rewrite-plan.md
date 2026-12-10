@@ -343,6 +343,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - For K3: T1 saw the cursor land elsewhere after a hot reload.
 - Background launch: F1's `rewrite-f1-launch` (800d518a launch, 50b1f0ff mute timing line) is held until T1 has run it (focus, Steam accepting the direct launch, cloud sync at start and exit, audio gap).
 - Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S5. In progress S4, S6, S7, X1. Held: F1's host crash dialog reader and background launch.
+- K3 closed out (2026-12-10): "Colony View" after the scanner search does not reproduce on current `rewrite` (T1 ran every path; it is said only where nothing answered). The cursor moving after a hot reload is reload-only. For R1 to watch: once, Escape in the search prompt said nothing and the next Ctrl+F seemed not to open a prompt (`Screens/Common/TextPrompt`, `UI/Controls/TextEdit`); not reproduced.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
