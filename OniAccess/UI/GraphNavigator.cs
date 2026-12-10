@@ -477,11 +477,6 @@ namespace OniAccess.UI {
 				case "ui.groupPrev": return JumpGroup(-1);
 				case "ui.groupNext": return JumpGroup(1);
 				case "ui.activate": return Activate();
-				case "ui.delete":
-					if (_graph?.CurrentNode?.Vtable.OnDelete == null) return false;
-					Pressed();
-					_graph.Delete();
-					return true;
 				case "ui.back": return Back();
 				default: return false;
 			}

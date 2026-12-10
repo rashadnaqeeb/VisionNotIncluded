@@ -43,8 +43,8 @@ namespace OniAccess.Input {
 			Action.PanUp, Action.PanDown, Action.PanLeft, Action.PanRight,
 			// Building search: PlanScreen.OnKeyUp crashes on a null BuildingGroupScreen
 			Action.Find,
-			// Move To / Relocate To on bare Q; the tile cursor reads cycle status
-			// on Q, and the action menu still offers Move To
+			// Move To / Relocate To: its default key is the tile cursor's key for the
+			// cycle status, and the action menu still offers Move To
 			Action.MoveRelocateTo,
 		};
 

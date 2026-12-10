@@ -86,18 +86,6 @@ namespace OniAccess.Speech {
 		/// must find untouched.</summary>
 		internal static System.Func<KKeyCode, string> KeyName = key => GameUtil.GetKeycodeLocalized(key);
 
-		/// <summary>
-		/// Register a sprite name to spoken text mapping.
-		/// Meaningful sprites (e.g., "warning") are converted to words;
-		/// unregistered sprites are silently stripped (but logged).
-		/// </summary>
-		/// <param name="spriteName">The sprite name as it appears in markup (case-insensitive)</param>
-		/// <param name="spokenText">The text to speak instead of the sprite</param>
-		public static void RegisterSprite(string spriteName, string spokenText) {
-			if (!string.IsNullOrEmpty(spriteName))
-				_spriteTextMap[spriteName.ToLowerInvariant()] = () => spokenText ?? "";
-		}
-
 		/// <summary>The suffix to strip for the game's "original plant" label <paramref name="label"/>.</summary>
 		private static string OriginalMutationSuffix(string label) {
 			if (!ReferenceEquals(label, _originalMutationLabel)) {

@@ -87,9 +87,6 @@ namespace OniAccess.Input {
 			return action.Bindings.Count == 0 ? (string)STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND : action.Bindings[0].DisplayName;
 		}
 
-		/// <summary><see cref="KeyOf"/> for several actions, as a list ("Up, Down").</summary>
-		public static string KeysOf(params string[] actionKeys) => string.Join(", ", System.Array.ConvertAll(actionKeys, KeyOf));
-
 		// The frame's live state, rebuilt at the top of Tick.
 		private static readonly List<Screen> _screens = new List<Screen>();
 		private static readonly List<InputCategory> _activeCats = new List<InputCategory>();
