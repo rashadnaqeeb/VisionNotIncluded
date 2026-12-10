@@ -9,6 +9,10 @@ namespace STRINGS {
 		// (end of storage and item filters)
 
 		// Receptacles, planters, lures, dispensers, suit docks, sealed doors.
+		public partial class RECEPTACLE {
+			// {0} = how many of an item the colony has for a receptacle (a number)
+			public static LocString AMOUNT_AVAILABLE = "{0} available";
+		}
 
 		// (end of receptacles)
 
