@@ -88,7 +88,26 @@ namespace OniAccess.Map.Tools {
 			return 0;
 		}
 
-		public static int Harvest(int cell) => CellsOf(ref _harvest, CountHarvest).ContainsKey(cell) ? 1 : 0;
+		/// <summary>The plants the harvest tool can set over the selected cells,
+		/// each once however many cells it covers.</summary>
+		public static int Harvest(HashSet<int> cells) {
+			var plants = new HashSet<HarvestDesignatable>();
+			foreach (var item in Components.HarvestDesignatables.Items) {
+				int root = Grid.PosToCell(item);
+				if (cells.Contains(root)) {
+					plants.Add(item);
+					continue;
+				}
+				var area = item.area;
+				if (area == null) continue;
+				foreach (var offset in area.OccupiedCellsOffsets)
+					if (cells.Contains(Grid.OffsetCell(root, offset))) {
+						plants.Add(item);
+						break;
+					}
+			}
+			return plants.Count;
+		}
 
 		public static int Deconstruct(int cell) {
 			var tool = ActiveFiltered;
@@ -170,7 +189,7 @@ namespace OniAccess.Map.Tools {
 
 		// ---- the counts that walk one of the game's component lists ----
 
-		// The harvest, attack and capture counts walk a whole component list.
+		// The attack and capture counts walk a whole component list.
 		// Each walk is done once per frame for every cell of every rectangle,
 		// into a count by cell.
 		private sealed class ByCell {
@@ -178,7 +197,7 @@ namespace OniAccess.Map.Tools {
 			public readonly Dictionary<int, int> Counts = new Dictionary<int, int>();
 		}
 
-		private static ByCell _harvest = new ByCell(), _attack = new ByCell(), _capture = new ByCell();
+		private static ByCell _attack = new ByCell(), _capture = new ByCell();
 
 		private static Dictionary<int, int> CellsOf(ref ByCell cache, System.Action<Dictionary<int, int>> fill) {
 			if (cache.Frame != Time.frameCount) {
@@ -192,18 +211,6 @@ namespace OniAccess.Map.Tools {
 		private static void Add(Dictionary<int, int> counts, int cell) {
 			counts.TryGetValue(cell, out int n);
 			counts[cell] = n + 1;
-		}
-
-		// A plant the harvest tool can mark, on its cell or any cell its area
-		// covers (OccupyArea.CheckIsOccupying).
-		private static void CountHarvest(Dictionary<int, int> counts) {
-			foreach (var item in Components.HarvestDesignatables.Items) {
-				int root = Grid.PosToCell(item);
-				counts[root] = 1;
-				var area = item.area;
-				if (area == null) continue;
-				foreach (var offset in area.OccupiedCellsOffsets) counts[Grid.OffsetCell(root, offset)] = 1;
-			}
 		}
 
 		private static void CountAttack(Dictionary<int, int> counts) {

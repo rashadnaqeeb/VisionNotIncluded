@@ -66,7 +66,7 @@ namespace OniAccess.Map.Tools {
 			new ModToolInfo(typeof(CaptureTool), () => STRINGS.UI.TOOLS.CAPTURE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_CAPTURE, ToolCounts.Capture),
 			new ModToolInfo(typeof(HarvestTool), () => STRINGS.UI.TOOLS.HARVEST.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, ToolCounts.Harvest, requiresModeFirst: true,
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, countTargetsInCells: ToolCounts.Harvest, requiresModeFirst: true,
 				confirmFormatOne: () => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST_ONE),
 			new ModToolInfo(typeof(EmptyPipeTool), () => STRINGS.UI.TOOLS.EMPTY_PIPE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE, ToolCounts.EmptyPipe,
