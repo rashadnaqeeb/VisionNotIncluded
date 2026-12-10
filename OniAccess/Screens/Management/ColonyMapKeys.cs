@@ -66,7 +66,9 @@ namespace OniAccess.Screens.Management {
 				Press.Click(panel.seeAllButton);
 				return;
 			}
-			// The sidebar is hidden. Stands in for the panel's see-all toggle, which runs exactly this.
+			// Allowed direct call (pending the orchestrator's list): with the sidebar hidden there is
+			// no control to press. Stands in for ColonyDiagnosticScreen.seeAllButton, whose onClick
+			// runs exactly this.
 			Log.Warn("The diagnostics panel's see-all toggle is not shown; opening the diagnostics browser directly");
 			AllDiagnosticsScreen.Instance.Show(true);
 		}
@@ -77,7 +79,9 @@ namespace OniAccess.Screens.Management {
 				Press.Click(panel.seeAllButton);
 				return;
 			}
-			// The sidebar is hidden. Stands in for the panel's see-all toggle, which runs exactly this.
+			// Allowed direct call (pending the orchestrator's list): with the sidebar hidden there is
+			// no control to press. Stands in for PinnedResourcesPanel.seeAllButton, whose onClick
+			// runs exactly this.
 			Log.Warn("The pinned resources panel's see-all toggle is not shown; opening the resource browser directly");
 			AllResourcesScreen.Instance.Show(true);
 		}
