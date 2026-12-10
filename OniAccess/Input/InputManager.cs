@@ -313,6 +313,7 @@ namespace OniAccess.Input {
 
 				if (!fire) continue;
 				if (composing && action.Category != InputCategory.Always) continue;
+				Speech.SpeechManager.KeyPressed();
 				bool consumed = action.Category == InputCategory.UI && UiDispatch != null && UiDispatch(action);
 				if (!consumed) action.InvokePerformed();
 			}
