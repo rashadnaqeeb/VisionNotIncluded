@@ -40,7 +40,6 @@ namespace OniAccess.Screens.Details {
 				var row = new Row {
 					Minion = minion,
 					Toggle = refs.GetReference<MultiToggle>("Toggle"),
-					Name = refs.GetReference<LocText>("Label"),
 					Designation = refs.GetReference<LocText>("Designation"),
 				};
 				(minion.GetTargetGameObject().GetMyWorld().ParentWorldId == world.ParentWorldId ? here : away).Add(row);
@@ -48,11 +47,11 @@ namespace OniAccess.Screens.Details {
 
 			b.BeginStop("crew");
 			b.PushContext(STRINGS.ONIACCESS.CREW_SCREEN.AVAILABLE);
-			foreach (var row in here) b.AddItem(ControlId.Referenced(row.Minion, "crew"), Line(view.target, row, offworld: false));
+			foreach (var row in here) b.AddItem(ControlId.ForObject(row.Minion), Line(view.target, row, offworld: false));
 			b.PopContext();
 			if (away.Count > 0) {
 				b.PushContext(CREW.OFFWORLD);
-				foreach (var row in away) b.AddItem(ControlId.Referenced(row.Minion, "crew"), Line(view.target, row, offworld: true));
+				foreach (var row in away) b.AddItem(ControlId.ForObject(row.Minion), Line(view.target, row, offworld: true));
 				b.PopContext();
 			}
 		}
@@ -65,16 +64,15 @@ namespace OniAccess.Screens.Details {
 		private sealed class Row {
 			public MinionAssignablesProxy Minion;
 			public MultiToggle Toggle;
-			public LocText Name;
 			public LocText Designation;
 		}
 
 		private static NodeVtable Line(AssignmentGroupController target, Row row, bool offworld) {
 			var minion = row.Minion;
-			var name = row.Name;
 			var designation = row.Designation;
 			System.Func<string> label = () => {
-				string text = Spoken.Text(name);
+				// The row's name label holds the prefab's placeholder on the frame it opens.
+				string text = minion.GetProperName();
 				// Off-world rows carry "Offworld" here, which their heading already says.
 				string pilot = offworld ? null : Spoken.Text(designation);
 				return Spoken.IsBlank(pilot) ? text : text + ", " + pilot;

@@ -13,6 +13,9 @@ namespace OniAccess.Screens.Details {
 	/// line speaks the new text when it changes.
 	/// </summary>
 	internal sealed class LaunchButtonSection: SideScreenSection<LaunchButtonSideScreen> {
+		// The prefab's title key has no string, and the game has no title for this screen.
+		protected override string Title(LaunchButtonSideScreen screen) => null;
+
 		protected override void Build(GraphBuilder b, LaunchButtonSideScreen screen, GameObject target) {
 			// The text the game writes, found as the game finds it.
 			b.Button(screen.launchButton, () => Spoken.Text(screen.launchButton.GetComponentInChildren<LocText>())).LiveLabel();

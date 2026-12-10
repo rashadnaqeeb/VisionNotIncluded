@@ -28,6 +28,18 @@ namespace STRINGS {
 			public static LocString LIGHT_GRAY = "light gray";
 		}
 
+		// The Pixel Pack's three buttons, which are pictures with no text or tooltip.
+		public partial class PIXEL_PACK {
+			public static LocString COPY_ACTIVE_TO_STANDBY = "Copy active colors to standby";
+			public static LocString COPY_STANDBY_TO_ACTIVE = "Copy standby colors to active";
+			public static LocString SWAP_COLORS = "Swap active and standby colors";
+		}
+
+		public partial class OTHER_SIDESCREENS {
+			// The art style screen's clear button, a picture with only a tooltip
+			public static LocString CLEAR_ARTWORK = "Clear";
+		}
+
 		// (end of the rest)
 
 		// The crew assignment, the module picker and the Workshop reader.

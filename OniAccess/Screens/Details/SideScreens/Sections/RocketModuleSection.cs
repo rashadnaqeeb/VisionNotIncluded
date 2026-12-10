@@ -12,13 +12,13 @@ namespace OniAccess.Screens.Details {
 	/// the module refuses says why in its tooltip.
 	///
 	/// The name and description are read from the building: the screen's own
-	/// labels read back blank or as the prefab's placeholder after the game sets
-	/// them.
+	/// labels are hidden, and read back blank or as the prefab's placeholder.
 	/// </summary>
 	internal sealed class RocketModuleSection: SideScreenSection<RocketModuleSideScreen> {
 		protected override void Build(GraphBuilder b, RocketModuleSideScreen screen, GameObject target) {
-			b.Add(screen.moduleNameLabel, () => Text(screen.moduleNameLabel, () => screen.reorderable.GetProperName()));
-			b.Add(screen.moduleDescriptionLabel, () => Text(screen.moduleDescriptionLabel, () => screen.reorderable.GetComponent<Building>().Desc));
+			// Declared whether or not the game shows the labels: the prefab keeps them hidden.
+			b.AddItem(ControlNodes.Id(screen.moduleNameLabel), Text(screen.moduleNameLabel, () => screen.reorderable.GetProperName()));
+			b.AddItem(ControlNodes.Id(screen.moduleDescriptionLabel), Text(screen.moduleDescriptionLabel, () => screen.reorderable.GetComponent<Building>().Desc));
 			b.Button(screen.addNewModuleButton, RocketSections.TextOr(screen.addNewModuleButton, () => MODULE.ADDMODULE.LABEL));
 			b.Button(screen.changeModuleButton, RocketSections.TextOr(screen.changeModuleButton, () => MODULE.BUTTONCHANGEMODULE.LABEL));
 			b.Button(screen.removeModuleButton, () => Spoken.Text(screen.removeButtonLabel)).LiveLabel();

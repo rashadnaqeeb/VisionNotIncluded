@@ -35,6 +35,11 @@ namespace OniAccess.Screens.Details {
 				var node = ControlNodes.Choice(toggle, () => tuner.GetFutureGeyser() == geyser, () => Spoken.Text(label))
 					.WithValue(() => TunerCount(tuner, geyser))
 					.WithTooltip(() => tooltip.enabled ? Spoken.Tooltip(tooltip) : null);
+				// The game ignores a click on a geyser not yet analyzed, without a sound.
+				System.Func<bool> studied = () => geyser == null || geyser.GetComponent<Studyable>().Studied;
+				node.Announcements = new List<NodeAnnouncement>(node.Announcements) { GraphNodes.DisabledPart(studied) };
+				node.StateText = () => !studied() ? GraphNodes.Unavailable()
+					: tuner.GetFutureGeyser() == geyser ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null;
 				var id = geyser != null ? ControlId.ForObject(geyser) : ControlId.Structural("geotuner nothing");
 				b.AddItem(id, node);
 			}

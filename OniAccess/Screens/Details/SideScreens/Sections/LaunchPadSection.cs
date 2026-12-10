@@ -45,7 +45,7 @@ namespace OniAccess.Screens.Details {
 					continue;
 				}
 				var craft = crafts[match[i]];
-				b.AddItem(ControlId.Referenced(craft, "launch pad landing"), Landing(button, () => craft.Name,
+				b.AddItem(ControlId.Referenced(craft, ("launch pad landing", craft)), Landing(button, () => craft.Name,
 					() => craft.ModuleInterface.GetClusterDestinationSelector().GetDestinationPad() == pad
 						? PAD.CANCEL_LAND_BUTTON : PAD.LAND_BUTTON));
 			}

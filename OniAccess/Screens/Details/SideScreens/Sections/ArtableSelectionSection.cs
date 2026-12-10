@@ -28,7 +28,8 @@ namespace OniAccess.Screens.Details {
 			}
 			// The button's own text does not say what it does.
 			b.Button(screen.applyButton, () => (string)STRINGS.UI.FRONTEND.GRAPHICS_OPTIONS_SCREEN.APPLYBUTTON);
-			b.Button(screen.clearButton);
+			// A picture: its tooltip says what it does.
+			b.Button(screen.clearButton, () => STRINGS.ONIACCESS.OTHER_SIDESCREENS.CLEAR_ARTWORK);
 		}
 
 		// The game's decor line for a material ("Decor: +10"), with the game's sign format.

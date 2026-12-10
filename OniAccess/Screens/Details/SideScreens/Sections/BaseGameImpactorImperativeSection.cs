@@ -15,6 +15,9 @@ namespace OniAccess.Screens.Details {
 	/// here from the impactor with the same strings and formats.
 	/// </summary>
 	internal sealed class BaseGameImpactorImperativeSection: SideScreenSection<BaseGameImpactorImperativeSideScreen> {
+		// The prefab's title key has no string, and the game has no title for this screen.
+		protected override string Title(BaseGameImpactorImperativeSideScreen screen) => null;
+
 		protected override void Build(GraphBuilder b, BaseGameImpactorImperativeSideScreen screen, GameObject target) {
 			// The game shows the screen only while the impactor exists, and keeps it in this property.
 			var impactor = screen.StatusMonitor;

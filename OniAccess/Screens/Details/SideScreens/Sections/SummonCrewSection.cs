@@ -12,6 +12,9 @@ namespace OniAccess.Screens.Details {
 	/// speaks the new text.
 	/// </summary>
 	internal sealed class SummonCrewSection: SideScreenSection<SummonCrewSideScreen> {
+		// The prefab's title key has no string; the game's title for the screen.
+		protected override string Title(SummonCrewSideScreen screen) => STRINGS.UI.UISIDESCREENS.SUMMON_CREW_SIDESCREEN.TITLE;
+
 		protected override void Build(GraphBuilder b, SummonCrewSideScreen screen, GameObject target) {
 			b.Line(screen.infoLabel).WithTooltip(() => Spoken.Tooltip(screen.infoLabelTooltip));
 			b.Button(screen.button, () => Spoken.Text(screen.buttonLabel))

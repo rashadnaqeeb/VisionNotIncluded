@@ -41,9 +41,10 @@ namespace OniAccess.Screens.Details {
 			Pixels(b, screen.activeColorsContainer, screen.activeColors, pack, active: true);
 			Pixels(b, screen.standbyColorsContainer, screen.standbyColors, pack, active: false);
 
-			b.Button(screen.copyActiveToStandbyButton);
-			b.Button(screen.copyStandbyToActiveButton);
-			b.Button(screen.swapColorsButton);
+			// Pictures with no text or tooltip.
+			b.Button(screen.copyActiveToStandbyButton, () => PIXEL_PACK.COPY_ACTIVE_TO_STANDBY);
+			b.Button(screen.copyStandbyToActiveButton, () => PIXEL_PACK.COPY_STANDBY_TO_ACTIVE);
+			b.Button(screen.swapColorsButton, () => PIXEL_PACK.SWAP_COLORS);
 		}
 
 		private static void Pixels(GraphBuilder b, GameObject container, List<GameObject> slots, PixelPack pack, bool active) {
@@ -54,9 +55,9 @@ namespace OniAccess.Screens.Details {
 				var button = slots[i].GetComponent<KButton>();
 				if (!Press.Shown(button)) continue;
 				int slot = i;
+				System.Func<string> colour = () => PixelPackColors.Name(active ? pack.colorSettings[slot].activeColor : pack.colorSettings[slot].standbyColor);
 				b.AddItem(ControlNodes.Id(button),
-					ControlNodes.Button(button, () => string.Format(PIXEL_PACK.PIXEL_SLOT, slot + 1))
-						.WithValue(() => PixelPackColors.Name(active ? pack.colorSettings[slot].activeColor : pack.colorSettings[slot].standbyColor)));
+					ControlNodes.Button(button, () => string.Format(PIXEL_PACK.PIXEL_SLOT, slot + 1)).WithValue(colour).AnswersWith(colour));
 			}
 			b.EndGroup();
 		}

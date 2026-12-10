@@ -14,6 +14,9 @@ namespace OniAccess.Screens.Details {
 	/// shows the Robo-Pilot copilot only as a picture beside the pilot's name.
 	/// </summary>
 	internal sealed class AssignPilotAndCrewSection: SideScreenSection<AssignPilotAndCrewSideScreen> {
+		// The prefab's title key has no string; the game's title for the screen.
+		protected override string Title(AssignPilotAndCrewSideScreen screen) => STRINGS.UI.UISIDESCREENS.PILOT_AND_CREW_SIDESCREEN.TITLE;
+
 		protected override void Build(GraphBuilder b, AssignPilotAndCrewSideScreen screen, GameObject target) {
 			b.Add(screen.infoLabel, () => {
 				var node = GraphNodes.Text(() => Pilot(screen));

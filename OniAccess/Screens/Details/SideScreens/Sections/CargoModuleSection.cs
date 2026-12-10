@@ -14,6 +14,9 @@ namespace OniAccess.Screens.Details {
 	/// this rocket, so the texts are read from the module.
 	/// </summary>
 	internal sealed class CargoModuleSection: SideScreenSection<CargoModuleSideScreen> {
+		// The prefab's title key has no string; the game's title for the screen.
+		protected override string Title(CargoModuleSideScreen screen) => STRINGS.UI.UISIDESCREENS.CARGOMODULESIDESCREEN.TITLE;
+
 		protected override void Build(GraphBuilder b, CargoModuleSideScreen screen, GameObject target) {
 			foreach (var kv in screen.modulePanels) {
 				var collector = kv.Key;
