@@ -30,9 +30,20 @@ namespace OniAccess.Screens.FrontEnd {
 				var title = refs.GetReference("Title").GetComponent<LocText>();
 				var date = refs.GetReference("Date").GetComponent<LocText>();
 				b.AddItem(ControlNodes.Id(row), ControlNodes.Button(row, () => Spoken.Text(title))
-					.WithValue(() => Spoken.Text(date), live: false));
+					.WithValue(() => SaveDates.Split(Spoken.Text(date)), live: false));
 			}
 			b.Button(view.closeButton);
 		}
+	}
+
+	internal static class SaveDates {
+		// The game writes a save's time and date with nothing between them
+		// ("1:17:5810 / Dec / 2026": SaveScreen.AddExistingSaveFile formats
+		// "{0:H:mm:ss}" straight before the date, where the load screen puts " - "),
+		// which is heard as one number. The two are said as two parts.
+		private static readonly System.Text.RegularExpressions.Regex TimeThenDate =
+			new System.Text.RegularExpressions.Regex(@"^(\d{1,2}:\d{2}:\d{2})(\S)");
+
+		public static string Split(string text) => text == null ? null : TimeThenDate.Replace(text, "$1, $2");
 	}
 }
