@@ -218,13 +218,17 @@ namespace OniAccess.UI.Controls {
 		public static void Refused() => Sound("Negative");
 
 		/// <summary>Play one of the game's interface sounds by its name.</summary>
-		internal static void Sound(string name) {
+		internal static void Sound(string name) => PlaySound(name);
+
+		/// <summary>Plays one of the game's interface sounds. Replaced in the offline tests,
+		/// where the game's sound lookup would call into Unity's native code.</summary>
+		internal static Action<string> PlaySound = name => {
 			try {
 				KFMOD.PlayUISound(GlobalAssets.GetSound(name));
 			} catch (Exception e) {
 				// What the press did is spoken; only the sound is lost.
 				Log.Warn("The interface sound " + name + " could not be played: " + e.Message);
 			}
-		}
+		};
 	}
 }
