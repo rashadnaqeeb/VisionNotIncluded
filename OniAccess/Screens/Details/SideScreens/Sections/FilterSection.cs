@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
@@ -17,10 +18,9 @@ namespace OniAccess.Screens.Details {
 	/// An element in a folded category has never spawned, so its button is not
 	/// wired yet (see <see cref="ItemSelectionLines"/>). Pressing it first
 	/// unfolds the category with the category's own toggle, as a player would,
-	/// then finishes the spawn Unity would otherwise run on the next frame
-	/// (<c>KMonoBehaviour.Spawn</c>, which the game's own start calls and which
-	/// does nothing the second time), so the click on the element lands on a
-	/// wired button at once.
+	/// and clicks the element on the next frame, once Unity has started the row
+	/// and its button is wired. "selected" is then spoken when the game makes
+	/// the choice.
 	/// </summary>
 	internal sealed class FilterSection: SideScreenSection<FilterSideScreen> {
 		protected override void Build(GraphBuilder b, FilterSideScreen screen, GameObject target) {
@@ -38,7 +38,7 @@ namespace OniAccess.Screens.Details {
 			foreach (var entry in rows) {
 				var category = entry.Key;
 				var row = entry.Value;
-				b.AddItem(ItemSelectionLines.RowId(row), ItemSelectionLines.Row(row, () => PressRow(category, row)));
+				b.AddItem(ItemSelectionLines.RowId(row), ItemSelectionLines.Row(row, () => PressRow(screen, category, row)));
 			}
 			ItemSelectionLines.Search(b, screen);
 		}
@@ -46,9 +46,17 @@ namespace OniAccess.Screens.Details {
 		/// <summary>The order of the flat list: by name as the player reads it, ignoring case.</summary>
 		internal static int Compare(string x, string y) => string.Compare(x, y, StringComparison.CurrentCultureIgnoreCase);
 
-		private static void PressRow(SingleItemSelectionSideScreenBase.Category category, SingleItemSelectionRow row) {
+		private static void PressRow(FilterSideScreen screen, SingleItemSelectionSideScreenBase.Category category, SingleItemSelectionRow row) {
+			if (row.isSpawned) {
+				Press.Click(row.button);
+				return;
+			}
 			if (!ItemSelectionLines.IsOpen(category)) Press.Click(category.toggle);
-			if (!row.isSpawned) row.Spawn();
+			screen.StartCoroutine(ClickNextFrame(row));
+		}
+
+		private static IEnumerator ClickNextFrame(SingleItemSelectionRow row) {
+			yield return null;
 			Press.Click(row.button);
 		}
 	}
