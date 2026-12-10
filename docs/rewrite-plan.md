@@ -322,6 +322,9 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - The owner answered the provisional questions (2026-12-10); see `rulings.md`, "Decided by the owner". Changes sent: the crash dialog reader moves to the host (F1; S4 stops its own); Tab on a one-part screen and opening an empty group go silent (K1); a pending switch says its coming state plus "pending" (S1); "1 items" fixed (S2); boosters get row buttons, no Plus and Minus (S6).
 - Wave 3 state: merged M2, M4, S1, S2, S3, S5. In testing M1, M3, E1, S4, A1, S6. Not started S7 (after M3), X1.
 - Models (the owner, 2026-12-10): the complex shared work is done, so K1, K2 and K3 now run on Opus 5.5 for their remaining fixes. F1 stays on Fable 5.2 until the host's crash dialog reader is merged, then moves to Opus 5.5 too. The orchestrator stays on Fable 5.2. Everything launched from here on is Opus 5.5.
+- M1 merged (2026-12-10, `rewrite` 49b63ee8, 977 tests): one mode per game tool, drag tools with rectangles and counts, readouts for all twelve tools, copy settings and move to, sandbox. Not tested: place, harvest's mode pick, the tool groups in the action menu (a follow-up is with M1). For D1: `TOOLS.PICKER_NAME` and `COPY_SETTINGS_UNAVAILABLE` are unused.
+- F1's host crash dialog reader is built (commit 063aa817 on `rewrite-f1`), held until T1 has shown the real dialog. S4's `CrashDialogScreen.cs` and its two patches must not be merged.
+- Wave 3 state: merged M1, M2, M4, S1, S2, S3, S5. In testing M3, E1, S4, A1, S6. Not started S7 (after M3), X1.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
