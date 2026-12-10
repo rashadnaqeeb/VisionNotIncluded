@@ -165,6 +165,7 @@ namespace OniAccess.Screens.Management {
 			sheet.Region(null);
 			var add = GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.ADD_SCHEDULE, () => AddSchedule(view));
 			add.Target = view.addScheduleButton;
+			add.ExcludeFromSearch = true;
 			sheet.Line(add);
 			sheet.Finish();
 			b.PopContext();
@@ -192,6 +193,9 @@ namespace OniAccess.Screens.Management {
 				.On(ShiftKey, () => _answer = ShiftRow(row, _arg), () => _answer)
 				.On(ReorderKey, () => _answer = Reorder(row, _arg), () => _answer);
 			node.Target = row.Entry.blockButtonsByTimetableRow[row.Object][column];
+			// Blocks are not searched: letters on the grid do nothing, so a search cannot take
+			// the Space that paints.
+			node.ExcludeFromSearch = true;
 			return node;
 		}
 

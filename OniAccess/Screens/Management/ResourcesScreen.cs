@@ -78,9 +78,7 @@ namespace OniAccess.Screens.Management {
 			if (pinned.Count > 0) {
 				pinned.Sort((x, y) => x.ProperNameStripLink().CompareTo(y.ProperNameStripLink()));
 				var pinnedId = ControlId.Structural("pinned");
-				var heading = GraphNodes.Group(() => STRINGS.ONIACCESS.RESOURCES.PINNED);
-				heading.ExcludeFromSearch = true;
-				b.BeginGroup(pinnedId, heading);
+				b.BeginGroup(pinnedId, GraphNodes.Group(() => STRINGS.ONIACCESS.RESOURCES.PINNED));
 				foreach (var tag in pinned)
 					if (view.resourceRows.TryGetValue(tag, out var row)) Resource(b, view, row, "pinned:", inPinned: true);
 				b.EndGroup();
@@ -93,8 +91,9 @@ namespace OniAccess.Screens.Management {
 			categories.Sort((x, y) => x.GameObject.transform.GetSiblingIndex().CompareTo(y.GameObject.transform.GetSiblingIndex()));
 			foreach (var category in categories) {
 				var tag = category.Tag;
+				// A category is not a search hit (the search ranges over lines with nothing under
+				// them), but it is not excluded either: letters typed on it must start a search.
 				var header = GraphNodes.Group(() => ResourceHelper.BuildCategoryLabel(tag));
-				header.ExcludeFromSearch = true;
 				var id = ControlId.Referenced(category.GameObject, "category:" + tag);
 				b.BeginGroup(id, header);
 				// The game's resource rows under this category, in its order.
