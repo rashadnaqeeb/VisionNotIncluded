@@ -6,7 +6,7 @@ namespace OniAccess.Util {
 	/// restores state through the same code paths it uses for live events, which
 	/// would all be spoken. The gate closes when a scene starts loading, when
 	/// the mod is switched on and when the module starts, and opens once the
-	/// game has been unpaused for one second. The module ticks it every frame;
+	/// game has run for one second without a pause. The module ticks it every frame;
 	/// the event dispatcher asks it.
 	/// </summary>
 	internal static class LoadGate {
@@ -48,19 +48,30 @@ namespace OniAccess.Util {
 			if (!ReferenceEquals(game, _game)) {
 				_game = game;
 				Reset();
+				Log.Debug("[load gate] closed: " + (game == null ? "no game" : "a game was loaded"));
 			}
 			if (IsLoading()) {
+				if (IsReady) Log.Debug("[load gate] closed: loading");
 				Reset();
 				return;
 			}
 			if (IsReady) return;
+			// The second must be one of running: paused again before it is out,
+			// the count starts over. A game coming up can answer "running" for a
+			// frame or two (the speed controls of the game being left) before
+			// it settles paused.
+			if (IsPaused()) {
+				_sawUnpause = false;
+				return;
+			}
 			if (!_sawUnpause) {
-				if (IsPaused()) return;
 				_sawUnpause = true;
 				_unpauseTime = TimeSource();
 			}
-			if (TimeSource() - _unpauseTime >= DelayAfterUnpause)
+			if (TimeSource() - _unpauseTime >= DelayAfterUnpause) {
 				IsReady = true;
+				Log.Debug("[load gate] open");
+			}
 		}
 
 		internal static void Reset() {

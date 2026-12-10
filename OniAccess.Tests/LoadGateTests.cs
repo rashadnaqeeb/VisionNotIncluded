@@ -160,5 +160,33 @@ namespace OniAccess.Tests {
 			CleanupLoadGate();
 			return Assert("LoadGateClosesForAnotherGame", openFirst && closedSecond, $"open first={openFirst}, closed second={closedSecond}");
 		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateNeedsASecondRunningWithoutAPause() {
+			float time = 0f;
+			bool paused = false;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => paused;
+			// Running for a moment as the game comes up, then paused.
+			LoadGate.Tick();
+			time = 0.5f;
+			paused = true;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool closedWhilePaused = !LoadGate.IsReady;
+			paused = false;
+			LoadGate.Tick();
+			time = 5.9f;
+			LoadGate.Tick();
+			bool closedBeforeSecond = !LoadGate.IsReady;
+			time = 6f;
+			LoadGate.Tick();
+			bool open = LoadGate.IsReady;
+			CleanupLoadGate();
+			return Assert("LoadGateNeedsASecondRunningWithoutAPause", closedWhilePaused && closedBeforeSecond && open,
+				$"{closedWhilePaused} {closedBeforeSecond} {open}");
+		}
 	}
 }
