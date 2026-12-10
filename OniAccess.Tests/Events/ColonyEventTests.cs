@@ -74,6 +74,17 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
+		public void AnAutosaveBeforeTheGameHasRunIsSpokenOnceItRuns() {
+			_settling = true;
+			SaveAnnouncement.Saved(isAutoSave: true);
+			Wait(1);
+			Assert.Empty(_spoken);
+			_settling = false;
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Saved");
+		}
+
+		[Fact]
 		public void TrappedAndFreedEachSpeakWithTheirSound() {
 			Check(0, false);
 			Check(0, true);

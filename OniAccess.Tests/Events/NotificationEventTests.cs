@@ -247,8 +247,9 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void OnlyNotificationsAndTrappedAreHeldOverALoad() {
+		public void OnlyNotificationsSavesAndTrappedAreHeldOverALoad() {
 			Assert.True(GameEvents.Notification.HeldAtLoad);
+			Assert.True(GameEvents.Saved.HeldAtLoad);
 			Assert.True(GameEvents.DupeTrapped.HeldAtLoad);
 			Assert.False(GameEvents.DupeFreed.HeldAtLoad);
 			Assert.False(GameEvents.ResourceDiscovered.HeldAtLoad);

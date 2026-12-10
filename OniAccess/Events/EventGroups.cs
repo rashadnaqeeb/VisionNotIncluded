@@ -42,7 +42,8 @@ namespace OniAccess.Events {
 			// What stands at a load is still news once the game runs.
 			Notification = Def("notification", EventGroups.Notifications, () => STRINGS.ONIACCESS.EVENTS.NOTIFICATION, heldAtLoad: true);
 
-			Saved = Def("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED);
+			// A load replays no save: an autosave written before the game has run a second is news.
+			Saved = Def("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED, heldAtLoad: true);
 			ResourceDiscovered = Def("resource_discovered", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED);
 			DiagnosticWorsened = Def("diagnostic_worsened", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED);
 
