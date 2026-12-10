@@ -53,6 +53,7 @@ namespace OniAccess {
 			// 4. Speech, after the settings so the saved voice applies from the first word.
 			SpeechManager.Initialize();
 			SpeechManager.PlayerJustActed = () => Events.PlayerInput.JustActed;
+			TextFilter.HintKey = GameKeyHint.ForKey;
 
 			// 5. Patches. One id per generation: Dispose removes by id, and a fixed
 			// id would strip a newer generation's patches if an old Dispose ran late.
@@ -200,6 +201,7 @@ namespace OniAccess {
 			Step("core settings", CoreSettings.Reset);
 			Step("speech", SpeechManager.Shutdown);
 			Step("speech's key signal", () => SpeechManager.PlayerJustActed = null);
+			Step("key hints", () => TextFilter.HintKey = null);
 			Step("mod toggle", ModToggle.Reset);
 			Step("load gate", LoadGate.Reset);
 			Step("translation registry", TranslationLoader.Unregister);
