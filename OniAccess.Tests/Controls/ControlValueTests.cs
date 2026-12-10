@@ -74,6 +74,18 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
 		}
 
+		[Theory]
+		// One private-use character per sprite the game drew in a label (the germ icon, U+E00F).
+		[InlineData("Nutrient Bar \uE00F", "Nutrient Bar ")]
+		[InlineData("\uE00F\uE010Meal Lice", "Meal Lice")]
+		[InlineData("Bar \uFFFC", "Bar ")]
+		// The null characters of a label not yet laid out.
+		[InlineData("abc\0\0", "abc")]
+		[InlineData("plain", "plain")]
+		public void ALabelLosesThePlaceholdersTextMeshProPutsInIt(string parsed, string spoken) {
+			Assert.Equal(spoken, Spoken.WithoutPlaceholders(parsed));
+		}
+
 		[Fact]
 		public void OnlyTheFieldsOwnSelectionIsGivenUp() {
 			object field = new object();

@@ -466,6 +466,26 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void EnterOnAPickerGoesToTheNextOptionAndEnterOnASliderReadsItAgain() {
+			int at = 0;
+			string[] options = { "Above", "Below" };
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("p"), GraphNodes.Picker(() => "Activate if", () => options[at], sign => at = (at + sign + 2) % 2));
+					b.AddItem(Id("s"), GraphNodes.Slider(() => "Threshold", () => "50%", (sign, step) => { }));
+				},
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(1, at);
+			Assert.Equal(new[] { "KeyAnswer: Below" }, _nav.Take());
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: 50%" }, _nav.Take());
+		}
+
+		[Fact]
 		public void APressThatRelabelsItsButtonSaysTheNewLabelOnce() {
 			bool enabled = true;
 			_nav = new NavKit(new TestScreen {

@@ -20,20 +20,22 @@ namespace OniAccess.UI.Controls {
 	/// - With one slot: the slot's lines (<c>b.MaterialSlot</c>).
 	/// - With several slots: one group per slot, closed until the player opens
 	///   it. Its header is the slot's header with the chosen material after it
-	///   ("Select Refined Metal:, 400 kg, Copper"), and type-ahead finds the
+	///   ("Select Refined Metal: Copper, 400 kg"), and type-ahead finds the
 	///   materials inside a closed group.
 	///
 	/// <c>b.MaterialSlot(selector)</c> declares one slot, for a caller that lays
 	/// the slots out itself (<see cref="Slots"/> lists them):
 	/// - The game's header and the amount the slot needs ("Select Raw Mineral:,
-	///   400 kg"). With nothing discovered the game's header names the amount
-	///   itself ("Requires Raw Mineral: 400 kg").
+	///   400 kg"), with the chosen material and "insufficient" when the colony
+	///   lacks it ("Select Refined Metal: Copper, 400 kg, insufficient"). With
+	///   nothing discovered the game's header names the amount itself
+	///   ("Requires Raw Mineral: 400 kg").
 	/// - The game's message while no material will do ("Insufficient Raw
 	///   Mineral available", "Raw Mineral has yet to be discovered").
-	/// - One line per material toggle the game shows, in the game's order:
-	///   "Sandstone, 12.5 t, selected", or "Granite, 150 kg, unavailable" for
-	///   one the colony has too little of, then the toggle's tooltip (the
-	///   material's properties). Enter clicks the toggle; the game selects the
+	/// - One line per material toggle the game shows, those the colony has
+	///   enough of first, each part in the game's order: "Sandstone, 12.5 t,
+	///   selected", or "Granite, 150 kg, insufficient", then the toggle's
+	///   tooltip (the material's properties). Enter clicks the toggle; the game selects the
 	///   material, or refuses with its own sound.
 	/// - The chosen material's description and effects, while the game shows
 	///   them (the build menu's expanded information).
@@ -88,8 +90,12 @@ namespace OniAccess.UI.Controls {
 			var toggles = new List<KeyValuePair<Tag, KToggle>>();
 			foreach (var pair in selector.ElementToggles)
 				if (Press.Shown(pair.Value)) toggles.Add(pair);
-			// The game orders the toggles by moving them among their siblings.
-			toggles.Sort((x, y) => x.Value.transform.GetSiblingIndex().CompareTo(y.Value.transform.GetSiblingIndex()));
+			// The materials the colony has enough of first, as 1.8.2 listed them, each part
+			// in the game's order (it orders the toggles by moving them among their siblings).
+			toggles.Sort((x, y) => {
+				int enough = Enough(selector, y.Value).CompareTo(Enough(selector, x.Value));
+				return enough != 0 ? enough : x.Value.transform.GetSiblingIndex().CompareTo(y.Value.transform.GetSiblingIndex());
+			});
 			foreach (var pair in toggles)
 				b.AddItem(ControlNodes.Id(pair.Value), Material(selector, pair.Key, pair.Value));
 
@@ -100,21 +106,18 @@ namespace OniAccess.UI.Controls {
 					b.Line(effect);
 		}
 
-		// The slot's header: the game's header text, then the amount the slot
-		// needs, which the game writes on every toggle and is said once here.
-		// The game's header for a slot with nothing discovered holds the amount
-		// already.
+		// The slot's header: the game's header text, then the chosen material with the amount the
+		// slot needs, "insufficient" when the colony has too little of it, as 1.8.2's slot row
+		// said ("Select Refined Metal: Copper, 400 kg"). The game's header for a slot with
+		// nothing discovered holds the amount already.
 		private static NodeVtable Header(MaterialSelector selector, bool asGroup) {
 			// The header's text is reached as the game reaches it (UpdateHeader).
 			Func<string> label = () => Spoken.Text(selector.Headerbar.GetComponentInChildren<LocText>());
 			var parts = new List<NodeAnnouncement> {
 				GraphNodes.LabelPart(label),
-				GraphNodes.ValuePart(() => selector.LayoutContainer.activeSelf
-					? Amount(selector.activeIngredient.tag, selector.activeMass) : null),
+				GraphNodes.ValuePart(() => Chosen(selector)),
 			};
 			if (!asGroup) return new NodeVtable { ControlType = ControlTypes.Text, Announcements = parts };
-			parts.Add(GraphNodes.ValuePart(() => selector.CurrentSelectedElement.IsValid
-				? selector.CurrentSelectedElement.ProperName() : null));
 			return new NodeVtable {
 				ControlType = ControlTypes.Group,
 				Announcements = parts,
@@ -124,33 +127,46 @@ namespace OniAccess.UI.Controls {
 			};
 		}
 
+		private static string Chosen(MaterialSelector selector) {
+			if (!selector.LayoutContainer.activeSelf) return null;
+			string needed = Amount(selector.activeIngredient.tag, selector.activeMass);
+			var chosen = selector.selectedToggle;
+			if (chosen == null || !selector.CurrentSelectedElement.IsValid) return needed;
+			return string.Format(Enough(selector, chosen) ? STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_ENTRY : STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_INSUFFICIENT,
+				selector.CurrentSelectedElement.ProperName(), needed);
+		}
+
+		// The game's own test for accepting a click on the toggle: enough in the colony, or
+		// sandbox, instant build or the allow-insufficient setting.
+		private static bool Enough(MaterialSelector selector, KToggle toggle) => selector.toggleRefs[toggle].enoughMass;
+
 		/// <summary>
-		/// One material toggle: "name, amount the colony has[, selected][,
-		/// unavailable]", then the toggle's tooltip. The amount is the number the
-		/// game keeps for the toggle and writes on it, in the game's format for
-		/// a build material. The selected one is the toggle the selector holds
-		/// as selected: the toggle's own flag and picture are briefly wrong after
-		/// a refused click. "Unavailable" is the game's own test for accepting a
-		/// click on the toggle (enough in the colony, or sandbox, instant build
-		/// or the allow-insufficient setting). Enter clicks the toggle either
-		/// way, so a refusal is the game's, with its sound.
+		/// One material toggle: "name, amount the colony has[, insufficient][, selected]", then
+		/// the toggle's tooltip, as 1.8.2 said it. The amount is the number the game keeps for
+		/// the toggle and writes on it, in the game's format for a build material. The selected
+		/// one is the toggle the selector holds as selected: the toggle's own flag and picture
+		/// are briefly wrong after a refused click. "Insufficient" is the game's own test for
+		/// accepting a click on the toggle. Enter clicks the toggle either way, so a refusal is
+		/// the game's, with its sound, and the line is said again. Tab into the part of the
+		/// screen that holds the materials lands on the chosen one.
 		/// </summary>
 		public static NodeVtable Material(MaterialSelector selector, Tag material, KToggle toggle) {
 			// The game's own record for the toggle, kept as long as the toggle is.
 			var refs = selector.toggleRefs[toggle];
 			Func<string> name = () => material.ProperName();
+			Func<string> line = () => string.Format(refs.enoughMass ? STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_ENTRY : STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_INSUFFICIENT,
+				name(), Amount(material, refs.heldMass));
 			Func<bool> selected = () => selector.selectedToggle == toggle;
 			bool refused = false;
 			return new NodeVtable {
 				ControlType = ControlTypes.RadioButton,
 				Announcements = new List<NodeAnnouncement> {
-					GraphNodes.LabelPart(name),
-					GraphNodes.ValuePart(() => Amount(material, refs.heldMass)),
+					GraphNodes.LabelPart(line),
 					GraphNodes.SelectedPart(selected),
-					GraphNodes.DisabledPart(() => refs.enoughMass),
 				},
 				SearchText = name,
-				StateText = () => refused ? GraphNodes.Unavailable()
+				LandHere = selected,
+				StateText = () => refused ? line()
 					: selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null,
 				OnActivate = () => {
 					refused = !refs.enoughMass;

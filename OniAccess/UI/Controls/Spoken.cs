@@ -28,8 +28,29 @@ namespace OniAccess.UI.Controls {
 				text.ForceMeshUpdate(ignoreActiveState: true, forceTextReparsing: true);
 				parsed = text.GetParsedText();
 			}
-			return IsBlank(parsed) ? text.text : parsed;
+			return WithoutPlaceholders(IsBlank(parsed) ? text.text : parsed);
 		}
+
+		/// <summary>
+		/// A parsed text without the characters TextMeshPro puts where it drew a
+		/// picture (U+E000 to U+F8FF, one per sprite: the germ and freshness icons
+		/// on a stored item) and the object replacement character, and without
+		/// the null characters of a label it has not laid out. A voice reads them
+		/// as stray symbols, and the speech filter cannot know what they stood
+		/// for. The words are not changed.
+		/// </summary>
+		public static string WithoutPlaceholders(string text) {
+			if (string.IsNullOrEmpty(text)) return text;
+			int i = 0;
+			while (i < text.Length && !IsPlaceholder(text[i])) i++;
+			if (i == text.Length) return text;
+			var sb = new StringBuilder(text.Length);
+			foreach (char c in text)
+				if (!IsPlaceholder(c)) sb.Append(c);
+			return sb.ToString();
+		}
+
+		private static bool IsPlaceholder(char c) => (c >= '\uE000' && c <= '\uF8FF') || c == '\uFFFC' || c == '\0';
 
 		/// <summary>The texts the game shows under one object, in its own order,
 		/// joined with commas. Hidden and empty texts are left out.</summary>
@@ -166,13 +187,7 @@ namespace OniAccess.UI.Controls {
 		public static string CleanTooltip(string text) {
 			if (string.IsNullOrEmpty(text)) return text;
 
-			var sb = new StringBuilder(text.Length);
-			foreach (char c in text) {
-				if (c >= '\uE000' && c <= '\uF8FF') continue;
-				if (c == '\uFFFC') continue;
-				sb.Append(c);
-			}
-			text = sb.ToString();
+			text = WithoutPlaceholders(text);
 
 			// The game separates a tooltip's fields with new lines and bullets,
 			// which become pauses; a line wrapped in mid-sentence reads on.

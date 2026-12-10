@@ -95,8 +95,18 @@ namespace OniAccess.Screens.Common {
 					.WithValue(() => KeyOf(view, row), live: false));
 			}
 			b.PopContext();
-			b.Button(view.resetButton, () => STRINGS.ONIACCESS.KEY_BINDINGS.RESET_ALL)
-				.StateText = () => STRINGS.ONIACCESS.KEY_BINDINGS.BINDINGS_RESET;
+			var reset = b.Button(view.resetButton, () => STRINGS.ONIACCESS.KEY_BINDINGS.RESET_ALL);
+			reset.StateText = () => STRINGS.ONIACCESS.KEY_BINDINGS.BINDINGS_RESET;
+			// After the reset the player starts again on the first binding, as in 1.8.2: focus
+			// moves there in silence, and the answer is the reset's own line.
+			var press = reset.OnActivate;
+			reset.OnActivate = () => {
+				press?.Invoke();
+				foreach (var row in Rows(view)) {
+					Navigation.FocusNode(row.Id, quiet: true);
+					break;
+				}
+			};
 			b.Button(view.backButton);
 		}
 

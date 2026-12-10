@@ -99,9 +99,9 @@ namespace OniAccess.UI.Controls {
 		public static void Tick() {
 			if (!Active) return;
 			if (_field == null) {
-				// The game destroyed the field under the edit.
+				// The game destroyed the field under the edit: the game's doing, so queued.
 				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
-				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.LiveChange);
 				Finish(confirmed: false);
 				return;
 			}

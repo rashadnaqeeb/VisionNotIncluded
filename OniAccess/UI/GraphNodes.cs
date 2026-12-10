@@ -195,12 +195,15 @@ namespace OniAccess.UI {
 				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
 				// A disabled control gets the step too: its handler refuses it with the game's sound.
 				OnAdjust = (sign, step) => adjust?.Invoke(sign, step),
+				// Enter reads the value again, as 1.8.2 (its state line is the value).
+				OnActivate = () => { },
 			};
 		}
 
 		/// <summary>A choice among a few options, stepped through in place ("label, option[,
 		/// unavailable][, picker]"): Right and Left call <paramref name="step"/> with +1 or -1,
-		/// which picks the next or the previous option, and the option is spoken.</summary>
+		/// which picks the next or the previous option, and the option is spoken. Enter is
+		/// Right.</summary>
 		public static NodeVtable Picker(Func<string> label, Func<string> value, Action<int> step,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
 			return new NodeVtable {
@@ -213,6 +216,8 @@ namespace OniAccess.UI {
 				SearchText = label,
 				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
 				OnAdjust = Adjust.OneSize(sign => step?.Invoke(sign)),
+				// Enter goes to the next option, as 1.8.2.
+				OnActivate = () => step?.Invoke(1),
 			};
 		}
 

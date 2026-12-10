@@ -150,7 +150,7 @@ Rules the nodes follow, so a screen does not have to:
 - A press on a disabled control is still sent. The control refuses it with the game's own sound, and "unavailable" is said again.
 - A value that changes while focused is spoken by itself: the value part of a node is live.
 - A label that ends in a colon, as many of the game's do, leads into its value with a space, not a comma: "Threshold: 1000 g". Pass the game's label as it is.
-- After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
+- After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not. Enter on a picker goes to the next option; Enter on a slider reads its value again.
 - A press that changes its own line (a button the game relabels when pressed, a value the click sets) is answered with the changed part, once, when the game changes it in the click or within half a second. Nothing for the screen to write: do not give such a button a state line of its own. A label that changes with no press is not spoken; make it a value (`.WithValue`) if the player should hear it change.
 - Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 
@@ -227,7 +227,7 @@ Nothing to do. The game's confirm dialog, its dialog with a list of buttons, its
 
 ## Shared readers
 
-- `b.MaterialPanel(panel)` and `b.MaterialSlot(selector)` (`OniAccess/UI/Controls/MaterialPanelNodes.cs`): the game's `MaterialSelectionPanel`, wherever a screen hosts one. One slot's materials as lines ("Sandstone, 12.5 t, selected"; one the colony lacks says "unavailable"), several slots as one group each; Enter clicks the game's toggle. The panel's priority and rotate buttons are the host screen's.
+- `b.MaterialPanel(panel)` and `b.MaterialSlot(selector)` (`OniAccess/UI/Controls/MaterialPanelNodes.cs`): the game's `MaterialSelectionPanel`, wherever a screen hosts one. One slot's materials as lines, those the colony has enough of first ("Sandstone, 12.5 t, selected"; "Granite, 150 kg, insufficient"), and a header naming the chosen material ("Select Refined Metal: Copper, 400 kg"); several slots as one group each; Enter clicks the game's toggle, and Tab into the part lands on the chosen material. The panel's priority and rotate buttons are the host screen's.
 - `b.FacadePanel(panel)` (`FacadePanelNodes.cs`): the game's `FacadeSelectionPanel`: one line per blueprint, "name, selected", then the supply closet button.
 - `TextLinks.In(richText)` and `TextLinks.InLabel(label)` (`TextLinks.cs`): the `<link="ID">text</link>` tags of a text as a list of id and shown text, in order, for a screen that declares a line to follow each. Read the label's raw `text`, not the parsed text, which has no tags. Following a link is the screen's.
 - None of these opens a Tab stop: call `b.BeginStop` first, or add them to a stop of your own.
