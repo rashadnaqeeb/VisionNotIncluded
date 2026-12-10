@@ -5,9 +5,8 @@ namespace OniAccess.Tests {
 	public class LoadGateTests {
 		private static (string, bool, string) Assert(string name, bool ok, string detail = "") => (name, ok, ok ? "OK" : detail);
 
-		// The gate asks the game whether a scene is loading; no game here.
+		// The gate asks for the loaded game; none here.
 		static LoadGateTests() {
-			LoadGate.IsLoading = () => false;
 			LoadGate.CurrentGame = () => null;
 		}
 

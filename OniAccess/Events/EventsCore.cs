@@ -17,7 +17,10 @@ namespace OniAccess.Events {
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
 			EventDispatcher.Speak = text => Tts.Speak(text, SpeechKind.Event);
 			EventDispatcher.Answer = text => Tts.Speak(text, SpeechKind.KeyAnswer);
-			// While the mod is off or a scene loads, nothing is spoken or kept.
+			// While the mod is off, nothing is spoken or kept. The game's flag is up
+			// from the Update that asks for a scene to the end of that frame: no
+			// tick sees it, but what the game raises in the rest of that frame does,
+			// and is dropped. The swap itself is heard from LoadGate.BeforeSceneLoad.
 			EventDispatcher.Loading = () => !ModToggle.IsEnabled || App.isLoading;
 			// From a load until the game has run for a second, only answers to the
 			// player's keys are spoken; what is raised is dropped, or held if its

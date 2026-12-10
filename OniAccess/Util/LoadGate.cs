@@ -9,14 +9,14 @@ namespace OniAccess.Util {
 	/// game has run for one second without a pause. The module ticks it every frame;
 	/// the event dispatcher asks it.
 	///
-	/// A load is seen three ways, because the game's own flag is not enough:
+	/// A load is seen two ways, neither of them the game's own flag:
 	/// <c>App.isLoading</c> is set by the Update that asks for a scene and
-	/// cleared in the LateUpdate of the same frame, and the module ticks before
-	/// the game's Updates, so a tick sees it only when the mod's own press
-	/// started the load. The game's call before it swaps scenes
-	/// (<see cref="SceneLoading"/>) closes the gate at that moment and tells
-	/// whoever must act before the old scene is gone; and a game object other
-	/// than the one last seen is a load whenever the gate is asked.
+	/// cleared in the LateUpdate of the same frame, and the gate ticks before
+	/// anything of that frame can set it, so a tick never sees it. The game's
+	/// call before it swaps scenes (<see cref="SceneLoading"/>) closes the gate
+	/// at that moment and tells whoever must act before the old scene is gone;
+	/// and a game object other than the one last seen is a load whenever the
+	/// gate is asked.
 	/// </summary>
 	internal static class LoadGate {
 		private const float DelayAfterUnpause = 1.0f;
@@ -54,20 +54,12 @@ namespace OniAccess.Util {
 			return speed != null ? speed.IsPaused : CurrentGame() != null;
 		};
 
-		/// <summary>Injectable load check for offline testing.</summary>
-		internal static Func<bool> IsLoading = () => App.isLoading;
-
 		internal static void Tick() {
 			var game = CurrentGame();
 			if (!ReferenceEquals(game, _game)) {
 				_game = game;
 				Reset();
 				Log.Debug("[load gate] closed: " + (game == null ? "no game" : "a game was loaded"));
-			}
-			if (IsLoading()) {
-				if (_ready) Log.Debug("[load gate] closed: loading");
-				Reset();
-				return;
 			}
 			if (_ready) return;
 			// The second must be one of running: paused again before it is out,

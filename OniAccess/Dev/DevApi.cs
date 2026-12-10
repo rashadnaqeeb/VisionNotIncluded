@@ -19,7 +19,6 @@ namespace OniAccess.Dev {
 
 		/// <summary>The game's state in one word: menu, loading or ingame.</summary>
 		public static string Scene() {
-			if (App.isLoading) return "loading";
 			if (Game.Instance == null) return "menu";
 			return Game.Instance.GameStarted() && !Game.Instance.IsLoading() ? "ingame" : "loading";
 		}
