@@ -5,107 +5,82 @@ using OniAccess.Util;
 using UnityEngine;
 
 namespace OniAccess.Audio {
-	public class Sonifier: MonoBehaviour {
-		internal static Sonifier Instance { get; private set; }
+	/// <summary>
+	/// The flow tone: one looping sine at 262 Hz (about C4) in a one-second
+	/// buffer, so the loop holds whole cycles and has no seam. Its pitch is
+	/// 2 to the power of the fill, so empty is C4 and full is C5. Its loudness
+	/// is the share of the last 6 frames in which anything was there, mapped
+	/// from silence (-60 dB) to the volume setting, eased over 100 ms; it fades
+	/// in and out over 10 ms when it starts and stops, so it never clicks.
+	/// <see cref="SonifierController"/> says what to play.
+	/// </summary>
+	internal static class Sonifier {
+		private const float BaseFrequencyHz = 262f;
+		private const float OctaveRatio = 2.0f;
+		private const float SilenceDb = -60f;
+		private const float VolumeFadeSeconds = 0.1f;
+		private const float FadeSeconds = 0.01f;
+		private const int PresenceBufferSize = 6;
 
-		// Base pitch: C4 (middle C). Change these to shift the octave.
-		const float BaseFrequencyHz = 262f;
-		const float OctaveRatio = 2.0f;
+		private static readonly float[] _presence = new float[PresenceBufferSize];
+		private static int _presenceIndex, _presenceCount;
 
-		// Volume mapping
-		const float SilenceDb = -60f;
-		static float MaxVolume => ConfigManager.Config.FlowSonificationVolume;
-		const float VolumeFadeSeconds = 0.1f;
+		private static Sound _tone;
+		private static Channel _channel;
+		private static bool _playing;
+		private static float _fadeGain, _fadeTarget, _smoothedVolume;
 
-		// Fade ramp to prevent click artifacts on start/stop
-		const float FadeSeconds = 0.01f;
+		public static bool Playing => _playing;
 
-		// ~100ms window at 60fps
-		const int PresenceBufferSize = 6;
+		public static void Start() => _tone = ToneGenerator.CreateLoopingSineWave(BaseFrequencyHz, 1.0f);
 
-		// Ring buffer for running average (presence samples)
-		private float[] _presenceBuffer;
-		private int _presenceIndex;
-		private int _presenceCount;
-
-		private Sound _toneSound;
-		private Channel _channel;
-		private bool _playing;
-
-		// Fade state
-		private float _fadeGain;
-		private float _fadeTarget;
-		private float _smoothedVolume;
-
-		// Temporary diagnostics for audio channel leak investigation
-		const float DiagnosticIntervalSeconds = 60f;
-		private float _diagnosticTimer = DiagnosticIntervalSeconds;
-
-		private void Awake() {
-			Instance = this;
-			_toneSound = ToneGenerator.CreateLoopingSineWave(BaseFrequencyHz, 1.0f);
-
-			_presenceBuffer = new float[PresenceBufferSize];
+		public static void Dispose() {
+			StopChannel();
+			if (_tone.hasHandle()) _tone.release();
+			_tone = default;
 		}
 
-		private void OnDestroy() {
-			Stop();
-			if (_toneSound.hasHandle())
-				_toneSound.release();
-			if (Instance == this)
-				Instance = null;
+		/// <summary>Every frame while a cell is sonified: its fill (0 is empty,
+		/// 1 full, more for an overloaded circuit) and whether anything is there.</summary>
+		public static void UpdateTone(float fillRatio, bool hasContents) {
+			if (!_playing) StartChannel();
+			RecordPresence(hasContents ? 1f : 0f);
+			if (_channel.hasHandle()) _channel.setPitch(Mathf.Pow(OctaveRatio, fillRatio));
 		}
 
-		private void Update() {
-			SonifierController.Instance.Tick();
-			UpdateDiagnostics();
-
+		/// <summary>Fade out and stop.</summary>
+		public static void Stop() {
 			if (!_playing) return;
+			if (_fadeTarget > 0f) AudioTrace.Write("flow tone: stop");
+			_fadeTarget = 0f;
+			if (_fadeGain <= 0f) StopChannel();
+		}
 
-			// Advance fade
+		/// <summary>Stop at once, without the fade.</summary>
+		public static void StopNow() => StopChannel();
+
+		/// <summary>Every frame: the fades.</summary>
+		public static void Tick() {
+			if (!_playing) return;
+			float delta = Time.unscaledDeltaTime;
 			if (_fadeGain != _fadeTarget) {
-				float fadeStep = Time.unscaledDeltaTime / FadeSeconds;
-				_fadeGain = Mathf.MoveTowards(_fadeGain, _fadeTarget, fadeStep);
+				_fadeGain = Mathf.MoveTowards(_fadeGain, _fadeTarget, delta / FadeSeconds);
 				if (_fadeGain <= 0f && _fadeTarget <= 0f) {
 					StopChannel();
 					return;
 				}
 			}
-
-			// Smooth volume toward target to prevent artifacts
 			if (_channel.hasHandle()) {
-				float targetVolume = ComputeVolume();
-				float fadeStep = Time.unscaledDeltaTime / VolumeFadeSeconds;
-				_smoothedVolume = Mathf.MoveTowards(_smoothedVolume, targetVolume, fadeStep);
+				_smoothedVolume = Mathf.MoveTowards(_smoothedVolume, TargetVolume(), delta / VolumeFadeSeconds);
 				_channel.setVolume(_smoothedVolume * _fadeGain);
 			}
 		}
 
-		public void UpdateTone(float fillRatio, bool hasContents) {
-			if (!_playing)
-				StartChannel();
-
-			RecordPresence(hasContents ? 1f : 0f);
-
-			if (_channel.hasHandle()) {
-				float pitch = Mathf.Pow(OctaveRatio, fillRatio);
-				_channel.setPitch(pitch);
-			}
-		}
-
-		public void Stop() {
-			if (!_playing) return;
-			_fadeTarget = 0f;
-			// If fade is already at zero, stop immediately
-			if (_fadeGain <= 0f)
-				StopChannel();
-		}
-
-		private void StartChannel() {
-			if (!_toneSound.hasHandle()) return;
-			var result = RuntimeManager.CoreSystem.playSound(
-				_toneSound, default(ChannelGroup), true, out _channel);
+		private static void StartChannel() {
+			if (!_tone.hasHandle()) return;
+			var result = RuntimeManager.CoreSystem.playSound(_tone, default(ChannelGroup), true, out _channel);
 			if (result != RESULT.OK) {
+				// The player hears no flow until the next cell tries again.
 				Log.Warn($"Sonifier: playSound failed: {result}");
 				return;
 			}
@@ -115,12 +90,14 @@ namespace OniAccess.Audio {
 			_playing = true;
 			_fadeGain = 0f;
 			_fadeTarget = 1f;
-			ClearPresenceBuffer();
+			Array.Clear(_presence, 0, _presence.Length);
+			_presenceIndex = 0;
+			_presenceCount = 0;
+			AudioTrace.Write($"flow tone: start, volume {AudioSettings.FlowVolume:0.00} at full presence");
 		}
 
-		private void StopChannel() {
-			if (_channel.hasHandle())
-				_channel.stop();
+		private static void StopChannel() {
+			if (_channel.hasHandle()) _channel.stop();
 			_channel = default;
 			_playing = false;
 			_fadeGain = 0f;
@@ -128,52 +105,18 @@ namespace OniAccess.Audio {
 			_smoothedVolume = 0f;
 		}
 
-		private void RecordPresence(float value) {
-			if (_presenceIndex >= _presenceBuffer.Length)
-				_presenceIndex = 0;
-			_presenceBuffer[_presenceIndex] = value;
-			_presenceIndex++;
-			if (_presenceCount < _presenceBuffer.Length)
-				_presenceCount++;
+		private static void RecordPresence(float value) {
+			if (_presenceIndex >= _presence.Length) _presenceIndex = 0;
+			_presence[_presenceIndex++] = value;
+			if (_presenceCount < _presence.Length) _presenceCount++;
 		}
 
-		private void ClearPresenceBuffer() {
-			Array.Clear(_presenceBuffer, 0, _presenceBuffer.Length);
-			_presenceIndex = 0;
-			_presenceCount = 0;
-		}
-
-		private void UpdateDiagnostics() {
-			_diagnosticTimer -= Time.unscaledDeltaTime;
-			if (_diagnosticTimer > 0f) return;
-			_diagnosticTimer = DiagnosticIntervalSeconds;
-
-			var result = RuntimeManager.CoreSystem.getChannelsPlaying(
-				out int total, out int real);
-			if (result != RESULT.OK) return;
-
-			int ours = (_playing ? 1 : 0)
-				+ (ShapeEarconPlayer.Instance?.ActiveChannelCount ?? 0)
-				+ (EarconScheduler.Instance?.ActiveChannelCount ?? 0)
-				+ (FollowMovementEarcon.Instance?.ActiveChannelCount ?? 0);
-
-			if (total > 100)
-				Log.Warn($"FMOD channels: {total} total ({real} real), mod owns {ours}");
-			else
-				Log.Info($"FMOD channels: {total} total ({real} real), mod owns {ours}");
-		}
-
-		private float ComputeVolume() {
+		private static float TargetVolume() {
 			if (_presenceCount == 0) return 0f;
-
 			float sum = 0f;
-			for (int i = 0; i < _presenceCount; i++)
-				sum += _presenceBuffer[i];
+			for (int i = 0; i < _presenceCount; i++) sum += _presence[i];
 			float average = sum / _presenceCount;
-
-			// Map average to dB: at average=1 → 0dB, at average=0 → SilenceDb
-			float gainDb = SilenceDb * (1f - average);
-			return Mathf.Pow(10f, gainDb / 20f) * MaxVolume;
+			return Mathf.Pow(10f, SilenceDb * (1f - average) / 20f) * AudioSettings.FlowVolume;
 		}
 	}
 }

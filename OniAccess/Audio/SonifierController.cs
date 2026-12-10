@@ -1,156 +1,104 @@
-using OniAccess.ConduitTracking;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.ConduitTracking;
 
 namespace OniAccess.Audio {
-	public class SonifierController {
-		public static SonifierController Instance { get; private set; }
+	/// <summary>
+	/// What the flow tone plays. A landing on a liquid pipe in the Plumbing
+	/// overlay, a gas pipe in Ventilation, a rail in Conveyor, or a wire on a
+	/// circuit in Power starts it; it is sampled again every frame until the
+	/// cursor lands elsewhere, the overlay changes to one without flow, the
+	/// setting goes off, or the mod or the game goes.
+	///
+	/// - Liquid and gas: the cell's mass over the pipe's maximum. An empty
+	///   bridge input is read at the bridge's output, because the bridge drains
+	///   its input every step.
+	/// - Rail: the mass of the one item on the cell over the rail's maximum.
+	/// - Power: watts used over the circuit's safe maximum, not clamped, so an
+	///   overloaded circuit sounds above the octave.
+	/// </summary>
+	internal static class SonifierController {
+		private static int _cell = Grid.InvalidCell;
+		// Null while nothing is sonified.
+		private static UtilityType _network;
 
-		private enum SonifierMode { None, Conduit, Power }
-
-		private int _activeCell = Grid.InvalidCell;
-		private SonifierMode _activeMode = SonifierMode.None;
-		private ConduitType _activeConduitType = ConduitType.None;
-
-		public SonifierController() {
-			Instance = this;
-		}
-
-		public void OnCursorMoved(int cell, HashedString overlayMode) {
-			if (!ConfigManager.Config.FlowSonification) {
-				Deactivate();
+		public static void OnCursorMoved(int cell, HashedString overlayMode) {
+			var network = AudioSettings.Flow ? UtilityNetworks.ForOverlay(overlayMode) : null;
+			bool sonified = network == UtilityNetworks.Power
+				? Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) != null
+				: network != null && network.HasFlow && HasConduit(network, cell);
+			if (!sonified) {
+				Stop();
 				return;
 			}
-
-			if (!Grid.IsValidCell(cell)) {
-				Deactivate();
-				return;
-			}
-
-			if (overlayMode == OverlayModes.Power.ID) {
-				if (Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) == null) {
-					Deactivate();
-					return;
-				}
-				_activeCell = cell;
-				_activeMode = SonifierMode.Power;
-				_activeConduitType = ConduitType.None;
-				SampleAndUpdate();
-				return;
-			}
-
-			var conduitType = GetConduitType(overlayMode);
-			if (conduitType == ConduitType.None || !HasConduit(conduitType, cell)) {
-				Deactivate();
-				return;
-			}
-
-			_activeCell = cell;
-			_activeMode = SonifierMode.Conduit;
-			_activeConduitType = conduitType;
-			SampleAndUpdate();
+			_cell = cell;
+			_network = network;
+			AudioTrace.Write($"flow tone: {network} at {cell}");
+			Sample();
 		}
 
-		public void OnOverlayChanged(HashedString newMode) {
-			if (newMode != OverlayModes.Power.ID && GetConduitType(newMode) == ConduitType.None)
-				Deactivate();
-		}
-
-		public void Tick() {
-			if (_activeMode == SonifierMode.None) return;
-			SampleAndUpdate();
-		}
-
-		public void Stop() {
-			Deactivate();
-		}
-
-		private void Deactivate() {
-			_activeCell = Grid.InvalidCell;
-			_activeMode = SonifierMode.None;
-			_activeConduitType = ConduitType.None;
-			Sonifier.Instance.Stop();
-		}
-
-		private void SampleAndUpdate() {
-			if (_activeMode == SonifierMode.Power) {
-				SamplePower();
+		/// <summary>Every frame.</summary>
+		public static void Tick() {
+			if (_network == null) return;
+			if (!AudioSettings.Flow || !StillShown(UtilityNetworks.ActiveOverlay)) {
+				Stop();
 				return;
 			}
-			if (_activeConduitType == ConduitType.Solid) {
-				SampleRail();
-				return;
-			}
-			var flow = GetConduitFlow(_activeConduitType);
-			var contents = flow.GetContents(_activeCell);
-			if (contents.mass <= 0f
-					&& BridgeFlowCapture.TryGetOutputCell(
-						_activeCell, out int outputCell,
-						out ConduitType bridgeType)
-					&& bridgeType == _activeConduitType) {
+			Sample();
+		}
+
+		public static void Stop() {
+			_cell = Grid.InvalidCell;
+			_network = null;
+			Sonifier.Stop();
+		}
+
+		// As in 1.8.2: the tone goes on through a change to another overlay
+		// with flow, and stops on a change to one without.
+		private static bool StillShown(HashedString overlay) {
+			var network = UtilityNetworks.ForOverlay(overlay);
+			return network != null && (network == UtilityNetworks.Power || network.HasFlow);
+		}
+
+		private static bool HasConduit(UtilityType network, int cell) =>
+			network.SolidFlow != null ? network.SolidFlow.HasConduit(cell) : network.FluidFlow.HasConduit(cell);
+
+		private static void Sample() {
+			if (_network == UtilityNetworks.Power) SamplePower();
+			else if (_network.SolidFlow != null) SampleRail();
+			else SampleFluid();
+		}
+
+		private static void SampleFluid() {
+			var flow = _network.FluidFlow;
+			var contents = flow.GetContents(_cell);
+			if (contents.mass <= 0f && BridgeFlowCapture.TryGetOutputCell(_network, _cell, out int outputCell))
 				contents = flow.GetContents(outputCell);
-			}
-			float maxMass = GetMaxMass(_activeConduitType);
-			float fillRatio = UnityEngine.Mathf.Clamp01(contents.mass / maxMass);
-			bool hasContents = contents.mass > 0f;
-			Sonifier.Instance.UpdateTone(fillRatio, hasContents);
+			float max = _network.ConduitType == ConduitType.Liquid ? ConduitFlow.MAX_LIQUID_MASS : ConduitFlow.MAX_GAS_MASS;
+			Sonifier.UpdateTone(UnityEngine.Mathf.Clamp01(contents.mass / max), contents.mass > 0f);
 		}
 
-		private void SamplePower() {
-			ushort circuitID = Game.Instance.circuitManager.GetCircuitID(_activeCell);
-			if (circuitID == ushort.MaxValue) {
-				Sonifier.Instance.UpdateTone(0f, false);
+		private static void SamplePower() {
+			var circuits = Game.Instance.circuitManager;
+			ushort circuit = circuits.GetCircuitID(_cell);
+			if (circuit == ushort.MaxValue) {
+				Sonifier.UpdateTone(0f, false);
 				return;
 			}
-			float wattsUsed = Game.Instance.circuitManager.GetWattsUsedByCircuit(circuitID);
-			float maxWatts = Game.Instance.circuitManager.GetMaxSafeWattageForCircuit(circuitID);
-			float fillRatio = maxWatts > 0f ? wattsUsed / maxWatts : 0f;
-			Sonifier.Instance.UpdateTone(fillRatio, wattsUsed > 0f);
+			float used = circuits.GetWattsUsedByCircuit(circuit);
+			float max = circuits.GetMaxSafeWattageForCircuit(circuit);
+			Sonifier.UpdateTone(max > 0f ? used / max : 0f, used > 0f);
 		}
 
-		// A rail cell holds at most one item; pitch follows its mass against the
-		// largest chunk a Conveyor Loader puts down.
-		private void SampleRail() {
-			var flow = Game.Instance.solidConduitFlow;
+		// A rail cell holds at most one item.
+		private static void SampleRail() {
+			var flow = _network.SolidFlow;
 			// Null when the cell is empty or its item was destroyed in transit.
-			var pickupable = flow.GetPickupable(flow.GetContents(_activeCell).pickupableHandle);
+			var pickupable = flow.GetPickupable(flow.GetContents(_cell).pickupableHandle);
 			if (pickupable == null) {
-				Sonifier.Instance.UpdateTone(0f, false);
+				Sonifier.UpdateTone(0f, false);
 				return;
 			}
-			float mass = pickupable.PrimaryElement.Mass;
-			float fillRatio = UnityEngine.Mathf.Clamp01(mass / SolidConduitFlow.MAX_SOLID_MASS);
-			Sonifier.Instance.UpdateTone(fillRatio, true);
-		}
-
-		private static ConduitType GetConduitType(HashedString overlayMode) {
-			if (overlayMode == OverlayModes.LiquidConduits.ID)
-				return ConduitType.Liquid;
-			if (overlayMode == OverlayModes.GasConduits.ID)
-				return ConduitType.Gas;
-			if (overlayMode == OverlayModes.SolidConveyor.ID)
-				return ConduitType.Solid;
-			return ConduitType.None;
-		}
-
-		private static bool HasConduit(ConduitType type, int cell) {
-			if (type == ConduitType.Solid)
-				return Game.Instance.solidConduitFlow.HasConduit(cell);
-			return GetConduitFlow(type).HasConduit(cell);
-		}
-
-		private static ConduitFlow GetConduitFlow(ConduitType type) {
-			switch (type) {
-				case ConduitType.Liquid: return Game.Instance.liquidConduitFlow;
-				case ConduitType.Gas: return Game.Instance.gasConduitFlow;
-				default: return null;
-			}
-		}
-
-		private static float GetMaxMass(ConduitType type) {
-			switch (type) {
-				case ConduitType.Liquid: return ConduitFlow.MAX_LIQUID_MASS;
-				case ConduitType.Gas: return ConduitFlow.MAX_GAS_MASS;
-				default: return 1f;
-			}
+			Sonifier.UpdateTone(UnityEngine.Mathf.Clamp01(pickupable.PrimaryElement.Mass / SolidConduitFlow.MAX_SOLID_MASS), true);
 		}
 	}
 }

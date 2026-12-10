@@ -1,144 +1,56 @@
-using System.Collections;
-using System.Collections.Generic;
-using System.IO;
-using FMOD;
-using FMODUnity;
-using OniAccess.Util;
-using UnityEngine;
-
 namespace OniAccess.Audio {
-	public class EarconScheduler: MonoBehaviour {
-		public static EarconScheduler Instance { get; private set; }
+	/// <summary>
+	/// The landing earcons of a cell, in order: temperature band, passability,
+	/// utility presence. A new cell cancels the sequence still waiting and
+	/// stops its channels; a sequence that has played out rings on.
+	///
+	/// Also the one-shot clip a game event plays (the Auto-Sweeper's pickup),
+	/// on its own channel: a cursor move neither cancels it nor is cancelled
+	/// by it, and a second one-shot stops the first.
+	/// </summary>
+	internal static class EarconScheduler {
+		private static readonly Sequencer _sequence = new Sequencer("earcons");
+		private static readonly Sequencer _oneShot = new Sequencer("one-shot") { Holds = true };
+		private static readonly EarconBatches _batches = new EarconBatches(_sequence);
+		private static readonly TemperatureBandEarconSet _temperatureBand = new TemperatureBandEarconSet();
+		private static readonly EarconSet[] _sets = {
+			_temperatureBand,
+			new PassabilityEarconSet(),
+			new UtilityPresenceEarconSet(),
+		};
 
-		private const float BatchDelaySeconds = 0.05f;
-
-		private AudioLibrary _library;
-		private Coroutine _activeSequence;
-		private readonly List<Channel> _activeChannels = new List<Channel>();
-		private Channel _oneShotChannel;
-		private readonly List<EarconSet> _sets = new List<EarconSet>();
-		private TemperatureBandEarconSet _temperatureBandSet;
-
-		internal int ActiveChannelCount =>
-			_activeChannels.Count + (_oneShotChannel.hasHandle() ? 1 : 0);
-
-		private void Awake() {
-			Instance = this;
-			try {
-				_library = new AudioLibrary();
-				string audioDir = Path.Combine(Mod.ModDir, "audio");
-				_library.Load(audioDir);
-
-				_temperatureBandSet = new TemperatureBandEarconSet();
-				RegisterSet(_temperatureBandSet);
-				RegisterSet(new PassabilityEarconSet());
-				RegisterSet(new UtilityPresenceEarconSet());
-			} catch (System.Exception ex) {
-				Log.Error($"EarconScheduler.Awake failed: {ex}");
-			}
-		}
-
-		private void RegisterSet(EarconSet set) {
-			_sets.Add(set);
-			_sets.Sort((a, b) => a.Priority.CompareTo(b.Priority));
-		}
-
-		public void PlayForCell(int cell, HashedString overlayMode) {
-			var allBatches = new List<SoundBatch>();
+		public static void PlayForCell(int cell, HashedString overlayMode) {
+			_sequence.Cancel();
+			_batches.Reset();
 			foreach (var set in _sets) {
-				if (!set.IsActive(overlayMode) || !set.IsEnabled)
-					continue;
-				var batches = set.GetBatches(cell);
-				float volume = set.Volume;
-				foreach (var batch in batches)
-					allBatches.Add(new SoundBatch(volume, batch.Specs));
+				if (!set.IsActive(overlayMode) || !set.IsEnabled) continue;
+				_batches.Volume = set.Volume;
+				set.AddBatches(cell, _batches);
 			}
-			Play(allBatches);
+			_sequence.Start();
 		}
 
-		private void OnDestroy() {
-			if (Instance == this) {
-				CancelAll();
-				StopOneShot();
-				_library?.ReleaseAll();
-				Instance = null;
-			}
+		public static void PlayOneShot(string clipName, float volume) {
+			if (!AudioLibrary.TryGet(clipName, out var sound)) return;
+			_oneShot.Cancel();
+			_oneShot.Play(sound, clipName, volume);
+			_oneShot.Start();
 		}
 
-		/// <summary>
-		/// Plays one clip outside the cursor-move sequence. Earcons fired by a
-		/// game event arrive on their own schedule, so this neither cancels the
-		/// batches queued for a cursor move nor is cancelled by the next one.
-		/// </summary>
-		public void PlayOneShot(string clipName, float volume) {
-			if (!_library.TryGet(clipName, out var sound)) {
-				Log.Warn($"EarconScheduler: clip not found: {clipName}");
-				return;
-			}
-			StopOneShot();
-			var result = RuntimeManager.CoreSystem.playSound(
-				sound, default(ChannelGroup), false, out _oneShotChannel);
-			if (result != RESULT.OK) {
-				Log.Warn($"EarconScheduler: FMOD playSound failed for one-shot '{clipName}': {result}");
-				_oneShotChannel = default;
-				return;
-			}
-			_oneShotChannel.setVolume(volume);
+		/// <summary>The next band earcon compares with nothing.</summary>
+		public static void ResetTransitionState() => _temperatureBand.Reset();
+
+		public static void CancelAll() => _sequence.Cancel();
+
+		public static void Tick() {
+			_sequence.Tick();
 		}
 
-		private void StopOneShot() {
-			if (_oneShotChannel.hasHandle())
-				_oneShotChannel.stop();
-			_oneShotChannel = default;
-		}
-
-		public void Play(List<SoundBatch> batches) {
-			CancelAll();
-			if (batches.Count == 0) return;
-			_activeSequence = StartCoroutine(RunSequence(batches));
-		}
-
-		public void ResetTransitionState() {
-			_temperatureBandSet?.Reset();
-		}
-
-		public void CancelAll() {
-			if (_activeSequence != null) {
-				StopCoroutine(_activeSequence);
-				_activeSequence = null;
-			}
-			foreach (var ch in _activeChannels)
-				ch.stop();
-			_activeChannels.Clear();
-		}
-
-		private IEnumerator RunSequence(List<SoundBatch> batches) {
-			for (int i = 0; i < batches.Count; i++) {
-				PlayBatch(batches[i]);
-				if (i < batches.Count - 1)
-					yield return new WaitForSecondsRealtime(BatchDelaySeconds);
-			}
-			_activeChannels.Clear();
-			_activeSequence = null;
-		}
-
-		private void PlayBatch(SoundBatch batch) {
-			foreach (var spec in batch.Specs) {
-				if (!_library.TryGet(spec.ClipName, out var sound)) {
-					Log.Warn($"EarconScheduler: clip not found: {spec.ClipName}");
-					continue;
-				}
-				var result = RuntimeManager.CoreSystem.playSound(
-					sound, default(ChannelGroup), false, out var channel);
-				if (result != RESULT.OK) {
-					Log.Warn($"EarconScheduler: FMOD playSound failed for '{spec.ClipName}': {result}");
-					continue;
-				}
-				channel.setVolume(batch.Volume);
-				channel.setPitch(spec.Pitch);
-				channel.setPan(spec.Pan);
-				_activeChannels.Add(channel);
-			}
+		/// <summary>Everything stopped, the one-shot too, and the history forgotten.</summary>
+		public static void StopAll() {
+			_sequence.Cancel();
+			_oneShot.Cancel();
+			_temperatureBand.Reset();
 		}
 	}
 }

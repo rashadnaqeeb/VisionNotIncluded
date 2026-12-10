@@ -1,0 +1,101 @@
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor;
+
+namespace OniAccess.Audio {
+	/// <summary>What the cursor's sound does for one cause of a move.</summary>
+	public readonly struct LandingRule {
+		/// <summary>The landing audio plays: the earcon sequence and the flow tone, and
+		/// the shape tones and footstep where they say so.</summary>
+		public readonly bool Lands;
+		/// <summary>The temperature band history starts afresh first, so no band
+		/// tone follows a jump: only a step or a skip compares two cells.</summary>
+		public readonly bool ResetsBand;
+		/// <summary>An unrevealed cell plays nothing and resets the band history.
+		/// Off for moves to a place another list chose, as in 1.8.2.</summary>
+		public readonly bool FogTest;
+		public readonly bool ShapeTones;
+		public readonly bool Footstep;
+		/// <summary>The follow movement tone, for the direction of the move.</summary>
+		public readonly bool FollowTone;
+
+		public LandingRule(bool lands, bool resetsBand, bool fogTest, bool shapeTones, bool footstep, bool followTone) {
+			Lands = lands;
+			ResetsBand = resetsBand;
+			FogTest = fogTest;
+			ShapeTones = shapeTones;
+			Footstep = footstep;
+			FollowTone = followTone;
+		}
+
+		public override string ToString() =>
+			(Lands ? "lands" : "silent") + (ResetsBand ? ", band reset" : "") + (FogTest ? ", fog test" : "")
+			+ (ShapeTones ? ", shape" : "") + (Footstep ? ", footstep" : "") + (FollowTone ? ", follow tone" : "");
+	}
+
+	/// <summary>
+	/// The sound of the cursor's moves, hung off <see cref="TileCursor.Moved"/>,
+	/// so no path that moves the cursor can skip it. What plays differs by
+	/// cause, as it did in 1.8.2, where each path called the players itself:
+	///
+	/// - A step or a skip: everything, comparing the temperature band with the last cell.
+	/// - A jump, a pan's arrival and a world switch: everything, the band history reset first.
+	/// - A scanner auto-move: the earcon sequence and the flow tone only, no fog test.
+	/// - A jump from another screen: no footstep, no fog test.
+	/// - A follow step: only the follow movement tone.
+	/// - A pan step: nothing; the pan's arrival plays.
+	/// </summary>
+	internal static class LandingAudio {
+		private static readonly LandingRule Nothing = new LandingRule(false, false, false, false, false, false);
+
+		/// <summary>The rule for a cause. Every cause has a row: a new cause
+		/// with none fails the test that walks the enum.</summary>
+		public static LandingRule For(MoveCause cause) {
+			switch (cause) {
+				//                                   lands  reset  fog    shape  step   follow
+				case MoveCause.Step: return new LandingRule(true, false, true, true, true, false);
+				case MoveCause.Skip: return new LandingRule(true, false, true, true, true, false);
+				case MoveCause.Jump: return new LandingRule(true, true, true, true, true, false);
+				case MoveCause.CameraPan: return new LandingRule(true, true, true, true, true, false);
+				case MoveCause.WorldSwitch: return new LandingRule(true, true, true, true, true, false);
+				case MoveCause.ScannerAutoMove: return new LandingRule(true, true, false, false, false, false);
+				case MoveCause.FromScreen: return new LandingRule(true, true, false, true, false, false);
+				case MoveCause.FollowStep: return new LandingRule(false, false, false, false, false, true);
+				case MoveCause.CameraPanStep: return Nothing;
+				default: throw new System.ArgumentOutOfRangeException(nameof(cause), cause, "no landing rule");
+			}
+		}
+
+		internal static void OnMoved(CursorMoved move) {
+			var rule = For(move.Cause);
+			// A pan's steps, every frame of a pan, play nothing and log nothing.
+			if (!rule.Lands && !rule.FollowTone) return;
+			AudioTrace.Write("moved " + move.Cause + " from " + move.From + " to " + move.Cell + ": " + rule);
+			if (rule.FollowTone) FollowMovementEarcon.Play(move.From, move.Cell);
+			if (!rule.Lands) return;
+			if (rule.ResetsBand) EarconScheduler.ResetTransitionState();
+
+			int cell = move.Cell;
+			if (rule.FogTest && !move.Revealed) {
+				AudioTrace.Write("unrevealed: all stopped, band reset");
+				EarconScheduler.CancelAll();
+				EarconScheduler.ResetTransitionState();
+				ShapeEarconPlayer.CancelAll();
+				SonifierController.Stop();
+				return;
+			}
+			var overlay = UtilityNetworks.ActiveOverlay;
+			EarconScheduler.PlayForCell(cell, overlay);
+			if (rule.ShapeTones) ShapeEarconPlayer.OnCursorMoved(cell, overlay);
+			if (rule.Footstep) FootstepPlayer.Play(cell);
+			SonifierController.OnCursorMoved(cell, overlay);
+		}
+
+		/// <summary>An arrow at the world's edge: the cell's sounds stop.</summary>
+		internal static void OnBlocked(StepDirection direction) {
+			AudioTrace.Write("blocked " + direction + ": all stopped");
+			EarconScheduler.CancelAll();
+			ShapeEarconPlayer.CancelAll();
+			SonifierController.Stop();
+		}
+	}
+}
