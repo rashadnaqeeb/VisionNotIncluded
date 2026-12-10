@@ -40,8 +40,20 @@ namespace OniAccess.Screens.Management {
 		/// <summary>Whether the regions carry the worlds' names: in Spaced Out, with every world shown.</summary>
 		protected bool WorldHeadings => DupeTables.ShowsWorlds && Filter == DupeTables.AllWorlds;
 
+		// The filter is chosen when the game has its rows: on the first opening it fills them on
+		// its first update after showing the screen.
+		private bool _filterChosen;
+
 		public override void OnPush() {
 			base.OnPush();
+			_filterChosen = false;
+			Filter = DupeTables.AllWorlds;
+		}
+
+		/// <summary>Called at the top of each table's Build: the opening filter, once the rows exist.</summary>
+		protected void ChooseFilter() {
+			if (_filterChosen || View.all_sortable_rows.Count == 0) return;
+			_filterChosen = true;
 			Filter = DupeTables.OpeningFilter(FilterWorlds());
 		}
 	}
@@ -211,28 +223,54 @@ namespace OniAccess.Screens.Management {
 		/// keeping the column focus is in. The landing is read after anything said this frame.</summary>
 		public static void FocusRow(object rowRef) => FocusRow(rowRef, -1, quiet: false);
 
+		/// <summary>
+		/// A click that leaves the control selected. <see cref="Press.Click(Component)"/> clears
+		/// the selection after its click, so Enter does not reach the control again; a control
+		/// that opens a panel which closes itself when it loses the selection (the priority
+		/// header's list, <c>SelectablePanel</c>) needs the selection kept, as a mouse keeps it
+		/// while it moves to the panel's entry.
+		/// </summary>
+		public static bool ClickKeepingSelection(Component control) {
+			if (!Press.Shown(control)) return false;
+			var system = UnityEngine.EventSystems.EventSystem.current;
+			var data = new PointerEventData(system) {
+				button = PointerEventData.InputButton.Left,
+				clickCount = 1,
+				position = Press.ScreenPoint(control),
+				pointerPress = control.gameObject,
+				rawPointerPress = control.gameObject,
+				pointerClick = control.gameObject,
+				eligibleForClick = true,
+			};
+			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerDownHandler);
+			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerUpHandler);
+			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerClickHandler);
+			return true;
+		}
+
 		/// <summary>Move focus to a cell of a row of the focused screen's table, found by the
 		/// row's object: at <paramref name="column"/>, or the column focus is in when it is -1.
 		/// <paramref name="quiet"/> for a cell the player has just been told about.
 		/// <c>GraphSheet</c> makes its cells' identities itself, so the cell is looked up in a
 		/// fresh render of the screen.</summary>
-		public static void FocusRow(object rowRef, int column, bool quiet) {
-			if (rowRef == null) return;
+		public static bool FocusRow(object rowRef, int column, bool quiet) {
+			if (rowRef == null) return false;
 			var nav = Navigation.Active as GraphNavigator;
 			var render = nav?.PeekRender();
-			if (render == null) return;
+			if (render == null) return false;
 			var focused = nav.FocusedNodeId;
 			if (column < 0 && focused != null && nav.CurrentRender?.NodeAt(focused) is GraphNode at) column = at.Vtable.Column;
 			// The row's primary carries the object; its other cells share its row key.
 			GraphNode primary = null;
 			foreach (var node in render.Order)
 				if (node.Vtable.Column == 0 && node.Vtable.RowKey != null && RowOf(node, rowRef)) { primary = node; break; }
-			if (primary == null) return;
+			if (primary == null) return false;
 			var target = primary;
 			if (column > 0)
 				foreach (var node in render.Order)
 					if (node.Vtable.Column == column && Equals(node.Vtable.RowKey, primary.Vtable.RowKey)) { target = node; break; }
 			Navigation.FocusNode(target.Id, quiet);
+			return true;
 		}
 
 		// Whether a row's primary cell stands for this object: by reference for a game object,

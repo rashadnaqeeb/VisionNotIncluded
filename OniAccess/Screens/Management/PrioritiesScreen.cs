@@ -3,6 +3,7 @@ using OniAccess.Input;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
+using OniAccess.Util;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -99,6 +100,7 @@ namespace OniAccess.Screens.Management {
 
 		protected override void Build(GraphBuilder b, JobsTableScreen view) {
 			if (view.header_row == null) return; // the game fills the table on its first update
+			ChooseFilter();
 			var groups = Groups();
 			var columns = new List<PrioritizationGroupTableColumn>();
 			var names = new string[groups.Count];
@@ -151,8 +153,8 @@ namespace OniAccess.Screens.Management {
 		// The reset and proximity buttons sit in the game's options panel, which its options
 		// button opens. A press opens the panel first when it is closed, as a player would.
 		private void PressOption(KButton button) {
-			if (!button.gameObject.activeInHierarchy && View.settingsButton != null) Press.Click(View.settingsButton);
-			Press.Click(button);
+			if (!button.gameObject.activeInHierarchy && View.settingsButton != null) DupeTables.ClickKeepingSelection(View.settingsButton);
+			if (!Press.Click(button)) Log.Error("The priorities option " + button.name + " is not shown after its panel was opened");
 		}
 
 		private NodeVtable ResetNode() {
@@ -303,8 +305,13 @@ namespace OniAccess.Screens.Management {
 		private static string SetColumn(JobsTableScreen view, TableRow header, ChoreGroup group, TableColumn column, int value) {
 			var refs = header.GetWidget(column).GetComponent<HierarchyReferences>();
 			var list = ((HierarchyReferences)refs.GetReference("PrioritizationWidget")).GetReference("ItemPanel").gameObject;
-			if (!list.activeInHierarchy) Press.Click(refs.GetReference<KButton>("PrioritizeButton"));
-			Press.Click(list.transform.GetChild(5 - value).GetComponent<KButton>());
+			// The list closes itself when it loses the selection, which a plain press clears.
+			if (!list.activeInHierarchy) DupeTables.ClickKeepingSelection(refs.GetReference<KButton>("PrioritizeButton"));
+			if (!Press.Click(list.transform.GetChild(5 - value).GetComponent<KButton>())) {
+				Log.Error("The priority list of " + group.Name + " did not open");
+				Press.Refused();
+				return null;
+			}
 			return group.Name + ", " + string.Format(STRINGS.ONIACCESS.PRIORITY_SCREEN.COLUMN_SET, view.GetPriorityStr(value));
 		}
 

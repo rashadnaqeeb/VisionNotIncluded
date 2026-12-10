@@ -295,6 +295,10 @@ namespace OniAccess.Screens.Management {
 
 		internal static void Tick() {
 			if (!_showing || Time.unscaledTime < _next) return;
+			if (Pending.Count == 0) {
+				_showing = false;
+				return;
+			}
 			string id = Pending[0];
 			Pending.RemoveAt(0);
 			var achievement = Db.Get().ColonyAchievements.TryGet(id);

@@ -36,6 +36,7 @@ namespace OniAccess.Screens.Management {
 
 		protected override void Build(GraphBuilder b, ConsumablesTableScreen view) {
 			if (view.header_row == null || view.default_row == null) return; // the game fills the table on its first update
+			ChooseFilter();
 			var consumables = Consumables(view);
 			var morale = view.columns["QOLExpectations"];
 			var names = new string[consumables.Count + 1];

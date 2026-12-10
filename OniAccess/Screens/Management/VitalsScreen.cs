@@ -54,6 +54,7 @@ namespace OniAccess.Screens.Management {
 
 		protected override void Build(GraphBuilder b, VitalsTableScreen view) {
 			if (view.header_row == null) return; // the game fills the table on its first update
+			ChooseFilter();
 			// The power banks column is there only with the Bionic Booster pack.
 			var columns = new List<Column>();
 			foreach (var column in AllColumns)
