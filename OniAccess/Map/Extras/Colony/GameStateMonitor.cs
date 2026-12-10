@@ -87,11 +87,16 @@ namespace OniAccess.Map.Extras {
 				_yellow = yellow;
 				return;
 			}
-			// Another world's alerts are not a change.
+			// Another world's alerts are not a change, but arriving on a world
+			// under alert says so: after the world's name, which the switch
+			// raised before it landed, and before the cell, which waits for the
+			// camera to settle.
 			if (world.id != _worldId) {
 				_worldId = world.id;
 				_red = red;
 				_yellow = yellow;
+				string alert = ArrivalAlert(red, yellow);
+				if (alert != null) EventDispatcher.Raise(ExtrasEvents.WorldAlert, alert);
 			}
 
 			if (paused != _paused) {
@@ -115,6 +120,14 @@ namespace OniAccess.Map.Extras {
 				Announce(ExtrasEvents.YellowAlert, yellow ? (string)STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME : (string)STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF);
 			_red = red;
 			_yellow = yellow;
+		}
+
+		/// <summary>What arriving on a world says of its alert: red alert over
+		/// yellow, nothing when calm.</summary>
+		internal static string ArrivalAlert(bool red, bool yellow) {
+			if (red) return STRINGS.MISC.NOTIFICATIONS.REDALERT.NAME;
+			if (yellow) return STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME;
+			return null;
 		}
 
 		private static void Announce(EventDef def, string text) {
