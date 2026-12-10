@@ -103,8 +103,12 @@ namespace OniAccess.Screens.Knowledge {
 		private static void Queue(GraphBuilder b, global::ResearchScreen view) {
 			b.BeginStop(QueueStop);
 			b.PushContext(STRINGS.ONIACCESS.RESEARCH.QUEUE_TAB);
-			b.AddItem(ControlId.Structural("research.points"), GraphNodes.Text(() =>
-				ResearchHelper.BuildPointInventoryString() ?? STRINGS.ONIACCESS.RESEARCH.NO_BANKED_POINTS));
+			System.Func<string> points = () => ResearchHelper.BuildPointInventoryString() ?? STRINGS.ONIACCESS.RESEARCH.NO_BANKED_POINTS;
+			var pointsLine = GraphNodes.Text(points);
+			// Enter reads the points again.
+			pointsLine.OnActivate = () => { };
+			pointsLine.StateText = points;
+			b.AddItem(ControlId.Structural("research.points"), pointsLine);
 			var queue = global::Research.Instance.GetResearchQueue();
 			if (queue.Count == 0)
 				b.AddItem(ControlId.Structural("research.queue_empty"), GraphNodes.Text(() => STRINGS.ONIACCESS.RESEARCH.QUEUE_EMPTY));
@@ -119,7 +123,10 @@ namespace OniAccess.Screens.Knowledge {
 				node.SearchText = () => tech.Name;
 				string answer = null;
 				node.OnActivate = () => {
-					if (!view.entryMap.TryGetValue(tech, out var entry)) return;
+					if (!view.entryMap.TryGetValue(tech, out var entry)) {
+						Log.Error("Research: the game's screen has no entry for queued " + tech.Id);
+						return;
+					}
 					bool others = global::Research.Instance.GetResearchQueue().Count > 1;
 					// The game's toggle on a queued tech cancels it, and with it the whole queue.
 					Press.Click(entry.toggle);

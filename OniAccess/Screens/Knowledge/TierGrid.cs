@@ -104,7 +104,9 @@ namespace OniAccess.Screens.Knowledge {
 			}
 			b.SetRegion(null);
 
-			// Up and Down: the same slot of the nearest tier with the category, or its last.
+			// Up and Down: the same slot of the nearest tier with the category, or its last. The
+			// category's ends get no edge: there the navigator's own wrap goes round, with its
+			// sound, following the edges back to the other end.
 			var tiers = new List<SortedDictionary<int, List<Entry>>>(grid.Values);
 			for (int t = 0; t < tiers.Count; t++)
 				foreach (var column in tiers[t])

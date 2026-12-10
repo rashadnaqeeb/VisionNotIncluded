@@ -10,7 +10,7 @@ using UnityEngine;
 namespace OniAccess.Screens.Knowledge {
 	/// <summary>
 	/// The skills screen (the game's <c>SkillsScreen</c>), in three parts, Tab between them:
-	///  - Duplicants: the game's duplicant rows, in its order. Moving onto a row presses it, so
+	///  - Duplicants: the game's duplicant rows, by name, those in storage last. Moving onto a row presses it, so
 	///    the game selects that duplicant and the rest of the screen shows them. Enter goes to
 	///    Skills.
 	///  - Skills, for the selected duplicant: Dupe Info (points, interests, morale and its
@@ -90,8 +90,16 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginStop(DupesStop);
 			b.PushContext(STRINGS.ONIACCESS.SKILLS.DUPES_TAB);
 			var selected = Target(Selected);
-			foreach (var row in view.sortableRows) {
-				if (row == null || row.assignableIdentity.IsNullOrDestroyed()) continue;
+			// By name, those in storage last, as today; the game's own rows, whatever order it keeps them in.
+			var rows = new List<SkillMinionWidget>();
+			foreach (var row in view.sortableRows)
+				if (row != null && !row.assignableIdentity.IsNullOrDestroyed()) rows.Add(row);
+			rows.Sort((x, y) => {
+				bool xs = SkillsHelper.IsStored(x.assignableIdentity), ys = SkillsHelper.IsStored(y.assignableIdentity);
+				if (xs != ys) return xs ? 1 : -1;
+				return string.CompareOrdinal(x.assignableIdentity.GetProperName(), y.assignableIdentity.GetProperName());
+			});
+			foreach (var row in rows) {
 				var widget = row;
 				var identity = row.assignableIdentity;
 				var node = GraphNodes.Text(() => SkillsHelper.BuildDupeLabel(identity));

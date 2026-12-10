@@ -83,6 +83,20 @@ namespace OniAccess.Tests.Screens {
 		}
 
 		[Fact]
+		public void DownAtTheCategorysLastTierGoesRoundToItsFirstWithTheWrapSound() {
+			_nav = new NavKit();
+			_nav.Open(Grid(Tree()));
+			_nav.Take();
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.TakeSounds();
+			// Tier 2 is Food's last: Down goes round to tier 1, by the navigator's own wrap.
+			_nav.Press("ui.down");
+			Assert.Equal(new[] { "KeyAnswer: Tier 1, Farming" }, _nav.Take());
+			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
+		}
+
+		[Fact]
 		public void TypeAheadFindsACellThatIsNotFirstInItsTier() {
 			_nav = new NavKit();
 			_nav.Open(Grid(Tree()));

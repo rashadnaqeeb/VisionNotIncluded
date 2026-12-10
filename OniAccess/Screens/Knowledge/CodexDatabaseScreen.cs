@@ -61,6 +61,14 @@ namespace OniAccess.Screens.Knowledge {
 		}
 
 		public override string ScreenName => STRINGS.UI.CODEX.TITLE;
+
+		// Escape on the article goes back to it in Categories, as Tab does; on Categories it is
+		// the game's, which closes the database.
+		public override bool BackGoesToGame => !Equals(Navigation.FocusedStop, ContentStop);
+
+		public override IEnumerable<ElementAction> GetActions() {
+			yield return new ElementAction(ActionIds.Back, RevealArticle);
+		}
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
 		public override object InitialFocusStop => CategoriesStop;
 
