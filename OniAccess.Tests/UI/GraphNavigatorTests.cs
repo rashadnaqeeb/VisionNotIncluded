@@ -603,6 +603,27 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void FocusComingBackToALineThePlayerHasJustHeardIsQuiet() {
+			// A cancelled text edit: "Cancelled, Higbo" was the answer; the field's line is not
+			// read again when the edit's screen goes.
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("name"), Line("Rename, Higbo")); b.AddItem(Id("b"), Line("beta")); } };
+			var edit = new TestScreen { Name = "", Content = b => { } };
+			_nav = new NavKit(parent);
+			_nav.Take();
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("name"), quiet: true, on: parent);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+			Assert.Equal("name", _nav.At);
+			// Without the request (a confirmed edit) the line is read once, with its new text.
+			_nav.Open(edit);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Equal(new[] { "ScreenChange: Rename, Higbo" }, _nav.Take());
+		}
+
+		[Fact]
 		public void AFocusRequestMadeForAScreenBeforeItHasTheFocusIsKept() {
 			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("a"), Line("alpha")); b.AddItem(Id("b"), Line("beta")); } };
 			var child = new TestScreen { Name = "child", Content = b => b.AddItem(Id("c"), Line("gamma")) };

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OniAccess.Input;
 using OniAccess.Screens;
 using OniAccess.Speech;
+using OniAccess.UI.Graph;
 using OniAccess.Util;
 using UnityEngine;
 using Screen = OniAccess.Screens.Screen;
@@ -34,6 +35,9 @@ namespace OniAccess.UI.Controls {
 		private static KInputTextField _field;
 		private static string _original;
 		private static System.Action<bool> _onEnd;
+		// Where focus was when the edit began (the field's line, on the screen under the edit).
+		private static ControlId _line;
+		private static Screen _lineScreen;
 
 		private static readonly TextChanges _changes = new TextChanges();
 		private static bool _hadFocus;
@@ -86,6 +90,8 @@ namespace OniAccess.UI.Controls {
 			_field = field;
 			_original = field.text;
 			_onEnd = onEnd;
+			_line = Navigation.FocusedIdentity as ControlId;
+			_lineScreen = ScreenManager.Current;
 			_hadFocus = false;
 			Active = true;
 			field.ActivateInputField();
@@ -102,6 +108,7 @@ namespace OniAccess.UI.Controls {
 				// The game destroyed the field under the edit: the game's doing, so queued.
 				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
 				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.LiveChange);
+				BackQuietly();
 				Finish(confirmed: false);
 				return;
 			}
@@ -121,7 +128,10 @@ namespace OniAccess.UI.Controls {
 				// The field let go by itself: its own Enter or Escape reached it
 				// before the mod's keys did, or the game deactivated it.
 				bool cancelled = _field.wasCanceled;
-				if (cancelled) Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _field.text), SpeechKind.KeyAnswer);
+				if (cancelled) {
+					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _field.text), SpeechKind.KeyAnswer);
+					BackQuietly();
+				}
 				Finish(confirmed: !cancelled);
 				return;
 			}
@@ -151,6 +161,13 @@ namespace OniAccess.UI.Controls {
 			Finish(confirmed: false, deactivate: _field, tell: false);
 		}
 
+		// A cancelled edit has said the line's text with "Cancelled": focus goes back to the
+		// line without reading it again. A confirmed one says nothing of its own, and the line
+		// is read with its new text when focus comes back to it.
+		private static void BackQuietly() {
+			if (_line != null && _lineScreen != null) Navigation.FocusNode(_line, quiet: true, on: _lineScreen);
+		}
+
 		private static void Confirm() {
 			if (!Active || _field == null) return; // Tick ends an edit whose field is gone
 			var field = _field;
@@ -162,6 +179,7 @@ namespace OniAccess.UI.Controls {
 			var field = _field;
 			field.text = _original;
 			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, field.text), SpeechKind.KeyAnswer);
+			BackQuietly();
 			Finish(confirmed: false, deactivate: field);
 		}
 
@@ -198,6 +216,8 @@ namespace OniAccess.UI.Controls {
 		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true) {
 			var onEnd = _onEnd;
 			var field = _field;
+			_line = null;
+			_lineScreen = null;
 			Active = false;
 			_field = null;
 			_onEnd = null;
