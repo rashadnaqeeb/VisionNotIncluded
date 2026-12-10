@@ -11,9 +11,6 @@ namespace OniAccess.Screens.Common.Options {
 	/// slider whose positions the game counts in whole units.
 	/// </summary>
 	internal static class OptionsControls {
-		// No modifier, Shift, Ctrl, Ctrl+Shift: the amounts a whole-number slider steps by.
-		private static readonly float[] WholeSteps = { 1f, 10f, 100f, 1000f };
-
 		/// <summary>
 		/// A slider the game reads in whole units (its listener floors the value,
 		/// or shows it as a whole percent), whatever the slider's own
@@ -30,7 +27,7 @@ namespace OniAccess.Screens.Common.Options {
 		public static NodeVtable WholeSlider(this GraphBuilder b, Slider slider, Func<string> label, Func<string> value, bool appliesOnRelease = false)
 			=> b.Add(slider, () => GraphNodes.Slider(label, value,
 				(sign, step) => {
-					bool changed = Set.Slider(slider, Mathf.Floor(slider.value + 0.001f) + sign * WholeSteps[(int)step]);
+					bool changed = Set.Slider(slider, Mathf.Floor(slider.value + 0.001f) + sign * Set.WholeStep(step));
 					if (changed && appliesOnRelease) Set.SliderRelease(slider);
 				},
 				() => Press.Enabled(slider)).WithTooltip(() => Spoken.Tooltip(slider)));

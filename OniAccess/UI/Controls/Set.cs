@@ -21,6 +21,10 @@ namespace OniAccess.UI.Controls {
 		public static float StepSize(Slider slider, AdjustStep step) =>
 			StepSize(slider.wholeNumbers, slider.maxValue - slider.minValue, step);
 
+		/// <summary>How far one step of this size moves a value counted in whole units: 1, 10,
+		/// 100, 1000.</summary>
+		public static float WholeStep(AdjustStep step) => WholeSteps[(int)step];
+
 		internal static float StepSize(bool wholeNumbers, float range, AdjustStep step) =>
 			wholeNumbers ? WholeSteps[(int)step] : range * RangeParts[(int)step];
 
