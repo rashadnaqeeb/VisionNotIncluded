@@ -309,6 +309,33 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void AfterASentenceEndTheNextPartFollowsWithASpaceAlone() {
+			// A message's text, then its link count: parts joined to parts.
+			var message = new GraphNode {
+				Id = ControlId.Structural("m"),
+				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static("Duplicants are mopping."), NodeAnnouncement.Static("2 links") } },
+			};
+			Assert.Equal("Duplicants are mopping. 2 links", GraphAnnouncer.LeafText(message));
+			// A line ending in a question mark or an exclamation mark, then the stamped position.
+			GraphNode Stamped(string label) => new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(label) } },
+				PositionIndex = 1,
+				PositionCount = 7,
+			};
+			GraphAnnouncer.PositionText = (index, count) => index + " of " + count;
+			try {
+				Assert.Equal("Plant domestication. 1 of 7", GraphAnnouncer.LeafText(Stamped("Plant domestication.")));
+				Assert.Equal("Ready? 1 of 7", GraphAnnouncer.LeafText(Stamped("Ready?")));
+				Assert.Equal("Go! 1 of 7", GraphAnnouncer.LeafText(Stamped("Go!")));
+				// Anything else still takes the comma.
+				Assert.Equal("Planting, 1 of 7", GraphAnnouncer.LeafText(Stamped("Planting")));
+			} finally {
+				GraphAnnouncer.PositionText = null;
+			}
+		}
+
+		[Fact]
 		public void InSubmenusAGroupSaysItLeadsIntoOneAndItsNameWhenSteppedInto() {
 			var group = Node("Base");
 			group.Expandable = true;
