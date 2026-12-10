@@ -26,7 +26,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				var nearest = new NearestCells(request);
 				for (int i = 0; i < cells.Count; i++) nearest.Offer(cells[i]);
 				var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Rooms,
-					room.roomType.Name, "room:" + RuntimeHelpers.GetHashCode(room));
+					room.roomType.Name, new ScanKey("room", RuntimeHelpers.GetHashCode(room)));
 				nearest.Apply(entry);
 				entry.Data = room;
 				into.Add(entry);

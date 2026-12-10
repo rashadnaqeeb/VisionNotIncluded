@@ -38,7 +38,6 @@ Only where the player has no control to press:
 - Opening one notification out of a group. The game's entry only cycles to the next one.
 - Picking a starmap or cluster map destination from a list.
 - A slider's `onMove`, which setting the value does not fire.
-- Opening the all-diagnostics and all-resources browsers (`AllDiagnosticsScreen.Show`, `AllResourcesScreen.Show`) while the game's HUD is hidden in screenshot mode, standing in for each sidebar panel's see-all button. With the HUD shown, the panel is unfolded by its header and the button is pressed.
 
 Each of these names the game method it stands in for, so it can be compared again after a game update.
 

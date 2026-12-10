@@ -103,5 +103,22 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.EndFrame();
 			Assert.Equal(new[] { "OXYGEN, Breathable Gas", "21.8 C" }, TooltipCapture.GetTooltipLines());
 		}
+
+		// The game draws the card every frame; a key read in the middle of a pass
+		// hears the last finished one, and each finished pass replaces it.
+		[Fact]
+		public void APassInProgressLeavesTheLastFinishedOne() {
+			TooltipCapture.BeginFrame();
+			TooltipCapture.BeginBlock();
+			TooltipCapture.AppendText("Copper Ore");
+			TooltipCapture.EndFrame();
+			TooltipCapture.BeginFrame();
+			TooltipCapture.BeginBlock();
+			TooltipCapture.AppendText("Iron Ore");
+			Assert.Equal("Copper Ore", TooltipCapture.GetTooltipText());
+			TooltipCapture.EndFrame();
+			Assert.Equal("Iron Ore", TooltipCapture.GetTooltipText());
+			Assert.Equal(new[] { "Iron Ore" }, TooltipCapture.GetTooltipLines());
+		}
 	}
 }

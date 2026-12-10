@@ -65,7 +65,7 @@ namespace OniAccess.Map.Scanner.Core {
 		private string _category;
 		private string _sub = ScanTaxonomy.All;
 		private string _itemKey;
-		private string _instanceKey;
+		private ScanKey? _instanceKey;
 		private ScanPos _instancePos;
 		private int _itemIndex = -1;
 		private int _instanceIndex = -1;
@@ -102,7 +102,7 @@ namespace OniAccess.Map.Scanner.Core {
 		public string CategoryKey => _category;
 		public string SubcategoryKey => _sub;
 		public string ItemKey => _itemKey;
-		public string InstanceKey => _instanceKey;
+		public ScanKey? InstanceKey => _instanceKey;
 		public bool InSearch => _query != null;
 		public ScanPos Origin => _origin;
 
@@ -281,8 +281,9 @@ namespace OniAccess.Map.Scanner.Core {
 		// changed with its shape, the one that covers the place it was at.
 		private int IndexOfInstance(SnapItem item) {
 			if (_instanceKey == null) return -1;
+			var key = _instanceKey.Value;
 			for (int i = 0; i < item.Instances.Count; i++)
-				if (item.Instances[i].Entry.Key == _instanceKey) return i;
+				if (item.Instances[i].Entry.Key == key) return i;
 			for (int i = 0; i < item.Instances.Count; i++) {
 				var entry = item.Instances[i].Entry;
 				if (entry.Source != null && entry.Source.Covers(entry, _instancePos)) return i;
@@ -515,11 +516,16 @@ namespace OniAccess.Map.Scanner.Core {
 				return Land(answer, firstItem, first, direction > 0 ? 0 : firstItem.Instances.Count - 1, cycle: true);
 			}
 			int itemIndex = IndexOfItem(sub, _itemKey);
-			if (itemIndex < 0) return Gone(answer);
+			bool wrapped = false;
+			if (itemIndex < 0) {
+				// The item is gone: on to its neighbour's nearest, as the item key would.
+				int next = Wrap(Math.Min(_itemIndex, sub.Items.Count) - (direction > 0 ? 1 : 0), sub.Items.Count, direction, ref wrapped);
+				answer.Wrapped = wrapped;
+				return Land(answer, sub.Items[next], next, 0, cycle: true);
+			}
 			var item = sub.Items[itemIndex];
 			int count = item.Instances.Count;
 			int index = IndexOfInstance(item);
-			bool wrapped = false;
 			if (index >= 0)
 				index = Wrap(index, count, direction, ref wrapped);
 			else
