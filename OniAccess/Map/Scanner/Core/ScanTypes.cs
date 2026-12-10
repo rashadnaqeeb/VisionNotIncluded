@@ -65,6 +65,10 @@ namespace OniAccess.Map.Scanner.Core {
 		/// <summary>How many places or pieces it covers, for "12 Sandstone".</summary>
 		public int Count = 1;
 
+		/// <summary>Where its item comes in its category's lists, before distance:
+		/// lower first. 0 for sources with no order of their own.</summary>
+		public int Rank;
+
 		/// <summary>The source's own handle (a game object, a room). The core never reads it.</summary>
 		public object Data;
 

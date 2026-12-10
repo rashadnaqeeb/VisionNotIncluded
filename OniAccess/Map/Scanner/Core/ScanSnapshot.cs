@@ -91,7 +91,7 @@ namespace OniAccess.Map.Scanner.Core {
 				}
 				string itemKey = entry.Subcategory + Sep + entry.ItemName;
 				if (!items.TryGetValue(itemKey, out var item)) {
-					item = new SnapItem { Key = itemKey, Name = entry.ItemName };
+					item = new SnapItem { Key = itemKey, Name = entry.ItemName, Rank = entry.Rank };
 					items[itemKey] = item;
 					sub.Items.Add(item);
 					all.Items.Add(item);

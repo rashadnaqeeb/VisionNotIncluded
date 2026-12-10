@@ -80,14 +80,15 @@ namespace OniAccess.Screens.SpaceCosmetics {
 					if (level == ClusterRevealLevel.Peeked) {
 						if (!HexAnnouncer.HasPeekedObject(location)) continue;
 						Emit(this, into, request, ClusterMapTaxonomy.Categories.Unknown, STRINGS.UI.CLUSTERMAP.TOOLTIP_PEEKED_HEX_WITH_OBJECT,
-							"peeked:" + location.r + "," + location.q, Pos(location), null);
+							"peeked:" + location.r + "," + location.q, Pos(location), null, UnknownRank);
 						continue;
 					}
 					foreach (var entity in cell.Value) {
 						if (!HexAnnouncer.IsListed(entity)) continue;
 						string category = ClusterMapTaxonomy.LayerToCategory(entity.Layer);
 						if (category == null) continue;
-						Emit(this, into, request, category, entity.Name, "entity:" + entity.GetInstanceID(), Pos(location), entity);
+						Emit(this, into, request, category, entity.Name, "entity:" + entity.GetInstanceID(), Pos(location), entity,
+							(int)entity.Layer);
 					}
 				}
 			}
@@ -105,14 +106,20 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// asks for everything at once and gets each thing once, under its own
 		/// category.
 		/// </summary>
+		/// <remarks>Items come by kind first, then by distance: <paramref name="rank"/> is
+		/// the thing's entity layer (asteroids, rockets, points of interest, meteors), and
+		/// the peeked unknowns after them all.</remarks>
 		internal static void Emit(IScanSource source, List<ScanEntry> into, ScanRequest request, string category, string name,
-				string key, ScanPos position, object data) {
-			if (request.Wants(category)) into.Add(Entry(source, category, name, key, position, data));
+				string key, ScanPos position, object data, int rank) {
+			if (request.Wants(category)) into.Add(Entry(source, category, name, key, position, data, rank));
 			if (!request.IsEverything && request.Wants(ClusterMapTaxonomy.Categories.All))
-				into.Add(Entry(source, ClusterMapTaxonomy.Categories.All, name, key, position, data));
+				into.Add(Entry(source, ClusterMapTaxonomy.Categories.All, name, key, position, data, rank));
 		}
 
-		private static ScanEntry Entry(IScanSource source, string category, string name, string key, ScanPos position, object data) =>
+		// After every entity layer.
+		internal const int UnknownRank = int.MaxValue;
+
+		private static ScanEntry Entry(IScanSource source, string category, string name, string key, ScanPos position, object data, int rank) =>
 			new ScanEntry {
 				Source = source,
 				Category = category,
@@ -120,6 +127,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				ItemName = name,
 				Key = key,
 				Data = data,
+				Rank = rank,
 			}.At(position);
 
 		// ---- the keys ----
