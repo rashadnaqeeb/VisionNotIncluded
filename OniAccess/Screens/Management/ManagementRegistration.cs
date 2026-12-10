@@ -13,6 +13,7 @@ namespace OniAccess.Screens.Management {
 		public static void RegisterInput() {
 			DupeTables.RegisterInput();
 			PrioritiesScreen.RegisterInput();
+			DailyReportScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
@@ -23,6 +24,7 @@ namespace OniAccess.Screens.Management {
 			ScreenManager.RegisterGame<JobsTableScreen>(view => new PrioritiesScreen(view));
 			ScreenManager.RegisterGame<VitalsTableScreen>(view => new VitalsScreen(view));
 			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
+			ScreenManager.RegisterGame<global::ReportScreen>(view => new DailyReportScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
