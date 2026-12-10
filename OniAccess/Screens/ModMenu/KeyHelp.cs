@@ -9,7 +9,8 @@ namespace OniAccess.Screens.ModMenu {
 	/// <summary>
 	/// The keys that do something right now, generated from the registrations:
 	/// every mod key whose combo is live, the focused screen's first, then the
-	/// keys that work everywhere; the menus' type-ahead; and on the map the
+	/// keys that work everywhere; Escape over a game screen, which the game
+	/// handles; the menus' type-ahead; and on the map the
 	/// game's own hotkeys the map leaves to the game
 	/// (<see cref="MapInput.GameKeys"/>), named by the key the player has bound.
 	/// Keys with the same help line share one line ("Up, Down: Navigate items").
@@ -51,6 +52,9 @@ namespace OniAccess.Screens.ModMenu {
 			bool adjusts = focused?.Vtable.OnAdjust != null;
 
 			var lines = Compose(live, InputManager.IsLive, adjusts, out var everywhere);
+			// Over one of the game's screens Escape is the game's, which closes it.
+			if (Navigation.BackGoesToGame)
+				lines.Add(STRINGS.ONIACCESS.HELP.CLOSE, GameKeyName(Action.Escape));
 			if (nav != null && nav.TypeaheadLive)
 				lines.Add(STRINGS.ONIACCESS.HELP.TYPE_SEARCH, STRINGS.ONIACCESS.MOD_MENU.LETTERS);
 			if (MapInput.Live)
