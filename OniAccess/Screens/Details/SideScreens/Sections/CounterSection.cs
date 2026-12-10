@@ -25,7 +25,8 @@ namespace OniAccess.Screens.Details {
 			});
 			b.Add(screen.incrementMaxButton, () => MaxCount(screen));
 			b.NumberField(screen.maxCountInput, () => COUNTER.DESCRIPTION);
-			b.Toggle(screen.advancedModeToggle, () => screen.targetLogicCounter.advancedMode);
+			// The toggle is a check box with no text; the game's name for it is beside it.
+			b.Toggle(screen.advancedModeToggle, () => screen.targetLogicCounter.advancedMode, () => COUNTER.ADVANCED_MODE);
 			b.Button(screen.resetButton);
 			// Its handler in the game is empty. Declared only while the game shows it.
 			b.Button(screen.incrementModeButton);

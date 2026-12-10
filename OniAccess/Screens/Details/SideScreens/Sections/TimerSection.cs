@@ -11,12 +11,14 @@ namespace OniAccess.Screens.Details {
 	/// In cycles mode the sliders hold cycles (0 to 10) and the sensor holds
 	/// seconds; the screen converts in <c>ChangeSetting</c>, which it runs from
 	/// <c>onValueChanged</c>. The value spoken is the sensor's, written as the
-	/// game writes it in the sliders' tooltips.
+	/// game writes durations, in the mode the player chose.
 	/// </summary>
 	internal sealed class TimerSection: SideScreenSection<TimerSideScreen> {
 		protected override void Build(GraphBuilder b, TimerSideScreen screen, GameObject target) {
 			// A KToggle the game uses as a button: its text is the mode, its isOn nothing.
-			b.Button(screen.modeButton);
+			// The click rewrites the text at once: it is the answer.
+			var modeText = screen.modeButton.GetComponentInChildren<LocText>();
+			b.Button(screen.modeButton).StateText = () => Spoken.Text(modeText);
 			b.SliderWithField(screen.onDurationSlider, screen.onDurationNumberInput, () => Spoken.Text(screen.labelHeaderOnDuration),
 				value: () => Duration(screen.targetTimedSwitch, screen.targetTimedSwitch.onDuration));
 			b.SliderWithField(screen.offDurationSlider, screen.offDurationNumberInput, () => Spoken.Text(screen.labelHeaderOffDuration),
@@ -26,9 +28,10 @@ namespace OniAccess.Screens.Details {
 			b.Button(screen.resetButton);
 		}
 
-		// As the screen writes it into the sliders' tooltips, and the building
-		// settings readout.
+		// In the game's formats. In cycles mode in cycles even under one cycle,
+		// where the game's own tooltip falls back to seconds: the player steps in
+		// tenths of a cycle there.
 		private static string Duration(LogicTimerSensor timer, float seconds) =>
-			timer.displayCyclesMode ? GameUtil.GetFormattedCycles(seconds, "F2") : GameUtil.GetFormattedTime(seconds);
+			timer.displayCyclesMode ? GameUtil.GetFormattedCycles(seconds, "F2", forceCycles: true) : GameUtil.GetFormattedTime(seconds);
 	}
 }
