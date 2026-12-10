@@ -218,7 +218,8 @@ namespace OniAccess.Screens.Knowledge {
 			summary.ExcludeFromSearch = true;
 			b.AddItem(ControlId.Structural("skills.booster_slots"), summary);
 			var sheet = new GraphSheet(b, "skills.boosters");
-			sheet.Region(null, new[] { (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN });
+			// The columns have no names of their own: each cell is a button that says its name.
+			sheet.Region(null, new[] { "", "" });
 			foreach (var kv in view.boosterWidgets) {
 				var tag = kv.Key;
 				var row = kv.Value;
