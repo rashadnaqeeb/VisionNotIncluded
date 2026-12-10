@@ -15,8 +15,10 @@ namespace OniAccess.Screens.Knowledge {
 			return string.Compare(sortA, sortB);
 		}
 
-		/// <summary>The place of a category the game's navigator has no header for: last.</summary>
-		internal const int NoHeader = int.MaxValue;
+		/// <summary>The place of a category the game's navigator has no header for: first.
+		/// That is Tutorials, which the codex's index page lists first and 1.8.2 put first;
+		/// the navigator shows its parts (Tips, Videos) under headers of their own.</summary>
+		internal const int NoHeader = -1;
 
 		/// <summary>
 		/// Whether a top-level category shows. A <c>CategoryEntry</c> always has

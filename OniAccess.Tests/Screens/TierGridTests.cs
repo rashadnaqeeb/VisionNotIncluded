@@ -97,6 +97,19 @@ namespace OniAccess.Tests.Screens {
 		}
 
 		[Fact]
+		public void SeveralLettersInOneFrameSpeakTheLastMatch() {
+			_nav = new NavKit();
+			var tree = Tree();
+			tree.Add(new Tech { Name = "Plumbing", Tier = 1, Column = 1, Order = 1 });
+			tree.Add(new Tech { Name = "Pathogens", Tier = 3, Column = 0 });
+			_nav.Open(Grid(tree));
+			_nav.Take();
+			_nav.Type("path");
+			var spoken = string.Join(" | ", _nav.Take());
+			Assert.Contains("Pathogens", spoken);
+		}
+
+		[Fact]
 		public void TypeAheadFindsACellThatIsNotFirstInItsTier() {
 			_nav = new NavKit();
 			_nav.Open(Grid(Tree()));
