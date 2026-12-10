@@ -643,6 +643,31 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AQuietRequestOutlivesTheMomentNoScreenHasTheFocus() {
+			// The screen manager holds focus for a moment as a screen closes, with no screen
+			// attached; the cancelled edit's request for the line under it waits through that.
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("name"), Line("Rename, Higbo")); b.AddItem(Id("b"), Line("beta")); } };
+			var edit = new TestScreen { Name = "", Content = b => { } };
+			_nav = new NavKit(parent);
+			_nav.Take();
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("name"), quiet: true, on: parent);
+			Navigation.Attach(null);
+			_nav.Tick();
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+			Assert.Equal("name", _nav.At);
+			// A request for a screen that closes goes with it.
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("b"), on: parent);
+			_nav.Nav.ScreenClosed(parent);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Equal("name", _nav.At);
+		}
+
+		[Fact]
 		public void AFocusRequestMadeForAScreenBeforeItHasTheFocusIsKept() {
 			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("a"), Line("alpha")); b.AddItem(Id("b"), Line("beta")); } };
 			var child = new TestScreen { Name = "child", Content = b => b.AddItem(Id("c"), Line("gamma")) };

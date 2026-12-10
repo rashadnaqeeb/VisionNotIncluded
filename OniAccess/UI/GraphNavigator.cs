@@ -84,8 +84,10 @@ namespace OniAccess.UI {
 				}
 				// A request made for this screen before it had the focus (by a screen above it
 				// as it closed, or by the screen's own OnFocus) is kept; any other is dropped.
-				if (!ReferenceEquals(_pendingOn, screen) || screen == null) ClearPending();
-				_pendingOn = null;
+				// With no screen attached (the screen manager holding focus for a moment as a
+				// screen closes), a request for a named screen waits for it.
+				if (screen == null ? _pendingOn == null : !ReferenceEquals(_pendingOn, screen)) ClearPending();
+				else if (screen != null) _pendingOn = null;
 				_live.Rebaseline();
 				// Composition only where letters are typed into the search: over the map, a
 				// native-mode input method would take the map's and the game's letter keys.
@@ -105,6 +107,7 @@ namespace OniAccess.UI {
 
 		public override void ScreenClosed(Screens.Screen screen) {
 			if (screen == null) return;
+			if (ReferenceEquals(_pendingOn, screen)) ClearPending();
 			_states.Remove(screen);
 			_spokenOn.Remove(screen);
 			_pressedOn.Remove(screen);
