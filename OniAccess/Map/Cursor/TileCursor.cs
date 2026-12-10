@@ -111,6 +111,14 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>An arrow was pressed at the world's edge: the cursor stayed.</summary>
 		public static event Action<StepDirection> Blocked;
 
+		/// <summary>
+		/// A key that moves the cursor left it where it is (a skip at the edge,
+		/// a bookmark with nothing set, the scanner already there). Carries the
+		/// cause the move would have had, with <c>From</c> and <c>Cell</c> both
+		/// the cursor's cell. The cell's sounds play again, as for a move.
+		/// </summary>
+		public static event Action<CursorMoved> Stayed;
+
 		private static bool Timelapsing =>
 			Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot;
 
@@ -225,6 +233,12 @@ namespace OniAccess.Map.Cursor {
 			// What the game started (a pan ending, a world arriving) queues;
 			// what answers the player's key interrupts.
 			Tts.Speak(readout, players ? SpeechKind.KeyAnswer : SpeechKind.LiveChange);
+		}
+
+		/// <summary>A key that would have moved the cursor by <paramref name="cause"/>
+		/// left it where it is: raise <see cref="Stayed"/>. The caller speaks.</summary>
+		public static void Stay(MoveCause cause) {
+			if (Active) Raise(Stayed, new CursorMoved(_cell, _cell, cause));
 		}
 
 		/// <summary>Speak the cursor's cell again, as an answer to a key.</summary>
@@ -391,6 +405,7 @@ namespace OniAccess.Map.Cursor {
 			_arrivalDue = false;
 			Moved = null;
 			Blocked = null;
+			Stayed = null;
 		}
 	}
 }
