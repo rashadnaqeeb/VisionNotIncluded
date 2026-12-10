@@ -10,13 +10,20 @@ namespace OniAccess.Screens.Management {
 	/// </summary>
 	internal static class ManagementRegistration {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public static void RegisterInput() {
+			DupeTables.RegisterInput();
+			PrioritiesScreen.RegisterInput();
+		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
 		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() { }
+		public static void RegisterScreens() {
+			ScreenManager.RegisterGame<JobsTableScreen>(view => new PrioritiesScreen(view));
+			ScreenManager.RegisterGame<VitalsTableScreen>(view => new VitalsScreen(view));
+			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
+		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }
