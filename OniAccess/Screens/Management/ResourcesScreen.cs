@@ -89,6 +89,9 @@ namespace OniAccess.Screens.Management {
 			foreach (var row in view.categoryRows.Values)
 				if (row.GameObject.activeSelf) categories.Add(row);
 			categories.Sort((x, y) => x.GameObject.transform.GetSiblingIndex().CompareTo(y.GameObject.transform.GetSiblingIndex()));
+			// The game's resource rows by the category container they sit in, made once per render
+			// and only when a category is open (a search render opens them all).
+			Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>> byCategory = null;
 			foreach (var category in categories) {
 				var tag = category.Tag;
 				// A category is not a search hit (the search ranges over lines with nothing under
@@ -96,15 +99,26 @@ namespace OniAccess.Screens.Management {
 				var header = GraphNodes.Group(() => ResourceHelper.BuildCategoryLabel(tag));
 				var id = ControlId.Referenced(category.GameObject, "category:" + tag);
 				b.BeginGroup(id, header);
-				// The game's resource rows under this category, in its order.
-				var container = category.FoldOutPanel.container.transform;
-				var rows = new List<AllResourcesScreen.ResourceRow>();
-				foreach (var row in view.resourceRows.Values)
-					if (row.GameObject.transform.parent == container && row.GameObject.activeSelf) rows.Add(row);
-				rows.Sort((x, y) => x.Tag.ProperNameStripLink().CompareTo(y.Tag.ProperNameStripLink()));
-				foreach (var row in rows) Resource(b, view, row, "resource:", inPinned: false);
+				if (b.IsExpanded(id)) {
+					if (byCategory == null) byCategory = RowsByCategory(view);
+					if (byCategory.TryGetValue(category.FoldOutPanel.container.transform, out var rows))
+						foreach (var row in rows) Resource(b, view, row.Value, "resource:", inPinned: false);
+				}
 				b.EndGroup();
 			}
+		}
+
+		// The shown resource rows grouped by their category's container, each group by name.
+		private static Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>> RowsByCategory(AllResourcesScreen view) {
+			var groups = new Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>>();
+			foreach (var row in view.resourceRows.Values) {
+				if (!row.GameObject.activeSelf) continue;
+				var parent = row.GameObject.transform.parent;
+				if (!groups.TryGetValue(parent, out var list)) groups[parent] = list = new List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>();
+				list.Add(new KeyValuePair<string, AllResourcesScreen.ResourceRow>(row.Tag.ProperNameStripLink(), row));
+			}
+			foreach (var list in groups.Values) list.Sort((x, y) => x.Key.CompareTo(y.Key));
+			return groups;
 		}
 
 		private void Resource(GraphBuilder b, AllResourcesScreen view, AllResourcesScreen.ResourceRow row, string key, bool inPinned) {

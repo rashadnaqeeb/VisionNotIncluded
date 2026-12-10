@@ -19,3 +19,8 @@ STRINGS.ONIACCESS.CODEX.SUBENTRIES	a word glued before a list; now the whole phr
 STRINGS.ONIACCESS.CODEX.TAKES	a word glued before a list; now the whole phrase CODEX.TAKES_FMT
 STRINGS.ONIACCESS.CODEX.TIME	a word glued before the time; now the whole phrase CODEX.TIME_FMT
 STRINGS.ONIACCESS.RESEARCH.QUEUE_CLEARED	glued after the cancel line; now one sentence, RESEARCH.CANCELED_QUEUE_CLEARED
+STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE	A word glued to a number; now COLONY_STATS.LAST_CYCLE_VALUE, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.COLONY_STATS.PEAK	A word glued to a number; now COLONY_STATS.PEAK_VALUE, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.RESOURCES.RESERVED	A word glued to an amount; now RESOURCES.RESERVED_AMOUNT, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.RESOURCES.AVAILABLE	A word glued to an amount; now RESOURCES.AVAILABLE_AMOUNT, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.RESOURCES.OVERDRAWN	A word glued to an amount; now RESOURCES.OVERDRAWN_AMOUNT, one string with {0} (review R2 17)

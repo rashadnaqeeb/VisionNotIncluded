@@ -72,6 +72,19 @@ namespace OniAccess.Tests.ModMenu {
 			Assert.True(unsupported.Count == 0, string.Join(", ", unsupported));
 		}
 
+		// The game actions whose keys the mod takes and offers on a key of its own: a hint the
+		// game shows for one of them names the mod's key (GameKeyHint). One stand-in each.
+		[Fact]
+		public void EveryGameActionTheModTakesAndOffersHasOneStandIn() {
+			var expected = new[] {
+				global::Action.CycleSpeed, global::Action.CameraHome, global::Action.Find,
+				global::Action.BuildingUtility1, global::Action.CopyBuilding, global::Action.RotateBuilding,
+				global::Action.SetUserNav1, global::Action.SetUserNav10, global::Action.GotoUserNav1, global::Action.GotoUserNav10,
+			};
+			foreach (var gameAction in expected)
+				Assert.True(InputManager.Actions.Count(a => a.GameAction == gameAction) == 1, gameAction + " has not exactly one stand-in");
+		}
+
 		[Fact]
 		public void EveryKeyCategoryHasAName() {
 			var unnamed = InputManager.Actions.Select(a => a.Category).Distinct()

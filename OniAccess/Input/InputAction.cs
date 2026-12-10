@@ -89,6 +89,17 @@ namespace OniAccess.Input {
 		}
 
 		/// <summary>The action may not be left without a key (see <see cref="KeyClashes"/>).</summary>
+		/// <summary>The game's action this key does the mod's way, where the mod has
+		/// taken the game's key for it: a hint the game shows for that action names
+		/// this key instead (<see cref="GameKeyHint"/>). Null for a key of the mod's own.</summary>
+		public global::Action? GameAction { get; private set; }
+
+		/// <summary>Declare the game's action this key stands in for.</summary>
+		public InputAction StandsFor(global::Action gameAction) {
+			GameAction = gameAction;
+			return this;
+		}
+
 		public bool IsEssential { get; private set; }
 
 		public InputAction Essential() {

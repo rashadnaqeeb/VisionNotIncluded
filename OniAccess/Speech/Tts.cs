@@ -6,8 +6,10 @@ namespace OniAccess.Speech {
 		/// move, the result of a command. The only kind that cuts off what is
 		/// being spoken.</summary>
 		KeyAnswer,
-		/// <summary>A screen the game opened or closed, and what focus landed on
-		/// there. Queued.</summary>
+		/// <summary>A screen that opened or closed, and what focus landed on
+		/// there. It answers the key that opened it when the player pressed a key
+		/// or clicked just before, and then cuts off what is being spoken, as a key
+		/// answer does; a screen the game opens on its own is queued.</summary>
 		ScreenChange,
 		/// <summary>A value that changed under the focus. Queued.</summary>
 		LiveChange,

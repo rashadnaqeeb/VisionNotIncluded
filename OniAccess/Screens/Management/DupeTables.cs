@@ -81,7 +81,6 @@ namespace OniAccess.Screens.Management {
 			public int World;
 			public MinionIdentity Live => Identity as MinionIdentity;
 			public StoredMinionIdentity Stored => Identity as StoredMinionIdentity;
-			public bool IsStored => Identity is StoredMinionIdentity;
 		}
 
 		/// <summary>One world's rows, in the game's order.</summary>

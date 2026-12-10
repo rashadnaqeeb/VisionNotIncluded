@@ -49,6 +49,11 @@ namespace OniAccess.Input {
 			InMenus = inMenus;
 		}
 
+		/// <summary>Register a key of this category: <see cref="InputManager.Register"/>
+		/// with the category given.</summary>
+		public InputAction Register(string key, Func<string> label, System.Action onPerformed = null) =>
+			InputManager.Register(key, label, this, onPerformed);
+
 		/// <summary>Declare that this category is live whenever any of
 		/// <paramref name="others"/> is, so their actions cannot share a key with
 		/// this one's. Without this, two categories may share keys: the higher

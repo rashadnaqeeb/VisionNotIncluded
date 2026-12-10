@@ -186,7 +186,7 @@ namespace OniAccess.Screens.Management {
 				() => Press.Click(column.column_sort_toggle))
 				.WithTooltip(() => group.description + ". " + string.Format(STRINGS.ONIACCESS.PRIORITY_SCREEN.AFFECTED_ERRANDS, Errands(group)))
 				.On(ColumnSetKey, () => _answer = SetColumn(view, header, group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(view, group, _arg), () => _answer);
+				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer);
 			node.Target = column.column_sort_toggle;
 			return node;
 		}
@@ -218,7 +218,7 @@ namespace OniAccess.Screens.Management {
 				.On(SetKey, () => _answer = SetCell(view, row.Row, row.Identity, group, column, _arg), () => _answer)
 				.On(AdjustKey, () => _answer = AdjustCell(view, row.Row, row.Identity, group, column, _arg), () => _answer)
 				.On(ColumnSetKey, () => _answer = SetColumn(view, view.header_row.GetComponent<TableRow>(), group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(view, group, _arg), () => _answer)
+				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer)
 				.On(RowAdjustKey, () => _answer = AdjustRow(view, row.Row, _arg), () => _answer);
 			node.Target = row.Row.GetWidget(column);
 			return node;
@@ -232,7 +232,7 @@ namespace OniAccess.Screens.Management {
 				.On(SetKey, () => _answer = SetCell(view, defaults, null, group, column, _arg), () => _answer)
 				.On(AdjustKey, () => _answer = AdjustCell(view, defaults, null, group, column, _arg), () => _answer)
 				.On(ColumnSetKey, () => _answer = SetColumn(view, view.header_row.GetComponent<TableRow>(), group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(view, group, _arg), () => _answer)
+				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer)
 				.On(RowAdjustKey, () => _answer = AdjustRow(view, defaults, _arg), () => _answer);
 			node.Target = defaults.GetWidget(column);
 			return node;
@@ -316,12 +316,19 @@ namespace OniAccess.Screens.Management {
 			return group.Name + ", " + string.Format(STRINGS.ONIACCESS.PRIORITY_SCREEN.COLUMN_SET, view.GetPriorityStr(value));
 		}
 
-		private static string AdjustColumn(JobsTableScreen view, ChoreGroup group, int delta) {
+		private string AdjustColumn(ChoreGroup group, int delta) {
+			var view = View;
 			// Allowed direct call: the game has no control that steps a whole column (a mod
-			// invention the owner kept). Stands in for SetPersonalPriority on each row, skipping
-			// stored duplicants and jobs a trait rules out, as today.
-			foreach (var row in view.rows) {
-				if (row == null || (row.rowType != TableRow.RowType.Minion && row.rowType != TableRow.RowType.Default)) continue;
+			// invention the owner kept). Stands in for SetPersonalPriority on each row the world
+			// filter shows and on the new duplicants' row, skipping stored duplicants and jobs a
+			// trait rules out, as today.
+			var rows = new List<TableRow>();
+			foreach (var world in DupeTables.Rows(view))
+				if (Shows(world.World))
+					foreach (var row in world.Rows)
+						if (row.Live != null) rows.Add(row.Row);
+			if (view.default_row != null) rows.Add(view.default_row.GetComponent<TableRow>());
+			foreach (var row in rows) {
 				var manager = view.GetPriorityManager(row);
 				if (manager.IsChoreGroupDisabled(group)) continue;
 				manager.SetPersonalPriority(group, Mathf.Clamp(manager.GetPersonalPriority(group) + delta, 0, 5));

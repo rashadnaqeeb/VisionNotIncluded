@@ -34,7 +34,7 @@ namespace OniAccess.Map.Extras {
 		internal static void RegisterInput() {
 			// Backtick: no game hotkey. The game's own CycleSpeed key is Tab, which the mod uses for its menus.
 			InputManager.Register("map.cycle_speed", () => STRINGS.ONIACCESS.HELP.CYCLE_GAME_SPEED, MapInput.Category, CycleSpeed)
-				.AddBinding(KeyCode.BackQuote);
+				.AddBinding(KeyCode.BackQuote).StandsFor(Action.CycleSpeed);
 			// Ctrl+R: no game hotkey.
 			InputManager.Register("map.red_alert", () => STRINGS.ONIACCESS.GAME_STATE.TOGGLE_RED_ALERT, MapInput.Category, ToggleRedAlert)
 				.AddBinding(KeyCode.R, ctrl: true);

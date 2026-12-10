@@ -19,8 +19,6 @@ namespace OniAccess.Speech {
 		private readonly List<string> _lines = new List<string>();
 		private bool _interrupts;
 
-		public bool IsEmpty => _lines.Count == 0;
-
 		public void Add(string line, bool interrupt) {
 			if (interrupt && !_interrupts) {
 				_lines.Clear();
