@@ -89,9 +89,10 @@ namespace OniAccess.Map.Tools {
 				if (data.isToggleInclusive)
 					node = GraphNodes.Toggle(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressCheckBox(widget));
 				else
-					// The state is not live: a pick closes the menu, and its line says the rest.
-					node = GraphNodes.Button(() => DragToolMode.FilterName(name), () => PressRadio(widget, name))
-						.WithValue(() => data.IsOn ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null, live: false);
+					// The pick's line is the press's answer: without one the navigator
+					// would say what the press changed on the line ("selected").
+					node = GraphNodes.ChoiceOption(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressRadio(widget, name));
+					node.StateText = TakeAnswer;
 				node.Target = widget;
 				b.AddItem(id, node);
 				if (data.IsOn && !data.isToggleInclusive) b.SetStart(id);
@@ -120,7 +121,16 @@ namespace OniAccess.Map.Tools {
 			// the tool's line is said again when the menu has closed.
 			string line = picking ? mode.Announcement() : DragToolMode.FilterName(name);
 			if (hadSelection) line += ", " + (string)STRINGS.ONIACCESS.TOOLS.SELECTION_CLEARED;
-			Tts.Speak(line, SpeechKind.KeyAnswer);
+			_answer = line;
+		}
+
+		// The line of the pick just made, said once by the navigator as the answer to Enter.
+		private static string _answer;
+
+		private static string TakeAnswer() {
+			string answer = _answer;
+			_answer = null;
+			return answer;
 		}
 	}
 }
