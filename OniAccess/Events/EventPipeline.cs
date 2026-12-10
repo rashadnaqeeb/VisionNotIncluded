@@ -8,7 +8,8 @@ namespace OniAccess.Events {
 	/// <list type="bullet">
 	/// <item>Lines are gathered for <see cref="BatchSeconds"/> from the first one, so things the game
 	/// fires together are ordered and collapsed together.</item>
-	/// <item>Identical lines of one event become one line with a count ("Stress x3"); the first
+	/// <item>Identical lines of one event that follow each other become one line with a count
+	/// ("Stress x3"); the first
 	/// place among them is kept, for the repeat rule.</item>
 	/// <item>Lines are ordered by their event's priority, then by arrival.</item>
 	/// <item>A line an event with a repeat time spoke that recently, about the same place, is dropped.</item>
@@ -75,18 +76,18 @@ namespace OniAccess.Events {
 			_spokenAt.Clear();
 		}
 
-		// Identical lines of one event become the first of them.
+		// Identical lines of one event that follow each other become the first of them. Lines
+		// that came between keep them apart, so what happened is never heard out of order: a
+		// status gained, ended and gained again is three lines, not "x2" and then "ended".
 		private static List<EventLine> Collapse(List<EventLine> pending) {
 			var result = new List<EventLine>(pending.Count);
-			var seen = new Dictionary<(EventDef, string), EventLine>();
 			foreach (var line in pending) {
-				var key = (line.Event, line.Text);
-				if (seen.TryGetValue(key, out var first)) {
-					first.Count += line.Count;
-					if (first.Place == null) first.Place = line.Place;
+				var last = result.Count > 0 ? result[result.Count - 1] : null;
+				if (last != null && last.Event == line.Event && last.Text == line.Text) {
+					last.Count += line.Count;
+					if (last.Place == null) last.Place = line.Place;
 					continue;
 				}
-				seen[key] = line;
 				result.Add(line);
 			}
 			return result;
