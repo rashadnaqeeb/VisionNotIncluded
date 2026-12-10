@@ -388,6 +388,14 @@ namespace OniAccess.Screens.Details {
 		private ControlId _leftAt, _carryAt;
 		private DetailsTab _leftTab, _carryTab;
 		private GameObject _carryFor;
+		// The line the secondary screen says stands for what it shows now, when
+		// that is not the line that opened it (the recipe queue cycled to
+		// another recipe).
+		private ControlId _returnTo;
+
+		/// <summary>From the secondary screen that has the focus: the line focus
+		/// returns to when it closes, or null for the line that opened it.</summary>
+		internal void ReturnTo(ControlId line) => _returnTo = line;
 
 		public override void OnUnfocus() {
 			base.OnUnfocus();
@@ -397,6 +405,7 @@ namespace OniAccess.Screens.Details {
 			var nav = Navigation.Active as GraphNavigator;
 			if (nav == null || nav.FocusedNodeId == null) return;
 			_leftAt = nav.FocusedNodeId;
+			_returnTo = null;
 			_leftTab = null;
 			foreach (var tab in Tabs)
 				if (Equals(tab.Key, nav.FocusedStop)) _leftTab = tab;
@@ -407,13 +416,19 @@ namespace OniAccess.Screens.Details {
 			// same subject the navigator has kept the place. With a new one the
 			// base class starts the screen afresh, which drops it: carry it over.
 			if (_leftTab != null) {
+				var back = _returnTo ?? _leftAt;
 				if (!ReferenceEquals(View.target, _visitFor)) {
 					_carryFor = View.target;
 					_carryTab = _leftTab;
-					_carryAt = _leftAt;
+					_carryAt = back;
+				} else if (!back.Equals(_leftAt)) {
+					// The secondary screen moved on to another thing: focus goes
+					// to that thing's line, which is read.
+					Navigation.FocusNode(back);
 				}
 				_leftTab = null;
 				_leftAt = null;
+				_returnTo = null;
 			}
 			base.OnUpdate();
 			_shownUnder = DetailsReturn.ActiveTool();
