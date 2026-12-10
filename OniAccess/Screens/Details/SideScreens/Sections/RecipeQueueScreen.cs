@@ -219,7 +219,7 @@ namespace OniAccess.Screens.Details {
 		private static string SlotValue(SelectedRecipeQueueScreen view, int slot) {
 			string chosen = view.selectedMaterialOption[slot].ProperName();
 			int others = Materials(view, slot).Count - 1;
-			return others > 0 ? chosen + ", " + string.Format(STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS, others) : chosen;
+			return others > 0 ? chosen + ", " + Counted.Of(others, STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS_ONE, STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS) : chosen;
 		}
 
 		// The slot header's tooltip, as the game writes it.

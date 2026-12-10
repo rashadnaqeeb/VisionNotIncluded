@@ -63,7 +63,7 @@ namespace OniAccess.Screens.Details {
 		private static string TunerCount(GeoTuner.Instance tuner, Geyser geyser) {
 			if (geyser == null) return null;
 			int count = Components.GeoTuners.GetItems(tuner.GetMyWorldId()).Count(t => t.GetFutureGeyser() == geyser);
-			return count > 0 ? string.Format(STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT, count) : null;
+			return count > 0 ? Counted.Of(count, STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT_ONE, STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT) : null;
 		}
 	}
 }

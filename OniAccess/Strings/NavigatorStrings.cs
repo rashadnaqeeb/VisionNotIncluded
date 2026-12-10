@@ -30,11 +30,5 @@ namespace STRINGS {
 			public static LocString PAGE_DOWN = "Page Down";
 			public static LocString DELETE = "Delete";
 		}
-
-		// Menu navigation feedback
-		public partial class NAVIGATOR {
-			// Spoken when the player tries to open a group that has nothing in it
-			public static LocString EMPTY_GROUP = "empty";
-		}
 	}
 }

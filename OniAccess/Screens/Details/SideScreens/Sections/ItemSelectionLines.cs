@@ -42,7 +42,7 @@ namespace OniAccess.Screens.Details {
 		/// </summary>
 		public static void Category(GraphBuilder b, SingleItemSelectionSideScreenBase.Category category) {
 			var header = GraphNodes.Group(() => category.title.text)
-				.WithValue(() => string.Format(STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT, VisibleCount(category)));
+				.WithValue(() => Counted.Of(VisibleCount(category), STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT));
 			header.OnExpand = () => { if (!IsOpen(category)) Press.Click(category.toggle); };
 			header.OnCollapse = () => { if (IsOpen(category)) Press.Click(category.toggle); };
 			header.Target = category.toggle;

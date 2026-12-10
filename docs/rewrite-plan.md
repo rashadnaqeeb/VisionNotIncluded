@@ -321,6 +321,18 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - M4 merged (2026-12-10, `rewrite` 15d30f94, 954 tests): the entity picker, following, bookmarks, ruler, fast travel, colony status, game state events, area scans, sweeper activity, the disinfect panel. Not tested: ruler and bookmark sounds, Spaced Out alerts on a world switch, fast travel on a never-saved colony. Changed from 1.8.2: Ctrl+digit takes the game's chord once; a world switch no longer announces the other world's alert; follow status repeats at most every 10 seconds. For K2: Enter on the game's Follow Cam button says nothing. For D1: the hotkey reference's "Ctrl+0-9 both fire" is now wrong.
 - The owner answered the provisional questions (2026-12-10); see `rulings.md`, "Decided by the owner". Changes sent: the crash dialog reader moves to the host (F1; S4 stops its own); Tab on a one-part screen and opening an empty group go silent (K1); a pending switch says its coming state plus "pending" (S1); "1 items" fixed (S2); boosters get row buttons, no Plus and Minus (S6).
 - Wave 3 state: merged M2, M4, S1, S2, S3, S5. In testing M1, M3, E1, S4, A1, S6. Not started S7 (after M3), X1.
+- Models (the owner, 2026-12-10): the complex shared work is done, so K1, K2 and K3 now run on Opus 5.5 for their remaining fixes. F1 stays on Fable 5.2 until the host's crash dialog reader is merged, then moves to Opus 5.5 too. The orchestrator stays on Fable 5.2. Everything launched from here on is Opus 5.5.
+- M1 merged (2026-12-10, `rewrite` 49b63ee8, 977 tests): one mode per game tool, drag tools with rectangles and counts, readouts for all twelve tools, copy settings and move to, sandbox. Not tested: place, harvest's mode pick, the tool groups in the action menu (a follow-up is with M1). For D1: `TOOLS.PICKER_NAME` and `COPY_SETTINGS_UNAVAILABLE` are unused.
+- F1's host crash dialog reader is built (commit 063aa817 on `rewrite-f1`), held until T1 has shown the real dialog. S4's `CrashDialogScreen.cs` and its two patches must not be merged.
+- Wave 3 state: merged M1, M2, M4, S1, S2, S3, S5. In testing M3, E1, S4, A1, S6. Not started S7 (after M3), X1.
+- M3 merged (2026-12-10, `rewrite` a98c77dc, 1034 tests): the scanner, always current, with no rescan key (End is unbound).
+  - Timing per key press on `fixture-scanner-stress`, against the old refresh of 205 ms: Solids about 12 ms, Zones about 30, Warnings about 23, Networks about 6, the rest 0 to 5. Entering a search 84 ms, its steps about 13. A keyword custom category about 100 ms to enter, 18 per step. On `fixture-midgame` everything is under 7 ms. Garbage: a Solids step allocates about 4.7 MB, Zones about 1.1 MB (for R2 to look at).
+  - New: transit tube runs and tube orders are listed (1.8.2 missed both); Spaced Out rocket modules route to Rocketry; unknown buildings go under Buildings, "Miscellaneous".
+  - Changed from 1.8.2: Ctrl+PageUp and PageDown leave a search (End used to); only the four plain Page chords are bound.
+  - Not tested: rocket interior ports, a Workshop building in the catch-all, the direction earcon's sound.
+  - For D1: `SCANNER.REFRESHED`, `HELP.REFRESH`, `CATEGORIES.SEARCH` are unused; getting-started's End refresh and the hotkey reference's End row are wrong now.
+- Started: S7 (space and cosmetics) and X1 (mod menu). Every build thread is now started.
+- Wave 3 state: merged M1, M2, M3, M4, S1, S2, S3, S5. In progress E1, S4, A1, S6, S7, X1.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -340,5 +352,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - S4 front end: `mcp:launch:6c5d4636bd1303067d3d7d29f2e33175264a50e1d3944db97b52563d22162843` (branch `rewrite-s4`)
   - A1 audio: `mcp:launch:d09163d7ac1a7cdf2c8919a103c69e2a851ae038c3d5c6334684455eb3d55352` (branch `rewrite-a1`)
   - S6 research, skills, codex: `mcp:launch:7c654bf20e2b61fa25129842fba157e8defc8ed66549f2942e0168167f775c8b` (branch `rewrite-s6`)
+  - S7 space and cosmetics: `mcp:launch:69f51fee3bfc8880d59f1040ec117c54dfc478f904cb6728f092a64f4a1035fe` (branch `rewrite-s7`)
+  - X1 mod menu: `mcp:launch:1d7bda2fc4c3d134828f40ae98412c20a33980af1b13563a959074975b295894` (branch `rewrite-x1`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.

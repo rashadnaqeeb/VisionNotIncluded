@@ -500,9 +500,7 @@ namespace OniAccess.UI {
 				case KeyGraph.TreeMove.Collapsed:
 					SpeakFocusedState();
 					break;
-				case KeyGraph.TreeMove.EmptyGroup:
-					Speak(STRINGS.ONIACCESS.NAVIGATOR.EMPTY_GROUP, SpeechKind.KeyAnswer);
-					break;
+				// A group with nothing in it: the key is taken and nothing is said.
 			}
 			return true;
 		}
@@ -580,8 +578,7 @@ namespace OniAccess.UI {
 					SpeakFocusedState();
 					return true;
 				case KeyGraph.TreeMove.EmptyGroup:
-					Speak(STRINGS.ONIACCESS.NAVIGATOR.EMPTY_GROUP, SpeechKind.KeyAnswer);
-					return true;
+					return true; // a group with nothing in it: taken in silence
 				case KeyGraph.TreeMove.Descended:
 				case KeyGraph.TreeMove.Ascended:
 					AnnounceMove(tr.Move, sound: false);
@@ -644,14 +641,8 @@ namespace OniAccess.UI {
 					Speak(Screen.ScreenName, SpeechKind.KeyAnswer);
 					return true;
 				}
-				// Nowhere else to go: Tab comes round onto the line it left, which is read
-				// again, so the key is not a dead one.
-				if (stops.Count == 1) {
-					Speak(GraphAnnouncer.LeafText(curNode), SpeechKind.KeyAnswer);
-					Spoke(curNode);
-					_live.Rebaseline();
-					return true;
-				}
+				// Nowhere else to go: the only stop stays where it is, in silence.
+				if (stops.Count == 1) return true;
 				ni = ((ni % stops.Count) + stops.Count) % stops.Count;
 			}
 			return LandOnStop(stops[ni], wrapped);

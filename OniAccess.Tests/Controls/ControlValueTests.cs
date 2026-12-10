@@ -74,6 +74,14 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
 		}
 
+		[Theory]
+		[InlineData("abc", "Editing, abc")]
+		[InlineData("", "Editing")]
+		[InlineData(null, "Editing")]
+		public void AnEmptyFieldSaysTheWordAlone(string text, string said) {
+			Assert.Equal(said, TextEdit.WithText("Editing", text));
+		}
+
 		[Fact]
 		public void TypingOverASelectionSaysNothingWhileTheCaretSettles() {
 			// "27" all selected. The player types 7: the text changes at once, and the field
