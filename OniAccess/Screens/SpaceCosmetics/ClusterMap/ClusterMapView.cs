@@ -221,14 +221,17 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				MapInput.Refuse(STRINGS.ONIACCESS.CLUSTER_MAP.NO_WORLD);
 				return;
 			}
-			// The answer is the world's name once the game has switched.
-			if (world.id != ClusterManager.Instance.activeWorldId) ScreenManager.PromiseAnswer();
+			// The world's name answers the key at once; the map closes when the
+			// game's fade has run, and the colony map must not say its name then.
+			_switching = world.id != ClusterManager.Instance.activeWorldId;
 			Press.DoubleClick(map.GetClusterMapHexAtLocation(HexCursor.Location));
 		}
 
 		// ---- the area's frame and unload ----
 
 		private static bool _wasShowing;
+		// Ctrl+Enter asked for another world, and the map has not closed yet.
+		private static bool _switching;
 
 		/// <summary>Every frame: forget the cursor, the pathfinder's start and the
 		/// scanner when the map closes, and follow destination mode.</summary>
@@ -241,6 +244,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				return;
 			}
 			_wasShowing = false;
+			if (_switching) ScreenManager.PromiseAnswer();
+			_switching = false;
 			HexCursor.Forget();
 			_pathStart = null;
 			_quietReturn = false;
@@ -249,6 +254,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		internal static void Reset() {
 			_wasShowing = false;
+			_switching = false;
 			_pathStart = null;
 			_quietReturn = false;
 			HexCursor.Forget();
