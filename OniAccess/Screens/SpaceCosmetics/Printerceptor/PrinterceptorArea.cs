@@ -8,7 +8,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		public static void RegisterSettings() { }
 
-		public static void RegisterScreens() { }
+		public static void RegisterScreens() {
+			ScreenManager.RegisterGame<PrinterceptorScreen>(view => new PrinterceptorChoiceScreen(view));
+		}
 
 		public static void Start() { }
 
