@@ -62,7 +62,7 @@ namespace OniAccess.Map.Tools {
 		public override int Layer => Layers.Mod;
 
 		public override bool IsActive() =>
-			FilterMenu.IsOpen && ToolModes.Current?.Tool is DragTool && DragToolMode.HasFilters;
+			FilterMenu.IsOpen && DragToolMode.Active != null && DragToolMode.HasFilters;
 
 		public override void OnPop() => FilterMenu.Closed();
 
