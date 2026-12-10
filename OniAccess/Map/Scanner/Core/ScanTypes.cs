@@ -339,7 +339,8 @@ namespace OniAccess.Map.Scanner.Core {
 		/// <summary>The player's own categories, in spoken order.</summary>
 		IReadOnlyList<ScanCustomDef> CustomCategories();
 
-		/// <summary>Auto-move: put the cursor on the place, saying nothing.</summary>
+		/// <summary>Auto-move: put the cursor on the place, saying nothing. Also
+		/// called when the cursor is already there.</summary>
 		void MoveTo(ScanPos position);
 
 		/// <summary>The scanner landed on an entry by a cycle key: the moment for

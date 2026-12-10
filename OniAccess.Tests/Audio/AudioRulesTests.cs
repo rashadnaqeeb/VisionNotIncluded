@@ -56,6 +56,32 @@ namespace OniAccess.Tests.Audio {
 				.OrderBy(c => c).ToArray(), withFootsteps);
 		}
 
+		// A key that leaves the cursor where it is replays the cell by the rule
+		// of the move it would have been (1.8.2 ran the same cell update after
+		// it): a skip at the edge keeps the band history, a jump with nowhere
+		// to go resets it, an auto-move onto the cursor's cell plays no
+		// footstep or shape. No other cause is reported as a stay.
+		[Theory]
+		[InlineData(MoveCause.Skip, true, false, true, true, true)]
+		[InlineData(MoveCause.Jump, true, true, true, true, true)]
+		[InlineData(MoveCause.ScannerAutoMove, true, true, false, false, false)]
+		[InlineData(MoveCause.Step, false, false, false, false, false)]
+		[InlineData(MoveCause.FromScreen, false, false, false, false, false)]
+		[InlineData(MoveCause.FollowStep, false, false, false, false, false)]
+		[InlineData(MoveCause.CameraPan, false, false, false, false, false)]
+		[InlineData(MoveCause.CameraPanStep, false, false, false, false, false)]
+		[InlineData(MoveCause.WorldSwitch, false, false, false, false, false)]
+		public void AStayReplaysTheCellByItsMovesRule(MoveCause cause, bool lands, bool resetsBand, bool fogTest,
+				bool shape, bool footstep) {
+			var rule = LandingAudio.ForStay(cause);
+			Assert.Equal(lands, rule.Lands);
+			Assert.Equal(resetsBand, rule.ResetsBand);
+			Assert.Equal(fogTest, rule.FogTest);
+			Assert.Equal(shape, rule.ShapeTones);
+			Assert.Equal(footstep, rule.Footstep);
+			Assert.False(rule.FollowTone);
+		}
+
 		// ---- tone sequences ----
 
 		private static string Describe(ToneStep[] steps) =>

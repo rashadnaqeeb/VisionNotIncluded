@@ -59,8 +59,11 @@ namespace OniAccess.Map.Scanner {
 
 			public IReadOnlyList<ScanCustomDef> CustomCategories() => CustomCategoryStore.Definitions();
 
-			public void MoveTo(ScanPos position) =>
-				TileCursor.JumpTo(TileScan.Cell(position), MoveCause.ScannerAutoMove, MoveSpeech.Silent);
+			public void MoveTo(ScanPos position) {
+				int cell = TileScan.Cell(position);
+				if (cell == TileCursor.Cell) TileCursor.Stay(MoveCause.ScannerAutoMove);
+				else TileCursor.JumpTo(cell, MoveCause.ScannerAutoMove, MoveSpeech.Silent);
+			}
 
 			public void Landed(ScanPos reference, ScanPos position) {
 				var handlers = TileScanner.Landed;
@@ -95,6 +98,7 @@ namespace OniAccess.Map.Scanner {
 			// return point is kept).
 			if (answer.Entry == null || answer.Here) {
 				Speak(answer);
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			int from = TileCursor.Cell;
