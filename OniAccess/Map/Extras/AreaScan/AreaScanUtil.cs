@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using OniAccess.Map.Cursor;
 
-namespace OniAccess.Handlers.Tiles.AreaScan {
+namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
 	/// Shared helpers for area scanner implementations.
 	/// </summary>
@@ -10,13 +10,20 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 		/// <summary>
 		/// Prepends an "X% unexplored" token if any cells are unexplored.
 		/// </summary>
-		internal static void AddUnexploredToken(List<string> tokens,
-				int totalCells, int unexploredCount) {
-			if (unexploredCount <= 0) return;
-			int pct = (int)Math.Round(100.0 * unexploredCount / totalCells);
-			if (pct == 0) pct = 1;
+		internal static void AddUnexploredToken(List<string> tokens, CursorArea area) {
+			if (area.UnexploredCount <= 0) return;
 			tokens.Add(string.Format(
-				STRINGS.ONIACCESS.BIG_CURSOR.UNEXPLORED_PCT, pct));
+				STRINGS.ONIACCESS.BIG_CURSOR.UNEXPLORED_PCT,
+				Percent(area.UnexploredCount, area.TotalCells)));
+		}
+
+		/// <summary>
+		/// A count of cells as a share of the whole area, unrevealed cells
+		/// included: rounded, and at least 1% for a count above zero.
+		/// </summary>
+		internal static int Percent(int count, int totalCells) {
+			int pct = (int)Math.Round(100.0 * count / totalCells);
+			return pct == 0 && count > 0 ? 1 : pct;
 		}
 
 		internal static float Median(List<float> values) {
