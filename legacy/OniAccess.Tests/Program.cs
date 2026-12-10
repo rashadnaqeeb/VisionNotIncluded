@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.Serialization;
-using OniAccess.ConduitTracking;
 using OniAccess.Handlers;
 using OniAccess.Handlers.Build;
 using OniAccess.Handlers.Screens.Details;
@@ -170,19 +169,6 @@ namespace OniAccess.Tests {
 
 			HandlerStack.Clear();
 
-			// --- TooltipCapture ---
-			TooltipCapture.Reset();
-			results.Add(TooltipCaptureEmptyFrameReturnsNull());
-			results.Add(TooltipCaptureTextOutsideBlockDiscarded());
-			results.Add(TooltipCaptureSingleBlock());
-			results.Add(TooltipCaptureTwoBlocks());
-			results.Add(TooltipCaptureMultipleTokensInBlock());
-			results.Add(TooltipCaptureNewLineSeparatesLines());
-			results.Add(TooltipCaptureEmptyTextSkipped());
-			results.Add(TooltipCaptureResetClearsState());
-			results.Add(TooltipCaptureGetLinesGroupsByBlock());
-			TooltipCapture.Reset();
-
 			// --- UnionFind ---
 			results.Add(UnionFindSameSetAfterUnion());
 			results.Add(UnionFindDisjointSetsDistinct());
@@ -207,10 +193,7 @@ namespace OniAccess.Tests {
 			results.Add(PipelineQueuedNotDeduplicated());
 			results.Add(PipelineInterruptDedupeDoesNotAffectQueued());
 
-			// --- ColorNameUtil ---
-			results.Add(ColorNameUtilAllPaletteColorsMapped());
-			results.Add(ColorNameUtilNoDuplicateNames());
-			results.Add(ColorNameUtilUnknownColorReturnsNull());
+			// The ColorNameUtil checks are in OniAccess.Tests/Game/ColorNameUtilTests.cs.
 
 			// --- ScannerSnapshot ---
 			results.Add(RemoveInstanceKeepsStructure());
@@ -252,22 +235,14 @@ namespace OniAccess.Tests {
 			results.Add(TaxonomyAllCategoriesHaveSubcategories());
 			results.Add(TaxonomySortIndicesRoundTrip());
 
-			// --- GlanceComposer ---
-			results.Add(ComposerThrowingSectionDoesNotAbortOthers());
-			results.Add(ComposerAllEmptyReturnsNull());
+			// The GlanceComposer checks are in OniAccess.Tests/Map/TileReadoutTests.cs.
 
 			// --- AnnouncementFormatter ---
-			results.Add(FormatDistanceSameCellReturnsEmpty());
-			results.Add(FormatDistanceVerticalOnly());
-			results.Add(FormatDistanceHorizontalOnly());
-			results.Add(FormatDistanceBothAxes());
+			// The FormatDistance checks are in OniAccess.Tests/Game/GridDistanceTests.cs.
 			results.Add(FormatClusterSingleDelegatesToEntity());
 			results.Add(FormatClusterMultiIncludesCount());
 
-			// --- BuildMenuData ---
-			results.Add(OrientationNameCoversAllKnownValues());
-			results.Add(OrientationNameDefaultReturnsUp());
-			results.Add(OrientationNameHorizontalFlowShiftsCW());
+			// The orientation name checks are in OniAccess.Tests/Game/BuildingOrientationTests.cs.
 
 			// --- CleanTooltipEntry ---
 			results.Add(CleanTooltipSingleNewline());
@@ -348,17 +323,7 @@ namespace OniAccess.Tests {
 			results.Add(FormatResultBothFogShorter());
 			results.Add(FormatResultBothVisibleShorter());
 
-			// --- StatusFilter.ShouldSpeak ---
-			StatusFilterTests.Initialize();
-			results.Add(StatusFilterTests.OverlayMatchingItem());
-			results.Add(StatusFilterTests.OverlayNonMatchingItem());
-			results.Add(StatusFilterTests.FarmingNeutralPlant());
-			results.Add(StatusFilterTests.FarmingNeutralNonPlant());
-			results.Add(StatusFilterTests.DefaultAlwaysNeutral());
-			results.Add(StatusFilterTests.DefaultOtherNeutralSuppressed());
-			results.Add(StatusFilterTests.DefaultBadNotOverlay());
-			results.Add(StatusFilterTests.DefaultBadClaimedByOverlay());
-			results.Add(StatusFilterTests.DefaultBadSharedWithOverlay());
+			// The StatusFilter checks are in OniAccess.Tests/Game/StatusFilterTests.cs.
 
 			// --- RectangleSelection ---
 			results.Add(RectSelectionFirstCornerSet());
@@ -371,11 +336,8 @@ namespace OniAccess.Tests {
 			results.Add(RectSelectionClearAllResetsState());
 			results.Add(RectSelectionAutoSelectSingle());
 			results.Add(RectSelectionAddRectangleDirect());
-			results.Add(RectSelectionComputeArea());
-			results.Add(RectSelectionTileCountBetween());
-			results.Add(RectSelectionFormatDimensions());
-			results.Add(RectSelectionComputePerimeter());
-			results.Add(RectSelectionComputePerimeterThinRect());
+			// The area, tile count, dimensions and perimeter checks are in
+			// OniAccess.Tests/Game/RectangleGeometryTests.cs.
 			results.Add(RectSelectionHollowEdgesSelectedInteriorNot());
 			results.Add(RectSelectionHollowClearInteriorNoOp());
 			results.Add(RulerSkipEntersLineFromOffAxis());
@@ -403,21 +365,7 @@ namespace OniAccess.Tests {
 			results.Add(MergerTypeMismatchReplaces());
 			results.Add(MergerUpdateFromCopiesFields());
 
-			// --- FlowTracker ---
-			results.Add(FlowTrackerGetDirectionCountsUninitialized());
-			results.Add(FlowTrackerGetDirectionCountsOutOfRange());
-			results.Add(FlowTrackerGetDirectionCountsSingleSample());
-			results.Add(FlowTrackerGetDirectionCountsPartialBuffer());
-			results.Add(FlowTrackerGetDirectionCountsWrappedBuffer());
-			results.Add(FlowTrackerGetDirectionCountsMultiConduit());
-			results.Add(FlowTrackerGetContentCountsSkipsDirNone());
-			results.Add(FlowTrackerGetContentCountsGroupsByContent());
-			results.Add(FlowTrackerGetContentCountsWrapped());
-			results.Add(FlowTrackerClearResetsState());
-			results.Add(FlowSpeechNamesFlowingContent());
-			results.Add(FlowSpeechUnnamedContentKeepsDirection());
-			results.Add(FlowSpeechIdleConduitNotMoved());
-			results.Add(FlowRoutingFormatsDirectionList());
+			// The FlowTracker, FlowSpeech and FlowRouting checks moved to OniAccess.Tests/Map/ConduitFlowTests.cs.
 
 			// --- NavTree (lazy-children navigation engine) ---
 			foreach (var r in NavTreeTests.All())
@@ -435,9 +383,8 @@ namespace OniAccess.Tests {
 			foreach (var r in PrismMarshalTests.All())
 				results.Add(r);
 
-			// --- Building settings readout strings ---
-			foreach (var r in BuildingSettingsStringTests.All())
-				results.Add(r);
+			// The building settings string checks are in
+			// OniAccess.Tests/Game/BuildingSettingsStringTests.cs.
 
 			// --- Help key names on macOS ---
 			foreach (var r in HelpEntryTests.All())
@@ -1654,124 +1601,7 @@ namespace OniAccess.Tests {
 			}
 		}
 
-		// ========================================
-		// TooltipCapture tests
-		// ========================================
-
-		private static (string, bool, string) TooltipCaptureEmptyFrameReturnsNull() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureEmptyFrameReturnsNull", result == null,
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureTextOutsideBlockDiscarded() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.AppendText("orphan");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureTextOutsideBlockDiscarded", result == null,
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureSingleBlock() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("Copper Ore");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureSingleBlock", result == "Copper Ore",
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureTwoBlocks() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("Copper Ore");
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("Hot");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureTwoBlocks", result == "Copper Ore, Hot",
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureMultipleTokensInBlock() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("1657");
-			TooltipCapture.AppendText(".3");
-			TooltipCapture.AppendText(" g");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureMultipleTokensInBlock", result == "1657.3 g",
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureNewLineSeparatesLines() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("OXYGEN");
-			TooltipCapture.AppendNewLine();
-			TooltipCapture.AppendText("Breathable Gas");
-			TooltipCapture.AppendNewLine();
-			TooltipCapture.AppendText("1657");
-			TooltipCapture.AppendText(".3 g");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureNewLineSeparatesLines",
-				result == "OXYGEN, Breathable Gas, 1657.3 g",
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureEmptyTextSkipped() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText(null);
-			TooltipCapture.AppendText("");
-			TooltipCapture.AppendText("   ");
-			TooltipCapture.AppendText("real");
-			TooltipCapture.EndFrame();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureEmptyTextSkipped", result == "real",
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureResetClearsState() {
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("should vanish");
-			TooltipCapture.Reset();
-			string result = TooltipCapture.GetTooltipText();
-			return Assert("TooltipCaptureResetClearsState", result == null,
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) TooltipCaptureGetLinesGroupsByBlock() {
-			TooltipCapture.Reset();
-			TooltipCapture.BeginFrame();
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("OXYGEN");
-			TooltipCapture.AppendNewLine();
-			TooltipCapture.AppendText("Breathable Gas");
-			TooltipCapture.BeginBlock();
-			TooltipCapture.AppendText("21.8 C");
-			TooltipCapture.EndFrame();
-			var lines = TooltipCapture.GetTooltipLines();
-			bool ok = lines != null && lines.Count == 2
-				&& lines[0] == "OXYGEN, Breathable Gas"
-				&& lines[1] == "21.8 C";
-			return Assert("TooltipCaptureGetLinesGroupsByBlock", ok,
-				lines == null ? "null" : $"count={lines.Count}: [{string.Join("|", lines)}]");
-		}
+		// The TooltipCapture tests are in OniAccess.Tests/Map/TooltipCaptureTests.cs.
 
 		// ========================================
 		// UnionFind tests
@@ -1973,94 +1803,7 @@ namespace OniAccess.Tests {
 			return Assert("PipelineAllowsDifferentTextImmediately", ok, $"spoken={spoken.Count}");
 		}
 
-		private static Color[] _paletteColors;
-		private static Color[] PaletteColors => _paletteColors ?? (_paletteColors = new Color[] {
-			new Color(0.4862745f, 0.4862745f, 0.4862745f),
-			new Color(0f, 0f, 84f / 85f),
-			new Color(0f, 0f, 0.7372549f),
-			new Color(4f / 15f, 8f / 51f, 0.7372549f),
-			new Color(0.5803922f, 0f, 44f / 85f),
-			new Color(56f / 85f, 0f, 0.1254902f),
-			new Color(56f / 85f, 0.0627451f, 0f),
-			new Color(8f / 15f, 4f / 51f, 0f),
-			new Color(16f / 51f, 16f / 85f, 0f),
-			new Color(0f, 0.47058824f, 0f),
-			new Color(0f, 0.40784314f, 0f),
-			new Color(0f, 0.34509805f, 0f),
-			new Color(0f, 0.2509804f, 0.34509805f),
-			new Color(0f, 0f, 0f),
-			new Color(0.7372549f, 0.7372549f, 0.7372549f),
-			new Color(0f, 0.47058824f, 0.972549f),
-			new Color(0f, 0.34509805f, 0.972549f),
-			new Color(0.40784314f, 4f / 15f, 84f / 85f),
-			new Color(72f / 85f, 0f, 0.8f),
-			new Color(76f / 85f, 0f, 0.34509805f),
-			new Color(0.972549f, 0.21960784f, 0f),
-			new Color(76f / 85f, 0.36078432f, 0.0627451f),
-			new Color(0.6745098f, 0.4862745f, 0f),
-			new Color(0f, 0.72156864f, 0f),
-			new Color(0f, 56f / 85f, 0f),
-			new Color(0f, 56f / 85f, 4f / 15f),
-			new Color(0f, 8f / 15f, 8f / 15f),
-			new Color(0f, 0f, 0f),
-			new Color(0.972549f, 0.972549f, 0.972549f),
-			new Color(0.23529412f, 0.7372549f, 84f / 85f),
-			new Color(0.40784314f, 8f / 15f, 84f / 85f),
-			new Color(0.59607846f, 0.47058824f, 0.972549f),
-			new Color(0.972549f, 0.47058824f, 0.972549f),
-			new Color(0.972549f, 0.34509805f, 0.59607846f),
-			new Color(0.972549f, 0.47058824f, 0.34509805f),
-			new Color(84f / 85f, 32f / 51f, 4f / 15f),
-			new Color(0.972549f, 0.72156864f, 0f),
-			new Color(0.72156864f, 0.972549f, 8f / 85f),
-			new Color(0.34509805f, 72f / 85f, 28f / 85f),
-			new Color(0.34509805f, 0.972549f, 0.59607846f),
-			new Color(0f, 0.9098039f, 72f / 85f),
-			new Color(0.47058824f, 0.47058824f, 0.47058824f),
-			new Color(84f / 85f, 84f / 85f, 84f / 85f),
-			new Color(0.6431373f, 76f / 85f, 84f / 85f),
-			new Color(0.72156864f, 0.72156864f, 0.972549f),
-			new Color(72f / 85f, 0.72156864f, 0.972549f),
-			new Color(0.972549f, 0.72156864f, 0.972549f),
-			new Color(0.972549f, 0.72156864f, 64f / 85f),
-			new Color(0.9411765f, 0.8156863f, 0.6901961f),
-			new Color(84f / 85f, 0.8784314f, 56f / 85f),
-			new Color(0.972549f, 72f / 85f, 0.47058824f),
-			new Color(72f / 85f, 0.972549f, 0.47058824f),
-			new Color(0.72156864f, 0.972549f, 0.72156864f),
-		});
-
-		private static (string, bool, string) ColorNameUtilAllPaletteColorsMapped() {
-			for (int i = 0; i < PaletteColors.Length; i++) {
-				string name = ColorNameUtil.GetColorName(PaletteColors[i]);
-				if (string.IsNullOrEmpty(name))
-					return Assert("ColorNameUtilAllPaletteColorsMapped", false,
-						$"index {i} returned null/empty");
-			}
-			return Assert("ColorNameUtilAllPaletteColorsMapped", true, null);
-		}
-
-		private static (string, bool, string) ColorNameUtilNoDuplicateNames() {
-			var seen = new Dictionary<string, int>();
-			for (int i = 0; i < PaletteColors.Length; i++) {
-				string name = ColorNameUtil.GetColorName(PaletteColors[i]);
-				if (name == null) continue;
-				if (seen.ContainsKey(name)) {
-					// Allow duplicate for the two black entries (indices 13 and 27)
-					if (PaletteColors[i] == PaletteColors[seen[name]]) continue;
-					return Assert("ColorNameUtilNoDuplicateNames", false,
-						$"'{name}' at indices {seen[name]} and {i}");
-				}
-				seen[name] = i;
-			}
-			return Assert("ColorNameUtilNoDuplicateNames", true, null);
-		}
-
-		private static (string, bool, string) ColorNameUtilUnknownColorReturnsNull() {
-			string result = ColorNameUtil.GetColorName(new Color(0.123f, 0.456f, 0.789f));
-			return Assert("ColorNameUtilUnknownColorReturnsNull", result == null,
-				$"expected null, got '{result}'");
-		}
+		// The ColorNameUtil checks and their palette are in OniAccess.Tests/Game/ColorNameUtilTests.cs.
 
 		// ========================================
 		// ScannerSnapshot tests
@@ -2698,46 +2441,7 @@ namespace OniAccess.Tests {
 				ok ? "all correct" : string.Join("; ", failures));
 		}
 
-		// ========================================
-		// GlanceComposer tests
-		// ========================================
-
-		private class StubSection: ICellSection {
-			private readonly string[] _tokens;
-			public StubSection(params string[] tokens) { _tokens = tokens; }
-			public IEnumerable<string> Read(int cell, CellContext ctx) => _tokens;
-		}
-
-		private class ThrowingSection: ICellSection {
-			public IEnumerable<string> Read(int cell, CellContext ctx) {
-				throw new InvalidOperationException("section exploded");
-			}
-		}
-
-		private static (string, bool, string) ComposerThrowingSectionDoesNotAbortOthers() {
-			var sections = new List<ICellSection> {
-				new StubSection("alpha"),
-				new ThrowingSection(),
-				new StubSection("beta"),
-			};
-			var composer = new GlanceComposer(sections.AsReadOnly());
-			string result = composer.Compose(0);
-			bool ok = result == "alpha, beta";
-			return Assert("ComposerThrowingSectionDoesNotAbortOthers", ok,
-				$"got \"{result}\"");
-		}
-
-		private static (string, bool, string) ComposerAllEmptyReturnsNull() {
-			var sections = new List<ICellSection> {
-				new StubSection("", null),
-				new StubSection(),
-			};
-			var composer = new GlanceComposer(sections.AsReadOnly());
-			string result = composer.Compose(0);
-			bool ok = result == null;
-			return Assert("ComposerAllEmptyReturnsNull", ok,
-				$"got {(result == null ? "null" : $"\"{result}\"")}");
-		}
+		// The GlanceComposer checks are in OniAccess.Tests/Map/TileReadoutTests.cs.
 
 		// ========================================
 		// AnnouncementFormatter tests
@@ -2747,39 +2451,7 @@ namespace OniAccess.Tests {
 			Grid.WidthInCells = width;
 		}
 
-		private static (string, bool, string) FormatDistanceSameCellReturnsEmpty() {
-			SetupGrid(100);
-			string result = AnnouncementFormatter.FormatDistance(505, 505);
-			bool ok = result == "";
-			return Assert("FormatDistanceSameCellReturnsEmpty", ok, $"got \"{result}\"");
-		}
-
-		private static (string, bool, string) FormatDistanceVerticalOnly() {
-			SetupGrid(100);
-			// cell 505 = row 5, col 5; cell 805 = row 8, col 5 -> 3 up
-			string result = AnnouncementFormatter.FormatDistance(505, 805);
-			bool ok = result.Contains("3") && result.Contains("up")
-				&& !result.Contains("left") && !result.Contains("right");
-			return Assert("FormatDistanceVerticalOnly", ok, $"got \"{result}\"");
-		}
-
-		private static (string, bool, string) FormatDistanceHorizontalOnly() {
-			SetupGrid(100);
-			// cell 505 = row 5, col 5; cell 502 = row 5, col 2 -> 3 left
-			string result = AnnouncementFormatter.FormatDistance(505, 502);
-			bool ok = result.Contains("3") && result.Contains("left")
-				&& !result.Contains("up") && !result.Contains("down");
-			return Assert("FormatDistanceHorizontalOnly", ok, $"got \"{result}\"");
-		}
-
-		private static (string, bool, string) FormatDistanceBothAxes() {
-			SetupGrid(100);
-			// cell 505 = row 5, col 5; cell 208 = row 2, col 8 -> 3 down, 3 right
-			string result = AnnouncementFormatter.FormatDistance(505, 208);
-			bool ok = result.Contains("3") && result.Contains("down")
-				&& result.Contains("right");
-			return Assert("FormatDistanceBothAxes", ok, $"got \"{result}\"");
-		}
+		// The FormatDistance checks are in OniAccess.Tests/Game/GridDistanceTests.cs.
 
 		private static (string, bool, string) FormatClusterSingleDelegatesToEntity() {
 			SetupGrid(100);
@@ -2803,79 +2475,7 @@ namespace OniAccess.Tests {
 				$"single=\"{single}\", multi=\"{multi}\"");
 		}
 
-		// ========================================
-		// BuildMenuData.GetOrientationName tests
-		// ========================================
-
-		private static (string, bool, string) OrientationNameCoversAllKnownValues() {
-			var failures = new List<string>();
-
-			// R360: full directional rotation
-			Check(Orientation.Neutral, PermittedRotations.R360,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_UP, "R360+Neutral");
-			Check(Orientation.R90, PermittedRotations.R360,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_RIGHT, "R360+R90");
-			Check(Orientation.R180, PermittedRotations.R360,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_DOWN, "R360+R180");
-			Check(Orientation.R270, PermittedRotations.R360,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_LEFT, "R360+R270");
-
-			// R90: vertical/horizontal toggle
-			Check(Orientation.Neutral, PermittedRotations.R90,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_VERTICAL, "R90+Neutral");
-			Check(Orientation.R90, PermittedRotations.R90,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_HORIZONTAL, "R90+R90");
-
-			// FlipH: right/left toggle
-			Check(Orientation.Neutral, PermittedRotations.FlipH,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_RIGHT, "FlipH+Neutral");
-			Check(Orientation.FlipH, PermittedRotations.FlipH,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_LEFT, "FlipH+FlipH");
-
-			// FlipV: up/down toggle
-			Check(Orientation.Neutral, PermittedRotations.FlipV,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_UP, "FlipV+Neutral");
-			Check(Orientation.FlipV, PermittedRotations.FlipV,
-				(string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_DOWN, "FlipV+FlipV");
-
-			bool ok = failures.Count == 0;
-			return Assert("OrientationNameCoversAllKnownValues", ok,
-				ok ? "all correct" : string.Join("; ", failures));
-
-			void Check(Orientation o, PermittedRotations p,
-					string expected, string label) {
-				string actual = BuildMenuData.GetOrientationName(o, p);
-				if (actual != expected)
-					failures.Add($"{label}=\"{actual}\" expected \"{expected}\"");
-			}
-		}
-
-		private static (string, bool, string) OrientationNameDefaultReturnsUp() {
-			string result = BuildMenuData.GetOrientationName(
-				(Orientation)99, PermittedRotations.R360);
-			string expected = (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_UP;
-			bool ok = result == expected;
-			return Assert("OrientationNameDefaultReturnsUp", ok,
-				$"got \"{result}\", expected \"{expected}\"");
-		}
-
-		private static (string, bool, string) OrientationNameHorizontalFlowShiftsCW() {
-			var failures = new List<string>();
-			Check(Orientation.Neutral, (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_RIGHT, "Neutral");
-			Check(Orientation.R90, (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_DOWN, "R90");
-			Check(Orientation.R180, (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_LEFT, "R180");
-			Check(Orientation.R270, (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_UP, "R270");
-			bool ok = failures.Count == 0;
-			return Assert("OrientationNameHorizontalFlowShiftsCW", ok,
-				ok ? "all correct" : string.Join("; ", failures));
-
-			void Check(Orientation o, string expected, string label) {
-				string actual = BuildMenuData.GetOrientationName(
-					o, PermittedRotations.R360, horizontalFlow: true);
-				if (actual != expected)
-					failures.Add($"{label}=\"{actual}\" expected \"{expected}\"");
-			}
-		}
+		// The orientation name checks are in OniAccess.Tests/Game/BuildingOrientationTests.cs.
 
 		// ========================================
 		// CleanTooltipEntry
@@ -3991,60 +3591,7 @@ namespace OniAccess.Tests {
 				$"pending={sel.PendingFirstCorner}, rects={sel.RectangleCount}");
 		}
 
-		private static (string, bool, string) RectSelectionComputeArea() {
-			SetupGrid(100);
-			int c1 = Grid.XYToCell(2, 3);
-			int c2 = Grid.XYToCell(5, 6);
-			int area = RectangleSelection.ComputeArea(c1, c2);
-			// 4 wide x 4 tall = 16
-			bool ok = area == 16;
-			return Assert("RectSelectionComputeArea", ok, $"area={area}");
-		}
-
-		private static (string, bool, string) RectSelectionTileCountBetween() {
-			SetupGrid(100);
-			int c1 = Grid.XYToCell(2, 3);
-			int c2 = Grid.XYToCell(5, 6);
-			int count = RectangleSelection.TileCountBetween(c1, c2);
-			// 4 wide + 4 tall - 1 = 7
-			bool ok = count == 7;
-			return Assert("RectSelectionTileCountBetween", ok, $"count={count}");
-		}
-
-		private static (string, bool, string) RectSelectionFormatDimensions() {
-			SetupGrid(100);
-			// Corner order must not matter: dragging up-left reads the same
-			// as dragging down-right
-			string forward = RectangleSelection.FormatDimensions(
-				Grid.XYToCell(2, 3), Grid.XYToCell(5, 9));
-			string reverse = RectangleSelection.FormatDimensions(
-				Grid.XYToCell(5, 9), Grid.XYToCell(2, 3));
-			string single = RectangleSelection.FormatDimensions(
-				Grid.XYToCell(4, 4), Grid.XYToCell(4, 4));
-			bool ok = forward == "4x7" && reverse == "4x7" && single == "1x1";
-			return Assert("RectSelectionFormatDimensions", ok,
-				$"forward=\"{forward}\", reverse=\"{reverse}\", single=\"{single}\"");
-		}
-
-		private static (string, bool, string) RectSelectionComputePerimeter() {
-			SetupGrid(100);
-			int c1 = Grid.XYToCell(0, 0);
-			int c2 = Grid.XYToCell(11, 3);
-			int count = RectangleSelection.ComputePerimeter(c1, c2);
-			// 12 wide x 4 tall: 2*12 + 2*4 - 4 = 28
-			bool ok = count == 28;
-			return Assert("RectSelectionComputePerimeter", ok, $"count={count}");
-		}
-
-		private static (string, bool, string) RectSelectionComputePerimeterThinRect() {
-			SetupGrid(100);
-			int c1 = Grid.XYToCell(3, 2);
-			int c2 = Grid.XYToCell(3, 6);
-			int count = RectangleSelection.ComputePerimeter(c1, c2);
-			// 1 wide x 5 tall: every cell is an edge
-			bool ok = count == 5;
-			return Assert("RectSelectionComputePerimeterThinRect", ok, $"count={count}");
-		}
+		// The area, tile count, dimensions and perimeter checks are in OniAccess.Tests/Game/RectangleGeometryTests.cs.
 
 		private static (string, bool, string) RectSelectionHollowEdgesSelectedInteriorNot() {
 			SetupGrid(100);
@@ -4176,152 +3723,7 @@ namespace OniAccess.Tests {
 				$"got \"{result}\", expected \"{expected}\"");
 		}
 
-		// ========================================
-		// StatusFilter.ShouldSpeak tests
-		// ========================================
-		// Isolated in a nested class so HashedString/StatusItem types are
-		// only loaded after Main() sets up the assembly resolver.
-
-		private static class StatusFilterTests {
-			private static readonly HashedString PowerOverlay =
-				new HashedString("Power");
-			private static readonly HashedString GasOverlay =
-				new HashedString("GasConduit");
-			private static readonly HashedString CropOverlay =
-				new HashedString("Crop");
-			private static readonly HashedString DefaultOverlay =
-				HashedString.Invalid;
-
-			public static void Initialize() {
-				var flags = BindingFlags.NonPublic | BindingFlags.Static;
-				var type = typeof(StatusFilter);
-
-				var overlayItems =
-						new Dictionary<HashedString, HashSet<string>> {
-					{ PowerOverlay, new HashSet<string> {
-						"NeedPower", "NotEnoughPower" } },
-					{ GasOverlay, new HashSet<string> {
-						"NeedGasIn", "NeedGasOut" } },
-					{ CropOverlay, new HashSet<string> {
-						"NeedPlant", "NeedSeed" } },
-				};
-				type.GetField("overlayItems", flags)
-					.SetValue(null, overlayItems);
-
-				var allOverlay = new HashSet<string>();
-				foreach (var set in overlayItems.Values)
-					foreach (var id in set)
-						allOverlay.Add(id);
-				type.GetField("allOverlayItems", flags)
-					.SetValue(null, allOverlay);
-
-				type.GetField("alwaysNeutrals", flags).SetValue(null,
-					new HashSet<string> {
-						"UnderConstruction", "BuildingDisabled" });
-
-				type.GetField("sharedWithDefault", flags).SetValue(null,
-					new HashSet<string> { "NeedGasOut" });
-
-				type.GetField("cropOverlay", flags)
-					.SetValue(null, CropOverlay);
-			}
-
-			private static StatusItem MakeStatusItem(string id,
-					NotificationType severity) {
-				var item = (StatusItem)FormatterServices
-					.GetUninitializedObject(typeof(StatusItem));
-				item.Id = id;
-				item.notificationType = severity;
-				return item;
-			}
-
-			public static (string, bool, string) OverlayMatchingItem() {
-				var item = MakeStatusItem("NeedPower",
-					NotificationType.Bad);
-				bool result = StatusFilter.ShouldSpeak(item,
-					PowerOverlay, isPlant: false);
-				return Assert("ShouldSpeakOverlayMatchingItem", result,
-					"expected true for power item in power overlay");
-			}
-
-			public static (string, bool, string) OverlayNonMatchingItem() {
-				var item = MakeStatusItem("NeedPower",
-					NotificationType.Bad);
-				bool result = StatusFilter.ShouldSpeak(item,
-					GasOverlay, isPlant: false);
-				return Assert("ShouldSpeakOverlayNonMatchingItem",
-					!result,
-					"expected false for power item in gas overlay");
-			}
-
-			public static (string, bool, string) FarmingNeutralPlant() {
-				var item = MakeStatusItem("SomePlantStatus",
-					NotificationType.Neutral);
-				bool result = StatusFilter.ShouldSpeak(item,
-					CropOverlay, isPlant: true);
-				return Assert("ShouldSpeakFarmingNeutralPlant", result,
-					"expected true for neutral plant in farming overlay");
-			}
-
-			public static (string, bool, string) FarmingNeutralNonPlant() {
-				var item = MakeStatusItem("SomeBuildingStatus",
-					NotificationType.Neutral);
-				bool result = StatusFilter.ShouldSpeak(item,
-					CropOverlay, isPlant: false);
-				return Assert("ShouldSpeakFarmingNeutralNonPlant",
-					!result,
-					"expected false for neutral non-plant in farming overlay");
-			}
-
-			public static (string, bool, string) DefaultAlwaysNeutral() {
-				var item = MakeStatusItem("UnderConstruction",
-					NotificationType.Neutral);
-				bool result = StatusFilter.ShouldSpeak(item,
-					DefaultOverlay, isPlant: false);
-				return Assert("ShouldSpeakDefaultAlwaysNeutral", result,
-					"expected true for always-neutral in default view");
-			}
-
-			public static (string, bool, string) DefaultOtherNeutralSuppressed() {
-				var item = MakeStatusItem("SomeRandomNeutral",
-					NotificationType.Neutral);
-				bool result = StatusFilter.ShouldSpeak(item,
-					DefaultOverlay, isPlant: false);
-				return Assert(
-					"ShouldSpeakDefaultOtherNeutralSuppressed",
-					!result,
-					"expected false for unlisted neutral in default view");
-			}
-
-			public static (string, bool, string) DefaultBadNotOverlay() {
-				var item = MakeStatusItem("EntombedItem",
-					NotificationType.Bad);
-				bool result = StatusFilter.ShouldSpeak(item,
-					DefaultOverlay, isPlant: false);
-				return Assert("ShouldSpeakDefaultBadNotOverlay", result,
-					"expected true for bad item not claimed by any overlay");
-			}
-
-			public static (string, bool, string) DefaultBadClaimedByOverlay() {
-				var item = MakeStatusItem("NeedPower",
-					NotificationType.Bad);
-				bool result = StatusFilter.ShouldSpeak(item,
-					DefaultOverlay, isPlant: false);
-				return Assert(
-					"ShouldSpeakDefaultBadClaimedByOverlay", !result,
-					"expected false for bad item claimed by power overlay");
-			}
-
-			public static (string, bool, string) DefaultBadSharedWithOverlay() {
-				var item = MakeStatusItem("NeedGasOut",
-					NotificationType.BadMinor);
-				bool result = StatusFilter.ShouldSpeak(item,
-					DefaultOverlay, isPlant: false);
-				return Assert(
-					"ShouldSpeakDefaultBadSharedWithOverlay", result,
-					"expected true for overlay item shared with the default view");
-			}
-		}
+		// The StatusFilter checks are in OniAccess.Tests/Game/StatusFilterTests.cs.
 
 		// ========================================
 		// SectionMerger tests
@@ -4537,323 +3939,7 @@ namespace OniAccess.Tests {
 				$"Label={oldW.Label}, SuppressTooltip={oldW.SuppressTooltip}");
 		}
 
-		// ========================================
-		// FlowTracker tests
-		// ========================================
-
-		private static readonly BindingFlags FTFlags =
-			BindingFlags.NonPublic | BindingFlags.Instance;
-
-		/// <summary>
-		/// Injects internal state into a FlowTracker for testing the
-		/// read methods without needing ConduitFlow game objects.
-		/// </summary>
-		static FlowTracker MakeFlowTracker(int conduitCount, int samplesRecorded,
-				int writePos, int[] buffer, Tag[] contentBuffer) {
-			var tracker = new FlowTracker();
-			var t = typeof(FlowTracker);
-			t.GetField("_conduitCount", FTFlags).SetValue(tracker, conduitCount);
-			t.GetField("_samplesRecorded", FTFlags).SetValue(tracker, samplesRecorded);
-			t.GetField("_writePos", FTFlags).SetValue(tracker, writePos);
-			t.GetField("_buffer", FTFlags).SetValue(tracker, buffer);
-			t.GetField("_contentBuffer", FTFlags).SetValue(tracker, contentBuffer);
-			return tracker;
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsUninitialized() {
-			var tracker = new FlowTracker();
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
-			bool ok = samples == 0
-				&& counts[0] == 0 && counts[1] == 0 && counts[2] == 0
-				&& counts[3] == 0 && counts[4] == 0;
-			return Assert("FlowTrackerGetDirectionCountsUninitialized", ok,
-				$"samples={samples}");
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsOutOfRange() {
-			// 2 conduits, 1 sample — query index 5 (out of range)
-			var buffer = new int[2 * FlowTracker.BufferSize];
-			var tags = new Tag[2 * FlowTracker.BufferSize];
-			var tracker = MakeFlowTracker(2, 1, 1, buffer, tags);
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(5, counts);
-			bool ok = samples == 0;
-			return Assert("FlowTrackerGetDirectionCountsOutOfRange", ok,
-				$"samples={samples}, expected 0 for out-of-range index");
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsSingleSample() {
-			// 1 conduit, 1 sample at slot 0 with DirUp
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirUp;
-			var tracker = MakeFlowTracker(conduits, 1, 1, buffer, tags);
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
-			bool ok = samples == 1 && counts[FlowTracker.DirUp] == 1
-				&& counts[FlowTracker.DirNone] == 0;
-			return Assert("FlowTrackerGetDirectionCountsSingleSample", ok,
-				$"samples={samples}, up={counts[FlowTracker.DirUp]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsPartialBuffer() {
-			// 1 conduit, 5 samples (not yet wrapped). Slots 0-4 filled.
-			// Pattern: Up, Down, Left, Right, Up
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirUp;
-			buffer[1] = FlowTracker.DirDown;
-			buffer[2] = FlowTracker.DirLeft;
-			buffer[3] = FlowTracker.DirRight;
-			buffer[4] = FlowTracker.DirUp;
-			var tracker = MakeFlowTracker(conduits, 5, 5, buffer, tags);
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
-			bool ok = samples == 5
-				&& counts[FlowTracker.DirUp] == 2
-				&& counts[FlowTracker.DirDown] == 1
-				&& counts[FlowTracker.DirLeft] == 1
-				&& counts[FlowTracker.DirRight] == 1;
-			return Assert("FlowTrackerGetDirectionCountsPartialBuffer", ok,
-				$"samples={samples}, up={counts[FlowTracker.DirUp]}, " +
-				$"down={counts[FlowTracker.DirDown]}, " +
-				$"left={counts[FlowTracker.DirLeft]}, " +
-				$"right={counts[FlowTracker.DirRight]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsWrappedBuffer() {
-			// 1 conduit, buffer fully wrapped (samplesRecorded > BufferSize).
-			// writePos=3 means oldest slot is 3, newest is 2.
-			// Fill all 20 slots: slots 0-2 = DirLeft, slots 3-19 = DirRight.
-			// Reading order starts at slot 3, so we expect 17 Right + 3 Left.
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			for (int i = 0; i < FlowTracker.BufferSize; i++)
-				buffer[i] = i < 3 ? FlowTracker.DirLeft : FlowTracker.DirRight;
-			// samplesRecorded=25 (> BufferSize), writePos=3
-			var tracker = MakeFlowTracker(conduits, 25, 3, buffer, tags);
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
-			bool ok = samples == FlowTracker.BufferSize
-				&& counts[FlowTracker.DirRight] == 17
-				&& counts[FlowTracker.DirLeft] == 3;
-			return Assert("FlowTrackerGetDirectionCountsWrappedBuffer", ok,
-				$"samples={samples}, right={counts[FlowTracker.DirRight]}, " +
-				$"left={counts[FlowTracker.DirLeft]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetDirectionCountsMultiConduit() {
-			// 3 conduits, 2 samples. Verify correct per-conduit indexing.
-			// Slot layout: [slot * conduitCount + conduitIdx]
-			// Slot 0: conduit0=Up, conduit1=Down, conduit2=Left
-			// Slot 1: conduit0=Right, conduit1=Up, conduit2=Down
-			int conduits = 3;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			// Slot 0
-			buffer[0 * conduits + 0] = FlowTracker.DirUp;
-			buffer[0 * conduits + 1] = FlowTracker.DirDown;
-			buffer[0 * conduits + 2] = FlowTracker.DirLeft;
-			// Slot 1
-			buffer[1 * conduits + 0] = FlowTracker.DirRight;
-			buffer[1 * conduits + 1] = FlowTracker.DirUp;
-			buffer[1 * conduits + 2] = FlowTracker.DirDown;
-			var tracker = MakeFlowTracker(conduits, 2, 2, buffer, tags);
-
-			var c0 = new int[5];
-			tracker.GetDirectionCounts(0, c0);
-			var c1 = new int[5];
-			tracker.GetDirectionCounts(1, c1);
-			var c2 = new int[5];
-			tracker.GetDirectionCounts(2, c2);
-
-			bool ok = c0[FlowTracker.DirUp] == 1 && c0[FlowTracker.DirRight] == 1
-				&& c1[FlowTracker.DirDown] == 1 && c1[FlowTracker.DirUp] == 1
-				&& c2[FlowTracker.DirLeft] == 1 && c2[FlowTracker.DirDown] == 1;
-			return Assert("FlowTrackerGetDirectionCountsMultiConduit", ok,
-				$"c0: up={c0[FlowTracker.DirUp]} right={c0[FlowTracker.DirRight]}, " +
-				$"c1: down={c1[FlowTracker.DirDown]} up={c1[FlowTracker.DirUp]}, " +
-				$"c2: left={c2[FlowTracker.DirLeft]} down={c2[FlowTracker.DirDown]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetContentCountsSkipsDirNone() {
-			// 1 conduit, 3 samples: DirNone, DirUp, DirNone.
-			// GetContentDirectionCounts should only report the DirUp sample.
-			int conduits = 1;
-			var water = new Tag("Water");
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirNone;
-			tags[0] = water;
-			buffer[1] = FlowTracker.DirUp;
-			tags[1] = water;
-			buffer[2] = FlowTracker.DirNone;
-			tags[2] = water;
-			var tracker = MakeFlowTracker(conduits, 3, 3, buffer, tags);
-			var counts = new Dictionary<Tag, int[]>();
-			int samples = tracker.GetContentDirectionCounts(0, counts);
-			bool hasWater = counts.TryGetValue(water, out int[] dirs);
-			bool ok = samples == 3 && hasWater
-				&& dirs[FlowTracker.DirUp] == 1
-				&& dirs[FlowTracker.DirNone] == 0;
-			return Assert("FlowTrackerGetContentCountsSkipsDirNone", ok,
-				$"samples={samples}, hasWater={hasWater}, " +
-				$"up={dirs?[FlowTracker.DirUp]}, none={dirs?[FlowTracker.DirNone]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetContentCountsGroupsByContent() {
-			// 1 conduit, 4 samples with two different contents.
-			int conduits = 1;
-			var water = new Tag("Water");
-			var oxygen = new Tag("Oxygen");
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirUp; tags[0] = water;
-			buffer[1] = FlowTracker.DirDown; tags[1] = oxygen;
-			buffer[2] = FlowTracker.DirUp; tags[2] = water;
-			buffer[3] = FlowTracker.DirLeft; tags[3] = oxygen;
-			var tracker = MakeFlowTracker(conduits, 4, 4, buffer, tags);
-			var counts = new Dictionary<Tag, int[]>();
-			int samples = tracker.GetContentDirectionCounts(0, counts);
-			bool hasWater = counts.TryGetValue(water, out int[] waterDirs);
-			bool hasOxygen = counts.TryGetValue(oxygen, out int[] oxygenDirs);
-			bool ok = samples == 4 && counts.Count == 2
-				&& hasWater && waterDirs[FlowTracker.DirUp] == 2
-				&& hasOxygen && oxygenDirs[FlowTracker.DirDown] == 1
-				&& oxygenDirs[FlowTracker.DirLeft] == 1;
-			return Assert("FlowTrackerGetContentCountsGroupsByContent", ok,
-				$"samples={samples}, contents={counts.Count}, " +
-				$"water.up={waterDirs?[FlowTracker.DirUp]}, " +
-				$"oxygen.down={oxygenDirs?[FlowTracker.DirDown]}, " +
-				$"oxygen.left={oxygenDirs?[FlowTracker.DirLeft]}");
-		}
-
-		static (string, bool, string) FlowTrackerGetContentCountsWrapped() {
-			// 1 conduit, buffer wrapped. Verify content counts use correct
-			// start slot and read the full ring.
-			int conduits = 1;
-			var water = new Tag("Water");
-			var oxygen = new Tag("Oxygen");
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			// Fill all slots with DirUp/Water, except slot 0 = DirDown/Oxygen
-			for (int i = 0; i < FlowTracker.BufferSize; i++) {
-				buffer[i] = FlowTracker.DirUp;
-				tags[i] = water;
-			}
-			buffer[0] = FlowTracker.DirDown;
-			tags[0] = oxygen;
-			// writePos=1 means slot 1 is oldest, slot 0 is newest
-			var tracker = MakeFlowTracker(conduits, 30, 1, buffer, tags);
-			var counts = new Dictionary<Tag, int[]>();
-			int samples = tracker.GetContentDirectionCounts(0, counts);
-			bool hasWater = counts.TryGetValue(water, out int[] waterDirs);
-			bool hasOxygen = counts.TryGetValue(oxygen, out int[] oxygenDirs);
-			bool ok = samples == FlowTracker.BufferSize
-				&& hasWater && waterDirs[FlowTracker.DirUp] == 19
-				&& hasOxygen && oxygenDirs[FlowTracker.DirDown] == 1;
-			return Assert("FlowTrackerGetContentCountsWrapped", ok,
-				$"samples={samples}, water.up={waterDirs?[FlowTracker.DirUp]}, " +
-				$"oxygen.down={oxygenDirs?[FlowTracker.DirDown]}");
-		}
-
-		static (string, bool, string) FlowSpeechNamesFlowingContent() {
-			// A conduit whose samples all carry the same content should
-			// speak that content's name ahead of its direction share.
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirRight;
-			tags[0] = new Tag("Cuprite");
-			var tracker = MakeFlowTracker(conduits, 1, 1, buffer, tags);
-			string text = FlowSpeech.Format(tracker, 0, currentlyEmpty: true,
-				out bool moved);
-			string expected = string.Format(
-				STRINGS.ONIACCESS.GLANCE.FLOW_ELEMENT_DIRECTIONS,
-				TagManager.GetProperName(new Tag("Cuprite"), stripLink: true),
-				string.Format(STRINGS.ONIACCESS.GLANCE.FLOW_DIRECTION_PERCENT,
-					100, (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_RIGHT));
-			bool ok = text == expected && moved;
-			return Assert("FlowSpeechNamesFlowingContent", ok,
-				$"got \"{text}\", expected \"{expected}\"");
-		}
-
-		static (string, bool, string) FlowSpeechUnnamedContentKeepsDirection() {
-			// Content that could not be identified still reports its
-			// direction rather than dropping to "empty".
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirLeft;
-			tags[0] = Tag.Invalid;
-			var tracker = MakeFlowTracker(conduits, 1, 1, buffer, tags);
-			string text = FlowSpeech.Format(tracker, 0, currentlyEmpty: true,
-				out bool moved);
-			string expected = string.Format(
-				STRINGS.ONIACCESS.GLANCE.FLOW_DIRECTION_PERCENT,
-				100, (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT);
-			bool ok = text == expected && moved;
-			return Assert("FlowSpeechUnnamedContentKeepsDirection", ok,
-				$"got \"{text}\", expected \"{expected}\"");
-		}
-
-		static (string, bool, string) FlowSpeechIdleConduitNotMoved() {
-			// A full pipe whose samples saw nothing leave reads "not
-			// flowing" and reports no movement, so the glance adds the
-			// routed direction after it.
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			var tracker = MakeFlowTracker(conduits, 3, 3, buffer, tags);
-			string text = FlowSpeech.Format(tracker, 0, currentlyEmpty: false,
-				out bool moved);
-			bool ok = text == (string)STRINGS.ONIACCESS.GLANCE.FLOW_NOT_FLOWING
-				&& !moved;
-			return Assert("FlowSpeechIdleConduitNotMoved", ok,
-				$"got \"{text}\", moved={moved}");
-		}
-
-		static (string, bool, string) FlowRoutingFormatsDirectionList() {
-			// Directions read in a fixed order, the last one joined with
-			// "and", so a junction reads the same every time.
-			int one = 1 << FlowTracker.DirRight;
-			int three = (1 << FlowTracker.DirRight) | (1 << FlowTracker.DirDown)
-				| (1 << FlowTracker.DirLeft);
-			string right = STRINGS.ONIACCESS.SCANNER.DIRECTION_RIGHT;
-			string expectedOne = string.Format(
-				STRINGS.ONIACCESS.GLANCE.FLOW_WILL_FLOW, right);
-			string expectedThree = string.Format(
-				STRINGS.ONIACCESS.GLANCE.FLOW_WILL_FLOW,
-				string.Format(STRINGS.ONIACCESS.GLANCE.FLOW_DIRECTION_AND,
-					(string)STRINGS.ONIACCESS.SCANNER.DIRECTION_DOWN + ", "
-						+ STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT,
-					right));
-			string gotOne = FlowRouting.FormatWillFlow(one);
-			string gotThree = FlowRouting.FormatWillFlow(three);
-			string gotNone = FlowRouting.FormatWillFlow(0);
-			bool ok = gotOne == expectedOne && gotThree == expectedThree
-				&& gotNone == null;
-			return Assert("FlowRoutingFormatsDirectionList", ok,
-				$"one=\"{gotOne}\", three=\"{gotThree}\", none={gotNone ?? "null"}");
-		}
-
-		static (string, bool, string) FlowTrackerClearResetsState() {
-			int conduits = 1;
-			var buffer = new int[conduits * FlowTracker.BufferSize];
-			var tags = new Tag[conduits * FlowTracker.BufferSize];
-			buffer[0] = FlowTracker.DirUp;
-			var tracker = MakeFlowTracker(conduits, 1, 1, buffer, tags);
-			tracker.Clear();
-			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
-			bool ok = samples == 0;
-			return Assert("FlowTrackerClearResetsState", ok,
-				$"samples={samples} after Clear, expected 0");
-		}
+		// The FlowTracker, FlowSpeech and FlowRouting tests moved to OniAccess.Tests/Map/ConduitFlowTests.cs.
 
 	}
 }

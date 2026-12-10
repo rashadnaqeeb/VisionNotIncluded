@@ -70,6 +70,14 @@ namespace OniAccess.Tests.Speech {
 		}
 
 		[Fact]
+		private (string, bool, string) SegmentSplitsOnBullets() {
+			// The game's bulleted lists come without line breaks; each item is a line.
+			var lines = LineReview.Segment("Atmosphere: \u2022 Oxygen \u2022 Carbon Dioxide");
+			bool ok = lines.Count == 3 && lines[0] == "Atmosphere:" && lines[1] == "Oxygen" && lines[2] == "Carbon Dioxide";
+			return ("SegmentSplitsOnBullets", ok, ok ? "OK" : string.Join("|", lines));
+		}
+
+		[Fact]
 		private (string, bool, string) SegmentFiltersEachLine() {
 			var lines = LineReview.Segment("<b>Bold</b> text. <color=#fff>Colored</color> text.");
 			bool ok = lines.Count == 2

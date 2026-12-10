@@ -78,7 +78,9 @@ namespace OniAccess.GameHelpers {
 						b.PressureOk, b.UnderPressure,
 					},
 				},
-				sharedWithDefaultView: new[] { b.OutputPipeFull, b.OutputPipeFull_Lavatory },
+				// An unarmed trap catches nothing: said in the default view too, as it
+				// always has been.
+				sharedWithDefaultView: new[] { b.OutputPipeFull, b.OutputPipeFull_Lavatory, b.TrapNeedsArming },
 				alwaysSpokenNeutrals: new[] {
 					b.UnderConstruction, b.UnderConstructionNoWorker,
 					b.PendingSwitchToggle, b.PendingUpgrade,

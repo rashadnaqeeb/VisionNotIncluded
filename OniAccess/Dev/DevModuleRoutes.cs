@@ -20,7 +20,8 @@ namespace OniAccess.Dev {
 	///   POST /input     body = lines of "key &lt;KeyCode&gt;[+modifier...]" or "action &lt;Action&gt;",
 	///                   injected one per frame in order (see <see cref="DevInput"/>). The reply
 	///                   ends with what was spoken. Empty body lists the forms.
-	///   POST /type      body = characters, as if typed (the type-ahead search).
+	///   POST /type      body = characters, as if typed: into the game text field being
+	///                   edited, or else into the type-ahead search.
 	///   GET  /state     the scene, the mod's screen stack, the live key categories.
 	///   GET  /graph     the focused screen as it would be spoken, one line per control
 	///                   (<see cref="GraphDump"/>); edges=1 adds where each arrow leads.
@@ -98,12 +99,16 @@ namespace OniAccess.Dev {
 			if (chars.Length == 0) return "[empty] POST the characters to type as the body\n";
 			var s = DevServer.Instance;
 			long cursor = s.SpeechCursor;
-			s.OnMain(() => {
+			// A game text field being edited reads key events, not the typed-text
+			// buffer: the characters go to it as the keys the keyboard would send.
+			// With no edit under way they go to the type-ahead search.
+			string where = s.OnMain(() => {
+				if (UI.Controls.TextEdit.DevType(chars)) return "into the edited field";
 				TypedText.Inject(chars);
-				return "";
+				return "for the type-ahead search";
 			});
 			s.OnMain(() => ""); // one more frame: the characters were read in the previous one
-			return "typed: " + chars + "\n" + s.SpokenSince(cursor, Settle(query));
+			return "typed " + where + ": " + chars + "\n" + s.SpokenSince(cursor, Settle(query));
 		}
 
 		private static string PrismProbe() {
