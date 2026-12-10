@@ -15,7 +15,7 @@ namespace OniAccess.Map.Scanner {
 	/// The tile map's scanner: the core's navigator on the active world, its
 	/// keys, and what it says. Each key builds the lists again from the game.
 	/// </summary>
-	internal static class TileScanner {
+	public static class TileScanner {
 		private static ScanNav _nav;
 
 		/// <summary>
@@ -29,7 +29,7 @@ namespace OniAccess.Map.Scanner {
 		/// <summary>How long the last key took and what it cost, for the tester.</summary>
 		public static string LastTiming { get; private set; } = "";
 
-		internal static ScanNav Nav {
+		public static ScanNav Nav {
 			get {
 				if (_nav == null) {
 					_nav = new ScanNav(ScannerSources.Taxonomy, new TileGeometry(), new Host());
@@ -128,6 +128,52 @@ namespace OniAccess.Map.Scanner {
 				+ "; last scan: " + string.Join(", ", parts);
 			return answer;
 		}
+
+#if DEBUG
+		/// <summary>
+		/// For the tester: walk every category with the category key, and in each
+		/// time <paramref name="steps"/> item keys, an instance key and a
+		/// subcategory key. Nothing is spoken and the cursor does not move (with
+		/// auto-move off). One line per category: the category key's time, the
+		/// median and worst item key, and the item key's sources.
+		/// </summary>
+		public static string Profile(int steps) {
+			var lines = new List<string>();
+			Nav.Reset();
+			var seen = new HashSet<string>();
+			for (int c = 0; c < 40; c++) {
+				var watch = Stopwatch.StartNew();
+				var landed = Nav.CycleCategory(1);
+				double categoryMs = watch.Elapsed.TotalMilliseconds;
+				if (landed.Refused || !seen.Add(Nav.CategoryKey)) break;
+				var times = new List<double>();
+				string sources = "";
+				for (int i = 0; i < steps; i++) {
+					watch.Restart();
+					Nav.CycleItem(1);
+					times.Add(watch.Elapsed.TotalMilliseconds);
+					if (i == 0) {
+						var parts = new List<string>();
+						foreach (var t in Nav.Timings) parts.Add(t.Source + " " + t.Milliseconds.ToString("0.0") + "/" + t.Entries);
+						sources = string.Join(", ", parts);
+					}
+				}
+				watch.Restart();
+				Nav.CycleInstance(1);
+				double instanceMs = watch.Elapsed.TotalMilliseconds;
+				watch.Restart();
+				Nav.CycleSubcategory(1);
+				double subMs = watch.Elapsed.TotalMilliseconds;
+				times.Sort();
+				lines.Add(Nav.CategoryKey + ": category " + categoryMs.ToString("0.0") + " ms, item median "
+					+ times[times.Count / 2].ToString("0.0") + " worst " + times[times.Count - 1].ToString("0.0")
+					+ ", instance " + instanceMs.ToString("0.0") + ", subcategory " + subMs.ToString("0.0")
+					+ " (" + sources + ")");
+			}
+			Nav.Reset();
+			return string.Join("\n", lines);
+		}
+#endif
 
 		private static void Speak(ScanAnswer answer) {
 			if (answer.Refused) {
