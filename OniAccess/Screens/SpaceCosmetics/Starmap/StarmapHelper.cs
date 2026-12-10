@@ -130,6 +130,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			return network;
 		}
 
+		// A game label and its value. Some of the game's labels end in a colon of their own.
+		private static string Labelled(string label, string value) =>
+			label.TrimEnd().EndsWith(":") ? label.TrimEnd() + " " + value : label + ": " + value;
+
 		private static string Tonnes(float kg) => GameUtil.GetFormattedMass(kg, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Tonne);
 
 		/// <summary>The rocket's details, in the game's list titles and order: mission status,
@@ -142,7 +146,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			var stats = cmd.rocketStats;
 
 			var status = new Section("status", () => STRINGS.UI.STARMAP.LISTTITLES.MISSIONSTATUS);
-			status.Add("state", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.STATUS}: {StatusText(rocket)}");
+			status.Add("state", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATUS.STATUS, StatusText(rocket)));
 			if (rocket.state != Spacecraft.MissionState.Grounded)
 				status.Add("time", () => string.Format(STRINGS.ONIACCESS.STARMAP.TIME_LEFT,
 					STRINGS.UI.STARMAP.ROCKETSTATUS.TIMEREMAINING, TimeLeft(rocket), Progress(rocket)));
@@ -159,19 +163,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			sections.Add(checklist);
 
 			var range = new Section("range", () => STRINGS.UI.STARMAP.LISTTITLES.MAXRANGE);
-			range.Add("oxidizable", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_OXIDIZABLE_FUEL}: {GameUtil.GetFormattedMass(stats.GetTotalOxidizableFuel())}");
-			range.Add("engine", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.ENGINE_EFFICIENCY}: {GameUtil.GetFormattedEngineEfficiency(stats.GetEngineEfficiency())}");
-			range.Add("oxidizer", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.OXIDIZER_EFFICIENCY}: {GameUtil.GetFormattedPercent(stats.GetAverageOxidizerEfficiency())}");
+			range.Add("oxidizable", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_OXIDIZABLE_FUEL, GameUtil.GetFormattedMass(stats.GetTotalOxidizableFuel())));
+			range.Add("engine", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.ENGINE_EFFICIENCY, GameUtil.GetFormattedEngineEfficiency(stats.GetEngineEfficiency())));
+			range.Add("oxidizer", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.OXIDIZER_EFFICIENCY, GameUtil.GetFormattedPercent(stats.GetAverageOxidizerEfficiency())));
 			if (stats.GetBoosterThrust() != 0f)
-				range.Add("booster", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.SOLID_BOOSTER}: {GameUtil.GetFormattedDistance(stats.GetBoosterThrust() * 1000f)}");
-			range.Add("thrust", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_THRUST}: {GameUtil.GetFormattedDistance(stats.GetTotalThrust() * 1000f)}");
-			range.Add("total", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_RANGE}: {GameUtil.GetFormattedDistance(stats.GetRocketMaxDistance() * 1000f)}");
+				range.Add("booster", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.SOLID_BOOSTER, GameUtil.GetFormattedDistance(stats.GetBoosterThrust() * 1000f)));
+			range.Add("thrust", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_THRUST, GameUtil.GetFormattedDistance(stats.GetTotalThrust() * 1000f)));
+			range.Add("total", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_RANGE, GameUtil.GetFormattedDistance(stats.GetRocketMaxDistance() * 1000f)));
 			sections.Add(range);
 
 			var mass = new Section("mass", () => STRINGS.UI.STARMAP.LISTTITLES.MASS);
-			mass.Add("dry", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.DRY_MASS}: {Tonnes(stats.GetDryMass())}");
-			mass.Add("wet", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.WET_MASS}: {Tonnes(stats.GetWetMass())}");
-			mass.Add("total", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.TOTAL}: {Tonnes(stats.GetTotalMass())}");
+			mass.Add("dry", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.DRY_MASS, Tonnes(stats.GetDryMass())));
+			mass.Add("wet", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.WET_MASS, Tonnes(stats.GetWetMass())));
+			mass.Add("total", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATUS.TOTAL, Tonnes(stats.GetTotalMass())));
 			sections.Add(mass);
 
 			var modules = Modules(cmd);
@@ -259,10 +263,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			}
 
 			var mass = new Section("mass", () => STRINGS.UI.STARMAP.LISTTITLES.MASS);
-			mass.Add("current", () => $"{STRINGS.UI.STARMAP.CURRENT_MASS}: {Tonnes(dest.CurrentMass)}");
-			mass.Add("maximum", () => $"{STRINGS.UI.STARMAP.MAXIMUM_MASS}: {Tonnes(type.maxiumMass)}");
-			mass.Add("minimum", () => $"{STRINGS.UI.STARMAP.MINIMUM_MASS}: {Tonnes(type.minimumMass)}");
-			mass.Add("replenish", () => $"{STRINGS.UI.STARMAP.REPLENISH_RATE}: {GameUtil.GetFormattedMass(type.replishmentPerCycle, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Kilogram)}");
+			mass.Add("current", () => Labelled(STRINGS.UI.STARMAP.CURRENT_MASS, Tonnes(dest.CurrentMass)));
+			mass.Add("maximum", () => Labelled(STRINGS.UI.STARMAP.MAXIMUM_MASS, Tonnes(type.maxiumMass)));
+			mass.Add("minimum", () => Labelled(STRINGS.UI.STARMAP.MINIMUM_MASS, Tonnes(type.minimumMass)));
+			mass.Add("replenish", () => Labelled(STRINGS.UI.STARMAP.REPLENISH_RATE, GameUtil.GetFormattedMass(type.replishmentPerCycle, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Kilogram)));
 			sections.Add(mass);
 
 			var composition = new Section("composition", () => STRINGS.UI.STARMAP.LISTTITLES.WORLDCOMPOSITION);
@@ -276,7 +280,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var opportunity in dest.researchOpportunities) {
 				if (opportunity.completed || opportunity.discoveredRareResource == SimHashes.Void) continue;
 				var o = opportunity;
-				composition.Add("undiscovered", () => $"{STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED}: {STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED_AMOUNT}", o);
+				composition.Add("undiscovered", () => Labelled(STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED, STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED_AMOUNT), o);
 			}
 			if (composition.Lines.Count > 0) sections.Add(composition);
 
