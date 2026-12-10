@@ -291,6 +291,11 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - To tell the owner: the main menu's Resume Game now points at a test save (`SaveFilenameKey` in `kplayerprefs.yaml`); the owner's own value was lost before the baseline copy was taken. At cleanup it is set to one of the owner's saves (The Lunar League or The Galactic Trainwreck), on the owner's word.
 - S1's pilot passed (thresholds, sliders, smart ranges on nine buildings): the section registry works as designed. Its gaps went to K1 (the announcer's join after a colon, a `TextEdit` typing fault, three helpers into `UI/Controls`, one line for a slider and its number field) and K3 (slider units, merged). S2 and S3 started from its report.
 - Merged since: F1's rule that a regained screen drops its name after a key answer, and settings order; K3's readout claims and slider units (`rewrite` 804 tests).
+- S5's pilot passed (the priorities table on `GraphSheet`); its eight gaps went into `UI/` through K1 and are merged (`rewrite` 503658ee, 822 tests).
+- S2 (16 sections) and S3 (34 sections, two secondary screens, the Workshop reader) are written, with no pending lines left, and wait on T1.
+- For S7, from S3: Select Destination and the flight utility's Select Target call `ClusterMapScreen.ShowInSelectDestinationMode` (focus must return to the pressing line after the pick); the Command Capsule and Telescope starmap buttons toggle the base game starmap; the asteroid view button switches world and closes menus; Rover and Trailblazer Deploy start `PlaceTool` for the lander (M1 too).
+- After S3 merges: K3 folds three Pixel Pack colours into `ColorNameUtil` and S3's `Sections/PixelPackColors.cs` goes.
+- For S4, from E1's run: `MessageDialogFrame` opened from a notification has no reader, and the map keys stay live under it, so Escape opens the pause menu.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
