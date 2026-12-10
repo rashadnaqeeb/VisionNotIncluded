@@ -8,7 +8,7 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensOne {
 		public static void Register() {
-			SideScreens.Pending<ActiveRangeSideScreen>("S1");
+			SideScreens.Register(new ActiveRangeSection());
 			SideScreens.Pending<AlarmSideScreen>("S1");
 			SideScreens.Pending<AutomatableSideScreen>("S1");
 			SideScreens.Pending<CapacityControlSideScreen>("S1");
@@ -28,9 +28,9 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<MultiSliderSideScreen>("S1");
 			SideScreens.Pending<NToggleSideScreen>("S1");
 			SideScreens.Pending<PlayerControlledToggleSideScreen>("S1");
-			SideScreens.Pending<SingleSliderSideScreen>("S1");
+			SideScreens.Register(new SingleSliderSection());
 			SideScreens.Pending<TemperatureSwitchSideScreen>("S1");
-			SideScreens.Pending<ThresholdSwitchSideScreen>("S1");
+			SideScreens.Register(new ThresholdSwitchSection());
 			SideScreens.Pending<TimeRangeSideScreen>("S1");
 			SideScreens.Pending<TimerSideScreen>("S1");
 			SideScreens.Pending<TurboModeSideScreen>("S1");
