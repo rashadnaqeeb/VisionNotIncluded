@@ -34,10 +34,11 @@ namespace OniAccess.Map.Cursor.Readout {
 		private static string WithTemperature(string name, PrimaryElement item, float cellKelvin) {
 			float kelvin = item.Temperature;
 			if (cellKelvin <= 0f || System.Math.Abs(kelvin - cellKelvin) >= 1f)
-				name += " " + GameUtil.GetFormattedTemperature(kelvin);
+				name = string.Format(STRINGS.ONIACCESS.GLANCE.ITEM_TEMPERATURE, name, GameUtil.GetFormattedTemperature(kelvin));
 			_warnings.Clear();
 			TemperatureWarnings.AppendPhaseWarnings(item, _warnings);
-			for (int i = 0; i < _warnings.Count; i++) name += " " + _warnings[i];
+			for (int i = 0; i < _warnings.Count; i++)
+				name = string.Format(STRINGS.ONIACCESS.GLANCE.ITEM_WARNING, name, _warnings[i]);
 			return name;
 		}
 	}

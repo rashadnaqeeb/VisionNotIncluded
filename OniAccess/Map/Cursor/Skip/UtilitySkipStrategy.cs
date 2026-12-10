@@ -157,9 +157,7 @@ namespace OniAccess.Map.Cursor.Skip {
 
 		// Unrotated, every bridge runs left to right
 		private static bool IsVertical(UnityEngine.GameObject bridge) {
-			var orientation = bridge.GetComponent<global::Building>().Orientation;
-			return orientation == Orientation.R90
-				|| orientation == Orientation.R270;
+			return BuildingOrientation.IsTurnedVertical(bridge.GetComponent<global::Building>().Orientation);
 		}
 	}
 }
