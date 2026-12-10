@@ -19,17 +19,15 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class DoorToggleSection: SideScreenSection<DoorToggleSideScreen> {
 		protected override void Build(GraphBuilder b, DoorToggleSideScreen screen, GameObject target) {
-			// The game drops its target when it hides the screen, before the lines go.
-			var door = screen.target;
-			Option(b, door, screen.openButton, Door.ControlState.Opened);
-			Option(b, door, screen.autoButton, Door.ControlState.Auto);
-			Option(b, door, screen.closeButton, Door.ControlState.Locked);
+			Option(b, screen, screen.openButton, Door.ControlState.Opened);
+			Option(b, screen, screen.autoButton, Door.ControlState.Auto);
+			Option(b, screen, screen.closeButton, Door.ControlState.Locked);
 			b.Line(screen.description);
 		}
 
-		private static void Option(GraphBuilder b, Door door, KToggle toggle, Door.ControlState state) {
+		private static void Option(GraphBuilder b, DoorToggleSideScreen screen, KToggle toggle, Door.ControlState state) {
 			b.Add(toggle, () => NToggleSection.QueuedChoice(toggle,
-				() => NToggleSection.State(door.CurrentState == state, door.RequestedState == state)));
+				() => NToggleSection.State(screen.target.CurrentState == state, screen.target.RequestedState == state)));
 		}
 	}
 }

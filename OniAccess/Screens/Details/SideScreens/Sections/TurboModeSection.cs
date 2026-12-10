@@ -10,9 +10,7 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class TurboModeSection: SideScreenSection<TurboModeSideScreen> {
 		protected override void Build(GraphBuilder b, TurboModeSideScreen screen, GameObject target) {
-			// The game drops its target when it hides the screen, before the line goes.
-			var turbo = screen.target;
-			b.Toggle(screen.toggle, () => turbo.IsTurboModeActive, () => Spoken.Text(screen.label));
+			b.Toggle(screen.toggle, () => screen.target.IsTurboModeActive, () => Spoken.Text(screen.label));
 		}
 	}
 }
