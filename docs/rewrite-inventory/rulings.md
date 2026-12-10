@@ -133,6 +133,7 @@ Built as written here until the owner says otherwise.
 - Audio: a move onto another world sounds once, when the camera settles; a follow's first step is silent; Vitals Enter plays the landing earcons.
 - Text filter: a key name in brackets inside game text ("[A]", "[SPACE]") is spoken without its brackets; a key hint that ends a button label or tooltip line stays dropped, as 1.8.2. The game's own bracketed words ("[Food Poisoning]", "[REDACTED]") are spoken; 1.8.2 dropped them.
 - Escape inside a message dialog's link list closes the whole dialog; the codex returns to its line. Inconsistent; ask the owner.
+- Mod menu: Escape closes settings from any depth (1.8.2 went up one level); sections are in registration order.
 
 ## Corrections to the documents
 
