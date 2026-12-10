@@ -28,16 +28,21 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				Name = name;
 			}
 
-			/// <summary>Add a line. The game's lists can name one object twice (a
-			/// condition or a module the game collects twice); each line is kept, as the
-			/// game lists it, and a repeat gets the number of its occurrence in its key.</summary>
+			/// <summary>Add a line. A line's key must be unique in the section, as
+			/// identities are compared by key: a line that stands for an object (a
+			/// condition, a module, a research opportunity) has the object's own id in
+			/// its key, and an object the game lists twice gets the number of the
+			/// repeat. Every line is kept, as the game lists it.</summary>
 			public void Add(string key, Func<string> text, object reference = null) {
+				if (reference != null) key += ":" + ObjectKey(reference);
 				int seen = 0;
 				foreach (var line in Lines)
-					if (ReferenceEquals(line.Ref, reference) && line.Key.StartsWith(key, StringComparison.Ordinal)
-						&& (line.Key.Length == key.Length || line.Key[key.Length] == '#')) seen++;
+					if (line.Key == key || line.Key.StartsWith(key + "#", StringComparison.Ordinal)) seen++;
 				Lines.Add(new Line { Ref = reference, Key = seen == 0 ? key : key + "#" + seen, Text = text });
 			}
+
+			private static int ObjectKey(object reference) =>
+				reference is UnityEngine.Object unity ? unity.GetInstanceID() : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(reference);
 		}
 
 		// ---- destinations ----
