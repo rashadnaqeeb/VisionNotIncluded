@@ -74,6 +74,55 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
 		}
 
+		[Fact]
+		public void TypingOverASelectionSaysNothingWhileTheCaretSettles() {
+			// "27" all selected. The player types 7: the text changes at once, and the field
+			// reports its caret and the end of its selection a frame or two later.
+			var changes = new TextEdit.TextChanges();
+			changes.Baseline("27", 2, 0);
+			Assert.Null(changes.Observe("27", 2, 0, false));  // the frame after the baseline
+			Assert.Null(changes.Observe("7", 2, 0, false));   // typed over: silent
+			Assert.Null(changes.Observe("7", 1, 1, false));   // the caret catches up: not "blank"
+			Assert.Null(changes.Observe("7", 1, 1, false));
+			Assert.Null(changes.Observe("7", 1, 1, false));
+			// From then on a caret key speaks again.
+			Assert.Equal("7", changes.Observe("7", 0, 0, false));
+			Assert.Equal("blank", changes.Observe("7", 1, 1, false));
+		}
+
+		[Fact]
+		public void ADeletionIsSpokenEvenWhileTheLastOneSettles() {
+			// Backspace held: one character goes every frame or two.
+			var changes = new TextEdit.TextChanges();
+			changes.Baseline("abc", 3, 3);
+			changes.Observe("abc", 3, 3, false);
+			Assert.Equal("c", changes.Observe("ab", 3, 3, false));
+			Assert.Equal("b", changes.Observe("a", 2, 2, false));
+			Assert.Null(changes.Observe("a", 1, 1, false));
+		}
+
+		[Fact]
+		public void CaretAndSelectionKeysSpeakAsTheyDid() {
+			var changes = new TextEdit.TextChanges();
+			changes.Baseline("ab cd", 0, 0);
+			changes.Observe("ab cd", 0, 0, false);
+			Assert.Equal("b", changes.Observe("ab cd", 1, 1, false));
+			Assert.Equal("cd", changes.Observe("ab cd", 2, 2, true));      // by word
+			Assert.Equal(" cd", changes.Observe("ab cd", 5, 2, false));    // Shift+End: what was selected
+			Assert.Equal("blank", changes.Observe("ab cd", 5, 5, false));  // the selection given up
+		}
+
+		[Theory]
+		[InlineData(50f, 1, "Slider_Move")]
+		[InlineData(100f, 1, "Slider_Boundary_High")]
+		[InlineData(0f, -1, "Slider_Boundary_Low")]
+		// Leaving an end is a move.
+		[InlineData(100f, -1, "Slider_Move")]
+		[InlineData(0f, 1, "Slider_Move")]
+		public void ASliderMarksItsEndsWithTheBoundarySound(float value, int sign, string sound) {
+			Assert.Equal(sound, Set.SliderSound(value, 0f, 100f, sign));
+		}
+
 		[Theory]
 		[InlineData(0, 1, 3, 1)]
 		[InlineData(2, 1, 3, 0)]
