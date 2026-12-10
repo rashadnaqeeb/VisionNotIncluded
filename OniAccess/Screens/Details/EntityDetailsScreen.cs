@@ -42,7 +42,7 @@ namespace OniAccess.Screens.Details {
 		};
 
 		/// <summary>The screen over the game's one details screen, once the game has shown it.</summary>
-		internal static EntityDetailsScreen Instance { get; private set; }
+		internal static EntityDetailsScreen Instance { get; set; }
 
 		public EntityDetailsScreen(DetailsScreen view) : base(view) {
 			Instance = this;
@@ -177,10 +177,8 @@ namespace OniAccess.Screens.Details {
 			var group = new List<DetailsTab>();
 			foreach (var tab in Tabs)
 				if (tab.Group == current.Group && tab.Available(View)) group.Add(tab);
-			if (group.Count < 2) {
-				ReadFocused();
-				return;
-			}
+			// Nowhere to go: silent, as on a screen with one part.
+			if (group.Count < 2) return;
 			int at = group.IndexOf(current) + step;
 			bool wrapped = at < 0 || at >= group.Count;
 			GoTo(group[(at + group.Count) % group.Count], wrapped);
@@ -195,23 +193,10 @@ namespace OniAccess.Screens.Details {
 				if (!tab.Available(View)) continue;
 				if (firsts.Count == 0 || firsts[firsts.Count - 1].Group != tab.Group) firsts.Add(tab);
 			}
-			if (firsts.Count < 2) {
-				ReadFocused();
-				return;
-			}
+			if (firsts.Count < 2) return;
 			int at = firsts.FindIndex(tab => tab.Group == current.Group) + step;
 			bool wrapped = at < 0 || at >= firsts.Count;
 			GoTo(firsts[(at + firsts.Count) % firsts.Count], wrapped);
-		}
-
-		// Nowhere to go: the focused line is read again, as the navigator does
-		// for Tab on a screen with one part.
-		private static void ReadFocused() {
-			var nav = Navigation.Active as GraphNavigator;
-			var id = nav?.FocusedNodeId;
-			if (id == null) return;
-			var node = nav.CurrentRender.NodeAt(id);
-			if (node != null) Tts.Speak(GraphAnnouncer.LeafText(node), SpeechKind.KeyAnswer);
 		}
 
 		private void GoTo(DetailsTab tab, bool wrapped) {
@@ -472,6 +457,7 @@ namespace OniAccess.Screens.Details {
 			}
 			base.OnUpdate();
 			_shownUnder = DetailsReturn.ActiveTool();
+			ActionsTab.WatchTitleEdit(View);
 			var nav = Navigation.Active as GraphNavigator;
 			if (nav == null) return;
 			if (_asked != null && Equals(nav.FocusedStop, _asked.Key)) _asked = null;

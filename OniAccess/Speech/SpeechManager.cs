@@ -432,7 +432,29 @@ namespace OniAccess.Speech {
 			if (!ModToggle.IsEnabled) return;
 			text = TextFilter.FilterForSpeech(text);
 			if (text.Length == 0) return;
-			_batch.Add(text, kind == SpeechKind.KeyAnswer);
+			_batch.Add(text, Interrupts(kind));
+		}
+
+		/// <summary>Whether the player pressed a key or clicked a moment ago. Set by the
+		/// module (the events layer knows the game's own record of it); null for never.</summary>
+		public static Func<bool> PlayerJustActed;
+
+		// Whether a screen has already answered the player's latest act. Its first line
+		// may come a frame after its name, and must not cut the name off.
+		private static bool _screenAnswered;
+
+		// Only an answer to a key interrupts. A screen opening or closing is one when
+		// the player has just acted: it is what the key did. Once per act: the
+		// screen's later lines follow its name.
+		private static bool Interrupts(SpeechKind kind) {
+			if (kind == SpeechKind.KeyAnswer) {
+				_screenAnswered = false;
+				return true;
+			}
+			if (kind != SpeechKind.ScreenChange || _screenAnswered) return false;
+			if (PlayerJustActed == null || !PlayerJustActed()) return false;
+			_screenAnswered = true;
+			return true;
 		}
 
 		/// <summary>Speak what this frame has said, as one utterance. Last in every
@@ -440,6 +462,7 @@ namespace OniAccess.Speech {
 		/// build the utterance is recorded for the dev server exactly as it is
 		/// sent, muted or not: the tester reads what the player would hear.</summary>
 		public static void Flush() {
+			if (_screenAnswered && (PlayerJustActed == null || !PlayerJustActed())) _screenAnswered = false;
 			if (SendOverride != null) {
 				if (Take(out string heard, out bool cut)) SendOverride(heard, cut);
 				return;

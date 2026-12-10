@@ -77,10 +77,7 @@ namespace OniAccess.Screens.Details {
 		}
 
 		/// <summary>For the module's unload: stop waiting for the title's edit to start.</summary>
-		internal static void Reset() {
-			var view = DetailsScreen.Instance; // null outside a colony
-			if (view != null) view.TabTitle.OnStartedEditing -= TitleEditStarted;
-		}
+		internal static void Reset() => _editAwaited = null;
 
 		private static UserMenuScreen Menu() => RootMenu.Instance.userMenu;
 
@@ -212,7 +209,7 @@ namespace OniAccess.Screens.Details {
 		private static string Label(KIconButtonMenu.ButtonInfo info, GameObject target) {
 			if (info == null) return null;
 			string current = CurrentDirection(info, target);
-			return current == null ? info.text : current + " " + info.text;
+			return current == null ? info.text : string.Format(STRINGS.ONIACCESS.DETAILS.DIRECTION_BUTTON, current, info.text);
 		}
 
 		private static string CurrentDirection(KIconButtonMenu.ButtonInfo info, GameObject target) {
@@ -273,7 +270,8 @@ namespace OniAccess.Screens.Details {
 		private static int StepOf(PriorityScreen screen, PrioritySetting priority) {
 			for (int step = 0; step <= EmergencyStep; step++)
 				if (PriorityButtonAt(screen, step).priority == priority) return step;
-			Log.Warn("The priority " + priority.priority_class + " " + priority.priority_value
+			// The player's step starts from a priority that is not the thing's.
+			Log.Error("The priority " + priority.priority_class + " " + priority.priority_value
 				+ " is on none of the user menu's priority buttons: stepping from 5");
 			return 4;
 		}
@@ -314,10 +312,8 @@ namespace OniAccess.Screens.Details {
 		}
 
 		// The edit button turns the title into its input field at the end of the
-		// frame (EditableTitleBar.PreToggleNameEditingRoutine); the shuffle button
-		// sets a new name and does so at once. Either way the title bar then
-		// raises OnStartedEditing, with the field shown, filled with the name and
-		// holding the keyboard: typing starts on it then.
+		// frame (EditableTitleBar.PreToggleNameEditingRoutine), with the name in
+		// it and the keyboard on it: typing starts on it then (WatchTitleEdit).
 		private static void PressToEdit(EditableTitleBar bar, KButton button) {
 			if (!Press.Enabled(button)) {
 				Press.Click(button); // the button's own refusal
@@ -329,18 +325,29 @@ namespace OniAccess.Screens.Details {
 				BeginTitleEdit(bar);
 				return;
 			}
-			bar.OnStartedEditing -= TitleEditStarted;
-			bar.OnStartedEditing += TitleEditStarted;
+			_editAwaited = bar;
 			Press.Click(button);
 		}
 
-		private static void TitleEditStarted() {
-			var bar = DetailsScreen.Instance.TabTitle;
-			bar.OnStartedEditing -= TitleEditStarted;
-			// The edit is a child of the screen that has the keyboard, and that
-			// has to be the details screen.
-			if (ScreenManager.Current != EntityDetailsScreen.Instance) return;
-			BeginTitleEdit(bar);
+		// The title bar whose edit a press has asked for, until the edit starts or
+		// the game has turned the press down.
+		private static EditableTitleBar _editAwaited;
+
+		/// <summary>From the details screen's update, while it has the focus: once
+		/// the game has shown the title's field after a press, typing starts on it.
+		/// The edit button's own routine runs at the end of the frame
+		/// (<c>preToggleNameEditing</c> is set until then); with it done and no
+		/// field shown, the game did not start an edit, and nothing waits any more.</summary>
+		internal static void WatchTitleEdit(DetailsScreen view) {
+			var bar = _editAwaited;
+			if (bar == null) return;
+			if (!ReferenceEquals(bar, view.TabTitle)) {
+				_editAwaited = null;
+				return;
+			}
+			if (bar.preToggleNameEditing != null) return;
+			_editAwaited = null;
+			if (bar.inputField.gameObject.activeInHierarchy) BeginTitleEdit(bar);
 		}
 
 		private static void BeginTitleEdit(EditableTitleBar bar) {

@@ -2,10 +2,10 @@ namespace STRINGS {
 	public partial class ONIACCESS {
 		// Labels for colony summary statistics
 		public partial class COLONY_STATS {
-			// Label preceding the most recent cycle's value (e.g. "Population, last cycle 12")
-			public static LocString LAST_CYCLE = "last cycle";
-			// Label preceding the all-time high value (e.g. "peak 15")
-			public static LocString PEAK = "peak";
+			// {0} = the most recent cycle's value, with its unit where it has one (e.g. "12 kcal")
+			public static LocString LAST_CYCLE_VALUE = "last cycle {0}";
+			// {0} = the all-time high value, with its unit where it has one
+			public static LocString PEAK_VALUE = "peak {0}";
 		}
 
 		// Priorities table screen
@@ -166,11 +166,12 @@ namespace STRINGS {
 			public static LocString UNPINNED = "unpinned";
 			public static LocString ALL_UNPINNED = "all unpinned";
 			public static LocString NO_INSTANCES = "none available";
-			// Resource amount qualifiers
-			public static LocString RESERVED = "reserved";
-			public static LocString AVAILABLE = "available";
-			// Announced when reserved amount exceeds total
-			public static LocString OVERDRAWN = "overdrawn";
+			// {0} = the amount reserved for errands
+			public static LocString RESERVED_AMOUNT = "{0} reserved";
+			// {0} = the amount left after what is reserved
+			public static LocString AVAILABLE_AMOUNT = "{0} available";
+			// {0} = how far what is reserved exceeds the total (shown negative)
+			public static LocString OVERDRAWN_AMOUNT = "{0} overdrawn";
 			// Resource trend direction
 			public static LocString RISING = "rising";
 			public static LocString FALLING = "falling";

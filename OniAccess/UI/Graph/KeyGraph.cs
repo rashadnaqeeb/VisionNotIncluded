@@ -276,17 +276,6 @@ namespace OniAccess.UI.Graph {
 			_state.LastStopKey = node.StopKey;
 		}
 
-		/// <summary>Focus <paramref name="id"/> slid to <paramref name="prefCol"/> within its row (the
-		/// type-ahead landing: match the row, land on the column you were working in).</summary>
-		public bool FocusAtColumn(ControlId id, int prefCol) {
-			if (id == null || !Rerender()) return false;
-			var target = SlideToColumn(_current, id, prefCol);
-			var node = _current.NodeAt(target);
-			if (node == null) return false;
-			SetCurrent(node);
-			return true;
-		}
-
 		// ---- navigation operations ----
 
 		/// <summary>One step in <paramref name="dir"/>. Not moved (at an edge / empty): To == From.</summary>
@@ -689,42 +678,6 @@ namespace OniAccess.UI.Graph {
 			var node = CurrentNode;
 			if (node?.Vtable.OnActivate == null) return false;
 			node.Vtable.OnActivate();
-			return true;
-		}
-
-		/// <summary>Run the focused control's secondary activation. False = it has none.</summary>
-		public bool Secondary() {
-			if (!Rerender()) return false;
-			var node = CurrentNode;
-			if (node?.Vtable.OnSecondary == null) return false;
-			node.Vtable.OnSecondary();
-			return true;
-		}
-
-		/// <summary>Run the focused control's details behavior. False = it has none.</summary>
-		public bool Tooltip() {
-			if (!Rerender()) return false;
-			var node = CurrentNode;
-			if (node?.Vtable.OnTooltip == null) return false;
-			node.Vtable.OnTooltip();
-			return true;
-		}
-
-		/// <summary>Run the focused control's delete behavior. False = it has none.</summary>
-		public bool Delete() {
-			if (!Rerender()) return false;
-			var node = CurrentNode;
-			if (node?.Vtable.OnDelete == null) return false;
-			node.Vtable.OnDelete();
-			return true;
-		}
-
-		/// <summary>Run the focused control's drag behavior. False = it has none.</summary>
-		public bool Drag() {
-			if (!Rerender()) return false;
-			var node = CurrentNode;
-			if (node?.Vtable.OnDrag == null) return false;
-			node.Vtable.OnDrag();
 			return true;
 		}
 

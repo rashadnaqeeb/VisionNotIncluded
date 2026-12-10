@@ -14,8 +14,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		public static void Start() { }
 
-		public static void Tick() => PrinterceptorReturn.Tick();
+		public static void Tick() { }
 
-		public static void Dispose() => PrinterceptorReturn.Reset();
+		public static void Dispose() { }
 	}
 }

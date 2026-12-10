@@ -53,13 +53,11 @@ namespace OniAccess.Screens.Management {
 
 			string label = name + ": " + FormatAmount(total, measure);
 			if (reserved > 0f) {
-				label += ", " + FormatAmount(reserved, measure) + " " +
-					(string)STRINGS.ONIACCESS.RESOURCES.RESERVED;
+				label += ", " + string.Format(STRINGS.ONIACCESS.RESOURCES.RESERVED_AMOUNT, FormatAmount(reserved, measure));
 				float available = total - reserved;
-				string word = available < 0f
-					? (string)STRINGS.ONIACCESS.RESOURCES.OVERDRAWN
-					: (string)STRINGS.ONIACCESS.RESOURCES.AVAILABLE;
-				label += ", " + FormatAmount(available, measure) + " " + word;
+				label += ", " + string.Format(available < 0f
+					? STRINGS.ONIACCESS.RESOURCES.OVERDRAWN_AMOUNT
+					: STRINGS.ONIACCESS.RESOURCES.AVAILABLE_AMOUNT, FormatAmount(available, measure));
 			}
 
 			string trend = GetTrendWord(resourceTag);
@@ -152,17 +150,6 @@ namespace OniAccess.Screens.Management {
 		/// category it lists the resource under.</summary>
 		internal static GameUtil.MeasureUnit GetMeasureForResource(Tag resourceTag) =>
 			AllResourcesScreen.Instance.units.TryGetValue(resourceTag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
-
-		/// <summary>
-		/// Returns the current pinned resources sorted alphabetically.
-		/// </summary>
-		internal static List<Tag> GetPinnedResources() {
-			var pinned = ClusterManager.Instance.activeWorld.worldInventory.pinnedResources;
-			var result = new List<Tag>(pinned);
-			result.Sort((a, b) =>
-				a.ProperNameStripLink().CompareTo(b.ProperNameStripLink()));
-			return result;
-		}
 
 		/// <summary>
 		/// Collects pickupable instances for a resource tag, deduplicated by cell.

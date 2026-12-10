@@ -323,19 +323,13 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// details screen comes back on the line the player pressed.
 	/// </summary>
 	internal static class DestinationMode {
-		// The thing selected in the colony when the mode began with the map
-		// closed, to select again when the map closes. A reference to the live
-		// object, kept only to give the selection back.
-		private static KSelectable _returnTo;
 		private static bool _active, _announced, _picked;
 
 		/// <summary>From the patch: the mode is about to begin.</summary>
 		internal static void Starting(ClusterMapScreen map) {
-			_returnTo = map.IsScreenActive() ? null : SelectTool.Instance.selected;
 			// The details screen keeps its place through the craft the game selects
-			// for the pick, until the thing is given back.
-			if (_returnTo != null)
-				DetailsReturn.KeepPlace(() => map != null && map.IsScreenActive() && ClusterMapView.InDestinationMode(map));
+			// for the pick, and the thing is selected again when the map closes.
+			if (!map.IsScreenActive()) DetailsReturn.ReselectWhen(() => map != null && map.IsScreenActive());
 			_announced = false;
 			_picked = false;
 		}
@@ -372,32 +366,18 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		internal static void Tick(ClusterMapScreen map, bool showing) {
 			bool active = showing && ClusterMapView.InDestinationMode(map);
-			if (active == _active) {
-				if (!showing) GiveBack();
-				return;
-			}
+			if (active == _active) return;
 			_active = active;
 			if (active) return;
 			// The mode ended without a pick: the game's Escape, or the thing was deselected.
 			if (!_picked) Tts.Speak(STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_CANCELLED, SpeechKind.KeyAnswer);
 			_picked = false;
 			_announced = false;
-			if (!showing) GiveBack();
-			else _returnTo = null;
-		}
-
-		// The map has closed: select again what was selected before it opened.
-		private static void GiveBack() {
-			if (_returnTo == null) return;
-			var selectable = _returnTo;
-			_returnTo = null;
-			// Unity's null: the thing may have been destroyed meanwhile.
-			if (selectable == null || !selectable.IsSelectable) return;
-			SelectTool.Instance.Select(selectable, skipSound: true);
+			// The mode ended and the map stays: closing it later is the player's own doing.
+			if (showing) DetailsReturn.CancelReselect();
 		}
 
 		internal static void Reset() {
-			_returnTo = null;
 			_active = _announced = _picked = false;
 		}
 	}

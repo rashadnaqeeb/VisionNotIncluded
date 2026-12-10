@@ -29,17 +29,19 @@ namespace OniAccess.Map.Extras {
 				// Ctrl+digit takes the game's SetUserNav keys on the map: the mod
 				// writes the same slot with the cursor cell in place of the camera's.
 				InputManager.Register("map.bookmark_set_" + number, () => STRINGS.ONIACCESS.BOOKMARKS.HELP_SET_BOOKMARK, MapInput.Category, () => Set(slot))
-					.AddBinding(Digits[i], ctrl: true).AddBinding(Keypad[i], ctrl: true).Grouped("bookmarks");
+					.AddBinding(Digits[i], ctrl: true).AddBinding(Keypad[i], ctrl: true).Grouped("bookmarks")
+					.StandsFor(Action.SetUserNav1 + i);
 				// Shift+digit takes the game's GotoUserNav keys: the cursor goes, not the camera.
 				InputManager.Register("map.bookmark_jump_" + number, () => STRINGS.ONIACCESS.BOOKMARKS.HELP_GOTO_BOOKMARK, MapInput.Category, () => Jump(slot))
-					.AddBinding(Digits[i], shift: true).AddBinding(Keypad[i], shift: true).Grouped("bookmarks");
+					.AddBinding(Digits[i], shift: true).AddBinding(Keypad[i], shift: true).Grouped("bookmarks")
+					.StandsFor(Action.GotoUserNav1 + i);
 				// Alt+digit: the game's debug actions only.
 				InputManager.Register("map.bookmark_distance_" + number, () => STRINGS.ONIACCESS.BOOKMARKS.HELP_ORIENT_BOOKMARK, MapInput.Category, () => Distance(slot))
 					.AddBinding(Digits[i], alt: true).AddBinding(Keypad[i], alt: true).Grouped("bookmarks");
 			}
 			// H takes the game's CameraHome on the map.
 			InputManager.Register("map.home", () => STRINGS.ONIACCESS.BOOKMARKS.HELP_HOME, MapInput.Category, JumpHome)
-				.AddBinding(KeyCode.H);
+				.AddBinding(KeyCode.H).StandsFor(Action.CameraHome);
 			// Not on a Mac, where Alt is Command and Command+H hides the game.
 			InputManager.Register("map.home_distance", () => STRINGS.ONIACCESS.BOOKMARKS.HELP_ORIENT_HOME, MapInput.Category, HomeDistance)
 				.AddBinding(KeyCode.H, alt: true, onMac: false);
