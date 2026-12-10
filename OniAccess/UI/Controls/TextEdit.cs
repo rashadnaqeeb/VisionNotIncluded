@@ -89,7 +89,7 @@ namespace OniAccess.UI.Controls {
 			_hadFocus = false;
 			Active = true;
 			field.ActivateInputField();
-			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.EDITING + ", " + field.text, SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.EDITING, field.text), SpeechKind.KeyAnswer);
 			Baseline();
 			return true;
 		}
@@ -101,7 +101,7 @@ namespace OniAccess.UI.Controls {
 			if (_field == null) {
 				// The game destroyed the field under the edit.
 				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
-				Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + _original, SpeechKind.KeyAnswer);
+				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
 				Finish(confirmed: false);
 				return;
 			}
@@ -121,7 +121,7 @@ namespace OniAccess.UI.Controls {
 				// The field let go by itself: its own Enter or Escape reached it
 				// before the mod's keys did, or the game deactivated it.
 				bool cancelled = _field.wasCanceled;
-				if (cancelled) Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + _field.text, SpeechKind.KeyAnswer);
+				if (cancelled) Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _field.text), SpeechKind.KeyAnswer);
 				Finish(confirmed: !cancelled);
 				return;
 			}
@@ -162,7 +162,7 @@ namespace OniAccess.UI.Controls {
 			if (!Active || _field == null) return;
 			var field = _field;
 			field.text = _original;
-			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED + ", " + field.text, SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, field.text), SpeechKind.KeyAnswer);
 			Finish(confirmed: false, deactivate: field);
 		}
 
@@ -187,7 +187,7 @@ namespace OniAccess.UI.Controls {
 		private static void Paste() {
 			if (!Active || _field == null) return;
 			_field.text = GUIUtility.systemCopyBuffer;
-			Tts.Speak(STRINGS.ONIACCESS.TEXT_EDIT.PASTED + ", " + _field.text, SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.PASTED, _field.text), SpeechKind.KeyAnswer);
 			Baseline();
 		}
 
@@ -329,6 +329,11 @@ namespace OniAccess.UI.Controls {
 			while (i < text.Length && char.IsLetterOrDigit(text[i])) i++;
 			return text.Substring(start, i - start);
 		}
+
+		/// <summary>A word about the edit and the field's text after it ("Editing, abc"). With
+		/// no text, the word alone: no comma left hanging.</summary>
+		internal static string WithText(string word, string text) =>
+			string.IsNullOrEmpty(text) ? word : word + ", " + text;
 
 		private static string Char(char c) => c == ' ' ? (string)STRINGS.ONIACCESS.TEXT_EDIT.SPACE : c.ToString();
 
