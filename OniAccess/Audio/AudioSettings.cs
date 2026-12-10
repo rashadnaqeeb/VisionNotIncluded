@@ -56,7 +56,7 @@ namespace OniAccess.Audio {
 
 			// The scanner's own settings come first in its category; the
 			// direction earcon follows them, as in 1.8.2.
-			var scanner = ModSettingsRegistry.EnsureCategory("scanner", STRINGS.ONIACCESS.CONFIG.SECTION_SCANNER);
+			var scanner = ModSettingsRegistry.EnsureCategory(Map.Scanner.ScannerSettings.CategoryPath, STRINGS.ONIACCESS.CONFIG.SECTION_SCANNER);
 			_scannerDirection = new BoolSetting("scanner_direction_earcons", STRINGS.ONIACCESS.CONFIG.SCANNER_DIRECTION_EARCONS, false) { SortPriority = 1 };
 			_scannerDirectionVolume = Percent("scanner_direction_volume", STRINGS.ONIACCESS.CONFIG.SCANNER_DIRECTION_VOLUME, 15);
 			_scannerDirectionVolume.SortPriority = 1;
