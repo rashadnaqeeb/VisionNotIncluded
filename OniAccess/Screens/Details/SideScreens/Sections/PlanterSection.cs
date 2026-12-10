@@ -58,6 +58,8 @@ namespace OniAccess.Screens.Details {
 		// identified and the colony has seeds of it. On a plot that is planted or
 		// has a seed ordered the game shows only the chosen option, as available.
 		private static bool Plantable(PlanterSideScreen screen, PlantablePlot plot, Tag subspecies) {
+			// Gone with the screen's receptacle: the line reads as gone until the next render.
+			if (plot == null || screen.targetReceptacle == null) return true;
 			if (screen.CheckReceptacleOccupied() || plot.GetActiveRequest != null) return true;
 			if (!PlantSubSpeciesCatalog.Instance.IsSubSpeciesIdentified(subspecies)) return false;
 			var world = plot.GetMyWorld();
@@ -68,7 +70,7 @@ namespace OniAccess.Screens.Details {
 		// is ordered and a seed is chosen. The room needed is the seed's preview,
 		// which is what the game checks; blocked is the game's own test, read now.
 		private static string Extent(PlanterSideScreen screen, PlantablePlot plot) {
-			if (plot.Occupant != null || plot.GetActiveRequest != null || !screen.selectedDepositObjectTag.IsValid) return null;
+			if (plot == null || plot.Occupant != null || plot.GetActiveRequest != null || !screen.selectedDepositObjectTag.IsValid) return null;
 			var seed = Assets.GetPrefab(screen.selectedDepositObjectTag).GetComponent<PlantableSeed>();
 			var preview = Assets.GetPrefab(seed.PreviewID);
 			var area = preview.GetComponent<OccupyArea>();

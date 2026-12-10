@@ -30,7 +30,7 @@ namespace OniAccess.Screens.Details {
 				if (row == null || !Press.Shown(row) || row.targetIdentity == null) continue;
 				var identity = row.targetIdentity;
 				var toggle = row.GetComponent<MultiToggle>();
-				var node = ControlNodes.Button(toggle, () => identity.GetProperName()).WithValue(() => State(row));
+				var node = ControlNodes.Button(toggle, () => identity == null ? null : identity.GetProperName()).WithValue(() => State(row));
 				node.StateText = () => State(row);
 				b.AddItem(ControlId.Referenced(row.gameObject, ("assignee", identity)), node);
 			}

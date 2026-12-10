@@ -12,8 +12,10 @@ namespace OniAccess.Screens.Details {
 		protected override void Build(GraphBuilder b, SingleCheckboxSideScreen screen, GameObject target) {
 			// The state is the target's own value, which the toggle and its check
 			// mark only mirror. The tooltip sits on the toggle's parent.
-			b.Toggle(screen.toggle, () => screen.target.GetCheckboxValue(), label: () => Spoken.Text(screen.label))
-				.WithTooltip(() => screen.target.CheckboxTooltip);
+			// The game drops its target when it hides the screen, before the line goes.
+			var checkbox = screen.target;
+			b.Toggle(screen.toggle, () => checkbox.GetCheckboxValue(), label: () => Spoken.Text(screen.label))
+				.WithTooltip(() => checkbox.CheckboxTooltip);
 		}
 	}
 }

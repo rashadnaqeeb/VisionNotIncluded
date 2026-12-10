@@ -91,22 +91,26 @@ namespace OniAccess.Screens.Details {
 		private static void Row(GraphBuilder b, GameObject row, object owner, AccessControl access, bool rotated) {
 			var refs = row.GetComponent<HierarchyReferences>();
 			var minion = owner as MinionAssignablesProxy;
-			var robot = minion == null ? (Tag)owner : Tag.Invalid;
-			bool IsDefault() => minion != null ? access.IsDefaultPermission(minion) : access.IsDefaultPermission(robot);
-			Permission Set() => minion != null ? access.GetSetPermission(minion) : access.GetSetPermission(robot);
+			bool isMinion = minion is object;
+			var robot = isMinion ? Tag.Invalid : (Tag)owner;
+			// A duplicant who dies while its row has focus: the line reads as gone
+			// until the next render drops it.
+			bool Gone() => isMinion && minion == null;
+			bool IsDefault() => isMinion ? access.IsDefaultPermission(minion) : access.IsDefaultPermission(robot);
+			Permission Set() => isMinion ? access.GetSetPermission(minion) : access.GetSetPermission(robot);
 
 			var useDefault = refs.GetReference<MultiToggle>("UseDefaultButton");
-			System.Func<string> state = () => IsDefault() ? (string)GAME_ACCESS.USING_DEFAULT : (string)GAME_ACCESS.USING_CUSTOM;
-			var node = GraphNodes.Switch(() => minion != null ? minion.GetProperName() : robot.ProperName(), state,
+			System.Func<string> state = () => Gone() ? null : IsDefault() ? (string)GAME_ACCESS.USING_DEFAULT : (string)GAME_ACCESS.USING_CUSTOM;
+			var node = GraphNodes.Switch(() => Gone() ? null : isMinion ? minion.GetProperName() : robot.ProperName(), state,
 				() => Press.Click(useDefault), () => Press.Enabled(useDefault));
 			node.Target = useDefault;
 			b.AddItem(ControlId.Referenced(row, ("access row", owner)), node);
 
 			if (!refs.GetReference<RectTransform>("DirectionToggles").gameObject.activeSelf) return;
 			Direction(b, refs.GetReference<MultiToggle>("ToggleLeft"), ControlId.Structural(("access left", owner)),
-				() => DirectionLabel(rotated, left: true, isDefault: false), () => AllowedWord(Set(), left: true));
+				() => DirectionLabel(rotated, left: true, isDefault: false), () => Gone() ? null : AllowedWord(Set(), left: true));
 			Direction(b, refs.GetReference<MultiToggle>("ToggleRight"), ControlId.Structural(("access right", owner)),
-				() => DirectionLabel(rotated, left: false, isDefault: false), () => AllowedWord(Set(), left: false));
+				() => DirectionLabel(rotated, left: false, isDefault: false), () => Gone() ? null : AllowedWord(Set(), left: false));
 		}
 
 		private static void Direction(GraphBuilder b, MultiToggle toggle, ControlId id, System.Func<string> label, System.Func<string> state) {

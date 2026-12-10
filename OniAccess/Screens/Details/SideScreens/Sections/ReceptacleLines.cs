@@ -69,13 +69,17 @@ namespace OniAccess.Screens.Details {
 		private static NodeVtable Entry(ReceptacleSideScreen screen, ReceptacleToggle entry) {
 			var entity = screen.depositObjectMap[entry];
 			Func<bool> selected = () => screen.selectedEntityToggle == entry;
+			// The game drops its receptacle when it hides the screen (ClearTarget),
+			// and with it everything an entry's amount and state are read from: the
+			// line reads as gone until the next render drops it.
+			Func<bool> gone = () => screen.targetReceptacle == null;
 			return new NodeVtable {
 				ControlType = ControlTypes.RadioButton,
 				Announcements = new List<NodeAnnouncement> {
 					GraphNodes.LabelPart(() => screen.GetEntityName(entity.tag)),
-					GraphNodes.ValuePart(() => string.Format(STRINGS.ONIACCESS.RECEPTACLE.AMOUNT_AVAILABLE, screen.GetAvailableAmount(entity.tag))),
+					GraphNodes.ValuePart(() => gone() ? null : string.Format(STRINGS.ONIACCESS.RECEPTACLE.AMOUNT_AVAILABLE, screen.GetAvailableAmount(entity.tag))),
 					GraphNodes.SelectedPart(selected),
-					GraphNodes.DisabledPart(() => screen.CanDepositEntity(entity), () => CannotDepositReason(screen, entity)),
+					GraphNodes.DisabledPart(() => gone() || screen.CanDepositEntity(entity), () => CannotDepositReason(screen, entity)),
 					GraphNodes.TooltipPart(() => Description(screen, entity.tag)),
 				},
 				SearchText = () => screen.GetEntityName(entity.tag),

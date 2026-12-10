@@ -16,9 +16,11 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class RocketRestrictionSection: SideScreenSection<RocketRestrictionSideScreen> {
 		protected override void Build(GraphBuilder b, RocketRestrictionSideScreen screen, GameObject target) {
+			// The game drops its target when it hides the screen, before the line goes.
+			var station = screen.controlStation;
 			b.Picker(() => RESTRICTION.BUILDING_RESTRICTIONS_LABEL,
 				new Component[] { screen.unrestrictedButton, screen.spaceRestrictedButton },
-				() => screen.controlStation.RestrictWhenGrounded ? 1 : 0);
+				() => station.RestrictWhenGrounded ? 1 : 0);
 			// The game's words for this state are its strings, not a text in the panel.
 			b.Add(screen.automationControlled.transform, () => GraphNodes.Text(() => RESTRICTION.AUTOMATION)
 				.WithTooltip(() => Spoken.CleanTooltip(RESTRICTION.AUTOMATION_TOOLTIP)));
