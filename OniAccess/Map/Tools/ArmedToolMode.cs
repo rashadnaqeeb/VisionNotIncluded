@@ -101,7 +101,10 @@ namespace OniAccess.Map.Tools {
 			var target = source == null ? null : CopyBuildingSettings.ResolveTarget(CopyBuildingSettings.ResolveLayer(source), cell);
 			if (target == null || target.gameObject == source) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.COPY_SETTINGS_NO_TARGET);
-				if (leave) Leave();
+				if (leave) {
+					Tts.Speak(STRINGS.ONIACCESS.TOOLS.DONE, SpeechKind.LiveChange);
+					Leave();
+				}
 				return;
 			}
 			var pos = Grid.CellToPosCCC(cell, Grid.SceneLayer.Move);
@@ -169,7 +172,7 @@ namespace OniAccess.Map.Tools {
 				Log.Error("ArmedToolMode: the mouse is on cell " + mouseCell + ", not the cursor's " + cell + "; move to was not sent");
 				return;
 			}
-			tool.OnLeftClickDown(Grid.CellToPosCCC(cell, Grid.SceneLayer.Move));
+			ToolModes.Acting(() => tool.OnLeftClickDown(Grid.CellToPosCCC(cell, Grid.SceneLayer.Move)));
 			if (ReferenceEquals(PlayerController.Instance.ActiveTool, tool)) {
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.MOVE_TO_UNREACHABLE, SpeechKind.KeyAnswer);
 				return;
@@ -191,12 +194,15 @@ namespace OniAccess.Map.Tools {
 				return;
 			}
 			var pos = Grid.CellToPosCCC(cell, Grid.SceneLayer.Move);
-			tool.OnLeftClickDown(pos);
-			tool.OnLeftClickUp(pos);
+			// The owner's callback may move the game to another tool.
+			ToolModes.Acting(() => {
+				tool.OnLeftClickDown(pos);
+				tool.OnLeftClickUp(pos);
+			});
 			// The tool turns itself off (PlaceTool.active) but stays the active tool
 			// until the game's callback moves on, so the game is left to do that.
 			if (tool.active) {
-				Log.Warn("ArmedToolMode: the place tool accepted cell " + cell + " but did not place");
+				Log.Error("ArmedToolMode: the place tool accepted cell " + cell + " but did not place");
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.PLACE_INVALID);
 				return;
 			}

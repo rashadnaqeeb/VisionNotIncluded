@@ -59,8 +59,11 @@ namespace OniAccess.Map.Scanner {
 
 			public IReadOnlyList<ScanCustomDef> CustomCategories() => CustomCategoryStore.Definitions();
 
-			public void MoveTo(ScanPos position) =>
-				TileCursor.JumpTo(TileScan.Cell(position), MoveCause.ScannerAutoMove, MoveSpeech.Silent);
+			public void MoveTo(ScanPos position) {
+				int cell = TileScan.Cell(position);
+				if (cell == TileCursor.Cell) TileCursor.Stay(MoveCause.ScannerAutoMove);
+				else TileCursor.JumpTo(cell, MoveCause.ScannerAutoMove, MoveSpeech.Silent);
+			}
 
 			public void Landed(ScanPos reference, ScanPos position) {
 				var handlers = TileScanner.Landed;
@@ -95,6 +98,7 @@ namespace OniAccess.Map.Scanner {
 			// return point is kept).
 			if (answer.Entry == null || answer.Here) {
 				Speak(answer);
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			int from = TileCursor.Cell;
@@ -110,11 +114,15 @@ namespace OniAccess.Map.Scanner {
 		}
 
 		/// <summary>Ctrl+F: the search prompt. Enter with nothing typed closes it and does nothing.</summary>
-		internal static void OpenSearch() {
+		internal static void OpenSearch() => OpenSearch(query => Run("search", () => Nav.Search(query)));
+
+		/// <summary>The search prompt, for this scanner and the cluster map's: what is
+		/// typed, trimmed, goes to <paramref name="search"/>; nothing typed does nothing.</summary>
+		internal static void OpenSearch(Action<string> search) {
 			TextPrompt.Open(STRINGS.ONIACCESS.SCANNER.SEARCH.PROMPT, "", text => {
 				string query = text.Trim();
 				if (query.Length == 0) return;
-				Run("search", () => Nav.Search(query));
+				search(query);
 			});
 		}
 
@@ -186,7 +194,9 @@ namespace OniAccess.Map.Scanner {
 		}
 #endif
 
-		private static void Speak(ScanAnswer answer) {
+		/// <summary>A scanner key's answer: a refusal with the game's refusal sound, a
+		/// wrap with its click, then the lines. The cluster map's scanner speaks through it too.</summary>
+		internal static void Speak(ScanAnswer answer) {
 			if (answer.Refused) {
 				MapInput.Refuse(string.Join(", ", answer.Lines));
 				return;

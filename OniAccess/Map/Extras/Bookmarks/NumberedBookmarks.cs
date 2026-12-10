@@ -68,6 +68,7 @@ namespace OniAccess.Map.Extras {
 			int from = TileCursor.Cell;
 			if (!TryRead(slot, out int cell) || !TileCursor.IsInWorldBounds(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.BOOKMARKS.NO_BOOKMARK);
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			PlaySlotSound("UserNavPoint_recall", slot);
@@ -88,6 +89,7 @@ namespace OniAccess.Map.Extras {
 			int cell = HomeCell();
 			if (cell == Grid.InvalidCell || !TileCursor.IsInWorldBounds(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.BOOKMARKS.NO_HOME);
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			MapInput.PlaySound("Click_Notification");

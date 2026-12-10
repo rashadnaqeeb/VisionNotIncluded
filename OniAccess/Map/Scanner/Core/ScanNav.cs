@@ -322,7 +322,7 @@ namespace OniAccess.Map.Scanner.Core {
 			if (cycle) {
 				if (_host.AutoMove) {
 					_autoMovedTo = entry.Position;
-					if (_host.Cursor != entry.Position) _host.MoveTo(entry.Position);
+					_host.MoveTo(entry.Position);
 				}
 				_host.Landed(reference, entry.Position);
 			}

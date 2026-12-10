@@ -46,6 +46,8 @@ namespace OniAccess.Audio {
 	/// - A follow step: only the follow movement tone, from the second step of a
 	///   follow on (the first is the camera catching up with what it follows).
 	/// - A pan step: nothing; the pan's arrival plays.
+	/// - A key that leaves the cursor where it is (<see cref="TileCursor.Stayed"/>):
+	///   the cell again, by the rule of the move it would have been.
 	/// </summary>
 	internal static class LandingAudio {
 		private static readonly LandingRule Nothing = new LandingRule(false, false, false, false, false, false);
@@ -66,6 +68,32 @@ namespace OniAccess.Audio {
 				case MoveCause.CameraPanStep: return Nothing;
 				default: throw new System.ArgumentOutOfRangeException(nameof(cause), cause, "no landing rule");
 			}
+		}
+
+		/// <summary>
+		/// The rule for a key that would have moved the cursor by this cause and
+		/// left it where it is: the cell's sounds play again, as 1.8.2 played
+		/// them after every such key, by the rule of the move. An arrow at the
+		/// edge is not a stay: it stops the sounds (<see cref="OnBlocked"/>).
+		/// Causes no key reports as a stay play nothing.
+		/// </summary>
+		public static LandingRule ForStay(MoveCause cause) {
+			switch (cause) {
+				case MoveCause.Skip:
+				case MoveCause.Jump:
+				case MoveCause.ScannerAutoMove:
+					return For(cause);
+				default:
+					return Nothing;
+			}
+		}
+
+		internal static void OnStayed(CursorMoved stay) {
+			var rule = ForStay(stay.Cause);
+			if (!rule.Lands) return;
+			AudioTrace.Write("stayed " + stay.Cause + " at " + stay.Cell + ": " + rule);
+			if (rule.ResetsBand) EarconScheduler.ResetTransitionState();
+			Land(stay.Cell, rule);
 		}
 
 		// A move onto another world whose landing waits for the camera.

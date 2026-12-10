@@ -59,6 +59,7 @@ namespace OniAccess.Map.Cursor.Skip {
 			}
 			if (steps == 0) {
 				MapInput.Refuse(STRINGS.ONIACCESS.SKIP.AT_BOUNDARY);
+				TileCursor.Stay(MoveCause.Skip);
 				return;
 			}
 			TileCursor.JumpTo(target, MoveCause.Skip, MoveSpeech.Readout, FormatTileCount(steps));

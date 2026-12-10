@@ -119,6 +119,7 @@ namespace OniAccess.Map.Extras {
 			var target = Current(_kind, list);
 			if (target == null) {
 				MapInput.Refuse(NoneLine(_kind));
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			int from = TileCursor.Cell;
@@ -127,6 +128,7 @@ namespace OniAccess.Map.Extras {
 			// jump to it came from.
 			if (cell == from) {
 				Select(target);
+				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
 			// Armed whether or not the cursor moves, as the scanner's teleport is.

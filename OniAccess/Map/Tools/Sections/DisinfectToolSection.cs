@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
 using UnityEngine;
 
@@ -23,14 +24,14 @@ namespace OniAccess.Map.Tools.Sections {
 			var disinfectable = go.GetComponent<Disinfectable>();
 			if (disinfectable == null) return false;
 			var sel = go.GetComponent<KSelectable>();
-			if (sel != null && sel.HasStatusItem(Db.Get().MiscStatusItems.MarkedForDisinfection)) {
+			if (Orders.IsMarkedForDisinfect(go)) {
 				into.Add(STRINGS.ONIACCESS.TOOLS.MARKED_DISINFECT);
 				return true;
 			}
 			var pe = go.GetComponent<PrimaryElement>();
 			if (pe == null || pe.DiseaseCount <= 0 || sel == null) return false;
 			into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DISINFECT_OBJECT,
-				sel.GetName(), GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx), pe.DiseaseCount));
+				sel.GetName(), GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx), GameUtil.GetFormattedDiseaseAmount(pe.DiseaseCount)));
 			return true;
 		}
 	}
