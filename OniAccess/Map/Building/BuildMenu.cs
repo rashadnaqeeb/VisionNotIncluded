@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using OniAccess.GameHelpers;
 using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
 using OniAccess.Util;
 
 namespace OniAccess.Map.Building {
@@ -135,7 +136,7 @@ namespace OniAccess.Map.Building {
 				string reason = PlanScreen.GetTooltipForRequirementsState(def, state);
 				if (!string.IsNullOrEmpty(reason)) parts.Add(reason);
 			}
-			return string.Join(", ", parts);
+			return GraphAnnouncer.Join(parts);
 		}
 
 		private static string Cost(BuildingDef def) {

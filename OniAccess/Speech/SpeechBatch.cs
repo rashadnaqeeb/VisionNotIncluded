@@ -52,13 +52,17 @@ namespace OniAccess.Speech {
 		}
 
 		/// <summary>The lines as one text: a full stop between two lines, unless the
-		/// first already ends in punctuation.</summary>
+		/// first already ends in punctuation. A line the next one starts with, followed by
+		/// a comma, is said once, in the next: a screen's name and the line focus lands on
+		/// when that line's label is the same words ("SAVE NAME", then "SAVE NAME, my
+		/// colony"), as a group and its control of the same name are said once.</summary>
 		public static string Join(IReadOnlyList<string> lines) {
 			if (lines.Count == 1) return lines[0];
 			var text = new StringBuilder();
 			for (int i = 0; i < lines.Count; i++) {
 				string line = lines[i].Trim();
 				if (line.Length == 0) continue;
+				if (i + 1 < lines.Count && Leads(line, lines[i + 1].Trim())) continue;
 				if (text.Length > 0) {
 					char last = text[text.Length - 1];
 					text.Append(last == '.' || last == '!' || last == '?' || last == ':' || last == ';' || last == ',' ? " " : ". ");
@@ -66,6 +70,14 @@ namespace OniAccess.Speech {
 				text.Append(line);
 			}
 			return text.ToString();
+		}
+
+		// Whether a line is the whole first part of the next: the same words, then a comma.
+		private static bool Leads(string line, string next) {
+			string words = line.TrimEnd('.');
+			return words.Length > 0 && next.Length > words.Length + 1
+				&& next.StartsWith(words, System.StringComparison.OrdinalIgnoreCase)
+				&& next[words.Length] == ',';
 		}
 	}
 }

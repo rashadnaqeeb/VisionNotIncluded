@@ -152,6 +152,14 @@ namespace OniAccess.Tests.Speech {
 	/// <summary>The frame's batch on its own.</summary>
 	public sealed class SpeechBatchTests {
 		[Fact]
+		public void AScreensNameIsSaidOnceWhenTheLineItLandsOnStartsWithIt() {
+			Assert.Equal("SAVE NAME, fixture-midgame", SpeechBatch.Join(new[] { "SAVE NAME", "SAVE NAME, fixture-midgame" }));
+			// Only the whole first part: a name inside other words, or two equal lines, are both said.
+			Assert.Equal("Save. Save name, my colony", SpeechBatch.Join(new[] { "Save", "Save name, my colony" }));
+			Assert.Equal("Oxygen. Oxygen", SpeechBatch.Join(new[] { "Oxygen", "Oxygen" }));
+		}
+
+		[Fact]
 		public void LinesAreJoinedWithAFullStopUnlessTheyEndInPunctuation() {
 			Assert.Equal("Oxygen. Pressure: 2 kg, Building? Yes! Done.",
 				SpeechBatch.Join(new[] { "Oxygen", "Pressure:", "2 kg,", "Building?", "Yes!", "Done." }));
