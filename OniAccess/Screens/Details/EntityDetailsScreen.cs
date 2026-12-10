@@ -225,6 +225,9 @@ namespace OniAccess.Screens.Details {
 			_asked = tab;
 			_landIn = tab;
 			_landing = true;
+			// The tab is entered at its top: the place in the tab being left, its
+			// open sections and a type-ahead search under way end here.
+			Navigation.Blur();
 			Navigation.MoveSound(wrapped);
 			Tts.Speak(TabLine(tab), SpeechKind.KeyAnswer);
 		}
