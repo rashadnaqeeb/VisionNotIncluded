@@ -260,6 +260,7 @@ namespace OniAccess.Map.Scanner.Core {
 		}
 
 		private static void Sort(SnapCategory category, Dictionary<SnapSubcategory, Dictionary<SnapItem, int>> ranks) {
+			ScanProbe.Mark("group", category.Subcategories.Count > 0 ? category.Subcategories[0].Items.Count : 0);
 			var sorted = new HashSet<SnapItem>();
 			foreach (var sub in category.Subcategories) {
 				foreach (var item in sub.Items)
@@ -273,6 +274,7 @@ namespace OniAccess.Map.Scanner.Core {
 					return a.Instances[0].Distance.CompareTo(b.Instances[0].Distance);
 				});
 			}
+			ScanProbe.Mark("sort");
 		}
 
 		/// <summary>List.Sort is not stable; this is, so equal things keep their order.</summary>

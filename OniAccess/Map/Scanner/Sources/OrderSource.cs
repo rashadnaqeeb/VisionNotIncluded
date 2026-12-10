@@ -60,9 +60,13 @@ namespace OniAccess.Map.Scanner.Sources {
 			foreach (var building in _buildings) _complete.Add(building.gameObject);
 			_pickupables.Clear();
 			Components.Pickupables.GetWorldItems(_pickupables, worldId);
+			ScanProbe.Mark("orders.lists");
 			ScanBoxOrders(request, worldId, into);
+			ScanProbe.Mark("orders.box.flood");
 			ScanSameTypeOrders(request, worldId, into);
+			ScanProbe.Mark("orders.same.flood");
 			ScanSingleOrders(worldId, into);
+			ScanProbe.Mark("orders.single");
 		}
 
 		// ---- dig, mop, sweep, disinfect ----
@@ -93,6 +97,7 @@ namespace OniAccess.Map.Scanner.Sources {
 						_boxCells[3][pair.Key] = 1;
 				}
 			}
+			ScanProbe.Mark("orders.box.collect");
 			for (int i = 0; i < BoxTypes.Length; i++) {
 				var type = BoxTypes[i];
 				_boxFloods[i].Run(request, _boxCells[i], (run, cells) => {
@@ -139,6 +144,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			foreach (var uproot in Components.Uprootables.Items)
 				if (uproot.IsMarkedForUproot) Claim(4, TileScan.CellOf(uproot.gameObject), uproot.gameObject, worldId);
 
+			ScanProbe.Mark("orders.same.collect");
 			_sameFlood.Run(request, _sameCells, (run, cells) => {
 				var kind = _sameKinds[run.Key - 1];
 				var type = SameTypes[kind.Type];

@@ -101,6 +101,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					_runOfCell[(rowIndex, cell)] = run.Id;
 				});
 			}
+			ScanProbe.Mark("networks.pieces");
 			foreach (var run in _runs.Values) {
 				var row = ScannerNetworks.Rows[run.RowIndex];
 				var entry = Entry(row.Category, row.Subcategory, run.First.GetComponent<KSelectable>().GetName(),

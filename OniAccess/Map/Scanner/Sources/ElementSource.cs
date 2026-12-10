@@ -52,6 +52,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				_wanted[i] = request.Wants(category, subcategory);
 			}
 			MarkFoundation();
+			ScanProbe.Mark("elements.prepare");
 
 			_elementMass.Clear();
 			_elementMass.Add(0f);
@@ -71,6 +72,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					into.Add(entry);
 				});
 
+			ScanProbe.Mark("elements.flood");
 			if (!solidElements) return;
 			_backwallMass.Clear();
 			_backwallMass.Add(0f);
@@ -93,6 +95,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					into.Add(entry);
 				});
 			_backwallNames.Clear();
+			ScanProbe.Mark("elements.backwall");
 		}
 
 		// Run ids count up from 1 in the order the runs are found.

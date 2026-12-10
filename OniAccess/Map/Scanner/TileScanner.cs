@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Scanner.Core;
@@ -133,17 +132,8 @@ namespace OniAccess.Map.Scanner {
 #if !DEBUG
 			return step();
 #else
-			long before = GC.GetTotalMemory(false);
-			int collections = GC.CollectionCount(0);
-			var watch = Stopwatch.StartNew();
 			var answer = step();
-			watch.Stop();
-			long allocated = GC.GetTotalMemory(false) - before;
-			var parts = new List<string>();
-			foreach (var t in Nav.Timings) parts.Add(t.Source + " " + t.Milliseconds.ToString("0.0") + " ms/" + t.Entries);
-			LastTiming = key + ": " + watch.Elapsed.TotalMilliseconds.ToString("0.0") + " ms, "
-				+ (GC.CollectionCount(0) != collections ? "a collection ran" : (allocated / 1024) + " KB allocated")
-				+ "; last scan: " + string.Join(", ", parts);
+			LastTiming = key + ": " + ScanProbe.Report();
 			return answer;
 #endif
 		}
@@ -152,43 +142,103 @@ namespace OniAccess.Map.Scanner {
 		/// <summary>
 		/// For the tester: walk every category with the category key, and in each
 		/// time <paramref name="steps"/> item keys, an instance key and a
-		/// subcategory key. Nothing is spoken and the cursor does not move (with
-		/// auto-move off). One line per category: the category key's time, the
-		/// median and worst item key, and the item key's sources.
+		/// subcategory key; then a search for <paramref name="query"/> and its
+		/// item keys. Nothing is spoken and the cursor does not move (with
+		/// auto-move off). Per key: its time, what it allocated, and each stage
+		/// of it (<see cref="ScanProbe"/>); for the item key, the median of the
+		/// steps and the stages of the last.
 		/// </summary>
-		public static string Profile(int steps) {
+		public static string Profile(int steps, string query = "wire") {
 			var lines = new List<string>();
 			Nav.Reset();
 			var seen = new HashSet<string>();
 			for (int c = 0; c < 40; c++) {
-				var watch = Stopwatch.StartNew();
 				var landed = Nav.CycleCategory(1);
-				double categoryMs = watch.Elapsed.TotalMilliseconds;
 				if (landed.Refused || !seen.Add(Nav.CategoryKey)) break;
-				var times = new List<double>();
-				string sources = "";
-				for (int i = 0; i < steps; i++) {
-					watch.Restart();
-					Nav.CycleItem(1);
-					times.Add(watch.Elapsed.TotalMilliseconds);
-					if (i == 0) {
-						var parts = new List<string>();
-						foreach (var t in Nav.Timings) parts.Add(t.Source + " " + t.Milliseconds.ToString("0.0") + "/" + t.Entries);
-						sources = string.Join(", ", parts);
-					}
-				}
-				watch.Restart();
+				lines.Add(Nav.CategoryKey + " category: " + ScanProbe.Report());
+				lines.Add(Nav.CategoryKey + " item: " + Steps(steps));
 				Nav.CycleInstance(1);
-				double instanceMs = watch.Elapsed.TotalMilliseconds;
-				watch.Restart();
+				lines.Add(Nav.CategoryKey + " instance: " + ScanProbe.Report());
 				Nav.CycleSubcategory(1);
-				double subMs = watch.Elapsed.TotalMilliseconds;
-				times.Sort();
-				lines.Add(Nav.CategoryKey + ": category " + categoryMs.ToString("0.0") + " ms, item median "
-					+ times[times.Count / 2].ToString("0.0") + " worst " + times[times.Count - 1].ToString("0.0")
-					+ ", instance " + instanceMs.ToString("0.0") + ", subcategory " + subMs.ToString("0.0")
-					+ " (" + sources + ")");
+				lines.Add(Nav.CategoryKey + " subcategory: " + ScanProbe.Report());
+				Nav.CycleItem(1);
+				lines.Add(Nav.CategoryKey + " item in subcategory: " + ScanProbe.Report());
 			}
+			var found = Nav.Search(query);
+			lines.Add("search '" + query + "': " + ScanProbe.Report());
+			if (!found.Refused) lines.Add("search item: " + Steps(steps));
+			Nav.Reset();
+			return string.Join("\n", lines);
+		}
+
+		private static string Steps(int steps) {
+			var times = new List<double>();
+			var bytes = new List<long>();
+			for (int i = 0; i < steps; i++) {
+				Nav.CycleItem(1);
+				times.Add(ScanProbe.TotalMilliseconds);
+				if (!ScanProbe.Collected) bytes.Add(ScanProbe.TotalBytes);
+			}
+			string last = ScanProbe.Report();
+			times.Sort();
+			bytes.Sort();
+			return "median " + times[times.Count / 2].ToString("0.00") + " ms, worst " + times[times.Count - 1].ToString("0.00")
+				+ " ms, median " + (bytes.Count > 0 ? (bytes[bytes.Count / 2] / 1024) + " KB" : "unknown (collections)")
+				+ "; last: " + last;
+		}
+
+		/// <summary>
+		/// For the tester: a fixed walk of keys through every category and a
+		/// search, and what each would say and where it lands, one line per key.
+		/// Run on two builds over the same paused game, the two texts must be
+		/// equal. Nothing is spoken; with auto-move on the cursor moves as the
+		/// keys would move it.
+		/// </summary>
+		public static string Transcript(string query = "wire") {
+			var lines = new List<string>();
+			void Key(string name, Func<ScanAnswer> key) {
+				var answer = key();
+				lines.Add(name + ": " + (answer.Refused ? "[refused] " : "") + (answer.Wrapped ? "[wrap] " : "")
+					+ (answer.Here ? "[here] " : "") + string.Join(" | ", answer.Lines)
+					+ (answer.Entry != null ? " @" + answer.Entry.Position : ""));
+			}
+			Nav.Reset();
+			Key("item before any category", () => Nav.CycleItem(1));
+			Nav.Reset();
+			var seen = new HashSet<string>();
+			for (int c = 0; c < 40; c++) {
+				Key("category+", () => Nav.CycleCategory(1));
+				if (Nav.CategoryKey == null || !seen.Add(Nav.CategoryKey)) break;
+				Key("item+", () => Nav.CycleItem(1));
+				Key("item+", () => Nav.CycleItem(1));
+				Key("instance+", () => Nav.CycleInstance(1));
+				Key("instance+", () => Nav.CycleInstance(1));
+				Key("instance-", () => Nav.CycleInstance(-1));
+				Key("orient", () => Nav.Orient());
+				Key("teleport", () => Nav.Teleport());
+				Key("subcategory+", () => Nav.CycleSubcategory(1));
+				Key("item+", () => Nav.CycleItem(1));
+				Key("item-", () => Nav.CycleItem(-1));
+				Key("item-", () => Nav.CycleItem(-1));
+				Key("instance-", () => Nav.CycleInstance(-1));
+				Key("subcategory-", () => Nav.CycleSubcategory(-1));
+				Key("subcategory-", () => Nav.CycleSubcategory(-1));
+				Key("item-", () => Nav.CycleItem(-1));
+			}
+			Key("search " + query, () => Nav.Search(query));
+			Key("item+", () => Nav.CycleItem(1));
+			Key("item+", () => Nav.CycleItem(1));
+			Key("instance+", () => Nav.CycleInstance(1));
+			Key("subcategory+", () => Nav.CycleSubcategory(1));
+			Key("item-", () => Nav.CycleItem(-1));
+			Key("orient", () => Nav.Orient());
+			Key("search with no match", () => Nav.Search("qqqzzzqqq"));
+			Key("item+ still in the search", () => Nav.CycleItem(1));
+			Key("category- leaves the search", () => Nav.CycleCategory(-1));
+			Key("category-", () => Nav.CycleCategory(-1));
+			Key("item-", () => Nav.CycleItem(-1));
+			Key("instance-", () => Nav.CycleInstance(-1));
+			Key("teleport", () => Nav.Teleport());
 			Nav.Reset();
 			return string.Join("\n", lines);
 		}

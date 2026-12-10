@@ -45,14 +45,21 @@ namespace OniAccess.Map.Scanner.Sources {
 			// Built on each scan: a table kept in a static outlives the game it was read from.
 			var buildingStatuses = BuildingStatuses();
 			var lifeStatuses = LifeStatuses();
+			ScanProbe.Mark("warnings.tables");
 			CollectNetworkCells(worldId);
+			ScanProbe.Mark("warnings.netcells");
 			ScanBuildingStatuses(request, worldId, buildingStatuses, into);
+			ScanProbe.Mark("warnings.buildings");
 			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Living))
 				ScanLifeStatuses(request, worldId, lifeStatuses, into);
+			ScanProbe.Mark("warnings.life");
 			ScanCircuits(request, into);
+			ScanProbe.Mark("warnings.circuits");
 			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Power))
 				ScanBatteries(worldId, into);
+			ScanProbe.Mark("warnings.batteries");
 			ScanFlowNetworks(request, into);
+			ScanProbe.Mark("warnings.flow");
 		}
 
 		// ---- status items ----

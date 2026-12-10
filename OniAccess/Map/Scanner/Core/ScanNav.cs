@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace OniAccess.Map.Scanner.Core {
 	/// <summary>What a scanner key answers: the lines to speak, in order, and what came with them.</summary>
@@ -106,17 +105,6 @@ namespace OniAccess.Map.Scanner.Core {
 		public bool InSearch => _query != null;
 		public ScanPos Origin => _origin;
 
-		/// <summary>The time each source took on the last key, and how many entries it
-		/// gave; a source scanned more than once (a category key that passed empty
-		/// categories) is listed each time.</summary>
-		public readonly List<SourceTiming> Timings = new List<SourceTiming>();
-
-		public struct SourceTiming {
-			public string Source;
-			public double Milliseconds;
-			public int Entries;
-		}
-
 		/// <summary>Forget where the player is: the next key starts afresh.</summary>
 		public void Reset() {
 			_category = null;
@@ -138,7 +126,7 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// The start of every key. Another world: what the player was on is not here.
 		private void Begin() {
-			Timings.Clear();
+			ScanProbe.Begin();
 			int map = _host.MapId;
 			if (map == _mapId) return;
 			_mapId = map;
@@ -218,18 +206,17 @@ namespace OniAccess.Map.Scanner.Core {
 		// Every needed source's entries; null when one threw.
 		private List<ScanEntry> Gather(ScanRequest request) {
 			var entries = new List<ScanEntry>();
-			var watch = new Stopwatch();
+			ScanProbe.Mark("nav");
 			foreach (var source in _sources) {
 				if (!request.Needs(source)) continue;
 				int before = entries.Count;
-				watch.Restart();
 				try {
 					source.Scan(request, entries);
 				} catch (Exception e) {
 					_host.Error("scanner source " + source.Name + " threw: " + e);
 					return null;
 				}
-				Timings.Add(new SourceTiming { Source = source.Name, Milliseconds = watch.Elapsed.TotalMilliseconds, Entries = entries.Count - before });
+				ScanProbe.Mark(source.Name, entries.Count - before);
 			}
 			return entries;
 		}
@@ -256,6 +243,7 @@ namespace OniAccess.Map.Scanner.Core {
 			}
 			View = view ?? Empty(category);
 			if (request.IsEverything) RememberParts(View);
+			ScanProbe.Mark("snapshot");
 			return View;
 		}
 
@@ -318,13 +306,16 @@ namespace OniAccess.Map.Scanner.Core {
 			_instancePos = entry.Position;
 			var reference = Reference(fromCursor: false);
 			answer.Entry = entry;
+			ScanProbe.Mark("find");
 			answer.Say(EntryLine(item, instanceIndex, reference));
+			ScanProbe.Mark("line");
 			if (cycle) {
 				if (_host.AutoMove) {
 					_autoMovedTo = entry.Position;
 					_host.MoveTo(entry.Position);
 				}
 				_host.Landed(reference, entry.Position);
+				ScanProbe.Mark("host");
 			}
 			return answer;
 		}
@@ -604,6 +595,7 @@ namespace OniAccess.Map.Scanner.Core {
 				return Failed(answer);
 			}
 			var view = ScanSnap.Search(_taxonomy, query, entries, _origin, _geometry);
+			ScanProbe.Mark("snapshot");
 			if (view == null) {
 				_origin = savedOrigin;
 				_hasOrigin = savedHas;

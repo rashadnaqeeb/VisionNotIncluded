@@ -62,6 +62,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				into.Add(ObjectEntry(go, cell, category, subcategory, NameOf(go, def)));
 			}
 
+			ScanProbe.Mark("buildings.list");
 			if (!request.Wants(ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas)) return;
 			ScanGravitasProps(worldId, into);
 			ScanMinnowSites(worldId, into);

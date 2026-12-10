@@ -47,6 +47,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					_objects[cell] = pair.Value;
 				}
 			}
+			ScanProbe.Mark("tiles.collect");
 			_flood.Run(request, _keys, (run, cells) => {
 				string name = _objects[run.Start].GetComponent<KSelectable>().GetName();
 				var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles,
