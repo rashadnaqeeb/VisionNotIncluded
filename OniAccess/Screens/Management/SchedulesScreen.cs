@@ -81,9 +81,7 @@ namespace OniAccess.Screens.Management {
 			return InputManager.Register(id, help, Keys, () => {
 				_arg = arg;
 				_answer = null;
-				// Home and End leave the duplicant list to the menu's own keys.
-				if (!Navigation.RunKey(runKey) && runKey != EdgeKey) Press.Refused();
-				if (runKey == EdgeKey && !Equals(Navigation.FocusedStop, GridStop)) EdgeOfList(arg);
+				if (!Navigation.RunKey(runKey)) Press.Refused();
 			}).AddBinding(key, ctrl: ctrl, shift: shift);
 		}
 
@@ -92,7 +90,11 @@ namespace OniAccess.Screens.Management {
 		private static readonly InputCategory[] OptionsCategories = { OptionsKeys, InputCategory.UI };
 
 		public override string ScreenName => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME;
-		public override IReadOnlyList<InputCategory> InputCategories => Categories;
+		// The grid's keys are live only while focus is in the grid: the duplicant list keeps the
+		// menu's own keys (Home and End among them).
+		private static readonly InputCategory[] ListCategories = { InputCategory.UI };
+		public override IReadOnlyList<InputCategory> InputCategories =>
+			Equals(Navigation.FocusedStop, DupesStop) ? ListCategories : Categories;
 		public override object InitialFocusStop => GridStop;
 
 		public override void OnPush() {
@@ -120,17 +122,6 @@ namespace OniAccess.Screens.Management {
 			Tts.Speak(ScheduleHelper.GetGroupName(ScheduleHelper.BrushGroupIds[brush]), SpeechKind.KeyAnswer);
 		}
 
-		// Home and End on the duplicant list: its first and last line.
-		private static void EdgeOfList(int last) {
-			var nav = Navigation.Active as GraphNavigator;
-			var render = nav?.CurrentRender;
-			if (render == null) return;
-			GraphNode target = null;
-			foreach (var node in render.Order)
-				if (Equals(node.StopKey, DupesStop) && (target == null || last == 1)) target = node;
-			if (target != null) Navigation.FocusNode(target.Id, byKey: true);
-		}
-
 		// ---- the grid ----
 
 		private struct Row {
@@ -146,7 +137,7 @@ namespace OniAccess.Screens.Management {
 
 		protected override void Build(GraphBuilder b, ScheduleScreen view) {
 			b.BeginStop(GridStop);
-			b.PushContext(STRINGS.ONIACCESS.SCHEDULE.SCHEDULES_TAB, null);
+			b.PushContext(STRINGS.ONIACCESS.SCHEDULE.SCHEDULES_TAB, STRINGS.ONIACCESS.VERBOSE.GRID);
 			var sheet = new GraphSheet(b, "schedule");
 			int hour = ScheduleManager.GetCurrentHour();
 			bool landed = false;
@@ -189,7 +180,9 @@ namespace OniAccess.Screens.Management {
 		private NodeVtable Block(ScheduleScreen view, Row row, int column) {
 			var node = new NodeVtable {
 				ControlType = ControlTypes.Text,
-				Announcements = new[] { GraphNodes.ValuePart(() => CellText(row, column)) },
+				// Not live: the warnings are counted over the whole schedule, and every change of a
+				// block is a key's answer.
+				Announcements = new[] { GraphNodes.LabelPart(() => CellText(row, column)) },
 				OnActivate = () => PushChild(new OptionsScreen(this, row.Schedule, row.Index)),
 			}
 				.On(PaintKey, () => _answer = Paint(view, row, column), () => _answer)
