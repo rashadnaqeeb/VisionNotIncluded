@@ -397,6 +397,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 5, later (rewrite 854f5971, 1291 tests): merged M2, M4, S4, S6, X1, K2 and K3's R3 fixes. R3 (`review-R3.md`): 58 places new in the rewrite that lose information, assigned in `wave5-fixes.md`. Still out: K1, M1, E1, S7, A1 (cell sounds on a key that does not move the cursor), K3 (tool views silent).
 - The owner removed the event history (E1). For D1: the Shift+N section of the documents describes notifications only; the history's strings go.
 - Cleanup owed at the end, by the owner's decision: T1 deletes its fixture saves and `RetiredColonies` records and says which cloud copies go.
+- Owed, the owner's request (2026-12-10): one more thread on Fable 5.2 for the scanner alone (`Map/Scanner`, with the cluster map's use of its core), to make it as fast and as light on memory as it can be. Start it when wave 5's fixes are merged (A1 still edits scanner call sites) and before the confirming review, so the review covers it. Baseline on `fixture-scanner-stress` after M3's wave 5 work: Solids 11.5 ms and 2792 KB per key, Zones 37 ms and 736 KB, Warnings 26 ms, the rest under 9 ms. Behaviour must not change: every line spoken stays the same, checked by T1 against the current build.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
