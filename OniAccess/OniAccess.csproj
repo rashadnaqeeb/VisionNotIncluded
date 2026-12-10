@@ -28,6 +28,7 @@
     <Compile Include="Dev\CSharpEvaluator.cs" />
     <Compile Include="Dev\LineRing.cs" />
     <Compile Include="Dev\CrashGuard.cs" />
+    <Compile Include="Dev\DevAudioMute.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -60,7 +61,7 @@
 
   <!-- The DEBUG-only dev server: Mono.CSharp (the /eval REPL compiler, vendored;
        build.sh deploys it to the mod root, where the game's loader probes for the
-       host's dependencies) and ScreenCapture for /screenshot. All dev code is
+       host's dependencies) and ScreenCapture for /screenshot, FMOD for the audio mute. All dev code is
        #if DEBUG, so a Release build neither compiles against nor ships these. -->
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
     <Reference Include="Mono.CSharp">
@@ -69,6 +70,10 @@
     </Reference>
     <Reference Include="UnityEngine.ScreenCaptureModule">
       <HintPath>$(ONI_MANAGED)\UnityEngine.ScreenCaptureModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="FMODUnity">
+      <HintPath>$(ONI_MANAGED)\FMODUnity.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">

@@ -298,22 +298,39 @@ Everything said in one frame goes out as one utterance. Game text is never chang
 Something the game does that the player should hear: a notification, an alert, a discovery. The thread that owns the code that notices it registers it, from its own registration file.
 
 ```csharp
-public static readonly EventGroup Colony = new EventGroup("colony", () => STRINGS.ONIACCESS.EVENTS.GROUP_COLONY, 1);
-public static EventDef Saved;
+public static EventDef Saved { get; private set; }
 
 public static void RegisterSettings() {
-	Saved = EventRegistry.Register(new EventDef("saved", Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED));
+	Saved = EventRegistry.Register(new EventDef("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED));
 }
 ```
 
-- That is also the event's setting: its switch appears under "Game events" in its group. The keys are the saved path (`events.colony.saved.enabled`): do not rename them once released.
+- That is also the event's setting: its switch appears under "Game events" in its group. The keys are the saved path (`events.colony.saved.enabled`): do not rename them once released. Set the property back to null in `Dispose`.
 - Raise it from your patch or your poll: `EventDispatcher.Raise(Saved, text)`, with `new EventPlace(worldId, cell)` when it happened somewhere, or a `ModEvent` subclass when the text has to be worked out (its `GetMessage` runs on the next tick, after the game method has finished).
-- The dispatcher does the rest: it batches for 0.2 seconds, collapses identical lines into one with a count, speaks queued, and keeps the line in the history with its place.
-- Around a load: while a scene loads or the mod is off, nothing is spoken or kept. From then until the game has run for a second (a loaded save starts paused) the game replays its state through the code that raises events, so an event raised then is dropped. An event the player must still be told once the game runs (the notifications standing at load) is declared with `heldAtLoad: true`: it waits and is spoken then. Do not check for a load yourself.
-- An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that. It is spoken just after a load too, before the game has run: the overlay, pause and speed keys work then.
-- Never speak from a patch directly.
+- The dispatcher does the rest: it batches for 0.2 seconds, collapses identical lines into one with a count ("Stress Alert x3"), speaks queued, and keeps the line in the history with its place.
+- Around a load: while a scene loads or the mod is off, nothing is spoken or kept. From then until the game has run for a second (a loaded save starts paused) the game replays its state through the code that raises events, so an event raised then is dropped. An event the player must still be told once the game runs (the notifications standing at load, a duplicant trapped in the save) is declared with `heldAtLoad: true`: it waits and is spoken then. Do not check for a load yourself, and keep any state of your own (the last value seen) up to date while the game settles, so the replay is not news later.
+- An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool, picking a world) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that. It is spoken just after a load too, before the game has run: the overlay, pause and speed keys work then. Where one game method is reached both by the player and by the game itself (a world switch), `PlayerInput.JustActed` says whether a key or click came just before.
+- Never speak from a patch directly. Do not check `ModToggle` in a patch: the dispatcher drops what is raised while the mod is off.
+- A sound that belongs to the event (the trapped duplicant's alarm) goes with it: `new SoundEvent(def, text, soundName, place)` plays it when the event is taken up, so a switched-off event is silent too.
 
-`docs/f1-notes/events.md` has the full description.
+Conventions:
+
+- Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). The label is the same thing in words ("Resource discovered"), a `LocString` in your strings file under `STRINGS.ONIACCESS.EVENTS`.
+- Groups. The shared groups are in `OniAccess/Events/EventGroups.cs`: notifications (0), colony (1), map (2, the map core's `MapOverlay.Group`), duplicants (3), worlds (4), story events (5). Use one of them; add a group only for a topic none covers, and then in that file, so no topic is made twice with two labels. The number is the place in the menu.
+- The text. The game's own words where it has them; a mod sentence with values is one `LocString` with `{0}`. Make the text the same for the same thing, so a burst collapses with a count: a notification's text is its title alone.
+- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world its origin cell (`GridCoordinates.OriginCell(world)`). The history lists the place and takes the cursor there.
+- What not to raise: what a screen the player has open already says, and lines that only repeat the state of something the player is looking at.
+
+`docs/f1-notes/events.md` has the full description of the core.
+
+### The events area
+
+`OniAccess/Events/` (E1) holds, besides the core:
+
+- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
+- The event history (`History/`): Shift+L on the map lists what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the list.
+- The events with no other home (`GameEvents`): saved, resource discovered, diagnostic worsened, duplicant trapped and freed, world switched, world discovered, another world's diagnostic, Demolior and the Minnow quest.
+- The pause muffling fix (`GameFixes/`).
 
 ## A setting
 

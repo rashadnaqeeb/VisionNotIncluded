@@ -102,6 +102,8 @@ Kept as built:
 - The printing pod keeps "Colony has" in place of the game's "Available".
 - Shift+0 to 5 on the priorities table presses the game's column control, with the game's effect on every row.
 - The planned bridge's middle cell keeps 1.8.2's wording.
+- A key that can do nothing says why: the map's edge, Backspace with nowhere to go, the cursor size limits, tool keys on a tool without that option.
+- Threshold sensors keep the four arrow step sizes; the game's two step buttons are not used.
 - The Steam achievement that unlocked during fixture building stays. Resume Game may point at any save after cleanup.
 
 Changed by the owner's answer:
@@ -111,14 +113,15 @@ Changed by the owner's answer:
 - A switch with a toggle waiting for a duplicant says the state it will have, plus that it is pending.
 - Receptacles' "1 items" is fixed, by rewording `RECEPTACLE.ITEM_COUNT` or adding a singular form. Its translations are redone at the end.
 - Boosters on the skills screen use Assign and Unassign buttons on the row, reached with Left and Right. No Plus and Minus anywhere.
+- Arriving on a world under red or yellow alert says so, as 1.8.2. M4 had dropped it.
+- The scanner's Home and End follow ATS: Home moves the cursor to the entry (or says "here"), End says the distance and direction to it without moving. Leaving a search is changing category; no other key does it.
+- The event history has no screen or key of its own. It is a second part of the notification menu on Shift+N, after the game's notifications, reached with Tab.
 
 ## Provisional, not yet asked
 
-Built as written here until the owner says otherwise. The owner was told of the first two and did not object.
+Built as written here until the owner says otherwise.
 
-- The map says so when an arrow hits the world edge, when Backspace has nowhere to go, and when the cursor size is at its limit.
 - A slider step that changes nothing (at its limit) repeats the value, with 1.8.2's boundary sound.
-- Threshold sensors keep the four step sizes that set the slider, and do not use the game's two step buttons.
 - Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
 - On the details screen a condition line reads "text, met", and folded lines are joined with commas.
@@ -126,6 +129,8 @@ Built as written here until the owner says otherwise. The owner was told of the 
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
 - The rocket crew screen uses headings ("Available", "Offworld") where 1.8.2 had two drill-in groups.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
+- Audio: a cursor landing made from a screen or by the scanner skips the fog test, as 1.8.2, so earcons can play on a fogged cell.
+- Audio: a move onto another world sounds once, when the camera settles; a follow's first step is silent; Vitals Enter plays the landing earcons.
 
 ## Corrections to the documents
 

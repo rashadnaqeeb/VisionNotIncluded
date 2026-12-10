@@ -8,6 +8,7 @@ namespace OniAccess.Tests {
 		// The gate asks the game whether a scene is loading; no game here.
 		static LoadGateTests() {
 			LoadGate.IsLoading = () => false;
+			LoadGate.CurrentGame = () => null;
 		}
 
 		private static void SetupLoadGate(float time, bool paused) {
@@ -135,6 +136,77 @@ namespace OniAccess.Tests {
 			CleanupLoadGate();
 			return Assert("LoadGateStartingUnpausedStillWaits", ok,
 				$"notYet={notYet}, still={still}, ready={ready}");
+		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateClosesForAnotherGame() {
+			float time = 0f;
+			object game = "first";
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => false;
+			LoadGate.CurrentGame = () => game;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool openFirst = LoadGate.IsReady;
+			// A save loaded with no tick seeing the load: the next game is new.
+			game = "second";
+			LoadGate.IsPaused = () => true;
+			time = 10f;
+			LoadGate.Tick();
+			bool closedSecond = !LoadGate.IsReady;
+			LoadGate.CurrentGame = () => null;
+			CleanupLoadGate();
+			return Assert("LoadGateClosesForAnotherGame", openFirst && closedSecond, $"open first={openFirst}, closed second={closedSecond}");
+		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateNeedsASecondRunningWithoutAPause() {
+			float time = 0f;
+			bool paused = false;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => paused;
+			// Running for a moment as the game comes up, then paused.
+			LoadGate.Tick();
+			time = 0.5f;
+			paused = true;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool closedWhilePaused = !LoadGate.IsReady;
+			paused = false;
+			LoadGate.Tick();
+			time = 5.9f;
+			LoadGate.Tick();
+			bool closedBeforeSecond = !LoadGate.IsReady;
+			time = 6f;
+			LoadGate.Tick();
+			bool open = LoadGate.IsReady;
+			CleanupLoadGate();
+			return Assert("LoadGateNeedsASecondRunningWithoutAPause", closedWhilePaused && closedBeforeSecond && open,
+				$"{closedWhilePaused} {closedBeforeSecond} {open}");
+		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateIsClosedForAGameNoTickHasSeen() {
+			float time = 0f;
+			object game = null;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => false;
+			LoadGate.CurrentGame = () => game;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool openInMenu = LoadGate.IsReady;
+			// The save's objects spawn and restore their state before the next tick.
+			game = "loaded";
+			bool closedAtOnce = !LoadGate.IsReady;
+			LoadGate.CurrentGame = () => null;
+			CleanupLoadGate();
+			return Assert("LoadGateIsClosedForAGameNoTickHasSeen", openInMenu && closedAtOnce, $"{openInMenu} {closedAtOnce}");
 		}
 	}
 }
