@@ -285,6 +285,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Sent to K1: three text filter faults (a bullet after a heading, a status name before a line break, a compound unit with a degree sign).
 - Started: S1 (pilots thresholds and sliders first; S2 and S3 start from its pilot report) and M4.
 - Still to start: A1, S2, S3, S4, S6, then S7 after M3, then X1.
+- K1 and K3 follow-ups merged (`rewrite` 0dd955a8, 797 tests): compound units keep the degree letter; the cursor leaves the mouse lock to a focused menu control. K2's last check passed in full.
+- Cleanup owed to the owner at the end, with the owner's word: T1's `fixture-*` and `wip-*` saves, their records under `RetiredColonies/` (they show in the owner's Colony Summary), and the cloud copies. T1 keeps the list in the rig notes.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
