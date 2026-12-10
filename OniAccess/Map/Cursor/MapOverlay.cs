@@ -61,7 +61,7 @@ namespace OniAccess.Map.Cursor {
 			TileReadout.ForgetRoom();
 			// A timelapse screenshot turns the overlay off and on again by itself.
 			if (Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot) return;
-			if (!Tell(ref _told, mode, IsChoosable(mode))) return;
+			if (!Tell(ref _told, mode, IsChoosable(mode), ModToggle.StandsAside)) return;
 			// Said on the next frame, after everything the key's frame said: the
 			// game's switch to the select tool changes the overlay before the
 			// tool's mode notices the tool has ended and says "canceled", and the
@@ -71,7 +71,13 @@ namespace OniAccess.Map.Cursor {
 		}
 
 		private static void SpeakDue() {
-			if (_due == null || UnityEngine.Time.frameCount == _dueFrame) return;
+			if (_due == null) return;
+			// The mod stood aside since: the line is not heard after it is back.
+			if (ModToggle.StandsAside) {
+				_due = null;
+				return;
+			}
+			if (UnityEngine.Time.frameCount == _dueFrame) return;
 			string name = _due;
 			_due = null;
 			if (_queueFrames > 0) {
@@ -96,8 +102,11 @@ namespace OniAccess.Map.Cursor {
 		/// keeps quiet the game's reset to none before a management screen opens
 		/// when no overlay was on.
 		/// </summary>
-		internal static bool Tell(ref HashedString told, HashedString mode, bool choosable) {
-			if (!choosable || mode == told) return false;
+		/// While the mod stands aside nothing is said and nothing is taken as
+		/// told: the next change after it is back is judged against what the
+		/// player last heard.
+		internal static bool Tell(ref HashedString told, HashedString mode, bool choosable, bool standsAside = false) {
+			if (standsAside || !choosable || mode == told) return false;
 			told = mode;
 			return true;
 		}
