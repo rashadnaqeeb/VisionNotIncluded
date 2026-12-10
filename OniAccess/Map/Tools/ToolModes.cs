@@ -60,10 +60,12 @@ namespace OniAccess.Map.Tools {
 	}
 
 	/// <summary>
-	/// Follows the game's active tool every frame and keeps the mode for it.
-	/// Nothing is hooked: the active tool is read from
-	/// <c>PlayerController.ActiveTool</c>, so no way of turning a tool on or
-	/// off is missed.
+	/// Follows the game's active tool and keeps the mode for it. The active
+	/// tool is read from <c>PlayerController.ActiveTool</c> every frame, so no
+	/// way of turning a tool on or off is missed, and again the moment the game
+	/// switches tools (<see cref="PlayerController_ActivateTool_Patch"/>), so the
+	/// mode's lines come in the order the player's key caused them: "canceled"
+	/// before the menu that Tab opens as it turns the tool off.
 	/// </summary>
 	internal static class ToolModes {
 		/// <summary>The mode of the tool that is active now, or null.</summary>
@@ -73,8 +75,20 @@ namespace OniAccess.Map.Tools {
 		// mode opens its filter menu in place of saying its line.
 		private static System.Type _pickModeFirst;
 
+		// True while the mode clicks the game's tool itself (move to), which
+		// may turn the tool off: the mode says what happened, not "canceled".
+		private static bool _acting;
+
 		/// <summary>Every frame of a loaded game.</summary>
 		public static void Tick() {
+			Sync();
+			Current?.Tick();
+		}
+
+		/// <summary>The game has switched tools, or a frame has passed: end the
+		/// mode of a tool that is gone and start the mode of a new one.</summary>
+		internal static void Sync() {
+			if (_acting) return;
 			var tool = TileCursor.GameReady ? PlayerController.Instance.ActiveTool : null;
 			if (Current != null && !ReferenceEquals(Current.Tool, tool))
 				End(cancelled: tool is SelectTool);
@@ -82,7 +96,17 @@ namespace OniAccess.Map.Tools {
 				var mode = Make(tool);
 				if (mode != null) Start(mode);
 			}
-			Current?.Tick();
+		}
+
+		/// <summary>Run the mode's own click on the game's tool; a tool change it
+		/// causes is the mode's to say.</summary>
+		public static void Acting(System.Action click) {
+			_acting = true;
+			try {
+				click();
+			} finally {
+				_acting = false;
+			}
 		}
 
 		// The mode for a tool, or null for a tool that is not this area's: the
@@ -127,12 +151,7 @@ namespace OniAccess.Map.Tools {
 			mode.Stopped();
 			if (cancelled) {
 				if (!mode.GameSoundsOnCancel) MapInput.PlaySound("Tile_Cancel");
-				// A menu that turned the tool off as it opened (the action menu on
-				// Tab) is the answer to that key; "canceled" would cut it off.
-				var focused = ScreenManager.Focused;
-				bool menuOver = focused != null && focused.Exclusive && !(focused is FilterMenuScreen)
-					&& !(focused is SandboxParametersScreen) && !(focused is SandboxSelectorScreen);
-				if (!menuOver) Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
+				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
 			}
 			MapOverlay.QueueNext();
 		}
@@ -174,6 +193,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>The module is going: forget the mode without touching the game.</summary>
 		internal static void Reset() {
 			Current = null;
+			_acting = false;
 			_pickModeFirst = null;
 		}
 	}
@@ -206,6 +226,13 @@ namespace OniAccess.Map.Tools {
 			if (mode.HadFocus) Tts.Speak(mode.Announcement(), SpeechKind.ScreenChange);
 			mode.HadFocus = true;
 		}
+	}
+
+	/// <summary>The game has switched tools: the mode follows at once, so
+	/// what it says comes before what the same key goes on to open.</summary>
+	[HarmonyLib.HarmonyPatch(typeof(PlayerController), nameof(PlayerController.ActivateTool))]
+	internal static class PlayerController_ActivateTool_Patch {
+		private static void Postfix() => ToolModes.Sync();
 	}
 
 	/// <summary>The sounds the tool modes play that the game plays for a mouse.</summary>
