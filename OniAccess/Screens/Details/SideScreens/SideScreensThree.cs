@@ -29,18 +29,18 @@ namespace OniAccess.Screens.Details {
 
 		// Rockets in flight, the cluster map, telescopes, research and the Meteor Blaster.
 		private static void RegisterSpace() {
-			SideScreens.Pending<ModuleFlightUtilitySideScreen>("S3");
-			SideScreens.Pending<CargoModuleSideScreen>("S3");
-			SideScreens.Pending<HarvestModuleSideScreen>("S3");
-			SideScreens.Pending<TemporalTearSideScreen>("S3");
-			SideScreens.Pending<ClusterGridWorldSideScreen>("S3");
-			SideScreens.Pending<CommandModuleSideScreen>("S3");
-			SideScreens.Pending<TelescopeSideScreen>("S3");
-			SideScreens.Pending<ResearchSideScreen>("S3");
-			SideScreens.Pending<ClusterLocationFilterSideScreen>("S3");
-			SideScreens.Pending<RailGunSideScreen>("S3");
-			SideScreens.Pending<BaseGameImpactorImperativeSideScreen>("S3");
-			SideScreens.Pending<MissileSelectionSideScreen>("S3");
+			SideScreens.Register(new ModuleFlightUtilitySection());
+			SideScreens.Register(new CargoModuleSection());
+			SideScreens.Register(new HarvestModuleSection());
+			SideScreens.Register(new TemporalTearSection());
+			SideScreens.Register(new ClusterGridWorldSection());
+			SideScreens.Register(new CommandModuleSection());
+			SideScreens.Register(new TelescopeSection());
+			SideScreens.Register(new ResearchSection());
+			SideScreens.Register(new ClusterLocationFilterSection());
+			SideScreens.Register(new RailGunSection());
+			SideScreens.Register(new BaseGameImpactorImperativeSection());
+			SideScreens.Register(new MissileSelectionSection());
 		}
 
 		// Row pickers, art, the Printing Pod, story buildings and the debug plumber.

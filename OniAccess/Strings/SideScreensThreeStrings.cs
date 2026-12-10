@@ -9,7 +9,10 @@ namespace STRINGS {
 		// (end of rocket modules)
 
 		// Rockets in flight, the cluster map, telescopes, research and the Meteor Blaster.
-
+		public partial class SPACE_SIDESCREENS {
+			// A rocket module's name numbered among modules of the same name: {0} the name, {1} the number.
+			public static LocString NUMBERED_NAME = "{0} {1}";
+		}
 		// (end of space)
 
 		// Row pickers, art, the Printing Pod, story buildings.
