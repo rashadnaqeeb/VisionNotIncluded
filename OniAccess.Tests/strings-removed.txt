@@ -26,3 +26,16 @@ STRINGS.ONIACCESS.RESOURCES.AVAILABLE	A word glued to an amount; now RESOURCES.A
 STRINGS.ONIACCESS.RESOURCES.OVERDRAWN	A word glued to an amount; now RESOURCES.OVERDRAWN_AMOUNT, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT	named rebindable keys and was a navigation hint on an ordinary picker (review R2 5)
 STRINGS.ONIACCESS.PANELS.PLANETOIDS	glued after a number; replaced by COLONY_SETUP.PLANETOID_COUNT with {0} (review R2 17)
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT	the build info panel reads the game's own room category rows
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.EFFECTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT	the blueprint is read by the shared blueprint picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT	the blueprint is read by the shared blueprint picker
