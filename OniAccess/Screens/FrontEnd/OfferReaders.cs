@@ -87,7 +87,7 @@ namespace OniAccess.Screens.FrontEnd {
 			return string.Join(", ", parts);
 		}
 
-		private static string Name(CharacterContainer c) => Spoken.Text(c.characterNameTitle.titleText);
+		internal static string Name(CharacterContainer c) => Spoken.Text(c.characterNameTitle.titleText);
 
 		// "Interest: Mining, +1 Digging": every text the entry shows.
 		private static string Interest(GameObject entry) =>

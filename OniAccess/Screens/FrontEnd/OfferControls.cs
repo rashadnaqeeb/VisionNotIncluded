@@ -120,8 +120,8 @@ namespace OniAccess.Screens.FrontEnd {
 	/// random name button, which the game shows only while the name is being
 	/// edited, puts a new name in at once. Either way the title bar then raises
 	/// <c>OnStartedEditing</c> with the field shown, filled with the name and
-	/// holding the keyboard, and the typing starts there. When the player
-	/// confirms, focus goes to the name line, which says the new name.
+	/// holding the keyboard, and the typing starts there. When the edit
+	/// ends, focus is back on the line it started from, which says the name.
 	/// </summary>
 	internal static class CharacterNaming {
 		public static void Rename(CharacterContainer c, Screen screen) {
@@ -173,10 +173,7 @@ namespace OniAccess.Screens.FrontEnd {
 		}
 
 		private static void Begin(CharacterContainer c, Screen screen) {
-			var name = CharacterReader.NameId(c);
-			if (!TextEdit.Begin(c.characterNameTitle.inputField, confirmed => {
-				if (confirmed) Navigation.FocusNode(name, byKey: true, on: screen);
-			}))
+			if (!TextEdit.Begin(c.characterNameTitle.inputField))
 				Log.Error("The duplicant's name field has the keyboard but its edit could not be started");
 		}
 	}

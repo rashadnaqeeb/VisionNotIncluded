@@ -116,6 +116,12 @@ namespace OniAccess.Screens.FrontEnd {
 				var section = sections.GetChild(s);
 				if (!section.gameObject.activeSelf) continue;
 				var content = section.Find("Content");
+				// Not a section: the padding between sections, and the warning the
+				// game shows over them, which is read as it is.
+				if (content == null) {
+					b.Line(section);
+					continue;
+				}
 				if (!content.gameObject.activeSelf) continue;
 				var grid = content.Find("Grid");
 				int shown = 0;

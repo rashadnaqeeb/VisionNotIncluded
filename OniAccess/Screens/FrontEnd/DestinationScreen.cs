@@ -56,9 +56,10 @@ namespace OniAccess.Screens.FrontEnd {
 		public override IReadOnlyList<InputCategory> InputCategories => SettingsOpen(View) ? SettingsCategories : TabCategories;
 
 		// Escape is the mod's in the settings panel and on the story and Scramble DLCs parts.
-		public override bool BackGoesToGame => !SettingsOpen(View) && View.selectedMenuTabIdx == DestinationTab;
+		public override bool BackGoesToGame => View == null || !SettingsOpen(View) && View.selectedMenuTabIdx == DestinationTab;
 
 		public override IEnumerable<ElementAction> GetActions() {
+			if (View == null) yield break;
 			if (SettingsOpen(View)) yield return new ElementAction(ActionIds.Back, CloseSettings);
 			else if (View.selectedMenuTabIdx != DestinationTab) yield return new ElementAction(ActionIds.Back, () => GoToTab(DestinationTab, wrapped: false));
 		}
@@ -69,7 +70,8 @@ namespace OniAccess.Screens.FrontEnd {
 			if (View.coordinate.isFocused) View.coordinate.DeactivateInputField();
 		}
 
-		private static bool SettingsOpen(ColonyDestinationSelectScreen view) => view.customSettings.activeSelf;
+		// Asked by the input layer also in the frame the game has destroyed the screen (Start Game).
+		private static bool SettingsOpen(ColonyDestinationSelectScreen view) => view != null && view.customSettings != null && view.customSettings.activeSelf;
 
 		/// <summary>The cluster the game has picked, or null before the panel has its clusters.</summary>
 		internal static ColonyDestinationAsteroidBeltData Belt(ColonyDestinationSelectScreen view) {

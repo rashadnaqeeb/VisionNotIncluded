@@ -85,10 +85,14 @@ namespace OniAccess.Screens.FrontEnd {
 				var rename = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.RENAME,
 					() => CharacterNaming.Rename(c, this), () => Press.Enabled(edit));
 				rename.Target = edit;
+				// The name after Rename: when the edit ends, focus is back on this
+				// line, and it says the name the player gave.
+				rename.WithValue(() => CharacterReader.Name(c), live: false);
 				b.AddItem(OfferIds.Of(c, "rename"), rename);
 				var shuffle = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME,
 					() => CharacterNaming.Shuffle(c, this), () => Press.Enabled(edit));
 				shuffle.Target = edit;
+				shuffle.WithValue(() => CharacterReader.Name(c), live: false);
 				b.AddItem(OfferIds.Of(c, "shuffle_name"), shuffle);
 			}
 
