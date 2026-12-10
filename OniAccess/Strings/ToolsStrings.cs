@@ -113,6 +113,16 @@ namespace STRINGS {
 			public static LocString PLACE_ACTIVATION = "place, {0}";
 			public static LocString PLACE_INVALID = "invalid location";
 			public static LocString DONE = "done";
+			// A key of the tool mode that has nothing to act on
+			public static LocString NOT_SELECTED = "not selected";
+			public static LocString NO_PRIORITY = "no priority";
+			public static LocString NO_FILTER = "no filter";
+			public static LocString CANCEL_ALL_ONLY = "cancel tool only";
+		}
+
+		// The game events the tools raise, as listed in the settings
+		public partial class EVENTS {
+			public static LocString SANDBOX_TOGGLED = "Sandbox mode switched";
 		}
 
 		// Sandbox tool mode

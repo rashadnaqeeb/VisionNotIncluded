@@ -242,13 +242,13 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 
 - Up and Down move through a list or the rows of a table, and wrap at the ends with the game's click sound.
 - Left and Right move across a row or a table's columns, open and close a tree, and change a focused value: no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (`AdjustStep`).
-- Tab and Shift+Tab move between the parts of a screen. On a screen with one part they read the focused line again.
+- Tab and Shift+Tab move between the parts of a screen. On a screen with one part they do nothing, in silence.
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
 - A screen may bind a mod action to a bare key that types a character (0 to 5 on the priorities table, Backslash on the details screen). While that action is live the key is its own: it acts, and its character never reaches the search. Any other such key joins a search that is under way, and the game does not get it. Letters always belong to the search.
 
-Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
+Escape closes the screen from any depth; Left is the key that leaves a group. Opening a group with nothing in it says nothing: where an empty group should speak, declare a line in it that says so.
 
 There is no details key, no right-click key and no Plus and Minus (the rulings name the one screen that keeps Plus and Minus). A screen gives the keys above a meaning of its own only where `docs/rewrite-inventory/rulings.md` lists one (Tab as the world filter, Space to pin or paint); "A key of your own" says how.
 

@@ -17,6 +17,7 @@ The owner's standing decision is "today's keys and today's behaviour, on the new
 - Allowed direct calls added to the end state's list, each naming the game method it stands in for: unassigning a booster (`AssignableSlotInstance.Unassign`, because the game's decrement button is broken); following a codex text link (`CodexScreen.ChangeArticle`, because the game's link handler needs the mouse position); the numbered bookmark slots (`UserNavigation.SetHotkeyNavPoint`); selecting an entity from a mod list (`SelectTool.Select`); following, by pressing the Follow Cam button when the entity is selected and `CameraController.SetFollowTarget` otherwise. The slider `onMove` bypass applies only where the screen listens to `onMove`. The cluster map pick through `SelectHex` is not a bypass; the list's entry covers only the base game starmap.
 - Also allowed: closing the rocket module picker with `DetailsScreen.ClearSecondarySideScreen`, because the game has no control that closes it.
 - Also allowed: quick cancel of a planned building by triggering `GameHashes.Cancel` on the construction, which is what the game's cancel tool does.
+- Also allowed: choosing an option of a sandbox selector through `selector.onValueChanged`, because the game's option buttons exist only while its panel is open, and opening it puts the keyboard in its search field.
 - Not allowed, press the control: red alert (`MeterScreen`'s button), game speed (the three speed toggles), and the old direct calls on the front end that F2 lists under S4.
 - Controls that are `IPointerClickHandler`s, not buttons (skill widgets, skill duplicant rows): K1 provides a synthetic left click. That counts as pressing the control.
 - The build menu lists buildings from the game's own data (`TUNING.BUILDINGS.PLANORDER` and the plan screen's state methods), which is reading live. Choosing a building presses the plan screen's controls.
@@ -80,33 +81,50 @@ Others:
 - S2: `SealedDoorSideScreen`, `SpecialCargoBayClusterSideScreen`. S3: `AssignmentGroupControllerSideScreen`, and both of the Meteor Blaster's screens.
 - Dropped with the handler stack: `BaseScreenHandler`, `BaselineHandler`, `IAccessHandler`, `ISearchable`, `IScreenTab`, `IReviewableTab`.
 
-## Provisional, to confirm with the owner
+## Decided by the owner, 2026-12-10
 
-Built as written here until the owner says otherwise.
+Asked with the question tool. These are settled.
 
-- Type-ahead keeps ONI's ranking (shorter names first within a tier; a repeated letter cycles only names that start with it), ported onto WOTR's type-ahead. ONI shipped it as a feature in 1.3.7 and five tests pin it.
-- Boosters on the skills screen keep Plus and Minus to assign and unassign. The end state drops Plus and Minus for numbers; this is not a number.
-- The scanner keeps "i of n" on every entry. The count is information there.
-- The printing pod keeps "Colony has" in place of the game's "Available", the owner's own earlier choice (commit d6a5b94).
-- Threshold sensors keep the four step sizes that set the slider, as today, and do not use the game's two step buttons.
-- Research: Enter on a queued tech keeps today's result for the player. If pressing the game's control would cancel the queue, the screen does not press it there.
-- Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f). The must-not-lose line saying otherwise was wrong.
-- Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
-- The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
+Kept as built:
+- A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number.
+- The map says "Colony View" when focus returns to it from a menu and nothing else is spoken.
+- Temperatures are spoken with "°" and no unit letter. Compound units keep theirs.
+- Type-ahead has no timeout. A further letter that keeps the same match speaks the match again. ONI's ranking stays.
+- When Loadstar fails and the direct Prism backend takes over: a warning in the log and one spoken line through the fallback, once per session. If the fallback cannot speak either, that is an error.
+- Whole-number sliders step 1, 10, 100, 1000; others 1, 10, 25, 50 percent of their range.
+- Cluster choice in colony setup presses the game's arrows, which stop at the ends. No wrap.
+- Research: Enter on a queued technology does not cancel the queue.
+- Copy building from the details screen: Ctrl+B and a "Copy" line in the Actions tab.
+- Selecting a thing always starts on its Status tab.
+- "Shuffle name" is offered only while renaming, as the game shows it.
+- The Ice Maker and Water Cooler list one line per option.
+- The scanner keeps "i of n" on every entry.
+- The printing pod keeps "Colony has" in place of the game's "Available".
+- Shift+0 to 5 on the priorities table presses the game's column control, with the game's effect on every row.
+- The planned bridge's middle cell keeps 1.8.2's wording.
+- The Steam achievement that unlocked during fixture building stays. Resume Game may point at any save after cleanup.
+
+Changed by the owner's answer:
+- The crash dialog reader lives in the host, so it speaks when the module has failed. F1 builds it; S4 does not.
+- Tab or Shift+Tab on a screen with one part says nothing, as 1.8.2.
+- Opening an empty group says nothing, as 1.8.2.
+- A switch with a toggle waiting for a duplicant says the state it will have, plus that it is pending.
+- Receptacles' "1 items" is fixed, by rewording `RECEPTACLE.ITEM_COUNT` or adding a singular form. Its translations are redone at the end.
+- Boosters on the skills screen use Assign and Unassign buttons on the row, reached with Left and Right. No Plus and Minus anywhere.
+
+## Provisional, not yet asked
+
+Built as written here until the owner says otherwise. The owner was told of the first two and did not object.
+
+- The map says so when an arrow hits the world edge, when Backspace has nowhere to go, and when the cursor size is at its limit.
+- A slider step that changes nothing (at its limit) repeats the value, with 1.8.2's boundary sound.
+- Threshold sensors keep the four step sizes that set the slider, and do not use the game's two step buttons.
+- Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
-- Copy building from the details screen is new: Ctrl+B there presses the build menu's Copy button, and the Actions tab has a "Copy" line. 1.8.2 could only copy with the game's key after leaving the details screen, which still works. Bare B cannot be a key on that screen because letters are its search.
-- A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. 1.8.2 listed both as separate lines.
-- On the details screen: a condition line reads "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" is offered only during a name edit, as the game shows it.
-- A slider step that changes nothing (at its limit) repeats the value. 1.8.2 was silent.
+- On the details screen a condition line reads "text, met", and folded lines are joined with commas.
 - A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
-- Tab or Shift+Tab on a screen with one part re-reads the focused line. Today it does nothing. Up and Down in a one-line list stay silent, as today.
-- The map says "Colony View" each time focus returns to it from a menu.
-- Temperatures are spoken with "°" and no unit letter, as 1.8.2 does. Whether that is wanted is the owner's call.
-- The map now says so when an arrow hits the world edge, when Backspace has nowhere to go, and when the cursor size is at its limit.
-- Type-ahead has no timeout, as today. The foundation took a two-second timeout from ATS; K1 removes it.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
-- An empty group says "empty". Today it is silent.
-- When Loadstar cannot load or speak and ONI's direct Prism backend takes over, that is a warning in the log plus one spoken line through the fallback, once per session, so the player knows. An error there would end the session the fallback exists to save. If the fallback cannot speak either, that is an error.
+- The rocket crew screen uses headings ("Available", "Offworld") where 1.8.2 had two drill-in groups.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
 
 ## Corrections to the documents

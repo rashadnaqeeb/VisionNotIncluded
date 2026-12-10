@@ -30,5 +30,15 @@ namespace OniAccess.Tests.Details {
 		public void ARadboltDirectionButtonStandsForTheGamesDirectionAtItsPlace(int index, EightDirection direction) {
 			Assert.Equal(direction, HighEnergyParticleDirectionSection.ButtonDirection(index));
 		}
+
+		[Theory]
+		[InlineData(true, false, "on")]
+		[InlineData(false, false, "off")]
+		// A request made while paused: the state it will have, then the game's status.
+		[InlineData(true, true, "on, Pending Toggle on Unpause")]
+		[InlineData(false, true, "off, Pending Toggle on Unpause")]
+		public void ASwitchSaysTheStateItWillHaveAndThatItIsPending(bool willBeOn, bool pending, string spoken) {
+			Assert.Equal(spoken, PlayerControlledToggleSection.State(willBeOn, pending));
+		}
 	}
 }

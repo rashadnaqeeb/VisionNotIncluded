@@ -37,7 +37,7 @@ namespace OniAccess.Screens.Details {
 				var label = refs.GetReference<LocText>("HeaderLabel");
 				bool open = screen.categoryExpandedStatus[tag];
 				var node = GraphNodes.Group(() => Spoken.Text(label))
-					.WithValue(() => string.Format(STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT, ShownEntries(screen, grid).Count), live: false);
+					.WithValue(() => Counted.Of(ShownEntries(screen, grid).Count, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT), live: false);
 				node.Target = header;
 				node.OnExpand = () => { if (!screen.categoryExpandedStatus[tag]) Press.Click(header); };
 				node.OnCollapse = () => { if (screen.categoryExpandedStatus[tag]) Press.Click(header); };
