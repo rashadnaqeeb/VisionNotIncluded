@@ -33,8 +33,9 @@ namespace OniAccess.UI {
 			// Two texts are compared as they are spoken, with the game's markup gone: a tooltip
 			// against the line it may only repeat, and a name against what is typed.
 			GraphAnnouncer.SpokenForm = TextFilter.FilterForSpeech;
-			// A tooltip's lines are joined before they are spoken: each loses its key hint first.
-			GraphAnnouncer.LineForm = TextFilter.WithoutKeyHint;
+			// A tooltip's lines are joined before they are spoken: the key hint that ends one
+			// is settled first (kept, given the mod's key, or left out).
+			GraphAnnouncer.LineForm = GameKeyHint.Resolve;
 			// Line review reads the focused control through these two.
 			LineReview.FocusedText = FocusedText;
 			LineReview.FocusedIdentity = () => FocusedIdentity;

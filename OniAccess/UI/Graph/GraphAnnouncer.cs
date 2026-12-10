@@ -206,7 +206,7 @@ namespace OniAccess.UI.Graph {
 		public static Func<string, string> SpokenForm;
 
 		/// <summary>Pluggable: one line of a tooltip as it is to be kept once the tooltip's lines
-		/// are joined (installed by the module: the key hint that ends a line is dropped, since
+		/// are joined (installed by the module: the key hint that ends a line is settled, since
 		/// after the join it no longer ends one). Null = lines are kept as they are.</summary>
 		public static Func<string, string> LineForm;
 
