@@ -20,6 +20,9 @@ namespace OniAccess.Events {
 
 		public int Count => _lines.Count;
 
+		/// <summary>Every line kept, oldest first.</summary>
+		public IReadOnlyList<EventRecord> Lines => _lines;
+
 		/// <summary>The line the player is on, or null when there is none.</summary>
 		public EventRecord? Current => _lines.Count == 0 ? (EventRecord?)null : _lines[_position];
 
