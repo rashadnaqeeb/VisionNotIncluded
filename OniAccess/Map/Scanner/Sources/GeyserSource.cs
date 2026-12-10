@@ -11,8 +11,6 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// The name is the one the player gave, else the game's.
 	/// </summary>
 	internal sealed class GeyserSource: SourceBase {
-		private readonly List<BuildingAttachPoint> _points = new List<BuildingAttachPoint>();
-
 		public override string Name => "geysers";
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Geysers;
@@ -23,9 +21,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				Add(geyser.gameObject, ShapeSubcategory(geyser), worldId, request, into);
 			foreach (var vent in Components.GeothermalVents.GetItems(worldId))
 				Add(vent.gameObject, ScannerTaxonomy.Subcategories.Geothermal, worldId, request, into);
-			_points.Clear();
-			Components.BuildingAttachPoints.GetWorldItems(_points, worldId);
-			foreach (var point in _points) {
+			foreach (var point in Components.BuildingAttachPoints.Items) {
 				string subcategory = HardpointSubcategory(point);
 				if (subcategory != null) Add(point.gameObject, subcategory, worldId, request, into);
 			}

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
@@ -24,11 +25,22 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly GridFlood _elements = new GridFlood();
 		private readonly GridFlood _backwall = new GridFlood();
 		private bool[] _foundation = new bool[0];
+		// By element index, for this scan: where the element goes, and whether
+		// the request asks for it.
 		private bool[] _wanted = new bool[0];
-		// Each run's mass, by its id, for the last scan: kept and reused.
-		private readonly List<float> _elementMass = new List<float>();
-		private readonly List<float> _backwallMass = new List<float>();
+		private string[] _category = new string[0];
+		private string[] _subcategory = new string[0];
 		private readonly Dictionary<Element, string> _backwallNames = new Dictionary<Element, string>();
+		private readonly List<int> _cells = new List<int>();
+		private readonly float[] _sum = new float[1];
+		private readonly Action<FloodCluster> _onElementRun, _onBackwallRun;
+		// The list the two flood callbacks are adding to.
+		private List<ScanEntry> _into;
+
+		public ElementSource() {
+			_onElementRun = OnElementRun;
+			_onBackwallRun = OnBackwallRun;
+		}
 
 		public override string Name => "elements";
 
@@ -45,63 +57,77 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!solidElements && !liquids && !gases) return;
 
 			var elements = ElementLoader.elements;
-			if (_wanted.Length != elements.Count) _wanted = new bool[elements.Count];
+			if (_wanted.Length != elements.Count) {
+				_wanted = new bool[elements.Count];
+				_category = new string[elements.Count];
+				_subcategory = new string[elements.Count];
+			}
 			// Only the elements of the subcategories asked for are read.
 			for (int i = 0; i < elements.Count; i++) {
-				Route(elements[i], out string category, out string subcategory);
-				_wanted[i] = request.Wants(category, subcategory);
+				Route(elements[i], out _category[i], out _subcategory[i]);
+				_wanted[i] = request.Wants(_category[i], _subcategory[i]);
 			}
 			MarkFoundation();
 			ScanProbe.Mark("elements.prepare");
 
-			_elementMass.Clear();
-			_elementMass.Add(0f);
-			_elements.Run(request,
-				cell => {
-					if (_foundation[cell]) return 0;
-					int index = Grid.ElementIdx[cell];
-					return _wanted[index] ? index + 1 : 0;
-				},
-				(cell, id) => AddMass(_elementMass, id, Grid.Mass[cell]),
-				run => {
-					var element = elements[run.Key - 1];
-					Route(element, out string category, out string subcategory);
-					if (!request.Wants(category, subcategory)) return;
-					var entry = RunEntry(run, category, subcategory, element.name, new ScanKey(ElementKind, run.Key, run.Start));
-					entry.Data = element;
-					into.Add(entry);
-				});
-
-			ScanProbe.Mark("elements.flood");
-			if (!solidElements) return;
-			_backwallMass.Clear();
-			_backwallMass.Add(0f);
-			_backwall.Run(request,
-				cell => {
-					if (Grid.Solid[cell] || !BackwallManager.HasBackwall(cell)) return 0;
-					return BackwallManager.At(cell).Element.idx + 1;
-				},
-				(cell, id) => AddMass(_backwallMass, id, BackwallManager.At(cell).Mass),
-				run => {
-					var element = elements[run.Key - 1];
-					string subcategory = ElementRouter.GetSolidSubcategory(element);
-					if (!request.Wants(ScannerTaxonomy.Categories.Solids, subcategory)) return;
-					if (!_backwallNames.TryGetValue(element, out string name)) {
-						name = ElementFormat.FormatBackwallName(element);
-						_backwallNames[element] = name;
+			_into = into;
+			int worldId = TileScan.WorldId;
+			int width = Grid.WidthInCells;
+			var keys = _elements.Begin(out int x0, out int y0, out int x1, out int y1);
+			for (int y = y0; y < y1; y++) {
+				int cell = y * width + x0;
+				for (int x = x0; x < x1; x++, cell++) {
+					int key = 0;
+					if (!_foundation[cell] && TileScan.Seen(cell, worldId)) {
+						int index = Grid.ElementIdx[cell];
+						if (_wanted[index]) key = index + 1;
 					}
-					var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory, name, new ScanKey(BackwallKind, run.Key, run.Start));
-					entry.Data = element;
-					into.Add(entry);
-				});
-			_backwallNames.Clear();
-			ScanProbe.Mark("elements.backwall");
+					keys[cell] = key;
+				}
+			}
+			ScanProbe.Mark("elements.keys");
+			_elements.Flood(request, _onElementRun);
+			ScanProbe.Mark("elements.flood");
+
+			if (solidElements) {
+				keys = _backwall.Begin(out x0, out y0, out x1, out y1);
+				for (int y = y0; y < y1; y++) {
+					int cell = y * width + x0;
+					for (int x = x0; x < x1; x++, cell++) {
+						keys[cell] = TileScan.Seen(cell, worldId) && !Grid.Solid[cell] && BackwallManager.HasBackwall(cell)
+							? BackwallManager.At(cell).Element.idx + 1
+							: 0;
+					}
+				}
+				ScanProbe.Mark("elements.backwall keys");
+				_backwall.Flood(request, _onBackwallRun);
+				_backwallNames.Clear();
+				ScanProbe.Mark("elements.backwall flood");
+			}
+			_into = null;
 		}
 
-		// Run ids count up from 1 in the order the runs are found.
-		private static void AddMass(List<float> masses, int id, float mass) {
-			if (id == masses.Count) masses.Add(0f);
-			masses[id] += mass;
+		private void OnElementRun(FloodCluster run) {
+			int index = run.Key - 1;
+			var element = ElementLoader.elements[index];
+			var entry = RunEntry(run, _category[index], _subcategory[index], element.name, new ScanKey(ElementKind, run.Key, run.Start));
+			entry.Data = element;
+			_into.Add(entry);
+		}
+
+		private void OnBackwallRun(FloodCluster run) {
+			// Only a solid element is backwall, so it is routed as the element itself is.
+			int index = run.Key - 1;
+			if (!_wanted[index]) return;
+			var element = ElementLoader.elements[index];
+			string subcategory = _subcategory[index];
+			if (!_backwallNames.TryGetValue(element, out string name)) {
+				name = ElementFormat.FormatBackwallName(element);
+				_backwallNames[element] = name;
+			}
+			var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory, name, new ScanKey(BackwallKind, run.Key, run.Start));
+			entry.Data = element;
+			_into.Add(entry);
 		}
 
 		private static bool WantsAnySolidElement(ScanRequest request) {
@@ -116,7 +142,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		private void MarkFoundation() {
 			int count = Grid.CellCount;
 			if (_foundation.Length != count) _foundation = new bool[count];
-			else System.Array.Clear(_foundation, 0, count);
+			else Array.Clear(_foundation, 0, count);
 			foreach (var pair in Grid.ObjectLayers[(int)ObjectLayer.FoundationTile])
 				if (pair.Value != null && pair.Key >= 0 && pair.Key < count) _foundation[pair.Key] = true;
 		}
@@ -134,9 +160,19 @@ namespace OniAccess.Map.Scanner.Sources {
 			}
 		}
 
+		// The mass of the one run the scanner landed on, added up when it is
+		// spoken, cell by cell in the order the flood met them.
 		public override string FormatDetail(ScanEntry entry) {
 			if (!ScannerSettings.MassReadout) return null;
-			float mass = (entry.Key.Kind == BackwallKind ? _backwallMass : _elementMass)[entry.Tag];
+			bool backwall = entry.Key.Kind == BackwallKind;
+			_cells.Clear();
+			(backwall ? _backwall : _elements).CellsOf(entry.Tag, (int)entry.Key.B, _cells);
+			// Added up in an array, which holds each sum as a float: a local may
+			// carry more digits between steps and round another way at the end.
+			_sum[0] = 0f;
+			foreach (int cell in _cells) _sum[0] += backwall ? BackwallManager.At(cell).Mass : Grid.Mass[cell];
+			_cells.Clear();
+			float mass = _sum[0];
 			if (mass <= 0f) return null;
 			if (entry.Category == ScannerTaxonomy.Categories.Gases && entry.Count > 1)
 				return string.Format((string)STRINGS.ONIACCESS.SCANNER.MASS_AVERAGE,

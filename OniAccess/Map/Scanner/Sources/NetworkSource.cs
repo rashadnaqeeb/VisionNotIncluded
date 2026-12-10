@@ -30,21 +30,29 @@ namespace OniAccess.Map.Scanner.Sources {
 			new Row(UtilityNetworks.Automation, ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Wires),
 		};
 
+		/// <summary>A line piece: where it is, the building it is, and the id of the network it is on.</summary>
+		public struct Piece {
+			public int Cell;
+			public global::Building Building;
+			public int NetworkId;
+		}
+
 		/// <summary>
 		/// Every seen line piece of a network on the active world, from the game's
 		/// map of the line layer, with the id of the network it is on. Only
 		/// utility buildings count: the game also registers buildings at their
 		/// power ports on the wire layer.
 		/// </summary>
-		public static void Pieces(UtilityType type, int worldId, System.Action<int, GameObject, int> each) {
+		public static void Pieces(UtilityType type, int worldId, List<Piece> into) {
 			var manager = type.Manager;
-			foreach (var pair in TileScan.Objects((int)type.LineLayer, worldId)) {
+			foreach (var pair in Grid.ObjectLayers[(int)type.LineLayer]) {
 				int cell = pair.Key;
+				if (pair.Value == null || !TileScan.Seen(cell, worldId)) continue;
 				var building = pair.Value.GetComponent<global::Building>();
 				if (building == null || !building.Def.isUtility) continue;
 				var network = manager.GetNetworkForCell(cell);
 				if (network == null) continue;
-				each(cell, pair.Value, network.id);
+				into.Add(new Piece { Cell = cell, Building = building, NetworkId = network.id });
 			}
 		}
 	}
@@ -61,19 +69,26 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// any line of that type changes.
 	/// </summary>
 	internal sealed class NetworkSource: SourceBase {
+		// The pieces of one kind on one network. Kept and used again by the next scan.
 		private sealed class Run {
 			public int Id;
 			public int Count;
 			public NearestCells Nearest;
-			public GameObject First;
-			public string Prefab;
+			public global::Building First;
+			public BuildingDef Def;
 			public int RowIndex;
-			public int Lowest = int.MaxValue;
+			public int NetworkId;
+			public int Lowest;
+			/// <summary>The next kind of piece on the same network.</summary>
+			public Run NextKind;
 		}
 
-		private readonly Dictionary<(int, int, string), Run> _runs = new Dictionary<(int, int, string), Run>();
-		// A cell can hold a piece of each row (a wire crossing a pipe): by row and cell.
-		private readonly Dictionary<(int, int), int> _runOfCell = new Dictionary<(int, int), int>();
+		// The runs of this scan in the order they were found, and the first run
+		// of each network by its row and id.
+		private readonly List<Run> _runs = new List<Run>();
+		private int _runsUsed;
+		private readonly Dictionary<long, Run> _byNetwork = new Dictionary<long, Run>();
+		private readonly List<ScannerNetworks.Piece> _pieces = new List<ScannerNetworks.Piece>();
 
 		public override string Name => "networks";
 
@@ -82,30 +97,28 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
-			_runs.Clear();
-			_runOfCell.Clear();
+			_runsUsed = 0;
+			_byNetwork.Clear();
 			for (int r = 0; r < ScannerNetworks.Rows.Length; r++) {
 				var row = ScannerNetworks.Rows[r];
 				if (!request.Wants(row.Category, row.Subcategory)) continue;
-				int rowIndex = r;
-				ScannerNetworks.Pieces(row.Type, worldId, (cell, go, networkId) => {
-					string prefab = go.GetComponent<global::Building>().Def.PrefabID;
-					var key = (rowIndex, networkId, prefab);
-					if (!_runs.TryGetValue(key, out var run)) {
-						run = new Run { Id = _runs.Count + 1, Nearest = new NearestCells(request), First = go, Prefab = prefab, RowIndex = rowIndex };
-						_runs[key] = run;
-					}
+				_pieces.Clear();
+				ScannerNetworks.Pieces(row.Type, worldId, _pieces);
+				for (int i = 0; i < _pieces.Count; i++) {
+					var piece = _pieces[i];
+					var run = RunOf(r, piece.NetworkId, piece.Building, request);
 					run.Count++;
-					run.Nearest.Offer(cell);
-					if (cell < run.Lowest) run.Lowest = cell;
-					_runOfCell[(rowIndex, cell)] = run.Id;
-				});
+					run.Nearest.Offer(piece.Cell);
+					if (piece.Cell < run.Lowest) run.Lowest = piece.Cell;
+				}
 			}
+			_pieces.Clear();
 			ScanProbe.Mark("networks.pieces");
-			foreach (var run in _runs.Values) {
+			for (int i = 0; i < _runsUsed; i++) {
+				var run = _runs[i];
 				var row = ScannerNetworks.Rows[run.RowIndex];
 				var entry = Entry(row.Category, row.Subcategory, run.First.GetComponent<KSelectable>().GetName(),
-					new ScanKey("net", run.RowIndex, run.Lowest, run.Prefab));
+					new ScanKey("net", run.RowIndex, run.Lowest, run.Def.PrefabID));
 				entry.Count = run.Count;
 				entry.Tag = run.Id;
 				entry.Data = run;
@@ -114,7 +127,47 @@ namespace OniAccess.Map.Scanner.Sources {
 			}
 		}
 
-		public override bool Covers(ScanEntry entry, ScanPos position) =>
-			_runOfCell.TryGetValue((((Run)entry.Data).RowIndex, TileScan.Cell(position)), out int id) && id == entry.Tag;
+		// The run a piece belongs to: by its network, then by its kind (a prefab
+		// has one definition, so the definition tells the kinds apart).
+		private Run RunOf(int rowIndex, int networkId, global::Building building, ScanRequest request) {
+			long key = ((long)rowIndex << 32) | (uint)networkId;
+			_byNetwork.TryGetValue(key, out var first);
+			var def = building.Def;
+			for (var known = first; known != null; known = known.NextKind)
+				if (ReferenceEquals(known.Def, def)) return known;
+			if (_runsUsed == _runs.Count) _runs.Add(new Run());
+			var run = _runs[_runsUsed++];
+			run.Id = _runsUsed;
+			run.Count = 0;
+			run.Nearest = new NearestCells(request);
+			run.First = building;
+			run.Def = def;
+			run.RowIndex = rowIndex;
+			run.NetworkId = networkId;
+			run.Lowest = int.MaxValue;
+			run.NextKind = null;
+			if (first == null) {
+				_byNetwork[key] = run;
+			} else {
+				while (first.NextKind != null) first = first.NextKind;
+				first.NextKind = run;
+			}
+			return run;
+		}
+
+		// Whether the place holds a piece of the run: asked of the game as it is
+		// now, which is as the scan of this key found it.
+		public override bool Covers(ScanEntry entry, ScanPos position) {
+			var run = (Run)entry.Data;
+			var type = ScannerNetworks.Rows[run.RowIndex].Type;
+			int cell = TileScan.Cell(position);
+			if (!TileScan.Seen(cell, TileScan.WorldId)) return false;
+			var go = Grid.Objects[cell, (int)type.LineLayer];
+			if (go == null) return false;
+			var building = go.GetComponent<global::Building>();
+			if (building == null || !ReferenceEquals(building.Def, run.Def) || !building.Def.isUtility) return false;
+			var network = type.Manager.GetNetworkForCell(cell);
+			return network != null && network.id == run.NetworkId;
+		}
 	}
 }
