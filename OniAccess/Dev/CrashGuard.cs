@@ -19,9 +19,7 @@ namespace OniAccess.Dev {
 		public static bool Installed { get; private set; }
 
 		public static void Install(Harmony harmony) {
-			// The host is compiled against the unpublicized game assembly, so the
-			// private handler is found by name; a rename is reported here at once.
-			var target = AccessTools.Method(typeof(KCrashReporter), "HandleLog");
+			var target = AccessTools.Method(typeof(KCrashReporter), nameof(KCrashReporter.HandleLog));
 			if (target == null) {
 				Log.Warn("Dev server: KCrashReporter.HandleLog not found; errors will end the session as they do for players");
 				return;
