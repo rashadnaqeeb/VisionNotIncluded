@@ -119,9 +119,7 @@ namespace OniAccess.Map.Building {
 			_orientation = CurrentOrientation();
 			string name = BuildMenu.NameWithOrientation(def, _orientation);
 			if (InPrebuild) {
-				string error = PrebuildError();
-				Tts.Speak(string.IsNullOrEmpty(error) ? name
-					: string.Format(STRINGS.ONIACCESS.BUILD_MENU.PREBUILD_ERROR, name, error), SpeechKind.KeyAnswer);
+				Tts.Speak(string.Format(STRINGS.ONIACCESS.BUILD_MENU.PREBUILD_ERROR, name, PrebuildError()), SpeechKind.KeyAnswer);
 				return;
 			}
 			Tts.Speak(name, SpeechKind.KeyAnswer);
@@ -131,7 +129,7 @@ namespace OniAccess.Map.Building {
 		private static void ToolChanged() {
 			if (InPrebuild) {
 				// The game cannot build it any more (a material ran out).
-				Tts.Speak(PrebuildError() ?? STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE, SpeechKind.LiveChange);
+				Tts.Speak(PrebuildError(), SpeechKind.LiveChange);
 				return;
 			}
 			// It can be built now (a material arrived, or another was chosen).
@@ -184,14 +182,17 @@ namespace OniAccess.Map.Building {
 			}
 		}
 
-		private static string PrebuildError() =>
-			PrebuildTool.Instance.GetComponent<PrebuildToolHoverTextCard>().errorMessage;
+		// The game's reason the building cannot be built, as its hover card shows it.
+		private static string PrebuildError() {
+			string error = PrebuildTool.Instance.GetComponent<PrebuildToolHoverTextCard>().errorMessage;
+			return string.IsNullOrEmpty(error) ? STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE : error;
+		}
 
 		// While the game will not let the building be built, every placing key
 		// answers with the game's reason.
 		private static bool RefusedInPrebuild() {
 			if (!InPrebuild) return false;
-			MapInput.Refuse(PrebuildError() ?? STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
+			MapInput.Refuse(PrebuildError());
 			return true;
 		}
 
