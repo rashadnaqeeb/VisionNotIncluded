@@ -1,3 +1,4 @@
+using OniAccess.GameHelpers;
 using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
@@ -33,7 +34,7 @@ namespace OniAccess.Screens.Details {
 				if (!Press.Shown(button)) continue;
 				var color = swatch.GetComponent<Image>().color;
 				b.AddItem(ControlNodes.Id(button),
-					ControlNodes.Choice(button, () => screen.selectedSwatchEntry == swatch, () => PixelPackColors.Name(color))
+					ControlNodes.Choice(button, () => screen.selectedSwatchEntry == swatch, () => ColorNameUtil.Name(color))
 						.WithValue(() => InUse(pack, color) ? (string)PIXEL_PACK.IN_USE : null));
 			}
 			b.EndGroup();
@@ -55,7 +56,7 @@ namespace OniAccess.Screens.Details {
 				var button = slots[i].GetComponent<KButton>();
 				if (!Press.Shown(button)) continue;
 				int slot = i;
-				System.Func<string> colour = () => PixelPackColors.Name(active ? pack.colorSettings[slot].activeColor : pack.colorSettings[slot].standbyColor);
+				System.Func<string> colour = () => ColorNameUtil.Name(active ? pack.colorSettings[slot].activeColor : pack.colorSettings[slot].standbyColor);
 				b.AddItem(ControlNodes.Id(button),
 					ControlNodes.Button(button, () => string.Format(PIXEL_PACK.PIXEL_SLOT, slot + 1)).WithValue(colour));
 			}
