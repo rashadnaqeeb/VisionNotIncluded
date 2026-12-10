@@ -67,7 +67,8 @@ namespace OniAccess.Map.Extras {
 		internal static void Tick() {
 			var followed = CameraController.Instance.followTarget;
 			var now = followed == null ? null : followed.gameObject;
-			if (now == _target) return;
+			// By reference: a target destroyed while followed equals null to Unity.
+			if (ReferenceEquals(now, _target)) return;
 			Detach();
 			if (now == null) {
 				_requested = null;
