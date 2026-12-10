@@ -207,6 +207,11 @@ namespace OniAccess.UI.Graph {
 		/// one expands it. For a tree whose leaves are what the player looks for by name.</summary>
 		public bool SearchInside;
 
+		/// <summary>A group found by type-ahead under its own name, as well as the lines inside it:
+		/// under the <c>Leaves</c> scope a group with lines is otherwise only a way to them (the
+		/// codex's categories, an entry with sub-entries). A hit lands on the group's line.</summary>
+		public bool FoundByName;
+
 		/// <summary>Optional (Expandable groups): override HOW expansion state changes. When null the
 		/// engine mutates the persistent expansion set (<see cref="GraphState.Expanded"/>); a screen
 		/// whose expansion lives elsewhere (the game's own view, the screen's own set) sets these, and

@@ -97,7 +97,7 @@ The map, the mod's own menus, and game views that are not `KScreen`s or are show
 - `b.AddItem(id, node)`: one line. `b.AddLabel(id, () => text)`: a line of text.
 - `b.StartRow(rowKey)` ... `b.EndRow()`: controls side by side, moved through with Left and Right.
 - `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
-- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
+- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Type-ahead finds the lines inside a group, not the group; `GraphNodes.Group(label, foundByName: true)` makes the group a hit by its own name too (codex categories). Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
 - `b.SetStart(id)`: where focus lands first.
 - `b.NodeCount`: how many lines have been declared so far, for code that asks whether something it ran against the builder declared anything.
 - Tables: `GraphSheet` (see "A table" below). Rows as rows, columns as columns, for values the player reads and compares.
@@ -121,7 +121,7 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.Tab(control, () => selected)` and `b.Choice(control, () => selected)`: a tab, and one of several options.
 - `b.Slider(slider, label, value)`: a `KSlider` or Unity slider. Left and Right move it; no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (1, 10, 100, 1000 for a whole-number slider; 1, 10, 25 and 50 percent of the range for any other). Pass `value` to read the value as the game shows it; without it the bare number is spoken.
 - `b.Dropdown(unityDropdown, label)`: a picker. Left and Right pick the previous and next option and go round.
-- `b.DropDown(gameDropDown, label)`: the game's own `DropDown` (side screens). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
+- `b.DropDown(gameDropDown, label, value: () => ...)`: the game's own `DropDown` (side screens). Pass `value` where the dropdown keeps no label of its choice (it shows a picture). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
 - `b.TextField(field, label)`: a `KInputTextField`, `KInputField` or `KNumberInputField`. Enter starts typing (see "Text entry").
 - `b.NumberField(numberField, label, units)`: a number field with the units text the game shows after it: "Capacity, 500 kg". `units` reads the label beside the field, for a field whose own text has none.
 - `b.SliderWithField(slider, numberField, label, units)`: one line for a slider and the number field beside it, which are two views of one value. Left and Right step the slider with the four sizes; Enter types in the field; the value is the field's text with its units. Pass `value` where the field's text is not the setting. Declare this, not a slider line and a field line that read alike.
