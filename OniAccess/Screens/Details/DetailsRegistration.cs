@@ -63,6 +63,7 @@ namespace OniAccess.Screens.Details {
 			PropertiesSections.Reset();
 			DetailsReturn.Reset();
 			ActionsTab.Reset();
+			EntityDetailsScreen.Instance = null;
 		}
 	}
 }

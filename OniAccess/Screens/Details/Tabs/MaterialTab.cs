@@ -56,21 +56,27 @@ namespace OniAccess.Screens.Details {
 				if (Press.Shown(open)) w.Line(ControlNodes.Id(open), OpenButton(open, selection));
 				return;
 			}
-			Materials(w, selection);
+			// A reconstruct order takes one material: the first slot's.
+			w.Into().MaterialSlot(selection.materialSelectors[0]);
 			var order = panel.orderChangeMaterialButton;
 			if (Press.Shown(order)) w.Line(ControlNodes.Id(order), OrderButton(order));
 		}
 
 		// The button that opens the material list goes away as the list appears:
-		// focus goes to the list's first material, not to whatever line is left.
+		// focus goes to the chosen material, else to the slot's header, not to
+		// whatever line is left.
 		private static NodeVtable OpenButton(KButton open, MaterialSelectionPanel selection) {
 			var node = ControlNodes.Button(open);
 			var press = node.OnActivate;
 			node.OnActivate = () => {
 				press();
 				if (!selection.gameObject.activeInHierarchy) return; // the game refused
-				var shown = ShownMaterials(selection.materialSelectors[0]);
-				if (shown.Count > 0) Navigation.FocusNode(MaterialId(shown[0]));
+				var selector = selection.materialSelectors[0];
+				var chosen = selector.CurrentSelectedElement;
+				if (chosen.IsValid && selector.ElementToggles.TryGetValue(chosen, out var toggle) && Press.Shown(toggle))
+					Navigation.FocusNode(ControlNodes.Id(toggle));
+				else
+					Navigation.FocusNode(ControlId.ForObject(selector.Headerbar));
 			};
 			return node;
 		}
@@ -89,57 +95,5 @@ namespace OniAccess.Screens.Details {
 			if (!Press.Shown(text) || Spoken.IsBlank(Spoken.Text(text))) return;
 			w.Line(DetailsIds.For(text.gameObject), ControlNodes.Line(text));
 		}
-
-		// ---- the game's MaterialSelectionPanel ----
-		// Everything this tab reads of that panel is below, to be replaced by the
-		// shared reader for it.
-
-		// The materials of the panel's first selector, in the order the game shows
-		// them. A reconstruct order takes one material: the first selector's.
-		private static void Materials(TabWriter w, MaterialSelectionPanel selection) {
-			var selector = selection.materialSelectors[0];
-			if (!selector.gameObject.activeInHierarchy) return;
-
-			// Shown when no material can be picked: none discovered, or too little of each.
-			var note = selector.OverallDescriptionText;
-			if (Press.Shown(note)) w.Line(DetailsIds.For(note.gameObject), ControlNodes.Line(note));
-
-			foreach (var pair in ShownMaterials(selector))
-				w.Line(MaterialId(pair), Material(selector, pair.Key, pair.Value));
-		}
-
-		// The selector destroys and remakes its toggles; it hides those of
-		// materials not yet discovered, and orders the rest by moving them.
-		private static List<KeyValuePair<Tag, KToggle>> ShownMaterials(MaterialSelector selector) {
-			var shown = new List<KeyValuePair<Tag, KToggle>>();
-			foreach (var pair in selector.ElementToggles)
-				if (pair.Value.gameObject.activeInHierarchy) shown.Add(pair);
-			shown.Sort((a, b) => a.Value.transform.GetSiblingIndex().CompareTo(b.Value.transform.GetSiblingIndex()));
-			return shown;
-		}
-
-		private static ControlId MaterialId(KeyValuePair<Tag, KToggle> material) =>
-			ControlId.Referenced(material.Value.gameObject, ("material", material.Key));
-
-		// "name, mass[, selected][, unavailable]", then the toggle's tooltip (what
-		// the material changes). The game takes no click on a material there is
-		// too little of: the toggle stays interactable and only its sound refuses.
-		private static NodeVtable Material(MaterialSelector selector, Tag tag, KToggle toggle) {
-			Func<bool> selected = () => selector.CurrentSelectedElement == tag;
-			Func<bool> enough = () => selector.IsEnoughMass(tag);
-			var node = ControlNodes.Choice(toggle, selected, label: () => tag.ProperName());
-			var parts = new List<NodeAnnouncement>(node.Announcements);
-			// Not live: the mass in store changes all the time while a colony works.
-			parts.Add(GraphNodes.ValuePart(() => HeldMass(tag), live: false));
-			parts.Add(GraphNodes.DisabledPart(enough));
-			node.Announcements = parts;
-			node.StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED
-				: enough() ? null : GraphNodes.Unavailable();
-			return node;
-		}
-
-		// What the toggle counts: the mass on the active world and the worlds related to it.
-		private static string HeldMass(Tag tag) =>
-			GameUtil.GetFormattedMass(ClusterManager.Instance.activeWorld.worldInventory.GetAmount(tag, includeRelatedWorlds: true));
 	}
 }

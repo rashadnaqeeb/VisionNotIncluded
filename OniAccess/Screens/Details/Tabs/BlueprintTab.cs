@@ -36,10 +36,9 @@ namespace OniAccess.Screens.Details {
 			w.Section(DetailsIds.For(panel, "blueprint"), () => Name);
 			var name = panel.nameLabel;
 			Text(w, name, () => Spoken.Text(name));
-			// For a duplicant the game writes the outfit's items where a building's description goes.
+			// For a duplicant the game writes the outfit's items here, one line each.
 			var description = panel.descriptionLabel;
-			if (duplicant) Text(w, description, () => ItemList(description));
-			else Text(w, description, () => Spoken.Text(description));
+			Text(w, description, () => Spoken.Text(description));
 
 			Button(w, panel.editButton);
 			Rotate(w, panel.rotateButton, target);
@@ -60,17 +59,6 @@ namespace OniAccess.Screens.Details {
 
 		private static void Button(TabWriter w, KButton button) {
 			if (Press.Shown(button)) w.Line(ControlNodes.Id(button), ControlNodes.Button(button));
-		}
-
-		// The outfit's items, which the game writes one " - name" line each, as a comma list.
-		private static string ItemList(LocText label) {
-			var items = new List<string>();
-			foreach (string line in Spoken.Text(label).Split('\n')) {
-				string item = line.Trim();
-				if (item.StartsWith("-", StringComparison.Ordinal)) item = item.Substring(1).Trim();
-				if (item.Length > 0) items.Add(item);
-			}
-			return string.Join(", ", items);
 		}
 
 		// Drywall's Rotate button turns the selected wall's pattern, and nothing
