@@ -31,6 +31,9 @@ namespace OniAccess.Screens.FrontEnd {
 			ScreenManager.RegisterGame<EventInfoScreen>(view => new EventPopupScreen(view));
 			ScreenManager.RegisterGame<MessageDialogFrame>(view => new MessageDialogScreen(view));
 			ScreenManager.Register(new CrashDialogScreen());
+			// Duplicant selection and the Printing Pod: not on the game's screen stack.
+			ScreenManager.Register(new DuplicantSelectionScreen());
+			ScreenManager.Register(new PrintingPodScreen());
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
