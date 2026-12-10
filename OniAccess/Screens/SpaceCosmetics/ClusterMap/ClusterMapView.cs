@@ -87,48 +87,48 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		// ---- the keys ----
 
 		internal static void RegisterInput() {
-			Key("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U);
-			Key("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O);
-			Key("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J);
-			Key("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L);
-			Key("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N);
-			Key("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period);
-			Key("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow);
-			Key("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow);
-			Key("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow);
-			Key("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow);
+			Bind("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U);
+			Bind("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O);
+			Bind("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J);
+			Bind("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L);
+			Bind("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N);
+			Bind("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period);
+			Bind("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow);
+			Bind("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow);
+			Bind("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow);
+			Bind("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow);
 			foreach (var id in new[] { "cluster_map.northwest", "cluster_map.northeast", "cluster_map.west", "cluster_map.east",
 					"cluster_map.southwest", "cluster_map.southeast", "cluster_map.up", "cluster_map.down", "cluster_map.left", "cluster_map.right" })
 				InputManager.Find(id).Repeating();
 
-			Key("cluster_map.home", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.JUMP_HOME, JumpHome, KeyCode.H);
-			Key("cluster_map.coordinates", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_COORDS, ReadCoordinates, KeyCode.K);
-			Key("cluster_map.details", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_TOOLTIP, ReadDetails, KeyCode.I);
-			Key("cluster_map.select", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.SELECT_ENTITY, Select, KeyCode.Return)
+			Bind("cluster_map.home", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.JUMP_HOME, JumpHome, KeyCode.H);
+			Bind("cluster_map.coordinates", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_COORDS, ReadCoordinates, KeyCode.K);
+			Bind("cluster_map.details", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_TOOLTIP, ReadDetails, KeyCode.I);
+			Bind("cluster_map.select", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.SELECT_ENTITY, Select, KeyCode.Return)
 				.AddBinding(KeyCode.KeypadEnter);
-			Key("cluster_map.switch_world", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.SWITCH_WORLD, SwitchWorld, KeyCode.Return, ctrl: true)
+			Bind("cluster_map.switch_world", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.SWITCH_WORLD, SwitchWorld, KeyCode.Return, ctrl: true)
 				.AddBinding(KeyCode.KeypadEnter, ctrl: true);
-			Key("cluster_map.path_start", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_START, SetPathStart, KeyCode.Space);
-			Key("cluster_map.path", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_CALC, CalculatePath, KeyCode.D);
+			Bind("cluster_map.path_start", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_START, SetPathStart, KeyCode.Space);
+			Bind("cluster_map.path", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_CALC, CalculatePath, KeyCode.D);
 
 			// The scanner, on the tile scanner's keys. There are no subcategories:
 			// Shift with the Page keys steps items, as plain Page does.
-			Key("cluster_map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => ClusterScanner.CycleCategory(1), KeyCode.PageDown, ctrl: true);
-			Key("cluster_map.scanner_category_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => ClusterScanner.CycleCategory(-1), KeyCode.PageUp, ctrl: true);
-			Key("cluster_map.scanner_item_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => ClusterScanner.CycleItem(1), KeyCode.PageDown)
+			Bind("cluster_map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => ClusterScanner.CycleCategory(1), KeyCode.PageDown, ctrl: true);
+			Bind("cluster_map.scanner_category_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => ClusterScanner.CycleCategory(-1), KeyCode.PageUp, ctrl: true);
+			Bind("cluster_map.scanner_item_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => ClusterScanner.CycleItem(1), KeyCode.PageDown)
 				.AddBinding(KeyCode.PageDown, shift: true);
-			Key("cluster_map.scanner_item_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => ClusterScanner.CycleItem(-1), KeyCode.PageUp)
+			Bind("cluster_map.scanner_item_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => ClusterScanner.CycleItem(-1), KeyCode.PageUp)
 				.AddBinding(KeyCode.PageUp, shift: true);
-			Key("cluster_map.scanner_instance_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => ClusterScanner.CycleInstance(1), KeyCode.PageDown, alt: true);
-			Key("cluster_map.scanner_instance_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => ClusterScanner.CycleInstance(-1), KeyCode.PageUp, alt: true);
-			Key("cluster_map.scanner_teleport", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT, ClusterScanner.Teleport, KeyCode.Home);
-			Key("cluster_map.scanner_return", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT_BACK, ClusterScanner.TeleportBack, KeyCode.Backspace);
-			Key("cluster_map.scanner_orient", () => STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM, ClusterScanner.Orient, KeyCode.Home, shift: true);
-			Key("cluster_map.scanner_auto_move", () => STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE, ClusterScanner.ToggleAutoMove, KeyCode.End, shift: true);
-			Key("cluster_map.scanner_search", () => STRINGS.ONIACCESS.SCANNER.HELP.SEARCH, ClusterScanner.OpenSearch, KeyCode.F, ctrl: true);
+			Bind("cluster_map.scanner_instance_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => ClusterScanner.CycleInstance(1), KeyCode.PageDown, alt: true);
+			Bind("cluster_map.scanner_instance_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => ClusterScanner.CycleInstance(-1), KeyCode.PageUp, alt: true);
+			Bind("cluster_map.scanner_teleport", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT, ClusterScanner.Teleport, KeyCode.Home);
+			Bind("cluster_map.scanner_return", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT_BACK, ClusterScanner.TeleportBack, KeyCode.Backspace);
+			Bind("cluster_map.scanner_orient", () => STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM, ClusterScanner.Orient, KeyCode.End);
+			Bind("cluster_map.scanner_auto_move", () => STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE, ClusterScanner.ToggleAutoMove, KeyCode.End, shift: true);
+			Bind("cluster_map.scanner_search", () => STRINGS.ONIACCESS.SCANNER.HELP.SEARCH, ClusterScanner.OpenSearch, KeyCode.F, ctrl: true);
 		}
 
-		private static InputAction Key(string id, System.Func<string> label, System.Action handler, KeyCode key,
+		private static InputAction Bind(string id, System.Func<string> label, System.Action handler, KeyCode key,
 				bool ctrl = false, bool shift = false, bool alt = false) =>
 			InputManager.Register(id, label, Keys, handler).AddBinding(key, ctrl, shift, alt);
 
