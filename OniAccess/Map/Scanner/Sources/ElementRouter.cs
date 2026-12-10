@@ -1,15 +1,12 @@
 using System.Collections.Generic;
-using System.Reflection;
-using OniAccess.Util;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Routing {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Routes elements to scanner subcategories based on phase and
-	/// materialCategory/element identity. Three static methods, one per phase.
+	/// The subcategory of an element: by its material category for a solid, by
+	/// which element it is for a liquid, and by whether it is safe to breathe
+	/// for a gas.
 	/// </summary>
 	public static class ElementRouter {
-		private static Dictionary<SimHashes, float> _gasExposureRates;
-
 		private static readonly Dictionary<Tag, string> _solidSubcategories =
 			new Dictionary<Tag, string> {
 				{ GameTags.Metal, ScannerTaxonomy.Subcategories.Ores },
@@ -78,26 +75,13 @@ namespace OniAccess.Handlers.Tiles.Scanner.Routing {
 				: ScannerTaxonomy.Subcategories.Safe;
 		}
 
-		// The game lazily initializes customExposureRates inside
-		// InitializeCustomRates, so we invoke that first to ensure
-		// the dictionary exists before we read it.
+		// The game fills its table of exposure rates the first time it needs it
+		// (InitializeCustomRates does nothing once it is filled), so the scanner
+		// asks it to before reading. element.toxicity is always 0: this table is
+		// what the game uses.
 		private static float GetGasExposureRate(SimHashes id) {
-			if (_gasExposureRates == null) {
-				var initMethod = typeof(GasLiquidExposureMonitor).GetMethod(
-					"InitializeCustomRates",
-					BindingFlags.Static | BindingFlags.NonPublic);
-				initMethod?.Invoke(null, null);
-
-				var field = typeof(GasLiquidExposureMonitor).GetField(
-					"customExposureRates",
-					BindingFlags.Static | BindingFlags.NonPublic);
-				_gasExposureRates = field?.GetValue(null) as Dictionary<SimHashes, float>;
-				if (_gasExposureRates == null) {
-					Log.Warn("ElementRouter: could not read GasLiquidExposureMonitor.customExposureRates");
-					_gasExposureRates = new Dictionary<SimHashes, float>();
-				}
-			}
-			return _gasExposureRates.TryGetValue(id, out float rate) ? rate : 1.0f;
+			GasLiquidExposureMonitor.InitializeCustomRates();
+			return GasLiquidExposureMonitor.customExposureRates.TryGetValue(id, out float rate) ? rate : 1.0f;
 		}
 	}
 }

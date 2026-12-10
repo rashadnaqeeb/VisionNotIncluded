@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Routing {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
 	/// Entity classification for the Life category.
 	/// Determines whether critters are wild/tame and plants are wild/farmed.
