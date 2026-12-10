@@ -437,10 +437,9 @@ namespace OniAccess.Screens.Knowledge {
 		/// assigned is the duplicant's slots holding one of this kind, available the boosters
 		/// of this kind on the duplicant's world assigned to nobody.
 		/// </summary>
-		internal static string BuildBoosterLabel(MinionIdentity minionIdentity, Tag tag) {
+		internal static string BuildBoosterDetail(MinionIdentity minionIdentity, Tag tag) {
 			int assigned = AssignedBoosters(minionIdentity, tag);
 			var parts = new List<string>();
-			parts.Add(Assets.GetPrefab(tag).GetProperName());
 			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.ASSIGNED, assigned));
 			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_AVAILABLE, FreeBoosters(minionIdentity, tag)));
 			if (BionicUpgradeComponentConfig.UpgradesData.TryGetValue(tag, out var upgradeData)

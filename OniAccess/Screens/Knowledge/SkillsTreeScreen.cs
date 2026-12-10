@@ -210,29 +210,36 @@ namespace OniAccess.Screens.Knowledge {
 
 		// ---- Boosters ----
 
-		// A row per booster kind, in the game's order: what the row says, then its Assign and
-		// Unassign buttons, reached with Right. A button that cannot act says why.
+		// A table of the booster kinds, in the game's order: a row's name, then its Assign and
+		// Unassign buttons, reached with Right; Up and Down keep the column and say the row. A
+		// button that cannot act says why.
 		private void BoosterLines(GraphBuilder b, SkillsScreen view, MinionIdentity minion) {
 			var summary = GraphNodes.Text(() => SkillsHelper.BuildSlotSummary(minion));
 			summary.ExcludeFromSearch = true;
 			b.AddItem(ControlId.Structural("skills.booster_slots"), summary);
+			var sheet = new GraphSheet(b, "skills.boosters");
+			sheet.Region(null, new[] { (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN });
 			foreach (var kv in view.boosterWidgets) {
 				var tag = kv.Key;
 				var row = kv.Value;
-				var increment = row.GetReference<KButton>("AssignmentIncrementButton");
-				var label = GraphNodes.Text(() => SkillsHelper.BuildBoosterLabel(minion, tag));
-				label.ExcludeFromSearch = true;
-				label.Target = row;
+				// The game's row: a click on it is the game's assign, which it wires only while a
+				// booster of the kind is free and a slot is unused. The row's increment button
+				// shows only under the mouse.
+				var toggle = row.GetComponent<MultiToggle>();
+				var name = GraphNodes.Text(() => Assets.GetPrefab(tag).GetProperName())
+					.WithValue(() => SkillsHelper.BuildBoosterDetail(minion, tag), live: false);
+				name.ExcludeFromSearch = true;
+				name.Target = row;
 
 				string assigned = null;
 				var assign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, () => {
 					int before = SkillsHelper.AssignedBoosters(minion, tag);
-					Press.Click(increment);
+					Press.Click(toggle);
 					assigned = SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED : null;
 				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false);
 				assign.StateText = () => assigned;
 				assign.ExcludeFromSearch = true;
-				assign.Target = increment;
+				assign.Target = toggle;
 
 				string unassigned = null;
 				var unassign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN, () => {
@@ -241,18 +248,15 @@ namespace OniAccess.Screens.Knowledge {
 				}, () => SkillsHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false);
 				unassign.StateText = () => unassigned;
 				unassign.ExcludeFromSearch = true;
+				unassign.Target = row;
 
-				string key = "skills.booster:" + tag.Name;
-				b.StartRow("skills.booster_row"); // one key for all: Up and Down keep the column
-				b.AddItem(ControlId.Referenced(row.gameObject, key), label);
-				b.AddItem(ControlId.Structural(key + ":assign"), assign);
-				b.AddItem(ControlId.Structural(key + ":unassign"), unassign);
-				b.EndRow();
+				sheet.Row(name, row, new[] { assign, unassign });
 			}
+			sheet.Finish();
 		}
 
-		// Why the game's increment button cannot assign one, or null when it can. The button
-		// itself takes the first free booster of the kind without asking whether a slot is free.
+		// Why the game's row cannot assign one, or null when it can: no free booster of the
+		// kind, or no slot that is unlocked, empty and not ejecting one.
 		private static string AssignRefusal(MinionIdentity minion, Tag tag) {
 			if (SkillsHelper.FreeBoosters(minion, tag) <= 0) return STRINGS.ONIACCESS.SKILLS.NO_BOOSTERS_AVAILABLE;
 			if (!SkillsHelper.HasEmptySlot(minion)) return STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
