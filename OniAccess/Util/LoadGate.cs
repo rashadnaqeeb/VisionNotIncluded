@@ -12,7 +12,12 @@ namespace OniAccess.Util {
 	internal static class LoadGate {
 		private const float DelayAfterUnpause = 1.0f;
 
-		internal static bool IsReady { get; private set; }
+		/// <summary>Open: the game the gate last saw has run for a second. A game
+		/// that has come up since the last tick (its objects spawning, the
+		/// save's state being restored, all in one frame) finds it closed.</summary>
+		internal static bool IsReady => _ready && ReferenceEquals(CurrentGame(), _game);
+
+		private static bool _ready;
 
 		private static bool _sawUnpause;
 		// The game the gate last saw: another one is a load, even one no tick saw happen.
@@ -51,11 +56,11 @@ namespace OniAccess.Util {
 				Log.Debug("[load gate] closed: " + (game == null ? "no game" : "a game was loaded"));
 			}
 			if (IsLoading()) {
-				if (IsReady) Log.Debug("[load gate] closed: loading");
+				if (_ready) Log.Debug("[load gate] closed: loading");
 				Reset();
 				return;
 			}
-			if (IsReady) return;
+			if (_ready) return;
 			// The second must be one of running: paused again before it is out,
 			// the count starts over. A game coming up can answer "running" for a
 			// frame or two (the speed controls of the game being left) before
@@ -69,13 +74,13 @@ namespace OniAccess.Util {
 				_unpauseTime = TimeSource();
 			}
 			if (TimeSource() - _unpauseTime >= DelayAfterUnpause) {
-				IsReady = true;
+				_ready = true;
 				Log.Debug("[load gate] open");
 			}
 		}
 
 		internal static void Reset() {
-			IsReady = false;
+			_ready = false;
 			_sawUnpause = false;
 			_unpauseTime = 0f;
 		}

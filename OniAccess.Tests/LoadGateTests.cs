@@ -188,5 +188,25 @@ namespace OniAccess.Tests {
 			return Assert("LoadGateNeedsASecondRunningWithoutAPause", closedWhilePaused && closedBeforeSecond && open,
 				$"{closedWhilePaused} {closedBeforeSecond} {open}");
 		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateIsClosedForAGameNoTickHasSeen() {
+			float time = 0f;
+			object game = null;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => false;
+			LoadGate.CurrentGame = () => game;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool openInMenu = LoadGate.IsReady;
+			// The save's objects spawn and restore their state before the next tick.
+			game = "loaded";
+			bool closedAtOnce = !LoadGate.IsReady;
+			LoadGate.CurrentGame = () => null;
+			CleanupLoadGate();
+			return Assert("LoadGateIsClosedForAGameNoTickHasSeen", openInMenu && closedAtOnce, $"{openInMenu} {closedAtOnce}");
+		}
 	}
 }
