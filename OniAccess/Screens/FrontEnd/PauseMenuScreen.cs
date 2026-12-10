@@ -40,13 +40,11 @@ namespace OniAccess.Screens.FrontEnd {
 		}
 
 		// The button beside the coordinates that copies them. It shows only a
-		// picture; its name is the first line of the game's tooltip for it ("Copy
-		// Coordinates to clipboard"), and the rest of the tooltip follows. The
-		// game says nothing when it has copied, so the line answers Enter with
-		// "Copied".
+		// picture, so its tooltip is its name ("Copy Coordinates to clipboard",
+		// and what coordinates are for). The game says nothing when it has
+		// copied, so the line answers Enter with "Copied".
 		private static void CopyButton(GraphBuilder b, PauseScreen view) {
-			b.Button(view.clipboard.button, () => ((string)global::STRINGS.UI.FRONTEND.PAUSE_SCREEN.WORLD_SEED_COPY_TOOLTIP).Split('\n')[0])
-				.StateText = () => STRINGS.ONIACCESS.TEXT_EDIT.COPIED;
+			b.Button(view.clipboard.button).StateText = () => STRINGS.ONIACCESS.TEXT_EDIT.COPIED;
 		}
 
 		// The DLC badges beside the coordinates: one per pack, saying whether this

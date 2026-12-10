@@ -52,6 +52,8 @@ namespace OniAccess {
 
 			// 4. Speech, after the settings so the saved voice applies from the first word.
 			SpeechManager.Initialize();
+			SpeechManager.PlayerJustActed = () => Events.PlayerInput.JustActed;
+			TextFilter.HintKey = GameKeyHint.ForKey;
 
 			// 5. Patches. One id per generation: Dispose removes by id, and a fixed
 			// id would strip a newer generation's patches if an old Dispose ran late.
@@ -62,7 +64,7 @@ namespace OniAccess {
 			// crash dialog is up, which the host reads. A scene being swapped needs
 			// nothing here: the game's screens of the scene left are gone from its
 			// stack on the next tick, and the mod's with them.
-			ScreenManager.Suspended = () => !ModToggle.IsEnabled || Mod.CrashDialogUp;
+			ScreenManager.Suspended = () => ModToggle.StandsAside;
 			foreach (var area in Areas.All) area.RegisterScreens();
 			EventsCore.Start(); // before the areas: one may raise an event as it starts
 			foreach (var area in Areas.All) area.Start();
@@ -91,6 +93,12 @@ namespace OniAccess {
 		private static void SceneLoading() {
 			try {
 				LoadGate.SceneLoading();
+				// A load has begun, as 1.8.2 said; the next screen's name ends it. Sent now:
+				// the game is held up until the new scene is in.
+				if (!ModToggle.StandsAside) {
+					Tts.Speak(STRINGS.ONIACCESS.HANDLERS.LOADING, SpeechKind.ScreenChange);
+					SpeechManager.Flush();
+				}
 			} catch (Exception e) {
 				// Something of the scene being left was not dropped or not said.
 				Log.Error("[scene load] " + e);
@@ -132,17 +140,31 @@ namespace OniAccess {
 		public void Tick() {
 			// Each stage is contained: one that throws must not take the others down
 			// with it (a bad screen must not silence the keys).
+			Stage("stand aside", StandAside);
 			Stage("load gate", LoadGate.Tick);
 			Stage("input", InputManager.Tick);
 			Stage("screens", ScreenManager.Tick);
 			Stage("typeahead", Navigation.TickTypeahead); // typed letters, after dispatch
-			foreach (var area in Areas.All) Stage(area.Name, area.Tick);
+			bool aside = ModToggle.StandsAside;
+			foreach (var area in Areas.All)
+				if (!aside || area.TicksWhileAside) Stage(area.Name, area.Tick);
 			Stage("event dispatcher", EventsCore.Tick);   // after the areas: what they raised this frame
 			Stage("typed text", TypedText.EndFrame);     // drop characters nothing read this frame
 #if DEBUG
 			Stage("dev", Dev.DevModuleRoutes.Tick);       // last: a key queued now is seen by the next frame
 #endif
 			Stage("speech", SpeechManager.Flush);        // everything said this frame, as one utterance
+		}
+
+		private static bool _wasAside;
+
+		// The frame the mod stands aside (switched off, the crash dialog up), the
+		// mouse is given back: the map cursor and a focused menu control lock it
+		// to what they read, and neither ticks again until the mod is back.
+		private static void StandAside() {
+			bool aside = ModToggle.StandsAside;
+			if (aside && !_wasAside) KInputManager.isMousePosLocked = false;
+			_wasAside = aside;
 		}
 
 		// The last failure of each stage, so a stage that throws every frame is
@@ -178,10 +200,13 @@ namespace OniAccess {
 			Step("settings", ModSettings.Reset);
 			Step("core settings", CoreSettings.Reset);
 			Step("speech", SpeechManager.Shutdown);
+			Step("speech's key signal", () => SpeechManager.PlayerJustActed = null);
+			Step("key hints", () => TextFilter.HintKey = null);
 			Step("mod toggle", ModToggle.Reset);
 			Step("load gate", LoadGate.Reset);
 			Step("translation registry", TranslationLoader.Unregister);
 			_stageErrors.Clear();
+			_wasAside = false;
 		}
 
 		private static void Step(string what, System.Action undo) {

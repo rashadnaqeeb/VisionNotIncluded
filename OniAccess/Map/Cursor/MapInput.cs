@@ -46,12 +46,12 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>A map key that could do nothing: say why, with the game's
 		/// refusal sound. The line answers the key, so it interrupts.</summary>
 		public static void Refuse(string why) {
-			PlaySound("Negative");
+			UI.Controls.Press.Refused();
 			Speech.Tts.Speak(why, Speech.SpeechKind.KeyAnswer);
 		}
 
 		/// <summary>Play one of the game's interface sounds by name.</summary>
-		public static void PlaySound(string name) => KFMOD.PlayUISound(GlobalAssets.GetSound(name));
+		public static void PlaySound(string name) => UI.Controls.Press.Sound(name);
 
 		/// <summary>
 		/// A hotkey of the game that the map's help lists so the player can find

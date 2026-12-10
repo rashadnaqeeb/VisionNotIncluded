@@ -104,7 +104,9 @@ namespace OniAccess.Screens.Knowledge {
 			}
 			b.SetRegion(null);
 
-			// Up and Down: the same slot of the nearest tier with the category, or its last.
+			// Up and Down: the same slot of the nearest tier with the category, or its last. The
+			// category's ends get no edge: there the navigator's own wrap goes round, with its
+			// sound, following the edges back to the other end.
 			var tiers = new List<SortedDictionary<int, List<Entry>>>(grid.Values);
 			for (int t = 0; t < tiers.Count; t++)
 				foreach (var column in tiers[t])
@@ -193,46 +195,9 @@ namespace OniAccess.Screens.Knowledge {
 				Navigation.FocusNode(Id(targets[0]), byKey: true);
 				return null;
 			}
-			var items = new List<object>(targets.Count);
-			foreach (var t in targets) items.Add(t);
-			screen.PushChild(new LinkList(screen, title, items, item => name((T)item)));
+			LinkList.Open(screen, title, targets, name, t => new ItemKey("link", t),
+				t => Navigation.FocusNode(Id(t), byKey: true, on: screen));
 			return null;
-		}
-
-		/// <summary>A list of entries to go to. Enter closes it and moves focus to the entry's
-		/// cell; Escape goes back to the cell it was opened from.</summary>
-		private sealed class LinkList: Screen {
-			private readonly Screen _parent;
-			private readonly Func<string> _title;
-			private readonly List<object> _items;
-			private readonly Func<object, string> _name;
-
-			public LinkList(Screen parent, Func<string> title, List<object> items, Func<object, string> name) {
-				_parent = parent;
-				_title = title;
-				_items = items;
-				_name = name;
-			}
-
-			public override string Key => "knowledge.tree_links";
-			public override string ScreenName => _title();
-			public override int Layer => _parent.Layer;
-			public override bool IsActive() => _parent.IsActive();
-
-			public override IEnumerable<ElementAction> GetActions() {
-				yield return new ElementAction(ActionIds.Back, () => _parent.RemoveChild(this));
-			}
-
-			public override void Build(GraphBuilder b) {
-				b.BeginStop("links");
-				foreach (var item in _items) {
-					var target = item;
-					b.AddItem(ControlId.Structural(new ItemKey("link", target)), GraphNodes.Button(() => _name(target), () => {
-						_parent.RemoveChild(this);
-						Navigation.FocusNode(Id(target), byKey: true, on: _parent);
-					}));
-				}
-			}
 		}
 	}
 }

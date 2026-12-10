@@ -1,4 +1,5 @@
 using System;
+using OniAccess.GameHelpers;
 using System.Collections.Generic;
 using OniAccess.Map.Cursor;
 
@@ -73,18 +74,10 @@ namespace OniAccess.Map.Extras {
 			return FormatOffset(Grid.CellColumn(bestCell) - cursorX, Grid.CellRow(bestCell) - cursorY);
 		}
 
-		// Horizontal first: "3 right 1 up".
+		// In the map's one order for an offset: "1 up 3 right". Null for no offset.
 		internal static string FormatOffset(int dx, int dy) {
-			var parts = new List<string>(2);
-			if (dx != 0)
-				parts.Add(Math.Abs(dx) + " " + (dx > 0
-					? (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_RIGHT
-					: (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_LEFT));
-			if (dy != 0)
-				parts.Add(Math.Abs(dy) + " " + (dy > 0
-					? (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_UP
-					: (string)STRINGS.ONIACCESS.SCANNER.DIRECTION_DOWN));
-			return parts.Count > 0 ? string.Join(" ", parts) : null;
+			string offset = GridDistance.FormatOffset(dx, dy);
+			return offset.Length > 0 ? offset : null;
 		}
 	}
 }

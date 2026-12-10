@@ -1,18 +1,16 @@
 namespace OniAccess.GameHelpers {
 	/// <summary>
 	/// The offset from one cell to another as spoken: vertical first, then
-	/// horizontal ("3 up 2 left"). Empty when both cells are the same.
+	/// horizontal ("3 up 2 left"). Empty when both cells are the same. Every
+	/// offset the map speaks takes this order.
 	/// </summary>
 	public static class GridDistance {
-		public static string FormatDistance(int cursorCell, int targetCell) {
-			int cursorRow = Grid.CellRow(cursorCell);
-			int cursorCol = Grid.CellColumn(cursorCell);
-			int targetRow = Grid.CellRow(targetCell);
-			int targetCol = Grid.CellColumn(targetCell);
+		public static string FormatDistance(int cursorCell, int targetCell) =>
+			FormatOffset(Grid.CellColumn(targetCell) - Grid.CellColumn(cursorCell),
+				Grid.CellRow(targetCell) - Grid.CellRow(cursorCell));
 
-			int dy = targetRow - cursorRow;
-			int dx = targetCol - cursorCol;
-
+		/// <summary>An offset in cells, right and up positive. Empty for no offset.</summary>
+		public static string FormatOffset(int dx, int dy) {
 			string vertical = FormatAxis(dy,
 				(string)STRINGS.ONIACCESS.SCANNER.DISTANCE_VERTICAL,
 				(string)STRINGS.ONIACCESS.SCANNER.DIRECTION_UP,

@@ -78,7 +78,7 @@ How a game screen comes and goes:
 - A screen that says its name when focus comes back to it (the map, which has nothing focused to read) does not say it when the key that closed the screen over it was answered in words in the meantime: after a jump from a menu the player hears the cursor's readout, not the map's name after it. With nothing else spoken the name is said as before. When the answer comes later than the key (picking a world closes the list now, and the cursor's readout comes once the game has switched), the handler that closes the screen calls `ScreenManager.PromiseAnswer()`, and the name is not said in the wait.
 - When a screen leaves, the screen under it does not get the focus at once. The game's flows close one screen and open the next a frame or two later; the screen underneath is given the focus, its name and its focused line only if nothing new has opened after three frames. A screen that opens new takes the focus the frame it counts.
 
-A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
+A game screen class that is modal and has no mod screen is read by the last-resort reader (`UncoveredModalScreen`: its texts and buttons in order), and a warning names the class in the log once: write it a screen of its own. A modal with nothing to read (`LoadingOverlay`) goes on `UncoveredModalScreen.NothingToRead`: it is not read, every mod screen under it stands aside while it is up, and nothing is logged.
 
 ## A screen that is not in the game's stack
 
@@ -446,6 +446,8 @@ It is called on every render, declares nothing for a thing it does not apply to,
 When a tool takes over from the select tool (copy settings and move to from the user menu, the cluster map's destination pick from a side screen), the game deselects and hides the details screen. The screen keeps the player's place by itself; if the game selects the same thing again when the tool ends, the screen continues where it was, without its name, and reads the control focus returns to. A tool mode that has already told the player what happened calls `DetailsReturn.Quietly()` as its tool ends: then nothing is read on the return. If the game does not bring the screen back within a few frames, the kept place is dropped.
 
 A game action that shows other things on the way and selects the first one again at the end (Select Destination on a rocket module with the cluster map closed: the module, its craft, nothing, the module) calls `DetailsReturn.KeepPlace(() => stillGoing)` while the details screen still shows the first thing. The place is kept through the other subjects shown while `stillGoing` holds; when the first thing is shown again the screen continues there without its name and reads the focused line (nothing, after `Quietly()`); another thing shown once `stillGoing` no longer holds is the player's own doing and drops the place.
+
+Where the action also deselects the thing and shows a screen over the map, and the thing is to be selected again when that screen closes (the destination pick with the map closed, the printerceptor), `DetailsReturn.ReselectWhen(() => screenIsOpen)` does both: it keeps the place while the screen is open and, once it has opened and closed, selects the thing again. `DetailsReturn.CancelReselect()` gives up, for an action that ends without wanting the thing back (the pick cancelled with the map left open).
 
 ### Appearance descriptions
 

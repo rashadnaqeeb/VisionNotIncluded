@@ -10,8 +10,14 @@ namespace OniAccess {
 		public readonly string Name;
 		public readonly System.Action RegisterInput, RegisterSettings, RegisterScreens, Start, Tick, Dispose;
 
+		/// <summary>Whether the area's tick runs while the mod stands aside
+		/// (<see cref="ModToggle.StandsAside"/>): only for an area that must stop
+		/// something of its own then, or keep the speech engine's own keys.</summary>
+		public readonly bool TicksWhileAside;
+
 		public Area(string name, System.Action registerInput, System.Action registerSettings, System.Action registerScreens,
-			System.Action start, System.Action tick, System.Action dispose) {
+			System.Action start, System.Action tick, System.Action dispose, bool ticksWhileAside = false) {
+			TicksWhileAside = ticksWhileAside;
 			Name = name;
 			RegisterInput = registerInput;
 			RegisterSettings = registerSettings;
@@ -25,7 +31,7 @@ namespace OniAccess {
 	internal static class Areas {
 		public static readonly Area[] All = {
 			new Area("speech", Speech.SpeechRegistration.RegisterInput, Speech.SpeechRegistration.RegisterSettings, Nothing,
-				Nothing, Speech.SpeechRegistration.Tick, Speech.SpeechRegistration.Dispose),
+				Nothing, Speech.SpeechRegistration.Tick, Speech.SpeechRegistration.Dispose, ticksWhileAside: true),
 			new Area("common", Screens.Common.CommonRegistration.RegisterInput, Screens.Common.CommonRegistration.RegisterSettings, Screens.Common.CommonRegistration.RegisterScreens,
 				Screens.Common.CommonRegistration.Start, Screens.Common.CommonRegistration.Tick, Screens.Common.CommonRegistration.Dispose),
 			new Area("front end", Screens.FrontEnd.FrontEndRegistration.RegisterInput, Screens.FrontEnd.FrontEndRegistration.RegisterSettings, Screens.FrontEnd.FrontEndRegistration.RegisterScreens,
@@ -51,7 +57,7 @@ namespace OniAccess {
 			new Area("events", Events.EventsRegistration.RegisterInput, Events.EventsRegistration.RegisterSettings, Events.EventsRegistration.RegisterScreens,
 				Events.EventsRegistration.Start, Events.EventsRegistration.Tick, Events.EventsRegistration.Dispose),
 			new Area("audio", Audio.AudioRegistration.RegisterInput, Audio.AudioRegistration.RegisterSettings, Audio.AudioRegistration.RegisterScreens,
-				Audio.AudioRegistration.Start, Audio.AudioRegistration.Tick, Audio.AudioRegistration.Dispose),
+				Audio.AudioRegistration.Start, Audio.AudioRegistration.Tick, Audio.AudioRegistration.Dispose, ticksWhileAside: true),
 			new Area("mod menu", Screens.ModMenu.ModMenuRegistration.RegisterInput, Screens.ModMenu.ModMenuRegistration.RegisterSettings, Screens.ModMenu.ModMenuRegistration.RegisterScreens,
 				Screens.ModMenu.ModMenuRegistration.Start, Screens.ModMenu.ModMenuRegistration.Tick, Screens.ModMenu.ModMenuRegistration.Dispose),
 		};

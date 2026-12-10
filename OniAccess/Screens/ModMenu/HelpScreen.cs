@@ -22,12 +22,12 @@ namespace OniAccess.Screens.ModMenu {
 			}
 			if (ScreenManager.Suspended != null && ScreenManager.Suspended()) return;
 			_lines = KeyHelp.Capture();
-			Press.Sound("HUD_Click_Open");
+			MenuSound.Play("HUD_Click_Open");
 		}
 
 		private static void Close() {
 			_lines = null;
-			Press.Sound("HUD_Click_Close");
+			MenuSound.Play("HUD_Click_Close");
 			Tts.Speak(STRINGS.ONIACCESS.TOOLTIP.CLOSED, SpeechKind.KeyAnswer);
 		}
 

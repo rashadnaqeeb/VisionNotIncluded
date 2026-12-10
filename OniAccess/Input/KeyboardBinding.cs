@@ -65,9 +65,12 @@ namespace OniAccess.Input {
 		public override bool Released() => ModifiersMatch() && UnityEngine.Input.GetKeyUp(Key);
 
 		/// <summary>Whether this is the combo the game sees as <paramref name="key"/>
-		/// with these modifiers. The game cannot see Command.</summary>
+		/// with these modifiers. Never for a combo with Command: the game cannot see
+		/// Command, so it would take Command+F for a bare F, and the bare key is the
+		/// game's (F opens Consumables). The router keeps every key from the game
+		/// while Command is held, so the Command combo needs no claim of its own.</summary>
 		public bool IsGameChord(KeyCode key, bool ctrl, bool shift, bool alt) =>
-			Key == key && Ctrl == ctrl && Shift == shift && Alt == alt;
+			!Cmd && Key == key && Ctrl == ctrl && Shift == shift && Alt == alt;
 
 		/// <summary>The combo as spoken and shown ("Ctrl+Shift+F12"). The binding
 		/// holds the physical keys of this platform, so on a Mac it says Option and

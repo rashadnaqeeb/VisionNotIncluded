@@ -56,6 +56,12 @@ namespace STRINGS {
 			public static LocString MARKED_DECONSTRUCTION = "deconstructing {0}";
 			// {0} = building name queued as replacement
 			public static LocString REPLACING_WITH = "replacing with {0}";
+			// An item's own temperature, in the Temperature overlay, when it is
+			// off the cell's. {0} = item name, {1} = formatted temperature
+			public static LocString ITEM_TEMPERATURE = "{0} {1}";
+			// An item near a change of state. {0} = item name (with its
+			// temperature), {1} = "near freezing" or "near boiling"
+			public static LocString ITEM_WARNING = "{0} {1}";
 
 			// Configurable building settings, spoken with the tooltip readouts.
 			// {0} = measured quantity (e.g. "Ambient Pressure"), {1} = "Above" or

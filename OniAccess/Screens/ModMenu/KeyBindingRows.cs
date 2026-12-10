@@ -152,7 +152,6 @@ namespace OniAccess.Screens.ModMenu {
 		private readonly SettingsScreen _host;
 		private readonly BindingSetting _setting;
 		private readonly bool _add;
-		private int _openFrame;
 
 		private static KeyCaptureScreen _current;
 
@@ -179,30 +178,20 @@ namespace OniAccess.Screens.ModMenu {
 		public override bool AllowsTypeahead => false;
 
 		public override void OnPush() {
-			_openFrame = Time.frameCount;
 			_current = this;
+			InputManager.CaptureNext(Pressed);
 		}
 
 		public override void OnPop() {
-			if (_current == this) _current = null;
+			if (_current != this) return;
+			_current = null;
+			InputManager.StopCapture();
 		}
 
 		// The capture has no lines: its name is the prompt.
 		public override void OnFocus() {
 			if (ScreenManager.ReturningFromChild || ScreenManager.Regained) return;
 			Tts.Speak(ScreenName, SpeechKind.KeyAnswer);
-		}
-
-		// A capture reads the keyboard itself: no registered key can stand for
-		// "any key". Only the focused screen gets this call.
-		public override void OnUpdate() {
-			if (Time.frameCount == _openFrame) return;
-			foreach (var key in Bindable) {
-				if (!UnityEngine.Input.GetKeyDown(key)) continue;
-				Pressed(new KeyboardBinding(key, KeyboardBinding.CtrlHeld, KeyboardBinding.ShiftHeld,
-					KeyboardBinding.AltHeld, KeyboardBinding.CmdHeld));
-				return;
-			}
 		}
 
 		private void Pressed(KeyboardBinding key) {
@@ -223,27 +212,13 @@ namespace OniAccess.Screens.ModMenu {
 			Close();
 		}
 
-		private static void Refuse(string why) {
+		// The capture waits on for another key.
+		private void Refuse(string why) {
 			Press.Refused();
 			Tts.Speak(why, SpeechKind.KeyAnswer);
+			InputManager.CaptureNext(Pressed);
 		}
 
 		private void Close() => _host.RemoveChild(this);
-
-		// Every key a combo can be made of: the main block, the number pad, the
-		// arrows and the keys above them, the function keys. Not the modifiers,
-		// which are part of a combo, nor Escape, which cancels.
-		private static readonly KeyCode[] Bindable = MakeBindable();
-
-		private static KeyCode[] MakeBindable() {
-			var keys = new List<KeyCode>();
-			foreach (KeyCode key in System.Enum.GetValues(typeof(KeyCode))) {
-				int k = (int)key;
-				if (key == KeyCode.Escape || key == KeyCode.None) continue;
-				if (k > (int)KeyCode.F15) continue; // modifiers, lock keys, mouse and joystick buttons
-				if (!keys.Contains(key)) keys.Add(key);
-			}
-			return keys.ToArray();
-		}
 	}
 }

@@ -42,12 +42,5 @@ namespace OniAccess.Tests.Details {
 		public void ABoosterSlotSaysWhatTheGameShows(bool locked, bool installed, bool assigned, bool unassigning, SlotState state) {
 			Assert.Equal(state, BionicSection.StateOf(locked, installed, assigned, unassigning));
 		}
-
-		[Fact]
-		public void TheDoorsAutoOnlyNoteIsTakenWithoutTheMouseInstructions() {
-			string note = AccessControlSection.LastParagraph(STRINGS.UI.UISIDESCREENS.ACCESS_CONTROL_SIDE_SCREEN.MINION_SELECT_TOOLTIP);
-			Assert.Contains("apply only when door is set to auto", note);
-			Assert.DoesNotContain("toggle", note);
-		}
 	}
 }

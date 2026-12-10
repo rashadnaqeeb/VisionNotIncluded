@@ -109,8 +109,9 @@ namespace OniAccess.Screens.Details {
 		private static string PathingLine(Navigator navigator) {
 			string grid = navigator.NavGridName;
 			if (!NavGrids.TryGetValue(grid, out var describe)) {
-				// A grid from a Workshop mod or a newer game: its name is all there is to say.
-				if (_unknownGrids.Add(grid)) Log.Warn("No pathing description for the navigation grid " + grid);
+				// A grid from a Workshop mod or a newer game: its name is all there
+				// is to say, and the player hears the internal name.
+				if (_unknownGrids.Add(grid)) Log.Error("No pathing description for the navigation grid " + grid);
 				return string.Format(STRINGS.ONIACCESS.DETAILS.PATHING,
 					string.Format(STRINGS.ONIACCESS.DETAILS.PATHING_UNKNOWN, grid));
 			}

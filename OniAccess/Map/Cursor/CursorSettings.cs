@@ -47,17 +47,20 @@ namespace OniAccess.Map.Cursor {
 			}
 		}
 
-		private static ChoiceSetting PlacementSetting(string key, LocString label) =>
+		private static ChoiceSetting PlacementSetting(string key, LocString label, LocString off, LocString append, LocString prepend) =>
 			new ChoiceSetting(key, label, new[] {
-				new Choice("off", STRINGS.ONIACCESS.CONFIG.MODE_OFF),
-				new Choice("append", STRINGS.ONIACCESS.CONFIG.MODE_APPEND),
-				new Choice("prepend", STRINGS.ONIACCESS.CONFIG.MODE_PREPEND),
+				new Choice("off", off),
+				new Choice("append", append),
+				new Choice("prepend", prepend),
 			}, "off");
 
 		internal static void Register() {
 			var cursor = new CategorySetting(TileCursorCategory, STRINGS.ONIACCESS.CONFIG.SECTION_TILE_CURSOR);
-			_coordinateMode = PlacementSetting("coordinate_mode", STRINGS.ONIACCESS.CONFIG.COORDINATE_MODE);
-			_rectSizeMode = PlacementSetting("rect_size_mode", STRINGS.ONIACCESS.CONFIG.RECT_SIZE_MODE);
+			// The coordinate mode's values say what they place, as they always have.
+			_coordinateMode = PlacementSetting("coordinate_mode", STRINGS.ONIACCESS.CONFIG.COORDINATE_MODE,
+				STRINGS.ONIACCESS.TILE_CURSOR.COORD_OFF, STRINGS.ONIACCESS.TILE_CURSOR.COORD_APPEND, STRINGS.ONIACCESS.TILE_CURSOR.COORD_PREPEND);
+			_rectSizeMode = PlacementSetting("rect_size_mode", STRINGS.ONIACCESS.CONFIG.RECT_SIZE_MODE,
+				STRINGS.ONIACCESS.CONFIG.MODE_OFF, STRINGS.ONIACCESS.CONFIG.MODE_APPEND, STRINGS.ONIACCESS.CONFIG.MODE_PREPEND);
 			_lockZoom = new BoolSetting("lock_zoom", STRINGS.ONIACCESS.CONFIG.LOCK_ZOOM, true);
 			_announceBiomes = new BoolSetting("announce_biome_changes", STRINGS.ONIACCESS.CONFIG.ANNOUNCE_BIOME_CHANGES, true);
 			cursor.Add(_coordinateMode);

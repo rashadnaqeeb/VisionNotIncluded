@@ -139,8 +139,9 @@ namespace OniAccess.Screens {
 		public virtual void OnPush() { }
 
 		public virtual void OnFocus() {
-			// The screen's name, queued behind whatever is being spoken. The
-			// navigator separately reads the focused element.
+			// The screen's name: the answer to the key that opened it, or queued behind
+			// what is being spoken for a screen the game opened (the speech layer tells
+			// which). The navigator separately reads the focused element.
 			if (ScreenManager.ReturningFromChild) return; // back from its own list: no name again
 			// Back from a screen that was over it: the same, except for a screen
 			// that comes back with nothing focused (the map), where the name is all
