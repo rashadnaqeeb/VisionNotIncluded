@@ -25,16 +25,21 @@ namespace OniAccess.Screens.Management {
 			ScreenManager.RegisterGame<VitalsTableScreen>(view => new VitalsScreen(view));
 			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
 			ScreenManager.RegisterGame<global::ReportScreen>(view => new DailyReportScreen(view));
+			ScreenManager.RegisterGame<RetiredColonyInfoScreen>(view => new ColonySummaryScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }
 
 		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() { }
+		public static void Tick() {
+			AchievementsEarned.Tick();
+		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() { }
+		public static void Dispose() {
+			AchievementsEarned.Reset();
+		}
 	}
 }
