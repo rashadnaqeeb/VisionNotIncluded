@@ -8,7 +8,7 @@ namespace OniAccess.UI.Graph {
 	/// the initial state) and whenever <see cref="Rebaseline"/> is called (the change was just spoken
 	/// synchronously). A node that keeps its identity but changes its number of parts is read again
 	/// as a whole, when what it says has changed. Every change is reported, a button greying itself
-	/// out when pressed included.
+	/// out when pressed included; a part that went blank, by reading the line as it is now.
 	///
 	/// A part that throws reads as empty and is reported through <see cref="GraphErrors"/>. The
 	/// caller supplies the clock, so the class needs no engine type.
@@ -55,6 +55,7 @@ namespace OniAccess.UI.Graph {
 			}
 
 			List<string> spoken = null;
+			bool blanked = false;
 			for (int i = 0; i < anns.Count; i++) {
 				if (anns[i] == null || !anns[i].Live) {
 					if (baseline) _values.Add(null);
@@ -67,11 +68,20 @@ namespace OniAccess.UI.Graph {
 				}
 				if (string.Equals(_values[i], v)) continue;
 				_values[i] = v;
-				if (string.IsNullOrEmpty(v)) continue;
+				if (string.IsNullOrEmpty(v)) {
+					blanked = true;
+					continue;
+				}
 				if (spoken == null) spoken = new List<string>();
 				spoken.Add(v);
 			}
 			if (reshaped && !string.IsNullOrEmpty(whole) && whole != before) return new List<string> { whole };
+			// A part that went blank has no words of its own ("unavailable" or "selected" gone):
+			// the line as it is now says it is gone.
+			if (blanked) {
+				string line = Whole(anns);
+				if (!string.IsNullOrEmpty(line)) return new List<string> { line };
+			}
 			return spoken;
 		}
 
@@ -79,12 +89,14 @@ namespace OniAccess.UI.Graph {
 		private string _whole;
 
 		private static string Whole(List<NodeAnnouncement> anns) {
-			var parts = new List<string>();
+			var line = new System.Text.StringBuilder();
 			foreach (var ann in anns) {
 				string text = GraphAnnouncer.PartText(ann);
-				if (!string.IsNullOrEmpty(text)) parts.Add(text);
+				if (string.IsNullOrEmpty(text)) continue;
+				if (line.Length > 0) line.Append(GraphAnnouncer.Joint(line));
+				line.Append(text);
 			}
-			return string.Join(", ", parts);
+			return line.ToString();
 		}
 	}
 }

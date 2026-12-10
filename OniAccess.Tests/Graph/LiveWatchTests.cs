@@ -54,6 +54,17 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void APartGoingBlankReadsTheLineAsItIsNow() {
+			var c = Make();
+			c.Enabled = false;
+			var watch = new LiveWatch();
+			watch.Poll(c.Node, 0f);
+			c.Enabled = true; // available again: the "disabled" part has no words now
+			Assert.Equal<IEnumerable<string>>(new[] { "Quit, off" }, watch.Poll(c.Node, 0.1f));
+			Assert.Null(watch.Poll(c.Node, 0.2f));
+		}
+
+		[Fact]
 		public void MovingToAnotherNodeBaselinesInSilence() {
 			var a = Make("a");
 			var b = Make("b");

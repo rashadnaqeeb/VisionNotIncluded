@@ -228,7 +228,8 @@ namespace OniAccess.Tests.Graph {
 			var watch = new LiveWatch();
 			watch.Poll(node, 0f);
 			broken = true;
-			Assert.Null(watch.Poll(node, 0.1f));
+			// The part reads as blank: the line is read as it is now, and the failure reported.
+			Assert.Equal<IEnumerable<string>>(new[] { "Valve" }, watch.Poll(node, 0.1f));
 			Assert.Single(_reports);
 			Assert.Contains("flow", _reports[0]);
 		}
