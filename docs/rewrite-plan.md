@@ -277,6 +277,14 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - For X1: recheck that the settings and help keys stay silent during a text edit. For D1: `HANDLERS.GRAPHICS_OPTIONS`, `DATA_OPTIONS`, `FEEDBACK` are unused.
   - Sent to K3: the map cursor must not re-take the mouse lock while `FocusPointer.Holding`.
 - M2 defined the action menu's registration point (`ActionMenu.RegisterGroup`); M1 codes against it. E1 adds one read-only accessor to `EventHistory`.
+- K2 merged (2026-12-10, `rewrite` a0e6c36e, 790 tests): the details framework. Wave 2 is complete. K2's thread owns `Screens/Details/` (the framework; S1 to S3 own their sections).
+  - 80 side screen classes are pending in `SideScreensOne.cs`, `Two`, `Three`, `Space`. Interfaces: `PropertiesSections`, `DetailsReturn.Quietly()`, `AppearanceDescriptions`.
+  - Not tested: secondary screens and the destination pick from the base map (no S2 or S3 screen yet).
+  - Changed from 1.8.2 on purpose: condition lines read "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" shows only during a name edit, as in the game; five robots and the hive have no appearance description (none existed).
+  - For D1: `sync-translations.py`'s unused-key check must know `DUPE_DESCRIPTIONS` and `CRITTER_DESCRIPTIONS` are read through aliases in `AppearanceDescriptions.cs`.
+  - Sent to K1: three text filter faults (a bullet after a heading, a status name before a line break, a compound unit with a degree sign).
+- Started: S1 (pilots thresholds and sliders first; S2 and S3 start from its pilot report) and M4.
+- Still to start: A1, S2, S3, S4, S6, then S7 after M3, then X1.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -289,5 +297,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - M2 building: `mcp:launch:82d0a77989bb063a9c409c1658b26366ac2c0ce1d5d008ecc2ac779f8a4e716f` (branch `rewrite-m2`)
   - E1 events: `mcp:launch:37977d989df2ec4596b36e8ea8bceda174d282f83e391fad4cd9f4fa699b42d9` (branch `rewrite-e1`)
   - S5 management: `mcp:launch:5f5a7a605180bab3f2090e3304df4d22067184ea5d630f4cd6f595c5e43a4e7b` (branch `rewrite-s5`)
+  - S1 side screens one: `mcp:launch:be761e36e77d44c54666608fe042ff53514ab7153435b6d70b5793e8dd348ccd` (branch `rewrite-s1`)
+  - M4 map extras: `mcp:launch:78ee06c6bfa96334d4a35aebd1d4a59ed8d79469c37cb6da842b3f4f474a9c2f` (branch `rewrite-m4`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.
