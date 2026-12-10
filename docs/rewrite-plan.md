@@ -379,6 +379,13 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 3 state: every build thread but S7 is merged. Held: F1's S4 items (f9e04cee) until T1 passes it.
 - F1's S4 items merged, passed by T1: key names in game text are spoken without brackets and a key hint ending a line or a tooltip sentence is dropped (`TextFilter.WithoutKeyHint`, `GraphAnnouncer.LineForm`); world generation's "complete" is said at `LoadGate.BeforeSceneLoad`, before the screen's name; the dispatcher's events, waiting lines and history are dropped on a scene swap; the dead `App.isLoading` reads are gone.
 - Wave 3 state: every build thread but S7 is merged, and nothing is held. F1 has nothing open.
+- S7 merged (2026-12-10, `rewrite` 9a1779d1, 1241 tests): the cluster map with its scanner and destination mode, the base game starmap, the printerceptor, the supply closet (inventory, wardrobe, designer, duplicants, the overjoyed response designer, claim read only). All passed T1.
+  - Not tested: a successful launch, the barter dialog and its result, rename and delete of an outfit, claim with nothing to claim, the item reveal (barter and claims are never confirmed on the owner's account).
+  - Changed on purpose: Space launches the game's selected rocket; destinations are picked by pressing the game's planet; the starmap's name is the game's "STARMAP"; single scanner entries say "1 of 1"; leaving the printerceptor or a colony-started destination pick selects the building again.
+  - Follow-up sent: the cluster scanner's Home and End must match M3's layout; the `Key` helper hiding the base one.
+  - For D1: new `CLUSTER_MAP.NO_WORLD`, `CLUSTER_MAP.DESTINATION_SET_ONE`, `STARMAP.TOO_FAR`; unused `SUPPLY_CLOSET.NO_ITEMS`, `INVENTORY.GALLERY_TAB`, `DETAIL_TAB`, `NOT_FOR_SALE`, `NOT_FOR_SALE_YET`, `TOO_EXPENSIVE`, `ALREADY_OWNED`, `BUY`, `SELL`, `SELL_NONE`, `FACADE_FOR`, `CONFIRM_BUY`, `CONFIRM_SELL`, `TRANSACTION_LOADING`, `WARDROBE.GALLERY_TAB`, `DETAIL_TAB`, `NO_OUTFITS`, `OUTFIT_DESIGNER.SELECTED`, `STARMAP.ANALYSIS_STARTED`, `ANALYSIS_SUSPENDED`.
+- Waves 1 to 4 are complete: every build thread is merged. 167 files remain in `legacy/` for the final check.
+- Wave 5 started (2026-12-10): R1a, R1b, R1c (parity, by area) and R2 (rules audit), fresh threads on Opus 5.5 that only read and report; findings go to `docs/rewrite-inventory/review-<id>.md` on their branches. Fix threads follow.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
