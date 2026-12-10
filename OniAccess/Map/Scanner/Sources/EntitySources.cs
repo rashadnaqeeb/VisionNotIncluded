@@ -153,8 +153,11 @@ namespace OniAccess.Map.Scanner.Sources {
 					: ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Items) ? items
 					: bottles;
 				if (!wanted) continue;
-				// The cell the game keeps the thing at, which is where the cursor finds it.
-				int cell = pickupable.cachedCell;
+				// The cell the game keeps the thing at, which is where the cursor
+				// finds it. The game keeps it only while it listens for the thing's
+				// moves: a thing riding a rail is stored in nothing and yet not
+				// listened to, and is asked where it is.
+				int cell = pickupable.cellChangedHandlerID != -1 ? pickupable.cachedCell : TileScan.CellOf(pickupable.gameObject);
 				if (!TileScan.Seen(cell, worldId)) continue;
 				// Its name is its selectable's, which the game holds on the
 				// clearable it gives every pickupable.

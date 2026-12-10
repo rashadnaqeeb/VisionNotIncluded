@@ -556,6 +556,8 @@ namespace OniAccess.Map.Scanner.Core {
 		// characters, by the string being the same object or having the same
 		// text; the rest, and every name the first time, go through the dictionary.
 		private int NameId(string name) {
+			// A thing with no name is grouped with the others that have none.
+			if (name == null) name = "";
 			int length = name.Length;
 			int slot = length == 0 ? 0
 				: (length ^ (name[0] << 2) ^ (name[length >> 1] << 5) ^ (name[length - 1] << 8)) & (RecentNames - 1);

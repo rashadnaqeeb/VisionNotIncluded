@@ -67,7 +67,8 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly Dictionary<(StatusItem, int, int), Warning> _lineGroups = new Dictionary<(StatusItem, int, int), Warning>();
 		private readonly List<Warning> _lineOrder = new List<Warning>();
 		private readonly Dictionary<StatusItem, string> _plainNames = new Dictionary<StatusItem, string>();
-		private readonly string[] _ratingNames = new string[(int)Wire.WattageRating.NumRatings];
+		// The ratings met on a circuit, in rising order, and beside each its wire's name.
+		private readonly List<Wire.WattageRating> _ratings = new List<Wire.WattageRating>();
 		private readonly List<string> _wireTypes = new List<string>();
 
 		// The tables of the game they were made from; made again for another game.
@@ -395,20 +396,26 @@ namespace OniAccess.Map.Scanner.Sources {
 			_wireTypes.Clear();
 			if (!(Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) is ElectricalUtilityNetwork circuit))
 				return _wireTypes;
-			System.Array.Clear(_ratingNames, 0, _ratingNames.Length);
+			_ratings.Clear();
 			foreach (var wire in circuit.allWires) {
 				if (wire == null) continue;
-				if (_ratingNames[(int)wire.MaxWattageRating] == null)
-					_ratingNames[(int)wire.MaxWattageRating] = wire.GetComponent<KSelectable>().GetName();
+				if (!_ratings.Contains(wire.MaxWattageRating))
+					AddRating(wire.MaxWattageRating, wire.GetComponent<KSelectable>().GetName());
 				int wireCell = Grid.PosToCell(wire.transform.GetPosition());
 				var bridgeGo = Grid.Objects[wireCell, (int)ObjectLayer.WireConnectors];
 				var bridge = bridgeGo != null ? bridgeGo.GetComponent<WireUtilityNetworkLink>() : null;
-				if (bridge != null && _ratingNames[(int)bridge.GetMaxWattageRating()] == null)
-					_ratingNames[(int)bridge.GetMaxWattageRating()] = bridge.GetComponent<KSelectable>().GetName();
+				if (bridge != null && !_ratings.Contains(bridge.GetMaxWattageRating()))
+					AddRating(bridge.GetMaxWattageRating(), bridge.GetComponent<KSelectable>().GetName());
 			}
-			foreach (string name in _ratingNames)
-				if (name != null) _wireTypes.Add(name);
 			return _wireTypes;
+		}
+
+		// A rating not met yet, at its place among those met.
+		private void AddRating(Wire.WattageRating rating, string name) {
+			int at = 0;
+			while (at < _ratings.Count && _ratings[at] < rating) at++;
+			_ratings.Insert(at, rating);
+			_wireTypes.Insert(at, name);
 		}
 
 		private void ScanBatteries(int worldId, List<ScanEntry> into) {

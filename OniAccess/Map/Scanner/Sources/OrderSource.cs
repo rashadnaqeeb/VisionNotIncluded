@@ -40,7 +40,10 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly List<KeyValuePair<int, GameObject>> _marked = new List<KeyValuePair<int, GameObject>>();
 		private readonly HashSet<GameObject> _distinct = new HashSet<GameObject>();
 		private readonly Dictionary<(OrderType, string), string> _names = new Dictionary<(OrderType, string), string>();
-		private readonly Dictionary<Tag, bool> _disinfectable = new Dictionary<Tag, bool>();
+		// Whether things of a prefab can be disinfected, as asked on this scan: by
+		// the low byte of the prefab tag's hash, the prefab last asked there and its answer.
+		private readonly Tag[] _askedPrefab = new Tag[256];
+		private readonly bool[] _disinfectable = new bool[256];
 		private readonly System.Action<FloodCluster, List<int>> _onBoxRun, _onSameRun;
 		// What the flood callbacks are adding to, and for a box order, of which kind.
 		private List<ScanEntry> _into;
@@ -102,16 +105,18 @@ namespace OniAccess.Map.Scanner.Sources {
 			// disinfected at all is asked of the first of each prefab on this scan,
 			// and taken to hold for the others: the game gives that part to
 			// buildings only, when it makes the prefab.
-			_disinfectable.Clear();
+			System.Array.Clear(_askedPrefab, 0, _askedPrefab.Length);
 			var pickupables = Components.Pickupables.Items;
 			for (int i = 0; i < pickupables.Count; i++) {
 				var pickupable = pickupables[i];
 				var prefab = pickupable.KPrefabID;
 				bool tagged = prefab.HasTag(GameTags.Garbage);
-				if (!_disinfectable.TryGetValue(prefab.PrefabTag, out bool disinfectable)) {
-					disinfectable = pickupable.GetComponent<Disinfectable>() != null;
-					_disinfectable[prefab.PrefabTag] = disinfectable;
+				int slot = prefab.PrefabTag.GetHash() & 255;
+				if (_askedPrefab[slot] != prefab.PrefabTag) {
+					_askedPrefab[slot] = prefab.PrefabTag;
+					_disinfectable[slot] = pickupable.GetComponent<Disinfectable>() != null;
 				}
+				bool disinfectable = _disinfectable[slot];
 				if (!tagged && !disinfectable) continue;
 				var go = pickupable.gameObject;
 				bool sweep = tagged && Orders.IsMarkedForSweep(go);
