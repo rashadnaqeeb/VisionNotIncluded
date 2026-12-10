@@ -1,9 +1,8 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using UnityEngine;
 
-using OniAccess.Util;
-
-namespace OniAccess.Handlers.Tiles {
+namespace OniAccess.Map.Extras.Sweeper {
 	/// <summary>
 	/// Describes what an Auto-Sweeper's arm is doing, on demand.
 	///
@@ -14,7 +13,7 @@ namespace OniAccess.Handlers.Tiles {
 	/// live chore, storage, and grid at the moment it is asked for.
 	///
 	/// The formatters are shared with the running narration in
-	/// <see cref="Patches.Pickupable_OnCompleteWork_Patch"/> so a pickup
+	/// <see cref="Pickupable_OnCompleteWork_Patch"/> so a pickup
 	/// announced while the sweeper is open reads the same as one described
 	/// here.
 	/// </summary>
@@ -36,24 +35,19 @@ namespace OniAccess.Handlers.Tiles {
 		/// </summary>
 		internal static string DescribeState(GameObject armGo) {
 			if (armGo.GetComponent<SolidTransferArm>() == null) return null;
-			try {
-				// Off and idle are different facts: an unpowered arm will not
-				// work at all, an idle one is working and has nothing to do.
-				if (!armGo.GetComponent<Operational>().IsOperational)
-					return (string)STRINGS.ONIACCESS.GLANCE.ARM_OFF;
+			// Off and idle are different facts: an unpowered arm will not
+			// work at all, an idle one is working and has nothing to do.
+			if (!armGo.GetComponent<Operational>().IsOperational)
+				return (string)STRINGS.ONIACCESS.GLANCE.ARM_OFF;
 
-				var chore = armGo.GetComponent<ChoreDriver>().GetCurrentChore()
-					as FetchAreaChore;
-				if (chore == null)
-					return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
+			var chore = armGo.GetComponent<ChoreDriver>().GetCurrentChore()
+				as FetchAreaChore;
+			if (chore == null)
+				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 
-				return chore.IsDelivering
-					? DescribeDelivering(armGo, chore)
-					: DescribeCollecting(chore);
-			} catch (System.Exception ex) {
-				Log.Warn($"SweeperActivity.DescribeState: {ex.Message}");
-				return null;
-			}
+			return chore.IsDelivering
+				? DescribeDelivering(armGo, chore)
+				: DescribeCollecting(chore);
 		}
 
 		private static string DescribeDelivering(
@@ -77,8 +71,6 @@ namespace OniAccess.Handlers.Tiles {
 			if (target == null)
 				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 			var item = target.GetComponent<Pickupable>();
-			if (item == null)
-				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 
 			// The reservation amount is the honest figure once the fetch is
 			// set up; before that it is still zero, and the whole pile is a
