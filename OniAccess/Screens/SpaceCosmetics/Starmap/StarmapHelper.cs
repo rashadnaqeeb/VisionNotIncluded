@@ -28,8 +28,16 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				Name = name;
 			}
 
-			public void Add(string key, Func<string> text, object reference = null) =>
-				Lines.Add(new Line { Ref = reference, Key = key, Text = text });
+			/// <summary>Add a line. The game's lists can name one object twice (a
+			/// condition or a module the game collects twice); each line is kept, as the
+			/// game lists it, and a repeat gets the number of its occurrence in its key.</summary>
+			public void Add(string key, Func<string> text, object reference = null) {
+				int seen = 0;
+				foreach (var line in Lines)
+					if (ReferenceEquals(line.Ref, reference) && line.Key.StartsWith(key, StringComparison.Ordinal)
+						&& (line.Key.Length == key.Length || line.Key[key.Length] == '#')) seen++;
+				Lines.Add(new Line { Ref = reference, Key = seen == 0 ? key : key + "#" + seen, Text = text });
+			}
 		}
 
 		// ---- destinations ----
