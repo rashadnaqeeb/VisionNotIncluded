@@ -78,7 +78,7 @@ namespace OniAccess.Tests.Input {
 			string heard = Heard(Line);
 			Assert.StartsWith("Halt the use of this building ", heard);
 			Assert.DoesNotContain("ENTER", heard);
-			Assert.EndsWith(InputManager.Find("test.disable").Bindings[0].DisplayName, heard);
+			Assert.EndsWith(InputManager.KeyOf("test.disable"), heard);
 		}
 
 		// Nothing stands for the action, two stand-ins disagree, or the name is not a key
