@@ -61,6 +61,26 @@ namespace OniAccess.Tests.Speech {
 			Assert.True(_interrupted[0]);
 		}
 
+		// A screen the player's key opened answers that key; one the game opened queues.
+		[Fact]
+		public void AScreenOpenedByAKeyInterruptsAndOneTheGameOpenedQueues() {
+			bool acted = true;
+			SpeechManager.PlayerJustActed = () => acted;
+			try {
+				SpeechManager.Output("Research", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+				// Its first line, a frame later: it follows the name, it does not cut it off.
+				SpeechManager.Output("Oxygen", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+				acted = false;
+				SpeechManager.Output("Notification", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+			} finally {
+				SpeechManager.PlayerJustActed = null;
+			}
+			Assert.Equal(new[] { true, false, false }, _interrupted.ToArray());
+		}
+
 		[Fact]
 		public void AFrameThatSaidNothingSpeaksNothing() {
 			SpeechManager.Flush();
@@ -135,6 +155,35 @@ namespace OniAccess.Tests.Speech {
 		public void LinesAreJoinedWithAFullStopUnlessTheyEndInPunctuation() {
 			Assert.Equal("Oxygen. Pressure: 2 kg, Building? Yes! Done.",
 				SpeechBatch.Join(new[] { "Oxygen", "Pressure:", "2 kg,", "Building?", "Yes!", "Done." }));
+		}
+
+		// One key, two answers: both, in order.
+		[Fact]
+		public void OneKeysAnswersAreAllKept() {
+			var batch = new SpeechBatch();
+			batch.NextKey();
+			batch.Add("Liquid Valve", interrupt: true);
+			batch.Add("Copper Ore", interrupt: true);
+			Assert.True(batch.Take(out string text, out _));
+			Assert.Equal("Liquid Valve. Copper Ore", text);
+		}
+
+		// Two keys in one frame (fast typing, a hitch): the second key's answer only, as it
+		// would have cut the first off a frame later. An event between them goes with the
+		// first; one after the last key's first answer stays.
+		[Fact]
+		public void ALaterKeysAnswerReplacesAnEarlierKeysInTheSameFrame() {
+			var batch = new SpeechBatch();
+			batch.NextKey();
+			batch.Add("Liquids, Plumbing", interrupt: true);
+			batch.Add("an event between", interrupt: false);
+			batch.NextKey();
+			batch.Add("Pathogen Diagnostics", interrupt: true);
+			batch.Add("an event after", interrupt: false);
+			batch.NextKey(); // a key with no answer leaves the last answer standing
+			Assert.True(batch.Take(out string text, out bool interrupt));
+			Assert.Equal("Pathogen Diagnostics. an event after", text);
+			Assert.True(interrupt);
 		}
 
 		[Fact]

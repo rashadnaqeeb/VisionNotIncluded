@@ -31,13 +31,15 @@ namespace OniAccess.Tests.Knowledge {
 		}
 
 		[Fact]
-		public void TopCategoriesKeepTheGamesOrderThenSortByName() {
-			var ids = new List<(string id, string sort)> {
-				("ELEMENTS", "Elements"), ("PLANTS", "Plants"), ("MYLOG", "My Log"), ("BUILDINGS", "Buildings"),
-				("Root", "Root"), ("EMAILS", "E-mails"), ("LESSONS", "Lessons"), ("CREATURES", "Critters"),
+		public void TopCategoriesKeepTheGamesHeaderOrderThenSortByName() {
+			// The game's header places; a category with no header goes first, by its sort string.
+			int none = CodexHelper.NoHeader;
+			var ids = new List<(string id, int place, string sort)> {
+				("ELEMENTS", 7, "Elements"), ("PLANTS", 5, "Plants"), ("MYLOG", 2, "My Log"), ("STANDIN", none, "Zeta"),
+				("Root", 0, "Root"), ("OTHER", none, "Alpha"), ("LESSONS", 1, "Lessons"), ("CREATURES", 4, "Critters"),
 			};
-			ids.Sort((a, b) => CodexHelper.CompareCategories(a.id, a.sort, b.id, b.sort));
-			Assert.Equal(new[] { "Root", "LESSONS", "MYLOG", "EMAILS", "CREATURES", "PLANTS", "BUILDINGS", "ELEMENTS" },
+			ids.Sort((a, b) => CodexHelper.CompareCategories(a.place, a.sort, b.place, b.sort));
+			Assert.Equal(new[] { "OTHER", "STANDIN", "Root", "LESSONS", "MYLOG", "CREATURES", "PLANTS", "ELEMENTS" },
 				ids.ConvertAll(x => x.id).ToArray());
 		}
 	}

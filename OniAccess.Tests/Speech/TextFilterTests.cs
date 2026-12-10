@@ -102,8 +102,31 @@ namespace OniAccess.Tests.Speech {
 		[InlineData("The file was [REDACTED]", "The file was [REDACTED]")]
 		[InlineData("Disabled buildings consume no energy or resources", "Disabled buildings consume no energy or resources")]
 		private static (string, bool, string) TextFilterDropsTheKeyHintOfOneLine(string line, string want) {
-			string result = TextFilter.WithoutKeyHint(line);
+			TextFilter.SplitKeyHint(line, out string result, out _);
 			return Assert("TextFilterDropsTheKeyHintOfOneLine", result == want, $"\"{line}\" gave \"{result}\"");
+		}
+
+		// A line-start "- " is a bullet: gone, the line break a pause. Any other hyphen or minus stays.
+		[Theory]
+		[InlineData("- Basic Black Shoes\n- Basic Black Pants", "Basic Black Shoes. Basic Black Pants")]
+		[InlineData("Outfit:\n  - Basic Black Shoes", "Outfit: Basic Black Shoes")]
+		[InlineData("-5 \u00B0C\n-12 kg", "-5 \u00B0. -12 kg")]
+		[InlineData("Range 10 - 20, change -3%", "Range 10 - 20, change -3%")]
+		[InlineData("Air-conditioned - cold", "Air-conditioned - cold")]
+		private static (string, bool, string) TextFilterTreatsALineStartDashAsABullet(string text, string want) {
+			string result = TextFilter.FilterForSpeech(text);
+			return Assert("TextFilterTreatsALineStartDashAsABullet", result == want, $"\"{text}\" gave \"{result}\"");
+		}
+
+		// A character nothing reads between two spaces must not keep them apart.
+		[Theory]
+		[InlineData("Total change per cycle: \u200B +5%", "Total change per cycle: +5%")]
+		[InlineData("Total change per cycle: \uE00F +5%", "Total change per cycle: +5%")]
+		[InlineData("Total change per cycle:  ", "Total change per cycle:")]
+		[InlineData("soft\u00ADhyphen", "softhyphen")]
+		private static (string, bool, string) TextFilterDropsCharactersNothingReads(string text, string want) {
+			string result = TextFilter.FilterForSpeech(text);
+			return Assert("TextFilterDropsCharactersNothingReads", result == want, $"\"{text}\" gave \"{result}\"");
 		}
 
 		[Fact]

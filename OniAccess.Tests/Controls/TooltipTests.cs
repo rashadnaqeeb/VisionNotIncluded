@@ -60,11 +60,15 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(novel, GraphAnnouncer.NovelTooltip(own, tooltip, ", "));
 		}
 
-		// The user menu's tooltip: its first line ends in the key hint, which must go before the
-		// lines are joined. A key before a comma inside a sentence is part of it and stays.
+		// The user menu's tooltip: its first line ends in the key hint, settled before the lines
+		// are joined (here the mod has the key and no stand-in, so it goes). A key before a comma
+		// inside a sentence is part of it and stays.
 		[Fact]
 		public void AKeyHintEndingATooltipLineIsDroppedBeforeTheJoin() {
-			GraphAnnouncer.LineForm = TextFilter.WithoutKeyHint;
+			GraphAnnouncer.LineForm = OniAccess.Input.GameKeyHint.Resolve;
+			OniAccess.Input.GameKeyHint.Parse = name => (KKeyCode.Return, Modifier.None);
+			OniAccess.Input.GameKeyHint.GameReceives = (key, modifier) => false;
+			OniAccess.Input.GameKeyHint.ActionsOn = (key, modifier) => new global::Action[0];
 			try {
 				string menu = GraphAnnouncer.NovelTooltip("Disable Building",
 					"Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>\n\nDisabled buildings consume no energy or resources", ", ");
@@ -74,6 +78,7 @@ namespace OniAccess.Tests.Controls {
 				Assert.Equal("I can access the Dig Tool with G, which allows me to select the area", TextFilter.FilterForSpeech(dig));
 			} finally {
 				GraphAnnouncer.LineForm = null;
+				OniAccess.Tests.Input.GameKeyHintTests.RestoreSeams();
 			}
 		}
 

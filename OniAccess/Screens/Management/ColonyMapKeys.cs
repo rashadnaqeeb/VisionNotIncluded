@@ -62,24 +62,36 @@ namespace OniAccess.Screens.Management {
 
 		private static void OpenDiagnostics() {
 			var panel = ColonyDiagnosticScreen.Instance;
-			if (panel != null && Press.Shown(panel.seeAllButton)) {
-				Press.Click(panel.seeAllButton);
-				return;
-			}
-			// The sidebar is hidden. Stands in for the panel's see-all toggle, which runs exactly this.
-			Log.Warn("The diagnostics panel's see-all toggle is not shown; opening the diagnostics browser directly");
-			AllDiagnosticsScreen.Instance.Show(true);
+			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
+			Log.Error("The diagnostics panel's see-all toggle cannot be pressed; the diagnostics browser was not opened");
 		}
 
 		private static void OpenResources() {
 			var panel = PinnedResourcesPanel.Instance;
-			if (panel != null && Press.Shown(panel.seeAllButton)) {
-				Press.Click(panel.seeAllButton);
-				return;
+			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
+			Log.Error("The pinned resources panel's see-all toggle cannot be pressed; the resource browser was not opened");
+		}
+
+		// A sidebar panel's see-all toggle. A panel the player has folded hides it; the panel's
+		// own header is pressed to unfold it first, as a player would.
+		private static bool PressSeeAll(MultiToggle seeAll) {
+			if (!Press.Shown(seeAll)) {
+				var fold = FoldOf(seeAll.transform);
+				if (fold == null) return false;
+				var header = fold.GetComponentInChildren<MultiToggle>();
+				if (!Press.Shown(header)) return false;
+				Press.Click(header);
+				if (!Press.Shown(seeAll)) return false;
 			}
-			// The sidebar is hidden. Stands in for the panel's see-all toggle, which runs exactly this.
-			Log.Warn("The pinned resources panel's see-all toggle is not shown; opening the resource browser directly");
-			AllResourcesScreen.Instance.Show(true);
+			return Press.Click(seeAll);
+		}
+
+		private static FoldOutPanel FoldOf(Transform from) {
+			for (var t = from.parent; t != null; t = t.parent) {
+				var fold = t.GetComponent<FoldOutPanel>();
+				if (fold != null) return fold;
+			}
+			return null;
 		}
 
 		private static void ReadPinned() => Tts.Speak(ResourceHelper.BuildPinnedSpeech(), SpeechKind.KeyAnswer);

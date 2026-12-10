@@ -45,6 +45,44 @@ namespace OniAccess.Screens.Details {
 		public static void KeepPlace(System.Func<bool> whileTrue) =>
 			EntityDetailsScreen.Instance?.KeepPlace(whileTrue);
 
+		/// <summary>
+		/// For a game action started from the details screen that deselects the
+		/// thing and shows something else over the map (the cluster map's
+		/// destination pick, the printerceptor): select the thing again once that
+		/// has opened and closed, and keep the details screen's place for it
+		/// meanwhile (<see cref="KeepPlace"/>, held while
+		/// <paramref name="stillOpen"/>). Call it while the thing is selected,
+		/// before the game moves on. <see cref="CancelReselect"/> gives up, for an
+		/// action that ends without wanting the thing back.
+		/// </summary>
+		public static void ReselectWhen(System.Func<bool> stillOpen) {
+			var selected = SelectTool.Instance.selected;
+			if (selected == null) return;
+			_reselect = selected;
+			_closed = new OpenThenClosed(stillOpen);
+			KeepPlace(stillOpen);
+		}
+
+		/// <summary>Do not select the thing again after all.</summary>
+		public static void CancelReselect() {
+			_reselect = null;
+			_closed = null;
+		}
+
+		// The thing to select again, a reference to the live object kept only to
+		// give the selection back, and when.
+		private static KSelectable _reselect;
+		private static OpenThenClosed _closed;
+
+		private static void TickReselect() {
+			if (_reselect == null || !_closed.JustClosed()) return;
+			var selectable = _reselect;
+			CancelReselect();
+			// Unity's null: the thing may have gone meanwhile.
+			if (selectable == null || !selectable.IsSelectable) return;
+			SelectTool.Instance.Select(selectable, skipSound: true);
+		}
+
 		internal static bool TakeQuiet() {
 			bool quiet = _quiet;
 			_quiet = false;
@@ -68,6 +106,7 @@ namespace OniAccess.Screens.Details {
 		/// brought the screen back, the kept place is dropped, so selecting the
 		/// same thing later opens the screen as new.</summary>
 		internal static void Tick() {
+			TickReselect();
 			var screen = EntityDetailsScreen.Instance;
 			if (screen == null || !screen.PlaceKept) {
 				_framesSinceTool = 0;
@@ -85,6 +124,7 @@ namespace OniAccess.Screens.Details {
 
 		internal static void Reset() {
 			_quiet = false;
+			CancelReselect();
 			_framesSinceTool = 0;
 		}
 	}

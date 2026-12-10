@@ -55,7 +55,7 @@ namespace OniAccess.Map.Building {
 				.AddBinding(KeyCode.Space, shift: true);
 			// R: the game's ManageResearch, whose screen is not open while placing.
 			BuildKey("build.rotate", () => STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE, () => Placement.Rotate(reverse: false))
-				.AddBinding(KeyCode.R);
+				.AddBinding(KeyCode.R).StandsFor(Action.RotateBuilding);
 			BuildKey("build.rotate_back", () => STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE_REVERSE, () => Placement.Rotate(reverse: true))
 				.AddBinding(KeyCode.R, shift: true);
 			// Tab: as on the map.

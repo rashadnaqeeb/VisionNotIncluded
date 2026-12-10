@@ -13,7 +13,8 @@ namespace OniAccess.Screens.FrontEnd {
 	/// "don't show again" where the game offers it.
 	///
 	/// A text with one codex link follows it on Enter. A text with several is a
-	/// group of its links. Following one opens the codex over the dialog.
+	/// group of its links; Escape in it goes back to the text. Following a link
+	/// opens the codex over the dialog.
 	///
 	/// The game's dialog has no Escape of its own: the game passes Escape on to
 	/// the screens under it, which open the pause menu. So Escape presses the
@@ -31,8 +32,30 @@ namespace OniAccess.Screens.FrontEnd {
 
 		public override bool BackGoesToGame => false;
 
+		// Escape in a text's list of links goes back to the text; anywhere else
+		// it closes the dialog.
 		public override IEnumerable<ElementAction> GetActions() {
-			yield return new ElementAction(ActionIds.Back, () => Press.Click(View.closeButton));
+			yield return new ElementAction(ActionIds.Back, () => {
+				if (Navigation.FocusedIdentity is ControlId id && id.StructuralKey is LinkKey && id.Reference is LocText text)
+					Navigation.FocusNode(ControlNodes.Id(text), byKey: true);
+				else Press.Click(View.closeButton);
+			});
+		}
+
+		// The identity of one link in a text's list: the text and the link's place in it.
+		private sealed class LinkKey: System.IEquatable<LinkKey> {
+			private readonly LocText _text;
+			private readonly int _index;
+
+			public LinkKey(LocText text, int index) {
+				_text = text;
+				_index = index;
+			}
+
+			public bool Equals(LinkKey other) => other != null && ReferenceEquals(_text, other._text) && _index == other._index;
+			public override bool Equals(object obj) => Equals(obj as LinkKey);
+			public override int GetHashCode() => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_text) * 31 + _index;
+			public override string ToString() => "link:" + _index;
 		}
 
 		protected override void Build(GraphBuilder b, MessageDialogFrame view) {
@@ -74,7 +97,7 @@ namespace OniAccess.Screens.FrontEnd {
 			b.BeginGroup(id, line.WithValue(() => string.Format(STRINGS.ONIACCESS.CODEX.LINK_MENU, count), live: false));
 			for (int i = 0; i < links.Count; i++) {
 				var link = links[i];
-				b.AddItem(ControlId.Referenced(text, "link:" + i),
+				b.AddItem(ControlId.Referenced(text, new LinkKey(text, i)),
 					GraphNodes.Button(() => Spoken.IsBlank(link.Text) ? link.Id : link.Text, () => CodexLinks.Follow(text, link.Id)));
 			}
 			b.EndGroup();

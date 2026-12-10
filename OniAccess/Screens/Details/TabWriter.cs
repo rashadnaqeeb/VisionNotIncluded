@@ -65,6 +65,15 @@ namespace OniAccess.Screens.Details {
 			if (_sectionsAreGroups) OpenSection();
 		}
 
+		/// <summary>The builder, for lines a shared helper declares itself (the
+		/// game's material picker), into the section being declared: its header
+		/// is opened first, and the tab counts as having content.</summary>
+		public GraphBuilder Into() {
+			OpenSection();
+			Count++;
+			return Graph;
+		}
+
 		public void Line(ControlId id, NodeVtable node) {
 			OpenSection();
 			Graph.AddItem(id, node);

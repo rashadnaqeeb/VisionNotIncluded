@@ -283,6 +283,8 @@ namespace OniAccess.Map.Cursor {
 			_wasTimelapsing = false;
 			_arrivalDue = false;
 			ReturnPoint.Clear();
+			// Each colony starts with the plain cursor.
+			CursorSize.ToPlain();
 			TileReadout.ForgetRoom();
 			TileReadout.ForgetBiome();
 			_cell = GridCoordinates.OriginCell();

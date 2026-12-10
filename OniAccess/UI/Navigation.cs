@@ -33,14 +33,16 @@ namespace OniAccess.UI {
 			// Two texts are compared as they are spoken, with the game's markup gone: a tooltip
 			// against the line it may only repeat, and a name against what is typed.
 			GraphAnnouncer.SpokenForm = TextFilter.FilterForSpeech;
-			// A tooltip's lines are joined before they are spoken: each loses its key hint first.
-			GraphAnnouncer.LineForm = TextFilter.WithoutKeyHint;
+			// A tooltip's lines are joined before they are spoken: the key hint that ends one
+			// is settled first (kept, given the mod's key, or left out).
+			GraphAnnouncer.LineForm = GameKeyHint.Resolve;
 			// Line review reads the focused control through these two.
 			LineReview.FocusedText = FocusedText;
 			LineReview.FocusedIdentity = () => FocusedIdentity;
 			InputManager.UiDispatch = DispatchJustPressed;
 			InputManager.TakesTypedText = () => Active is GraphNavigator nav && nav.TypeaheadLive;
 			InputManager.Searching = () => Active is GraphNavigator nav && nav.Searching;
+			InputManager.Composing = () => Composing();
 		}
 
 		private static string FocusedScreenKey() => ScreenManager.Current?.Key ?? "no screen";
@@ -58,6 +60,7 @@ namespace OniAccess.UI {
 			InputManager.UiDispatch = null;
 			InputManager.TakesTypedText = null;
 			InputManager.Searching = null;
+			InputManager.Composing = null;
 			SetIme(false);
 		}
 
@@ -178,6 +181,10 @@ namespace OniAccess.UI {
 
 		/// <summary>Speaks one line. The navigator names the kind and nothing else.</summary>
 		internal static Action<string, SpeechKind> Say = Tts.Speak;
+
+		/// <summary>A typed character is about to be acted on, as a key of its own: the speech
+		/// layer then lets its answer replace an earlier key's in the same frame.</summary>
+		internal static System.Action KeyPressed = SpeechManager.KeyPressed;
 
 		/// <summary>The step size the keys held with Left or Right ask for: none, Shift, Ctrl and
 		/// Ctrl+Shift, smallest to largest. It is read off the binding that is down, so it follows

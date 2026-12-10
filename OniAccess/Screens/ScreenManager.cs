@@ -22,9 +22,11 @@ namespace OniAccess.Screens {
 	/// layer the game's screens keep the game's order. The focused screen is the
 	/// top one's deepest child.
 	///
-	/// A modal game screen that has no mod screen is not read. While one is up,
-	/// every screen under it stands aside, so the game keeps its own keys there
-	/// instead of the mod holding the keyboard over something it cannot read.
+	/// A modal game screen that has no mod screen is read by the last-resort
+	/// reader (<see cref="UncoveredModalScreen"/>), with a warning once per class.
+	/// One with nothing to read (<see cref="UncoveredModalScreen.NothingToRead"/>)
+	/// is not read: while it is up every screen under it stands aside, so the
+	/// game keeps its own keys there.
 	///
 	/// Ticked from the module's Tick.
 	/// </summary>
@@ -149,7 +151,11 @@ namespace OniAccess.Screens {
 		private static Screen ForView(KScreen view) {
 			if (_forView.TryGetValue(view, out var screen)) return screen;
 			var make = FactoryFor(view.GetType());
-			if (make == null) return null;
+			if (make == null) {
+				if (!view.IsModal() || UncoveredModalScreen.NothingToRead.Contains(view.GetType().Name)) return null;
+				WarnUncovered(view);
+				make = v => new UncoveredModalScreen(v);
+			}
 			screen = make(view);
 			_forView[view] = screen;
 			return screen;
@@ -260,7 +266,6 @@ namespace OniAccess.Screens {
 						_layers.Clear();
 						floor = Layers.Game + (int)view.GetSortKey();
 						_floor = true;
-						WarnUncovered(view);
 						continue;
 					}
 					if (!SafeIsActive(s)) continue;
@@ -302,7 +307,7 @@ namespace OniAccess.Screens {
 
 		private static void WarnUncovered(KScreen view) {
 			if (_uncoveredWarned.Add(view.GetType()))
-				Log.Warn("No screen covers the game's modal " + view.GetType().Name + ": it is not read, and the screens under it stand aside while it is up");
+				Log.Warn("No screen covers the game's modal " + view.GetType().Name + ": the last-resort reader reads its texts and buttons");
 		}
 
 		private static bool SameAsStack(List<Screen> desired) {

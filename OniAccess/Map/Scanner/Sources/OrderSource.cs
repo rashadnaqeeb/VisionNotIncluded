@@ -42,6 +42,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly HashSet<GameObject> _complete = new HashSet<GameObject>();
 		private readonly List<BuildingComplete> _buildings = new List<BuildingComplete>();
 		private readonly HashSet<GameObject> _distinct = new HashSet<GameObject>();
+		private readonly Dictionary<(OrderType, string), string> _names = new Dictionary<(OrderType, string), string>();
 		private readonly List<Pickupable> _pickupables = new List<Pickupable>();
 
 		public override string Name => "orders";
@@ -52,6 +53,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders)) return;
 			int worldId = TileScan.WorldId;
 			_flags.Clear();
+			_names.Clear();
 			_complete.Clear();
 			_buildings.Clear();
 			Components.BuildingCompletes.GetWorldItems(_buildings, worldId);
@@ -97,7 +99,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					string target = BoxTarget(type, cells);
 					var order = new Order { Type = type, Target = target };
 					var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-						ItemName(type, target), "order:" + (int)type.Kind + ":" + run.Start);
+						Grouped(type, target), new ScanKey("order", (int)type.Kind, run.Start));
 					entry.Data = order;
 					into.Add(entry);
 				});
@@ -144,7 +146,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				foreach (int cell in cells) _distinct.Add(_sameObjects[cell]);
 				string target = _sameObjects[run.Start].GetComponent<KSelectable>().GetName();
 				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-					ItemName(type, target), "order:" + (int)type.Kind + ":" + kind.Prefab + ":" + run.Start);
+					Grouped(type, target), new ScanKey("order", (int)type.Kind, run.Start, kind.Prefab));
 				entry.Count = _distinct.Count;
 				entry.Data = new Order { Type = type, Target = target };
 				into.Add(entry);
@@ -218,12 +220,23 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!TileScan.Seen(cell, worldId)) return;
 			string target = go.GetComponent<KSelectable>().GetName();
 			var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-				ItemName(type, target), "order:" + (int)type.Kind + ":" + go.GetInstanceID()).At(TileScan.Pos(cell));
+				Grouped(type, target), new ScanKey("order", (int)type.Kind, go.GetInstanceID())).At(TileScan.Pos(cell));
 			entry.Data = new Order { Type = type, Target = target };
 			into.Add(entry);
 		}
 
 		// ---- names ----
+
+		// What orders are grouped by, made once per scan for each order and target:
+		// most runs share them.
+		private string Grouped(OrderType type, string target) {
+			var key = (type, target);
+			if (!_names.TryGetValue(key, out string name)) {
+				name = ItemName(type, target);
+				_names[key] = name;
+			}
+			return name;
+		}
 
 		// What orders are grouped by: "dig Sandstone", "sweep".
 		private static string ItemName(OrderType type, string target) =>

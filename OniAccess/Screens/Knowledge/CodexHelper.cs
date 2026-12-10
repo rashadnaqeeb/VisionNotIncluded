@@ -7,31 +7,18 @@ namespace OniAccess.Screens.Knowledge {
 	/// call reads <c>CodexCache</c> and the save's unlocks at the moment it runs.
 	/// </summary>
 	internal static class CodexHelper {
-		/// <summary>
-		/// The order of the top-level categories. The game's navigator puts the
-		/// last of its SetupCategory calls first, so this list is those calls in
-		/// reverse. Categories not in the list follow, by sort string or name.
-		/// </summary>
-		internal static readonly string[] CategoryOrder = {
-			"Root", "LESSONS", "CREATURES::GeneralInfo", "MYLOG",
-			"INVESTIGATIONS", "EMAILS", "JOURNALS", "RESEARCHNOTES",
-			"NOTICES", "CREATURES", "PLANTS",
-		};
-
-		internal static int CategoryPriority(string id) {
-			for (int i = 0; i < CategoryOrder.Length; i++)
-				if (CategoryOrder[i] == id) return i;
-			return CategoryOrder.Length;
-		}
-
-		/// <summary>Order top-level categories: the fixed order first, then the
-		/// rest by sort string, else by name.</summary>
-		internal static int CompareCategories(string idA, string sortA, string idB, string sortB) {
-			int ia = CategoryPriority(idA);
-			int ib = CategoryPriority(idB);
-			if (ia != ib) return ia.CompareTo(ib);
+		/// <summary>Order top-level categories: by where the game's navigator shows their
+		/// headers (<see cref="NoHeader"/> for a category it has none for), then by sort
+		/// string, else by name.</summary>
+		internal static int CompareCategories(int placeA, string sortA, int placeB, string sortB) {
+			if (placeA != placeB) return placeA.CompareTo(placeB);
 			return string.Compare(sortA, sortB);
 		}
+
+		/// <summary>The place of a category the game's navigator has no header for: first.
+		/// That is Tutorials, which the codex's index page lists first and 1.8.2 put first;
+		/// the navigator shows its parts (Tips, Videos) under headers of their own.</summary>
+		internal const int NoHeader = -1;
 
 		/// <summary>
 		/// Whether a top-level category shows. A <c>CategoryEntry</c> always has
@@ -112,10 +99,13 @@ namespace OniAccess.Screens.Knowledge {
 	}
 
 	/// <summary>
-	/// The codex's tree as the categories list shows it, for one render: the
-	/// top-level categories, the entries of a category and the sub-entries of an
-	/// entry. Made fresh for each render and dropped after it, because the save
-	/// can unlock entries at any moment.
+	/// The codex's tree as the categories list shows it: the top-level categories,
+	/// the entries of a category and the sub-entries of an entry. Which entries
+	/// belong to which category, and where the game's navigator puts each category,
+	/// is the game's layout, which it builds once when the codex is first shown and
+	/// never changes: this is read once per opening of the screen. What shows (the
+	/// save can unlock an entry at any moment) is read again on every render:
+	/// <see cref="Refresh"/> drops it.
 	///
 	/// The top level joins the <c>CategoryEntry</c> children of HOME with the
 	/// categories the game finds from entries' <c>category</c> strings (the lore:
@@ -132,7 +122,23 @@ namespace OniAccess.Screens.Knowledge {
 		// The visible children of a category string, filtered on first use.
 		private readonly Dictionary<string, List<CodexEntry>> _visibleByCategory = new Dictionary<string, List<CodexEntry>>();
 
-		public CodexTree() {
+		// Where the game's navigator shows each category's header, by category string.
+		private readonly Dictionary<string, int> _place = new Dictionary<string, int>();
+
+		// The stand-in entries of lore categories that have no entry of their own.
+		private readonly Dictionary<string, CodexEntry> _standIns = new Dictionary<string, CodexEntry>();
+
+		public CodexTree(CodexScreen view) {
+			// A header holds its entries' buttons under its Content reference; its place
+			// among its siblings is where the game shows it.
+			var places = new Dictionary<UnityEngine.Transform, int>();
+			foreach (var header in view.categoryHeaders)
+				places[header.GetComponent<HierarchyReferences>().GetReference("Content").transform] = header.transform.GetSiblingIndex();
+			foreach (var kv in view.entryButtons) {
+				string category = string.IsNullOrEmpty(kv.Key.category) ? "Root" : kv.Key.category;
+				if (!_place.ContainsKey(category) && places.TryGetValue(kv.Value.transform.parent, out int place))
+					_place[category] = place;
+			}
 			foreach (var entry in CodexCache.entries.Values) {
 				if (entry.searchOnly || string.IsNullOrEmpty(entry.category)) continue;
 				if (entry.id == entry.category) continue;
@@ -168,15 +174,23 @@ namespace OniAccess.Screens.Knowledge {
 				if (existing != null) {
 					top.Add(existing);
 				} else {
-					var standIn = new CodexEntry(category, new List<ContentContainer>(), CodexHelper.CategoryName(category));
-					standIn.id = category;
+					if (!_standIns.TryGetValue(category, out var standIn)) {
+						standIn = new CodexEntry(category, new List<ContentContainer>(), CodexHelper.CategoryName(category));
+						standIn.id = category;
+						_standIns[category] = standIn;
+					}
 					top.Add(standIn);
 				}
 			}
 
-			top.Sort((a, b) => CodexHelper.CompareCategories(a.id, a.sortString ?? a.name, b.id, b.sortString ?? b.name));
+			top.Sort((a, b) => CodexHelper.CompareCategories(Place(a.id), a.sortString ?? a.name, Place(b.id), b.sortString ?? b.name));
 			return top;
 		}
+
+		private int Place(string category) => _place.TryGetValue(category, out int place) ? place : CodexHelper.NoHeader;
+
+		/// <summary>Forget what showed: called at the start of every render.</summary>
+		public void Refresh() => _visibleByCategory.Clear();
 
 		/// <summary>A category's name in the list: a <c>CategoryEntry</c>'s own name, else
 		/// the category string's name.</summary>

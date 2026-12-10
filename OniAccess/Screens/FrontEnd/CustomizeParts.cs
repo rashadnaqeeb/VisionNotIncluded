@@ -87,8 +87,9 @@ namespace OniAccess.Screens.FrontEnd {
 
 		// "Label, enabled" or "disabled", as the row's check box shows it. Enter presses the check box.
 		private static void ToggleRow(GraphBuilder b, CustomGameSettingToggleWidget row) {
-			var node = CheckBox(() => RowName(row.Label, row.config), row.Toggle,
-				() => Sentences(Spoken.Tooltip(row.ToggleToolTip), Spoken.Tooltip(row.ToolTip)));
+			Func<SettingLevel> level = () => row.getCurrentSettingCallback(row.config);
+			var node = CheckBox(() => RowName(row.Label, row.config), row.Toggle, () => row.config.IsOnLevel(level().id),
+				() => level().tooltip, () => Spoken.Tooltip(row.ToolTip));
 			b.AddItem(ControlNodes.Id(row), node);
 		}
 
@@ -161,8 +162,11 @@ namespace OniAccess.Screens.FrontEnd {
 		// A DLC to remix in: "name, enabled" or "disabled". Enter presses its check box.
 		private static void DlcRow(GraphBuilder b, CustomGameSettingWidget row, MultiToggle checkbox) {
 			var labelTip = row.transform.Find("Label").GetComponent<ToolTip>();
-			b.AddItem(ControlNodes.Id(row), CheckBox(RowLabel(row), checkbox,
-				() => Sentences(Spoken.Tooltip(checkbox.GetComponent<ToolTip>()), Spoken.Tooltip(labelTip))));
+			// The game names each row after the setting it shows (MixingContentPanel.AddDLCMixingWidget).
+			var config = (DlcMixingSettingConfig)CustomGameSettings.Instance.MixingSettings[row.gameObject.name];
+			Func<SettingLevel> level = () => CustomGameSettings.Instance.GetCurrentMixingSettingLevel(config);
+			b.AddItem(ControlNodes.Id(row), CheckBox(RowLabel(row), checkbox, () => config.IsOnLevel(level().id),
+				() => level().tooltip, () => Spoken.Tooltip(labelTip)));
 		}
 
 		// An asteroid or biome remix: "name, value". Left and Right press the row's arrows.
@@ -217,14 +221,17 @@ namespace OniAccess.Screens.FrontEnd {
 			return node.WithTooltip(() => Sentences(valueTip(), rowTip()));
 		}
 
-		// A check box the game redraws a frame after the press: "label,
-		// enabled" or "disabled" as it shows it, the new state spoken when it shows.
-		private static NodeVtable CheckBox(Func<string> label, MultiToggle checkbox, Func<string> tooltip) {
-			var node = GraphNodes.Switch(label,
-				() => checkbox.CurrentState == 1 ? (string)STRINGS.ONIACCESS.STATES.ENABLED : (string)STRINGS.ONIACCESS.STATES.DISABLED,
-				() => Press.Click(checkbox), announceOnActivate: false);
+		// A check box the game redraws a frame after the press: "label, enabled"
+		// or "disabled", with the tooltip for that state and the row's own. The
+		// state is read from the game's settings, which the press changes at
+		// once, so Enter is answered with "label, state, the state's tooltip"
+		// straight away.
+		private static NodeVtable CheckBox(Func<string> label, MultiToggle checkbox, Func<bool> isOn, Func<string> stateTip, Func<string> rowTip) {
+			Func<string> state = () => isOn() ? (string)STRINGS.ONIACCESS.STATES.ENABLED : (string)STRINGS.ONIACCESS.STATES.DISABLED;
+			var node = GraphNodes.Switch(label, state, () => Press.Click(checkbox));
+			node.StateText = () => Join(", ", label(), state(), stateTip());
 			node.Target = checkbox;
-			return node.WithTooltip(tooltip);
+			return node.WithTooltip(() => Sentences(stateTip(), rowTip()));
 		}
 
 		// Texts as sentences, the blank ones left out.

@@ -202,6 +202,39 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void EnterOnACellGivesThePrimarysAnswerWithItsAction() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "Dig" } };
+			int pressed = 0;
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					var sheet = new GraphSheet(b, "dupes");
+					sheet.Region("Duplicants", new[] { "Job", "Note" });
+					foreach (var dupe in dupes) {
+						var d = dupe;
+						var name = GraphNodes.Text(() => d.Name);
+						name.OnActivate = () => pressed++;
+						name.StateText = () => "focused";
+						// A cell with an Enter of its own keeps its own answer.
+						var own = GraphNodes.Button(() => "Note", () => { });
+						own.StateText = () => "noted";
+						sheet.Row(name, d, new[] { GraphNodes.Text(() => d.Job), own });
+					}
+					sheet.Finish();
+				},
+			});
+			_nav.Press("ui.right");
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(1, pressed);
+			Assert.Equal(new[] { "KeyAnswer: focused" }, _nav.Take());
+			_nav.Press("ui.right");
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(1, pressed);
+			Assert.Equal(new[] { "KeyAnswer: noted" }, _nav.Take());
+		}
+
+		[Fact]
 		public void AColumnOfNamesSaysItsSortInLetters() {
 			var sort = SheetSort.Ascending;
 			var header = GraphSheet.SortHeader(() => "Name", () => sort, () => { }, alphabetical: true);

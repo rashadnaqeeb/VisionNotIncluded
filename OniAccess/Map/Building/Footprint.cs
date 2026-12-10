@@ -84,12 +84,8 @@ namespace OniAccess.Map.Building {
 			int dx = port.x - anchor.x;
 			int dy = port.y - anchor.y;
 			if (dx == 0 && dy == 0) return STRINGS.ONIACCESS.SCANNER.HERE;
-			var parts = new List<string>();
-			if (dx < 0) parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.EXTENT_LEFT, -dx));
-			else if (dx > 0) parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.EXTENT_RIGHT, dx));
-			if (dy > 0) parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.EXTENT_UP, dy));
-			else if (dy < 0) parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.EXTENT_DOWN, -dy));
-			return string.Join(" ", parts);
+			// The map's one order for an offset, vertical first.
+			return GridDistance.FormatOffset(dx, dy);
 		}
 
 		/// <summary>The cells of a straight line from start to end, both

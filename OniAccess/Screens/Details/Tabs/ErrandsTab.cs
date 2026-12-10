@@ -100,10 +100,8 @@ namespace OniAccess.Screens.Details {
 			return sb.ToString();
 		}
 
-		// The parsed text of a label can end in null characters, which a screen
-		// reader may stop at.
 		private static string Shown(LocText text) =>
-			text.gameObject.activeSelf ? Spoken.Text(text).Replace("\0", "").Trim() : "";
+			text.gameObject.activeSelf ? Spoken.Text(text) : "";
 
 		private static void Append(StringBuilder sb, string text) {
 			if (text.Length == 0) return;

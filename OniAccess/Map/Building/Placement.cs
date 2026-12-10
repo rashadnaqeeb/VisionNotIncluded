@@ -126,8 +126,9 @@ namespace OniAccess.Map.Building {
 				Tts.Speak(string.Format(STRINGS.ONIACCESS.BUILD_MENU.PREBUILD_ERROR, name, PrebuildError()), SpeechKind.KeyAnswer);
 				return;
 			}
-			Tts.Speak(name, SpeechKind.KeyAnswer);
-			Tts.Speak(BuildMenu.MaterialSummary(), SpeechKind.KeyAnswer);
+			string materials = BuildMenu.MaterialSummary();
+			Tts.Speak(materials == null ? name
+				: string.Format(STRINGS.ONIACCESS.BUILD_MENU.NAME_AND_MATERIALS, name, materials), SpeechKind.KeyAnswer);
 		}
 
 		/// <summary>The building in hand was chosen again: start afresh and say it.</summary>
@@ -510,13 +511,15 @@ namespace OniAccess.Map.Building {
 				return;
 			}
 			var tool = UtilityTool;
-			if (_lineStart == Grid.InvalidCell && !exit) {
+			if (_lineStart == Grid.InvalidCell) {
 				// The game's own test for a piece of a line: an empty cell, or one
 				// that holds a line already.
 				if (!tool.CheckValidPathPiece(cell)) {
 					MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
 					return;
 				}
+			}
+			if (_lineStart == Grid.InvalidCell && !exit) {
 				_lineStart = cell;
 				DragSound.Play(1);
 				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.START_SET, SpeechKind.KeyAnswer);

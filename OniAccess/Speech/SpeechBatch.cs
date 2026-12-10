@@ -9,29 +9,36 @@ namespace OniAccess.Speech {
 	/// starts; joined, one stop silences them all, and a system voice makes no
 	/// pause between them.
 	///
-	/// The first interrupting line answers the key just pressed: it drops what
+	/// An interrupting line answers a key: the first answer of a key drops what
 	/// the frame had before it, as it would have cut it off, and makes the whole
 	/// frame interrupt. Every line after it stays, interrupting or not: one key
-	/// may have several answers (a building's name, then its materials), and
-	/// all of them are spoken, in order.
+	/// may have several answers (a building's name, then its materials), and all
+	/// of them are spoken, in order. Where one key ends and the next begins is
+	/// told by <see cref="NextKey"/>: a second key in the same frame (fast
+	/// typing, a frame hitch) has its first answer drop the first key's answers,
+	/// as it would have cut them off a frame later.
 	/// </summary>
 	internal sealed class SpeechBatch {
 		private readonly List<string> _lines = new List<string>();
 		private bool _interrupts;
-
-		public bool IsEmpty => _lines.Count == 0;
+		private bool _keyAnswered;
 
 		public void Add(string line, bool interrupt) {
-			if (interrupt && !_interrupts) {
+			if (interrupt && !_keyAnswered) {
 				_lines.Clear();
 				_interrupts = true;
+				_keyAnswered = true;
 			}
 			_lines.Add(line);
 		}
 
+		/// <summary>A key has been pressed: its first answer starts the frame's speech afresh.</summary>
+		public void NextKey() => _keyAnswered = false;
+
 		public void Clear() {
 			_lines.Clear();
 			_interrupts = false;
+			_keyAnswered = false;
 		}
 
 		/// <summary>The frame's utterance, and whether it interrupts. Empties the batch. False when the frame said nothing.</summary>
