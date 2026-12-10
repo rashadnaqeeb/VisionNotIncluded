@@ -281,56 +281,105 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// Contiguous runs among a set of cells the game lists (a layer's objects, the
 	/// orders of one kind), each cell with a key: the same as <see cref="GridFlood"/>
 	/// for things that are not on every cell.
+	///
+	/// The flood itself works on two arrays as large as the grid, which every
+	/// flood of this kind shares and leaves empty behind it; what a flood keeps
+	/// for <see cref="ClusterAt"/> is its own cells and their runs.
 	/// </summary>
 	internal sealed class CellSetFlood {
-		private readonly Dictionary<int, int> _cluster = new Dictionary<int, int>();
-		private readonly Stack<int> _stack = new Stack<int>();
-		private readonly List<int> _cells = new List<int>();
-		private readonly List<int> _order = new List<int>();
+		// By cell, while a flood runs: its key and the run that has taken it. All 0 between floods.
+		private static int[] _gridKey = new int[0];
+		private static int[] _gridRun = new int[0];
+
+		// The last scan's cells in rising order, and beside each the run it belonged to.
+		private int[] _cells = new int[0];
+		private int[] _runs = new int[0];
+		private int _count;
+		private int[] _stack = new int[64];
+		private readonly List<int> _runCells = new List<int>();
 
 		/// <summary>The run a cell belonged to on the last scan, or 0.</summary>
-		public int ClusterAt(int cell) => _cluster.TryGetValue(cell, out int id) ? id : 0;
+		public int ClusterAt(int cell) {
+			int index = Array.BinarySearch(_cells, 0, _count, cell);
+			return index >= 0 ? _runs[index] : 0;
+		}
 
 		/// <param name="keys">Every cell of the set and its key. The runs are found in
 		/// cell order, so a run's start is its lowest cell.</param>
 		/// <param name="onCluster">Called with the run and its cells (a list reused
 		/// for the next run).</param>
 		public void Run(ScanRequest request, Dictionary<int, int> keys, Action<FloodCluster, List<int>> onCluster) {
-			_cluster.Clear();
-			var order = _order;
-			order.Clear();
-			foreach (int cell in keys.Keys) order.Add(cell);
-			order.Sort();
-			int nextId = 0;
-			int width = Grid.WidthInCells;
-			foreach (int start in order) {
-				if (_cluster.ContainsKey(start)) continue;
-				int key = keys[start];
-				int id = ++nextId;
-				var run = new FloodCluster { Id = id, Key = key, Start = start, Nearest = new NearestCells(request) };
-				_cells.Clear();
-				_cluster[start] = id;
-				_stack.Push(start);
-				while (_stack.Count > 0) {
-					int cell = _stack.Pop();
-					run.Count++;
-					run.Nearest.Offer(cell);
-					_cells.Add(cell);
-					int column = Grid.CellColumn(cell);
-					if (column > 0) Visit(keys, cell - 1, key, id);
-					if (column < width - 1) Visit(keys, cell + 1, key, id);
-					Visit(keys, cell - width, key, id);
-					Visit(keys, cell + width, key, id);
+			int gridCells = Grid.CellCount;
+			if (_gridKey.Length != gridCells) {
+				_gridKey = new int[gridCells];
+				_gridRun = new int[gridCells];
+			}
+			int[] gridKey = _gridKey, gridRun = _gridRun;
+			_count = keys.Count;
+			if (_cells.Length < _count) {
+				_cells = new int[_count];
+				_runs = new int[_count];
+			}
+			int filled = 0;
+			foreach (var pair in keys) {
+				_cells[filled++] = pair.Key;
+				gridKey[pair.Key] = pair.Value;
+			}
+			Array.Sort(_cells, 0, _count);
+
+			try {
+				Flood(request, onCluster, gridKey, gridRun, gridCells);
+			} finally {
+				// The shared arrays are left empty for the next flood, also when a run's taker threw.
+				for (int i = 0; i < _count; i++) {
+					int cell = _cells[i];
+					_runs[i] = gridRun[cell];
+					gridKey[cell] = 0;
+					gridRun[cell] = 0;
 				}
-				onCluster(run, _cells);
 			}
 		}
 
-		private void Visit(Dictionary<int, int> keys, int cell, int key, int id) {
-			if (_cluster.ContainsKey(cell)) return;
-			if (!keys.TryGetValue(cell, out int k) || k != key) return;
-			_cluster[cell] = id;
-			_stack.Push(cell);
+		private void Flood(ScanRequest request, Action<FloodCluster, List<int>> onCluster, int[] gridKey, int[] gridRun, int gridCells) {
+			int nextId = 0;
+			int width = Grid.WidthInCells;
+			for (int i = 0; i < _count; i++) {
+				int start = _cells[i];
+				if (gridRun[start] != 0) continue;
+				int key = gridKey[start];
+				int id = ++nextId;
+				var run = new FloodCluster { Id = id, Key = key, Start = start, Nearest = new NearestCells(request) };
+				_runCells.Clear();
+				gridRun[start] = id;
+				int depth = 0;
+				_stack[depth++] = start;
+				while (depth > 0) {
+					int cell = _stack[--depth];
+					run.Count++;
+					run.Nearest.Offer(cell);
+					_runCells.Add(cell);
+					if (depth + 4 > _stack.Length) Array.Resize(ref _stack, _stack.Length * 2);
+					int column = cell % width;
+					int next;
+					if (column > 0 && gridKey[next = cell - 1] == key && gridRun[next] == 0) {
+						gridRun[next] = id;
+						_stack[depth++] = next;
+					}
+					if (column < width - 1 && gridKey[next = cell + 1] == key && gridRun[next] == 0) {
+						gridRun[next] = id;
+						_stack[depth++] = next;
+					}
+					if ((next = cell - width) >= 0 && gridKey[next] == key && gridRun[next] == 0) {
+						gridRun[next] = id;
+						_stack[depth++] = next;
+					}
+					if ((next = cell + width) < gridCells && gridKey[next] == key && gridRun[next] == 0) {
+						gridRun[next] = id;
+						_stack[depth++] = next;
+					}
+				}
+				onCluster(run, _runCells);
+			}
 		}
 	}
 
