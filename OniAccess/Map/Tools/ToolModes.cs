@@ -150,6 +150,11 @@ namespace OniAccess.Map.Tools {
 			Current = null;
 			mode.Stopped();
 			if (cancelled) {
+				// The game's own cancel clears its tool menu's choice
+				// (ToolMenu.OnKeyDown); a switch to the select tool from elsewhere
+				// (Tab to the action menu) can leave it, and the tool menu then
+				// ignores the tool's hotkey (ToolMenu.ChooseTool returns early).
+				if (ToolMenu.Instance.currentlySelectedTool != null) ToolMenu.Instance.ClearSelection();
 				if (!mode.GameSoundsOnCancel) MapInput.PlaySound("Tile_Cancel");
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
 			}
