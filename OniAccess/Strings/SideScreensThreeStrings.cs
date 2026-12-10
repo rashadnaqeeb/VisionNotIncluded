@@ -17,6 +17,10 @@ namespace STRINGS {
 		// (end of the rest)
 
 		// The crew assignment, the module picker and the Workshop reader.
+		public partial class WORKSHOP_SIDESCREEN {
+			// First line of a side screen added by a mod, read by the generic reader
+			public static LocString UNVERIFIED = "unverified mod screen";
+		}
 
 		// (end of secondary screens)
 	}

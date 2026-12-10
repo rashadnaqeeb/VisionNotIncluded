@@ -64,6 +64,7 @@ namespace OniAccess.Screens.Details {
 		private static void RegisterSecondary() {
 			SecondaryScreens.Register<AssignmentGroupControllerSideScreen>(view => new CrewAssignmentScreen(view));
 			SecondaryScreens.Register<SelectModuleSideScreen>(view => new SelectModuleScreen(view));
+			SideScreens.Unknown = new WorkshopSideScreenSection();
 		}
 	}
 }
