@@ -89,11 +89,14 @@ namespace OniAccess.Screens.FrontEnd {
 				// line, and it says the name the player gave.
 				rename.WithValue(() => CharacterReader.Name(c), live: false);
 				b.AddItem(OfferIds.Of(c, "rename"), rename);
-				var shuffle = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME,
-					() => CharacterNaming.Shuffle(c, this), () => Press.Enabled(edit));
-				shuffle.Target = edit;
-				shuffle.WithValue(() => CharacterReader.Name(c), live: false);
-				b.AddItem(OfferIds.Of(c, "shuffle_name"), shuffle);
+				// The duplicant's title bar has no random name button in every version of the game.
+				if (c.characterNameTitle.randomNameButton != null) {
+					var shuffle = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME,
+						() => CharacterNaming.Shuffle(c, this), () => Press.Enabled(edit));
+					shuffle.Target = edit;
+					shuffle.WithValue(() => CharacterReader.Name(c), live: false);
+					b.AddItem(OfferIds.Of(c, "shuffle_name"), shuffle);
+				}
 			}
 
 			CharacterReader.DeclareDetails(b, c);
