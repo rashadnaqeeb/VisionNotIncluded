@@ -403,6 +403,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - For the owner's ears and keys only: Command+F reaching nothing but the scanner search; a real Enter in text fields; the crash dialog with the module dead; input method composition.
 - Next: the scanner performance thread on Fable 5.2 (the owner's request) and the confirming review R4, then L1 and D1.
 - Started (2026-12-10): P1 `mcp:c0a70bc3-4da2-4407-a7cf-b69f0dcfd847`, the scanner performance thread on Fable 5.2 (branch `rewrite-p1`); R4 `mcp:dff32bb2-aee7-477a-8ae3-81549867d034`, the confirming review on Opus 5.5 (branch `rewrite-r4`), which leaves the scanner's files to P1. Both cut from 0e02203c.
+- P1, the owner's requirement: it also measures on an artificially packed save, `fixture-scanner-extreme` (T1 builds it: the whole map revealed, hundreds of thousands of scattered items, terrain mixed cell by cell to defeat clustering, every other category filled). One more fixture for the cleanup at the end.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
