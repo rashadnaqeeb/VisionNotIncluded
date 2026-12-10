@@ -37,6 +37,9 @@ namespace OniAccess.Map.Tools {
 		/// button, its hotkey or the action menu), read when the mode began.</summary>
 		public bool FromToolbar { get; set; }
 
+		/// <summary>The mode's screen has had the focus since the mode began.</summary>
+		public bool HadFocus { get; set; }
+
 		/// <summary>Whether the game plays its own sound when the player cancels
 		/// this tool with the game's Escape: it does for a tool of the toolbar
 		/// (<c>ToolMenu.OnKeyDown</c>), and leaves a tool armed from a selected
@@ -99,6 +102,9 @@ namespace OniAccess.Map.Tools {
 			// selection must be this tool.
 			var chosen = ToolMenu.Instance.currentlySelectedTool;
 			mode.FromToolbar = chosen != null && chosen.toolName == mode.Tool.name;
+			// A tool that follows another keeps the mode screen focused: the
+			// screen gets no new focus for it.
+			mode.HadFocus = ScreenManager.Focused is ToolModeScreen;
 			mode.Started();
 			if (_pickModeFirst != null && _pickModeFirst == mode.Tool.GetType()) {
 				_pickModeFirst = null;
@@ -175,8 +181,12 @@ namespace OniAccess.Map.Tools {
 		public override void OnFocus() {
 			// On arrival the mode has spoken already, as the answer to the key
 			// that turned the tool on.
+			// The screen manager can count the screen as regained when an earlier
+			// mode had the focus, so it is asked of the mode itself.
 			var mode = ToolModes.Current;
-			if (ScreenManager.Regained && mode != null) Tts.Speak(mode.Announcement(), SpeechKind.ScreenChange);
+			if (mode == null) return;
+			if (mode.HadFocus) Tts.Speak(mode.Announcement(), SpeechKind.ScreenChange);
+			mode.HadFocus = true;
 		}
 	}
 
