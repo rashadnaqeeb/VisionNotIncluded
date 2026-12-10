@@ -22,7 +22,7 @@ namespace OniAccess.Map.Scanner {
 		/// The scanner landed on an entry by a cycle key: the moment for the
 		/// direction earcon, from the cell distance is measured from to the
 		/// entry's cell. The sound is the audio area's; it subscribes here.
-		/// Not raised by Home, Shift+Home or a search.
+		/// Not raised by Home, End or a search.
 		/// </summary>
 		public static event Action<int, int> Landed;
 
@@ -86,8 +86,10 @@ namespace OniAccess.Map.Scanner {
 		/// <summary>Home: the cursor to the entry, nearest the cursor where it covers
 		/// several cells. Backspace comes back to where the cursor was.</summary>
 		internal static void Teleport() {
-			var answer = Measure("teleport", () => Nav.Current());
-			if (answer.Entry == null) {
+			var answer = Measure("teleport", () => Nav.Teleport());
+			// Gone, nothing chosen, or already there ("here", and the earlier
+			// return point is kept).
+			if (answer.Entry == null || answer.Here) {
 				Speak(answer);
 				return;
 			}

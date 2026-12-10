@@ -16,7 +16,8 @@ namespace OniAccess.Map.Scanner {
 	/// </summary>
 	internal static class ScannerRegistration {
 		/// <summary>The scanner's keys, in the map's input context. None of the Page
-		/// keys, Home or End is bound by the game.</summary>
+		/// keys, Home or End is bound by the game. Home moves the cursor to the
+		/// entry and End says how far it is, as ATS's scanner has them.</summary>
 		public static void RegisterInput() {
 			Key("map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(1))
 				.AddBinding(KeyCode.PageDown, ctrl: true);
@@ -37,7 +38,7 @@ namespace OniAccess.Map.Scanner {
 			Key("map.scanner_teleport", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT, TileScanner.Teleport)
 				.AddBinding(KeyCode.Home);
 			Key("map.scanner_orient", () => STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM, TileScanner.Orient)
-				.AddBinding(KeyCode.Home, shift: true);
+				.AddBinding(KeyCode.End);
 			Key("map.scanner_auto_move", () => STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE, TileScanner.ToggleAutoMove)
 				.AddBinding(KeyCode.End, shift: true);
 			// Ctrl+F (Command+F on a Mac): takes the game's Find, which opens its
