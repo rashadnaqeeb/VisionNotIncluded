@@ -62,8 +62,8 @@ namespace OniAccess.Screens.Details {
 
 		// The crew assignment and the module picker, and the reader for side screens of Workshop mods.
 		private static void RegisterSecondary() {
-			SecondaryScreens.Pending<AssignmentGroupControllerSideScreen>("S3");
-			SecondaryScreens.Pending<SelectModuleSideScreen>("S3");
+			SecondaryScreens.Register<AssignmentGroupControllerSideScreen>(view => new CrewAssignmentScreen(view));
+			SecondaryScreens.Register<SelectModuleSideScreen>(view => new SelectModuleScreen(view));
 		}
 	}
 }
