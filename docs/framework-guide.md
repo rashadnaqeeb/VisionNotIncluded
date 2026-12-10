@@ -245,6 +245,7 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
+- A screen may bind a mod action to a bare key that types a character (0 to 5 on the priorities table, Backslash on the details screen). While that action is live the key is its own: it acts, and its character never reaches the search. Any other such key joins a search that is under way, and the game does not get it. Letters always belong to the search.
 
 Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
 
