@@ -82,7 +82,12 @@ namespace OniAccess.Map.Building {
 		/// stopping, changing between prebuild and build, and turning the
 		/// building.</summary>
 		internal static void Tick() {
-			var def = TileCursor.GameReady ? ActiveDef() : null;
+			if (!TileCursor.GameReady) {
+				// The colony is going away: nothing was cancelled.
+				if (_def != null) Reset();
+				return;
+			}
+			var def = ActiveDef();
 			if (def == null) {
 				if (_def != null) Left();
 				return;
