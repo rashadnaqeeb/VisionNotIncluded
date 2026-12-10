@@ -48,6 +48,19 @@ namespace OniAccess.Tests.Speech {
 			Assert.True(_interrupted[0]);
 		}
 
+		// One key, several answers in one frame: a building's name then its materials, a
+		// scanner category then its entry. All are heard, in order; what came before the
+		// key is still dropped.
+		[Fact]
+		public void EveryAnswerToTheKeyIsHeardInOrder() {
+			SpeechManager.Output("A notification", SpeechKind.Event);
+			SpeechManager.Output("Liquid Valve, facing up", SpeechKind.KeyAnswer);
+			SpeechManager.Output("Copper Ore, 400 kg", SpeechKind.KeyAnswer);
+			SpeechManager.Flush();
+			Lines.Same(new[] { "Liquid Valve, facing up. Copper Ore, 400 kg" }, _heard);
+			Assert.True(_interrupted[0]);
+		}
+
 		[Fact]
 		public void AFrameThatSaidNothingSpeaksNothing() {
 			SpeechManager.Flush();
@@ -87,11 +100,17 @@ namespace OniAccess.Tests.Speech {
 
 #if DEBUG
 		[Fact]
-		public void EveryLineIsRecordedForTheDevServerAsItWillBeSpoken() {
+		public void TheDevServerRecordsTheFrameAsItIsSent() {
 			long before = Dev.DevServer.Instance.SpeechCursor;
-			SpeechManager.Output("<i>Recorded</i>", SpeechKind.Event);
-			Assert.Contains("Recorded", Dev.DevServer.Instance.SpeechSince(before));
-			Assert.DoesNotContain("<i>", Dev.DevServer.Instance.SpeechSince(before));
+			SpeechManager.Output("<i>Dropped</i>", SpeechKind.Event);
+			SpeechManager.Output("Liquid Valve", SpeechKind.KeyAnswer);
+			SpeechManager.Output("Copper Ore", SpeechKind.KeyAnswer);
+			Assert.DoesNotContain("Liquid Valve", Dev.DevServer.Instance.SpeechSince(before));
+			SpeechManager.Flush();
+			string recorded = Dev.DevServer.Instance.SpeechSince(before);
+			Assert.Contains("Liquid Valve. Copper Ore", recorded);
+			Assert.DoesNotContain("Dropped", recorded);
+			Lines.Same(new[] { "Liquid Valve. Copper Ore" }, _heard);
 		}
 
 		[Fact]
@@ -116,6 +135,18 @@ namespace OniAccess.Tests.Speech {
 		public void LinesAreJoinedWithAFullStopUnlessTheyEndInPunctuation() {
 			Assert.Equal("Oxygen. Pressure: 2 kg, Building? Yes! Done.",
 				SpeechBatch.Join(new[] { "Oxygen", "Pressure:", "2 kg,", "Building?", "Yes!", "Done." }));
+		}
+
+		[Fact]
+		public void OnlyTheFirstInterruptingLineOfAFrameClearsIt() {
+			var batch = new SpeechBatch();
+			batch.Add("before the key", interrupt: false);
+			batch.Add("category", interrupt: true);
+			batch.Add("an event", interrupt: false);
+			batch.Add("entry", interrupt: true);
+			Assert.True(batch.Take(out string text, out bool interrupt));
+			Assert.Equal("category. an event. entry", text);
+			Assert.True(interrupt);
 		}
 
 		[Fact]
