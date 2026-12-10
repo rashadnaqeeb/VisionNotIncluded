@@ -45,10 +45,9 @@ namespace OniAccess.Tests.Map {
 
 		public ToolKeysLiveTests() {
 			Navigation.SetIme = on => { };
-			// The platform is read from Unity, which the tests do not run. Windows
-			// chords: on a Mac a Command chord is also claimed as the bare key the
-			// game sees (KeyboardBinding.IsGameChord), which is the input layer's.
-			InputUtil.IsMacOverride = false;
+			// The platform is read from Unity, which the tests do not run. A Mac's
+			// chords: a Command chord there must not claim the game's bare key.
+			InputUtil.IsMacOverride = true;
 			MapInput.Reset();
 			Navigation.Reset();
 			InputManager.Reset();
