@@ -21,6 +21,13 @@ namespace OniAccess.Screens.Details {
 	/// screen starts afresh in place when it changes: its name is spoken again
 	/// and focus goes to the top.
 	///
+	/// Where the game selects another thing while the secondary screen is up
+	/// (the module picker's Build selects the new module), the details screen
+	/// starts afresh for the new subject when focus comes back: it says the new
+	/// name and lands on the control the player opened the secondary screen
+	/// from, where the game shows that same control for the new subject, else
+	/// at the top of that tab.
+	///
 	/// The instance keeps its rows from the last time it was shown: declare from
 	/// the game's data for the current subject, not from rows that may be stale
 	/// on the frame it opens.
