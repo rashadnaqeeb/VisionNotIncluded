@@ -58,11 +58,7 @@ namespace OniAccess.Map.Building {
 			return Mathf.Max(Mathf.Abs(x - px), Mathf.Abs(y - py));
 		}
 
-		// Selecting from a list the mod shows: the allowed direct call
-		// (SelectTool.Select), as a click on the building would select it.
-		private static void Select(GameObject go) {
-			if (!(PlayerController.Instance.ActiveTool is SelectTool)) SelectTool.Instance.Activate();
-			SelectTool.Instance.Select(go.GetComponent<KSelectable>());
-		}
+		// Selecting from a list the mod shows, as the tracking keys select.
+		private static void Select(GameObject go) => Extras.Tracking.Select(go);
 	}
 }

@@ -45,12 +45,6 @@ namespace STRINGS {
 			public static LocString ORIENT_LEFT = "left";
 			public static LocString ORIENT_VERTICAL = "vertical";
 			public static LocString ORIENT_HORIZONTAL = "horizontal";
-			// Info panel section headers
-			public static LocString EFFECTS = "effects";
-			public static LocString REQUIREMENTS = "requirements";
-			// Material slot summary. {0} = material category, {1} = selected material name, {2} = available quantity
-			public static LocString MATERIAL_SLOT = "{0}: {1}, {2}";
-			public static LocString MATERIAL_SLOT_INSUFFICIENT = "{0}: {1}, {2}, insufficient";
 			// {0} = comma-joined extent directions (e.g. "2 left, 3 up")
 			public static LocString EXTENT_FORMAT = "extends {0}";
 			// Help entries
@@ -64,25 +58,8 @@ namespace STRINGS {
 			public static LocString HELP_OPEN_ACTION_MENU = "Open action menu";
 			// Separator between alternative materials (e.g. "Copper or Gold")
 			public static LocString MATERIAL_OR = " or ";
-			// Info panel detail lines. {0} = comma-joined attribute name-value pairs
-			public static LocString ATTRIBUTES_FMT = "attributes: {0}";
-			// {0} = comma-joined attribute modifiers from chosen material
-			public static LocString MATERIAL_EFFECTS_FMT = "material effects: {0}";
-			// {0} = facade/skin name
-			public static LocString FACADE_FMT = "facade: {0}";
-			// {0} = comma-joined room category labels this building contributes to
-			public static LocString CATEGORY_FMT = "category: {0}";
-			// {0} = building description text
-			public static LocString DESCRIPTION_FMT = "description: {0}";
-			// {0} = descriptor type label, {1} = comma-joined descriptor values
-			public static LocString DESCRIPTOR_FMT = "{0}: {1}";
 			// {0} = building announcement, {1} = pre-build error description
 			public static LocString PREBUILD_ERROR = "{0}, {1}";
-			// Attribute display. {0} = attribute name, {1} = value
-			public static LocString ATTR_VALUE = "{0} {1}";
-			// Material attribute modifier. {0} = attribute name, {1} = sign ("+" or ""), {2} = modifier value
-			public static LocString ATTR_MODIFIER = "{0} {1}{2}";
-			public static LocString FACADE_DEFAULT = "default";
 			public static LocString HELP_PORTS = "ports";
 			public static LocString NO_PORTS = "no ports";
 			// {0} = port name, {1} = offset description
@@ -105,6 +82,8 @@ namespace STRINGS {
 			public static LocString SIZE = "{0}x{1}";
 			// Build menu, a building the colony lacks materials for. {0} = the game's "Missing resources" heading, {1} = the cost
 			public static LocString MISSING_MATERIALS = "{0}: {1}";
+			// Choosing a building. {0} = name and orientation, {1} = the material summary
+			public static LocString NAME_AND_MATERIALS = "{0}, {1}";
 			// {0} = building name, {1} = orientation ("vertical", "facing up")
 			public static LocString NAME_AND_ORIENTATION = "{0}, {1}";
 		}

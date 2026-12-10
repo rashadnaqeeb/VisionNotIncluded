@@ -28,9 +28,9 @@ namespace OniAccess.Map.Building {
 
 		/// <summary>The categories the plan screen shows, in plan order, each
 		/// with its buildings. A category is left out when the save's DLC
-		/// excludes it, and when the game hides it until something in it is
-		/// researched and nothing is. A category the game shows with nothing
-		/// researched in it yet is listed empty.</summary>
+		/// excludes it, when the game hides it until something in it is
+		/// researched and nothing is, and when none of its buildings is listed
+		/// (as 1.8.2: a category with nothing researched would open to nothing).</summary>
 		public static List<Category> Categories() {
 			var result = new List<Category>();
 			foreach (var planInfo in TUNING.BUILDINGS.PLANORDER) {
@@ -38,7 +38,7 @@ namespace OniAccess.Map.Building {
 				if (planInfo.hideIfNotResearched && !AnyResearched(planInfo)) continue;
 				var category = new Category { Id = planInfo.category };
 				category.Subcategories.AddRange(Subcategories(planInfo));
-				result.Add(category);
+				if (category.Subcategories.Count > 0) result.Add(category);
 			}
 			return result;
 		}
@@ -178,16 +178,16 @@ namespace OniAccess.Map.Building {
 				foreach (var entry in plan.toggleEntries)
 					if (entry.planCategory == category) categoryToggle = entry.toggleInfo;
 				if (categoryToggle == null || !Press.Click(categoryToggle.toggle)) {
-					Log.Warn("BuildMenu.Choose: the plan screen shows no toggle for the category of " + def.PrefabID);
+					Log.Error("BuildMenu.Choose: the plan screen shows no toggle for the category of " + def.PrefabID);
 					return false;
 				}
 				if (plan.ActiveCategoryToggleInfo != categoryToggle) {
-					Log.Warn("BuildMenu.Choose: the plan screen did not open the category of " + def.PrefabID);
+					Log.Error("BuildMenu.Choose: the plan screen did not open the category of " + def.PrefabID);
 					return false;
 				}
 			}
 			if (!plan.activeCategoryBuildingToggles.TryGetValue(def, out var toggle)) {
-				Log.Warn("BuildMenu.Choose: the plan screen has no toggle for " + def.PrefabID);
+				Log.Error("BuildMenu.Choose: the plan screen has no toggle for " + def.PrefabID);
 				return false;
 			}
 			// A click on the building the plan screen already has selected closes
@@ -195,7 +195,7 @@ namespace OniAccess.Map.Building {
 			// player is choosing it again, so it is not selected any more.
 			if (plan.SelectedBuildingGameObject == toggle.gameObject) plan.SelectedBuildingGameObject = null;
 			if (!Press.Click(toggle) || Placement.ActiveDef() != def) {
-				Log.Warn("BuildMenu.Choose: the plan screen did not take " + def.PrefabID);
+				Log.Error("BuildMenu.Choose: the plan screen did not take " + def.PrefabID);
 				return false;
 			}
 			return true;

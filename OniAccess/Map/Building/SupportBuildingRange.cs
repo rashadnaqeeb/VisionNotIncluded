@@ -70,6 +70,16 @@ namespace OniAccess.Map.Building {
 		/// origin cell, across every building the game defines.
 		/// </summary>
 		internal static int MaxReach() {
+			// The game's building definitions do not change once loaded.
+			if (_maxReach < 0) _maxReach = ComputeMaxReach();
+			return _maxReach;
+		}
+
+		private static int _maxReach = -1;
+
+		internal static void Reset() => _maxReach = -1;
+
+		private static int ComputeMaxReach() {
 			int reach = 0;
 			foreach (var def in Assets.BuildingDefs) {
 				var s = def.BuildingComplete.GetComponent<SupportBuilding>();

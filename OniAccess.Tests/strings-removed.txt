@@ -12,3 +12,16 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT	the build info panel reads the game's own room category rows
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.EFFECTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT	the blueprint is read by the shared blueprint picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT	the blueprint is read by the shared blueprint picker
