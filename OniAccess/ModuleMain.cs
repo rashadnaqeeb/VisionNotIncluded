@@ -52,6 +52,7 @@ namespace OniAccess {
 
 			// 4. Speech, after the settings so the saved voice applies from the first word.
 			SpeechManager.Initialize();
+			SpeechManager.PlayerJustActed = () => Events.PlayerInput.JustActed;
 
 			// 5. Patches. One id per generation: Dispose removes by id, and a fixed
 			// id would strip a newer generation's patches if an old Dispose ran late.
@@ -91,6 +92,12 @@ namespace OniAccess {
 		private static void SceneLoading() {
 			try {
 				LoadGate.SceneLoading();
+				// A load has begun, as 1.8.2 said; the next screen's name ends it. Sent now:
+				// the game is held up until the new scene is in.
+				if (!ModToggle.StandsAside) {
+					Tts.Speak(STRINGS.ONIACCESS.HANDLERS.LOADING, SpeechKind.ScreenChange);
+					SpeechManager.Flush();
+				}
 			} catch (Exception e) {
 				// Something of the scene being left was not dropped or not said.
 				Log.Error("[scene load] " + e);
@@ -192,6 +199,7 @@ namespace OniAccess {
 			Step("settings", ModSettings.Reset);
 			Step("core settings", CoreSettings.Reset);
 			Step("speech", SpeechManager.Shutdown);
+			Step("speech's key signal", () => SpeechManager.PlayerJustActed = null);
 			Step("mod toggle", ModToggle.Reset);
 			Step("load gate", LoadGate.Reset);
 			Step("translation registry", TranslationLoader.Unregister);
