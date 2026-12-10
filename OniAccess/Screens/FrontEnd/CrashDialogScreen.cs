@@ -18,6 +18,10 @@ namespace OniAccess.Screens.FrontEnd {
 	/// and the buttons the game shows. Continue is shown only when
 	/// the game can go on; pressing it closes the dialog, and focus returns to
 	/// the screen under it. Escape does nothing here, as in the game.
+	///
+	/// Not registered: the host reads the dialog, so it speaks when the module
+	/// has failed. Kept for the host's reader to compare with; the two patches
+	/// below only keep the reference.
 	/// </summary>
 	internal sealed class CrashDialogScreen: Screen {
 		/// <summary>The dialog the game is showing, or null. Set from its
