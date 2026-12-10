@@ -198,7 +198,8 @@ namespace OniAccess.Speech {
 		/// The game writes a hotkey as its key name in brackets ("[ENTER]",
 		/// "[CTRL + Z]"). Where one ends a line that has words before it, it is
 		/// the hint the game hangs on a label or the first line of a tooltip
-		/// ("Halt the use of this building [ENTER]") and is dropped. Anywhere
+		/// ("Halt the use of this building [ENTER]"): it is spoken as
+		/// <see cref="HintKey"/> says, or dropped. Anywhere
 		/// else it is part of a sentence ("I can use [A] and [D] to pan my
 		/// view") and the name is spoken, without the brackets. Bracketed text
 		/// that is not a key name is left as it is.
@@ -207,11 +208,18 @@ namespace OniAccess.Speech {
 			string source = text;
 			return BracketRegex.Replace(source, match => {
 				if (!IsKeyName(match.Groups[1].Value)) return match.Value;
-				return EndsItsLine(source, match.Index + match.Length) && HasWordsBefore(source, match.Index)
-					? ""
-					: match.Groups[1].Value;
+				if (!EndsItsLine(source, match.Index + match.Length) || !HasWordsBefore(source, match.Index))
+					return match.Groups[1].Value;
+				string spoken = HintKey?.Invoke(match.Groups[1].Value);
+				return spoken == null ? "" : spoken;
 			});
 		}
+
+		/// <summary>The key a hint at the end of a line is spoken as, given the key's name
+		/// as the game wrote it, or null to drop the hint. Set by the module from the
+		/// input layer (the game's key if it still works, else the mod's key standing in);
+		/// null drops every hint.</summary>
+		public static System.Func<string, string> HintKey;
 
 		/// <summary>
 		/// The key hint that ends one line of the game's text, seen past the markup

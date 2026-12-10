@@ -7,11 +7,11 @@ namespace OniAccess.Input {
 	/// The key hint the game puts at the end of a control's tooltip
 	/// ("Halt the use of this building [ENTER]"), as the player is to hear it
 	/// under the mod. Decided at speech time from the live registrations:
-	/// - the game's key still works under the mod (no live mod key has it, the
-	///   router does not block it): the hint is spoken as the game wrote it;
-	/// - the mod has taken the key, and one of the mod's keys stands for a game
-	///   action bound to it (<see cref="InputAction.StandsFor"/>): the mod's key is
-	///   spoken instead;
+	/// - one of the mod's keys stands for a game action bound to that key
+	///   (<see cref="InputAction.StandsFor"/>, declared where the mod took the
+	///   game's key): the mod's key is spoken;
+	/// - else, the game's key still works under the mod (no live mod key has it,
+	///   the router does not block it): the hint is spoken as the game wrote it;
 	/// - otherwise, or where it cannot be told (the key name is not the game's,
 	///   or the game's actions on that key have stand-ins with different keys),
 	///   the hint is left out.
@@ -30,21 +30,33 @@ namespace OniAccess.Input {
 		/// <summary>One line of a tooltip, its hint as it is to be heard.</summary>
 		public static string Resolve(string line) {
 			if (!TextFilter.SplitKeyHint(line, out string rest, out string keyName)) return line;
+			// Out of its brackets: in them at the end of a line, the speech filter would take
+			// it for a hint again.
+			string spoken = ForKey(keyName);
+			return spoken == null ? rest : rest + " " + spoken;
+		}
+
+		/// <summary>The key a hint naming <paramref name="keyName"/> ("ENTER", "SHIFT + Z")
+		/// is to be spoken as: the game's name for it, the mod's key that stands in, or
+		/// null to leave the hint out. Also the speech filter's answer for a hint that
+		/// ends a line (<see cref="TextFilter.HintKey"/>).</summary>
+		public static string ForKey(string keyName) {
 			var key = Parse(keyName);
-			if (key == null) return rest;
-			// Out of its brackets: in them at the end of a line, the speech filter takes it for a
-			// hint and drops it.
-			if (GameReceives(key.Value.key, key.Value.modifier)) return rest + " " + keyName;
+			if (key == null) return null;
+			// A stand-in first: it is declared only where the mod took the game's key, and
+			// it works where the game's key does not (the details screen owns the
+			// keyboard, so the game's Copy Building key does nothing there).
 			string modKey = null;
 			foreach (var gameAction in ActionsOn(key.Value.key, key.Value.modifier)) {
 				foreach (var action in InputManager.Actions) {
 					if (action.GameAction != gameAction || action.Bindings.Count == 0) continue;
 					string shown = action.Bindings[0].DisplayName;
 					if (modKey == null) modKey = shown;
-					else if (modKey != shown) return rest; // two stand-ins: which one is meant cannot be told
+					else if (modKey != shown) return null; // two stand-ins: which one is meant cannot be told
 				}
 			}
-			return modKey == null ? rest : rest + " " + modKey;
+			if (modKey != null) return modKey;
+			return GameReceives(key.Value.key, key.Value.modifier) ? keyName : null;
 		}
 
 		private static IEnumerable<global::Action> LiveActionsOn(KKeyCode key, Modifier modifier) {

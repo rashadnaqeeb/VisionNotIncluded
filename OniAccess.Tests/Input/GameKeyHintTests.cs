@@ -46,6 +46,31 @@ namespace OniAccess.Tests.Input {
 
 		// (The keys here are ones the mod names itself: the game's key name table brings up its
 		// tag registry, which other tests must find untouched.)
+		// The details screen owns the keyboard, so the game's Copy Building key does nothing
+		// there though no mod key has it: the stand-in is named whenever there is one.
+		[Fact]
+		public void AStandInIsNamedEvenWhereTheGamesKeyIsFree() {
+			_receives = true;
+			InputManager.Register("test.copy", () => "copy", InputCategory.Global)
+				.AddBinding(UnityEngine.KeyCode.UpArrow, ctrl: true).StandsFor(global::Action.ToggleEnabled);
+			Assert.DoesNotContain("ENTER", Heard(Line));
+		}
+
+		// The speech filter settles a hint that ends a line the same way, where nothing
+		// joined the lines first.
+		[Fact]
+		public void TheFilterAsksTheSameQuestionForAHintAtTheEndOfAText() {
+			_receives = true;
+			TextFilter.HintKey = GameKeyHint.ForKey;
+			try {
+				Assert.Equal("Halt the use of this building ENTER", TextFilter.FilterForSpeech(Line));
+				_receives = false;
+				Assert.Equal("Halt the use of this building", TextFilter.FilterForSpeech(Line));
+			} finally {
+				TextFilter.HintKey = null;
+			}
+		}
+
 		[Fact]
 		public void AKeyTheModTookIsReplacedByTheModsKeyForTheSameAction() {
 			InputManager.Register("test.disable", () => "disable", InputCategory.Global)
