@@ -50,7 +50,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			_flood.Run(request, _keys, (run, cells) => {
 				string name = _objects[run.Start].GetComponent<KSelectable>().GetName();
 				var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles,
-					name, "tile:" + _prefabs[run.Key - 1] + ":" + run.Start);
+					name, new ScanKey("tile", run.Start, 0, _prefabs[run.Key - 1]));
 				into.Add(entry);
 			});
 		}
