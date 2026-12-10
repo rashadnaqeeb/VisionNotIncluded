@@ -404,6 +404,7 @@ What the base class does:
 - The screen is active only while it is the secondary screen the details screen shows, and sits on top of the details screen. Its name is the title the game shows over it.
 - The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place and says its name again.
 - When the game hides it, focus is back on the control of the details screen that opened it, and that control alone is read. No thread sets anything on the details screen for this.
+- If the game selected another thing while it was up (Build in the module picker selects the new module), the details screen starts afresh for the new subject: it says the new name with the tab, and lands on the same control (the side screen object is the same one, so its Add Module button is too), or at the top of that tab when the control is not there.
 - The instance keeps its rows from the last time it was shown, and its labels may be filled after it opens. Declare from the game's data for the current subject.
 
 ### A section in the Properties tab
