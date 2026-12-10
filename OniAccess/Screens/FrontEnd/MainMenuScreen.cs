@@ -17,6 +17,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 		protected override void Build(GraphBuilder b, MainMenu view) {
 			b.BeginStop("buttons");
+			b.PushContext(STRINGS.ONIACCESS.PANELS.BUTTONS);
 			b.Button(view.Button_ResumeGame);
 			var parent = view.buttonParent.transform;
 			for (int i = 0; i < parent.childCount; i++) {
@@ -24,6 +25,7 @@ namespace OniAccess.Screens.FrontEnd {
 				if (button == null || button == view.Button_ResumeGame) continue;
 				b.Button(button);
 			}
+			b.PopContext();
 
 			b.BeginStop("dlc");
 			b.PushContext(STRINGS.ONIACCESS.PANELS.DLC);

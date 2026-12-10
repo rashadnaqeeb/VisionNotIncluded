@@ -14,16 +14,29 @@ namespace OniAccess.Screens.FrontEnd {
 	/// skips <c>KScreen</c>'s, which is what would push it. Its duplicant
 	/// containers are there (not modal, so the screen manager neither covers
 	/// them nor stands this screen aside for them), and the game keeps every
-	/// live container in one list, each knowing its screen. Escape is left to
-	/// the game: a container takes it and asks the screen to stop any name
-	/// edit, which is all the game does with it here.
+	/// live container in one list, each knowing its screen. Escape on a
+	/// duplicant's part goes back to the colony's part; on the colony's part
+	/// it is the game's (a container takes it and asks the screen to stop any
+	/// name edit, which is all the game does with it here).
 	/// </summary>
 	internal sealed class DuplicantSelectionScreen: Screen {
 		public override string Key => "MinionSelectScreen";
 
 		public override string ScreenName => STRINGS.ONIACCESS.HANDLERS.MINION_SELECT;
 
-		public override bool BackGoesToGame => true;
+		private const string ColonyStop = "colony";
+
+		// Escape on a duplicant's part goes back to the colony's part and reads
+		// its first line; on the colony's part it is the game's, which only ends
+		// a name edit.
+		public override bool BackGoesToGame => Equals(Navigation.FocusedStop, ColonyStop);
+
+		public override System.Collections.Generic.IEnumerable<ElementAction> GetActions() {
+			var view = Live();
+			if (view == null || Equals(Navigation.FocusedStop, ColonyStop)) yield break;
+			var name = view.GetComponent<BaseNaming>().inputField;
+			yield return new ElementAction(ActionIds.Back, () => Navigation.FocusNode(ControlNodes.Id(name), byKey: true));
+		}
 
 		/// <summary>The game's live screen, found through its containers. Null when there is none.</summary>
 		private static MinionSelectScreen Live() {
@@ -52,7 +65,7 @@ namespace OniAccess.Screens.FrontEnd {
 			var view = Live();
 			if (view == null) return;
 
-			b.BeginStop("colony");
+			b.BeginStop(ColonyStop);
 			// The game fills the name in when the naming component spawns, a moment after the screen shows.
 			var naming = view.GetComponent<BaseNaming>();
 			b.TextField(naming.inputField, () => STRINGS.ONIACCESS.PANELS.COLONY_NAME);

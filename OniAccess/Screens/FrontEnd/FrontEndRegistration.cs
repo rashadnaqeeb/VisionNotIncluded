@@ -42,6 +42,10 @@ namespace OniAccess.Screens.FrontEnd {
 			ScreenManager.RegisterGame<ClusterCategorySelectionScreen>(view => new ClusterCategoryScreen(view));
 			ScreenManager.RegisterGame<ColonyDestinationSelectScreen>(view => new DestinationScreen(view));
 			ScreenManager.RegisterGame<WorldGenScreen>(view => new WorldGenProgressScreen(view));
+			// Notices: save upgrade warnings, the previous-update branch, the loading overlay.
+			ScreenManager.RegisterGame<SpriteListDialogScreen>(view => new SpriteListDialogReader(view));
+			ScreenManager.RegisterGame<OldVersionMessageScreen>(view => new OldVersionMessageReader(view));
+			ScreenManager.RegisterGame<LoadingOverlay>(view => new LoadingOverlayScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>

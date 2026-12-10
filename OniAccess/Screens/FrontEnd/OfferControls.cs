@@ -1,3 +1,4 @@
+using OniAccess.Speech;
 using System;
 using System.Collections.Generic;
 using OniAccess.UI;
@@ -118,10 +119,11 @@ namespace OniAccess.Screens.FrontEnd {
 	/// The title's edit button turns the name into its input field at the end
 	/// of the frame (<c>EditableTitleBar.PreToggleNameEditingRoutine</c>); the
 	/// random name button, which the game shows only while the name is being
-	/// edited, puts a new name in at once. Either way the title bar then raises
-	/// <c>OnStartedEditing</c> with the field shown, filled with the name and
-	/// holding the keyboard, and the typing starts there. When the edit
-	/// ends, focus is back on the line it started from, which says the name.
+	/// edited, puts a new name in at once and opens the field again. The title
+	/// bar raises <c>OnStartedEditing</c> with the field shown, filled with the
+	/// name and holding the keyboard. Rename types there; when the edit ends,
+	/// focus is back on the line it started from, which says the name. Shuffle
+	/// name ends the game's edit at once, keeping the new name, and says it.
 	/// </summary>
 	internal static class CharacterNaming {
 		public static void Rename(CharacterContainer c, Screen screen) {
@@ -143,8 +145,7 @@ namespace OniAccess.Screens.FrontEnd {
 		public static void Shuffle(CharacterContainer c, Screen screen) {
 			var bar = c.characterNameTitle;
 			if (Press.Shown(bar.randomNameButton)) {
-				WhenEditing(bar, screen, () => Begin(c, screen));
-				Press.Click(bar.randomNameButton);
+				ShuffleNow(c);
 				return;
 			}
 			if (!Press.Enabled(bar.editNameButton)) {
@@ -152,11 +153,18 @@ namespace OniAccess.Screens.FrontEnd {
 				return;
 			}
 			// The edit button first, which shows the random name button.
-			WhenEditing(bar, screen, () => {
-				WhenEditing(bar, screen, () => Begin(c, screen));
-				Press.Click(bar.randomNameButton);
-			});
+			WhenEditing(bar, screen, () => ShuffleNow(c));
 			Press.Click(bar.editNameButton);
+		}
+
+		// The random name button: the game shows the new name and opens its name
+		// field again. The edit is ended as Enter ends it, keeping the new name,
+		// so the player stays on the line and hears the name.
+		private static void ShuffleNow(CharacterContainer c) {
+			var bar = c.characterNameTitle;
+			Press.Click(bar.randomNameButton);
+			if (bar.inputField.gameObject.activeInHierarchy) Set.Text(bar.inputField, bar.inputField.text);
+			Tts.Speak(CharacterReader.Name(c), SpeechKind.KeyAnswer);
 		}
 
 		// Run once when the title bar next starts an edit, if the screen still has the keyboard.
