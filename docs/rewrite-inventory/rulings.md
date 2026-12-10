@@ -94,6 +94,7 @@ Built as written here until the owner says otherwise.
 - Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
 - The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
 - The ruler's and bookmark sounds get no setting.
+- Copy building from the details screen is new: Ctrl+B there presses the build menu's Copy button, and the Actions tab has a "Copy" line. 1.8.2 could only copy with the game's key after leaving the details screen, which still works. Bare B cannot be a key on that screen because letters are its search.
 - A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. 1.8.2 listed both as separate lines.
 - On the details screen: a condition line reads "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" is offered only during a name edit, as the game shows it.
 - A slider step that changes nothing (at its limit) repeats the value. 1.8.2 was silent.
