@@ -103,13 +103,20 @@ namespace OniAccess.Events.Notifications {
 		// world, the cell parked for when the switch lands. Also the
 		// achievements a message is about to show, before opening it clears them.
 		private static Jump Prepare(Notification notification) {
-			if (notification is MessageNotification message && message.message is AchievementEarnedMessage)
-				AnnounceAchievements();
-			if (notification.customClickCallback != null || notification.clickFocus == null) return None;
-			int worldId = notification.clickFocus.gameObject.GetMyWorldId();
+			if (notification.customClickCallback != null) return None;
+			UnityEngine.Transform focus = notification.clickFocus;
+			if (notification is MessageNotification message) {
+				if (message.message is AchievementEarnedMessage) AnnounceAchievements();
+				// A message with a place of its own sends the camera there when opened.
+				if (message.message is GenericMessage generic) {
+					var target = generic.clickFocus.Get();
+					if (target != null) focus = target.transform;
+				}
+			}
+			if (focus == null) return None;
+			int worldId = focus.gameObject.GetMyWorldId();
 			if (worldId == -1) return None;
-			var position = notification.clickFocus.GetPosition();
-			var jump = new Jump(worldId, Grid.PosToCell(position));
+			var jump = new Jump(worldId, Grid.PosToCell(focus.GetPosition()));
 			if (worldId != ClusterManager.Instance.activeWorldId)
 				TileCursor.SetPendingJump(worldId, jump.Cell, MoveCause.FromScreen);
 			return jump;

@@ -2,22 +2,18 @@ using System.Collections.Generic;
 
 namespace OniAccess.Events.Notifications {
 	/// <summary>
-	/// Announces each notification the game adds, as an event: its title, which
-	/// the dispatcher's batch collapses into "Stress Alert x3" when several of
-	/// one title arrive together. Removals are silent.
+	/// Follows the game's live NotificationManager and feeds its arrivals to a
+	/// <see cref="NotificationAnnouncer"/>. Holds a reference to the live
+	/// manager only, to notice that a load has made another one.
 	///
-	/// The game's NotificationManager raises <c>notificationAdded</c> when a
-	/// notification is ready to show. One restored from a save may already stand
-	/// when the colony view comes up: those are raised once, when the manager is
-	/// first seen. The event is held at a load, so what stands then is spoken
-	/// once the game runs. A module reload finds the game already running and
-	/// raises nothing for what already stands.
-	///
-	/// Holds a reference to the live manager only, to notice that a load has
-	/// made another one.
+	/// A manager first seen when a game comes up may already hold notifications
+	/// restored from the save: they are announced (held over the load by the
+	/// event, so spoken once the game runs). A module reload finds the game
+	/// already running: what stands then has been heard and is only counted.
 	/// </summary>
 	internal static class NotificationTracker {
 		private static NotificationManager _manager;
+		private static NotificationAnnouncer _announcer;
 
 		/// <summary>The module starts: a manager already there belongs to a game in
 		/// progress, whose notifications have been heard.</summary>
@@ -26,13 +22,15 @@ namespace OniAccess.Events.Notifications {
 			if (manager != null && !App.isLoading) Attach(manager, announceStanding: false);
 		}
 
-		/// <summary>Every frame: follow the live manager.</summary>
+		/// <summary>Every frame: follow the live manager, and let the announcer speak.</summary>
 		internal static void Tick() {
 			if (App.isLoading) return;
 			var manager = Live;
-			if (ReferenceEquals(manager, _manager)) return;
-			Detach();
-			if (manager != null) Attach(manager, announceStanding: true);
+			if (!ReferenceEquals(manager, _manager)) {
+				Detach();
+				if (manager != null) Attach(manager, announceStanding: true);
+			}
+			_announcer?.Tick();
 		}
 
 		internal static void Dispose() => Detach();
@@ -47,47 +45,120 @@ namespace OniAccess.Events.Notifications {
 
 		private static void Attach(NotificationManager manager, bool announceStanding) {
 			_manager = manager;
+			_announcer = new NotificationAnnouncer(
+				() => UnityEngine.Time.unscaledTimeAsDouble,
+				() => manager.notifications,
+				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => Stands(manager, title))));
 			manager.notificationAdded += OnAdded;
-			if (!announceStanding) return;
-			foreach (var notification in manager.notifications)
-				Announce(notification);
+			if (announceStanding) _announcer.Arrived();
+			else _announcer.Adopt();
 		}
 
 		private static void Detach() {
-			if (ReferenceEquals(_manager, null)) return;
-			_manager.notificationAdded -= OnAdded;
+			if (!ReferenceEquals(_manager, null)) _manager.notificationAdded -= OnAdded;
 			_manager = null;
+			_announcer = null;
 		}
 
-		private static void OnAdded(Notification notification) => Announce(notification);
+		private static void OnAdded(Notification notification) => _announcer.Arrived();
 
-		private static void Announce(Notification notification) =>
-			EventDispatcher.Raise(new NotificationEvent(notification, () => Standing(notification)));
-
-		/// <summary>Whether a notification still stands in the live manager.</summary>
-		internal static bool Standing(Notification notification) {
-			var manager = Live;
-			return manager != null && manager.notifications.Contains(notification);
+		private static bool Stands(NotificationManager manager, string title) {
+			foreach (var notification in manager.notifications)
+				if (notification.titleText == title) return true;
+			return false;
 		}
 	}
 
-	/// <summary>One notification, announced by its title. Dropped when the game
-	/// has taken it away again before it was spoken (<paramref name="standing"/>
-	/// answers whether it still stands).</summary>
-	public sealed class NotificationEvent: ModEvent {
-		private readonly Notification _notification;
-		private readonly System.Func<bool> _standing;
+	/// <summary>
+	/// When notifications are spoken, and how. The game's notifications come in
+	/// bursts and the game takes many away and adds them again all the time (a
+	/// building that lacks resources), so a notification is not spoken as it
+	/// arrives. Each arrival starts a quiet window, and a further arrival starts
+	/// it again; when it has passed, each title whose number standing rose since
+	/// it was last spoken is spoken, as its title alone or as "{title} x{count}"
+	/// with the number standing. A title whose number fell or stayed is not
+	/// spoken, removals are silent, and a title that went away entirely is
+	/// spoken again when it comes back. Titles are taken in the game's order.
+	///
+	/// No speech of its own: each line is raised as an event.
+	/// </summary>
+	public sealed class NotificationAnnouncer {
+		public const double QuietSeconds = 0.2;
 
-		public NotificationEvent(Notification notification, System.Func<bool> standing) : base(GameEvents.Notification) {
-			_notification = notification;
+		private readonly System.Func<double> _now;
+		private readonly System.Func<IEnumerable<Notification>> _standing;
+		private readonly System.Action<string, string, Notification> _raise;
+		// The number standing of each title when it was last counted.
+		private readonly Dictionary<string, int> _known = new Dictionary<string, int>();
+		private bool _pending;
+		private double _lastArrival;
+
+		/// <param name="now">A clock in seconds.</param>
+		/// <param name="standing">The notifications standing now.</param>
+		/// <param name="raise">Announce one title: the title, the line, its first notification.</param>
+		public NotificationAnnouncer(System.Func<double> now, System.Func<IEnumerable<Notification>> standing,
+			System.Action<string, string, Notification> raise) {
+			_now = now;
 			_standing = standing;
+			_raise = raise;
 		}
 
-		public override bool Visible => _standing();
+		/// <summary>A notification has arrived.</summary>
+		public void Arrived() {
+			_pending = true;
+			_lastArrival = _now();
+		}
 
-		public override string GetMessage() => _notification.titleText;
+		/// <summary>Count what stands as heard, without a word.</summary>
+		public void Adopt() {
+			_pending = false;
+			Count(speak: false);
+		}
 
-		public override EventPlace? Place => NotificationPlaces.Of(_notification);
+		public void Tick() {
+			if (!_pending || _now() < _lastArrival + QuietSeconds) return;
+			_pending = false;
+			Count(speak: true);
+		}
+
+		private void Count(bool speak) {
+			var groups = NotificationGroups.ByTitle(_standing());
+			var present = new HashSet<string>();
+			foreach (var group in groups) {
+				present.Add(group.Key);
+				int count = group.Value.Count;
+				_known.TryGetValue(group.Key, out int known);
+				_known[group.Key] = count;
+				if (!speak || count <= known) continue;
+				string text = count > 1 ? string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, group.Key, count) : group.Key;
+				_raise(group.Key, text, group.Value[0]);
+			}
+			var gone = new List<string>();
+			foreach (string title in _known.Keys)
+				if (!present.Contains(title)) gone.Add(title);
+			foreach (string title in gone) _known.Remove(title);
+		}
+	}
+
+	/// <summary>One title of notifications, announced. Dropped when the game has
+	/// taken every notification of the title away again before it was spoken
+	/// (<paramref name="stands"/> answers whether any still stands).</summary>
+	public sealed class NotificationEvent: ModEvent {
+		private readonly string _text;
+		private readonly Notification _first;
+		private readonly System.Func<bool> _stands;
+
+		public NotificationEvent(string text, Notification first, System.Func<bool> stands) : base(GameEvents.Notification) {
+			_text = text;
+			_first = first;
+			_stands = stands;
+		}
+
+		public override bool Visible => _stands();
+
+		public override string GetMessage() => _text;
+
+		public override EventPlace? Place => NotificationPlaces.Of(_first);
 	}
 
 	/// <summary>Where a notification is about, for the history and for the
@@ -120,7 +191,7 @@ namespace OniAccess.Events.Notifications {
 	/// it: one group per title, in the panel's order (by type, then by age), each
 	/// with its members and the panel's own entry, whose buttons are pressed.
 	/// </summary>
-	internal static class NotificationGroups {
+	public static class NotificationGroups {
 		internal readonly struct Group {
 			public readonly string Title;
 			public readonly NotificationScreen.Entry Entry;
@@ -134,17 +205,52 @@ namespace OniAccess.Events.Notifications {
 			public HierarchyReferences Refs => Entry.label.GetComponent<HierarchyReferences>();
 		}
 
-		public static List<Group> Read() {
+		/// <summary>The groups of the game's panel, in the order of
+		/// <see cref="ByTitle"/>.</summary>
+		internal static List<Group> Read() {
 			var groups = new List<Group>();
 			var screen = NotificationScreen.Instance;
 			if (screen == null) return groups;
-			var seen = new HashSet<string>();
-			foreach (var notification in screen.notifications) {
-				if (!seen.Add(notification.titleText)) continue;
-				if (!screen.entriesByMessage.TryGetValue(notification.titleText, out var entry) || entry == null) continue;
-				groups.Add(new Group(notification.titleText, entry));
+			foreach (var title in ByTitle(screen.notifications)) {
+				if (!screen.entriesByMessage.TryGetValue(title.Key, out var entry) || entry == null) continue;
+				groups.Add(new Group(title.Key, entry));
 			}
 			return groups;
+		}
+
+		/// <summary>
+		/// Notifications grouped by title, in a fixed order: by type as the game
+		/// sorts them, then the title that has stood longest, then by title. The
+		/// game's own panel order within one type is not fixed (its sort ties
+		/// every notification, since their index is never counted up), and would
+		/// reorder the menu from one opening to the next.
+		/// </summary>
+		public static List<KeyValuePair<string, List<Notification>>> ByTitle(IEnumerable<Notification> notifications) {
+			var byTitle = new Dictionary<string, List<Notification>>();
+			var order = new List<KeyValuePair<string, List<Notification>>>();
+			foreach (var notification in notifications) {
+				if (!byTitle.TryGetValue(notification.titleText, out var members)) {
+					members = new List<Notification>();
+					byTitle[notification.titleText] = members;
+					order.Add(new KeyValuePair<string, List<Notification>>(notification.titleText, members));
+				}
+				members.Add(notification);
+			}
+			order.Sort((a, b) => {
+				var x = a.Value[0];
+				var y = b.Value[0];
+				if (x.Type != y.Type) return x.Type.CompareTo(y.Type);
+				int age = Oldest(a.Value).CompareTo(Oldest(b.Value));
+				return age != 0 ? age : string.CompareOrdinal(a.Key, b.Key);
+			});
+			return order;
+		}
+
+		private static float Oldest(List<Notification> members) {
+			float oldest = float.MaxValue;
+			foreach (var member in members)
+				if (member.Time < oldest) oldest = member.Time;
+			return oldest;
 		}
 
 		/// <summary>One member's own tooltip. The game evaluates a group's tooltip

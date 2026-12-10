@@ -6,17 +6,20 @@ using OniAccess.Util;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The game's notifications as events, through the real dispatcher: what is said, when,
-	/// and how. The old announcer's rules, on the new speech rule (game events queue).</summary>
-	public class NotificationEventTests: IDisposable {
+	/// <summary>The game's notifications, announced through the real dispatcher: the old
+	/// announcer's rules (a quiet window, the number standing, only titles that rose), on the new
+	/// speech rule (game events queue) and the one load gate.</summary>
+	public class NotificationAnnouncerTests: IDisposable {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly List<string> _answered = new List<string>();
 		private readonly List<string> _errors = new List<string>();
 		private readonly Action<string> _errorFn = Log.ErrorFn;
+		private readonly List<Notification> _standing = new List<Notification>();
+		private readonly NotificationAnnouncer _announcer;
 		private double _now = 100;
 		private bool _settling;
 
-		public NotificationEventTests() {
+		public NotificationAnnouncerTests() {
 			Log.ErrorFn = _errors.Add;
 			EventRegistry.Clear();
 			EventRegistry.Settings = new FakeEventSettings();
@@ -27,6 +30,8 @@ namespace OniAccess.Tests {
 			EventDispatcher.Loading = () => false;
 			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
+			_announcer = new NotificationAnnouncer(() => _now, () => _standing,
+				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => _standing.Exists(n => n.titleText == title))));
 		}
 
 		public void Dispose() {
@@ -42,65 +47,130 @@ namespace OniAccess.Tests {
 			Log.ErrorFn = _errorFn;
 		}
 
-		private static void Arrive(string title, bool standing = true) =>
-			EventDispatcher.Raise(new NotificationEvent(new Notification(title, NotificationType.Bad), () => standing));
+		private void Add(string title, NotificationType type = NotificationType.Bad) {
+			_standing.Add(new Notification(title, type));
+			_announcer.Arrived();
+		}
 
-		// Runs the dispatcher past the batch window.
-		private void Settle() {
-			EventDispatcher.Tick();
-			_now += 0.5;
+		private void Remove(string title) => _standing.RemoveAt(_standing.FindIndex(n => n.titleText == title));
+
+		// One frame of the area and the dispatcher.
+		private void Frame() {
+			_announcer.Tick();
 			EventDispatcher.Tick();
 		}
 
+		// Time passes in frames of a tenth of a second.
+		private void Wait(double seconds) {
+			for (double t = 0; t < seconds; t += 0.1) {
+				_now += 0.1;
+				Frame();
+			}
+		}
+
 		[Fact]
-		public void ArrivalsOfOneTitleAreOneLineWithTheCount() {
-			Arrive("Stress");
-			Arrive("Stress");
-			Arrive("Hungry");
-			Arrive("Stress");
-			Settle();
+		public void ABurstIsOneLinePerTitleWithTheNumberStanding() {
+			Add("Stress");
+			Add("Hungry");
+			Add("Stress");
+			Wait(1);
 			Assert.Empty(_errors);
-			EventTestKit.AssertLines(_spoken, "Stress x3", "Hungry");
+			EventTestKit.AssertLines(_spoken, "Hungry", "Stress x2");
 		}
 
 		[Fact]
-		public void EveryGroupQueuesNoneInterrupts() {
-			Arrive("Stress");
-			Arrive("Hungry");
-			Settle();
+		public void EveryLineQueuesNoneInterrupts() {
+			Add("Stress");
+			Add("Hungry");
+			Wait(1);
 			Assert.Equal(2, _spoken.Count);
 			Assert.Empty(_answered);
 		}
 
 		[Fact]
-		public void WhatStandsAtALoadIsSpokenOnceTheGameRuns() {
-			_settling = true;
-			Arrive("Stress");
-			Arrive("Stress");
-			Settle();
-			Settle();
+		public void EachArrivalStartsTheQuietWindowAgain() {
+			Add("Stress");
+			_now += 0.15;
+			Frame();
+			Add("Stress");
+			_now += 0.15;
+			Frame();
 			Assert.Empty(_spoken);
-			_settling = false;
-			Settle();
+			Wait(1);
 			EventTestKit.AssertLines(_spoken, "Stress x2");
 		}
 
 		[Fact]
-		public void ANotificationGoneBeforeItIsSpokenIsNotSpoken() {
-			Arrive("Stress", standing: false);
-			Settle();
+		public void OnlyATitleWhoseNumberRoseIsSpoken() {
+			Add("Stress");
+			Add("Stress");
+			Wait(1);
+			Remove("Stress");
+			Add("Hungry");
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Stress x2", "Hungry");
+		}
+
+		[Fact]
+		public void TheGameTakingANotificationAwayAndAddingItAgainIsNotNews() {
+			Add("Lacks resources");
+			Wait(1);
+			Remove("Lacks resources");
+			Add("Lacks resources");
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Lacks resources");
+		}
+
+		[Fact]
+		public void ATitleThatWentAwayIsSpokenAgainWhenItComesBack() {
+			Add("Stress");
+			Wait(1);
+			Remove("Stress");
+			Add("Hungry");
+			Wait(1);
+			Add("Stress");
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Stress", "Hungry", "Stress");
+		}
+
+		[Fact]
+		public void WhatStandsAtALoadIsSpokenOnceTheGameRuns() {
+			_settling = true;
+			Add("Stress");
+			Add("Stress");
+			Wait(2);
+			Assert.Empty(_spoken);
+			_settling = false;
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Stress x2");
+		}
+
+		[Fact]
+		public void ATitleGoneBeforeItIsSpokenIsNotSpoken() {
+			Add("Stress");
+			_now += 0.3;
+			_announcer.Tick();
+			Remove("Stress");
+			Wait(1);
 			Assert.Empty(_spoken);
 		}
 
 		[Fact]
-		public void ATitleThatComesBackIsSpokenAgain() {
-			Arrive("Stress");
-			Settle();
-			_now += 5;
-			Arrive("Stress");
-			Settle();
-			EventTestKit.AssertLines(_spoken, "Stress", "Stress");
-			Assert.Equal(2, EventDispatcher.History.Count);
+		public void WhatStandsWhenTheModuleReloadsIsNotSpokenAgain() {
+			_standing.Add(new Notification("Stress", NotificationType.Bad));
+			_announcer.Adopt();
+			Add("Hungry");
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Hungry");
+		}
+
+		[Fact]
+		public void TitlesAreInTheGamesTypeOrderThenByAge() {
+			_standing.Add(new Notification("Tutorial", NotificationType.Tutorial) { Time = 1 });
+			_standing.Add(new Notification("Late", NotificationType.Bad) { Time = 9 });
+			_standing.Add(new Notification("Early", NotificationType.Bad) { Time = 2 });
+			var titles = NotificationGroups.ByTitle(_standing).ConvertAll(g => g.Key);
+			EventTestKit.AssertLines(titles, "Early", "Late", "Tutorial");
 		}
 	}
 
