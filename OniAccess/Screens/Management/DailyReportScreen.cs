@@ -19,7 +19,7 @@ namespace OniAccess.Screens.Management {
 	/// searches the statistics.
 	/// </summary>
 	public sealed class DailyReportScreen: GameScreen<global::ReportScreen> {
-		public static readonly InputCategory Keys = new InputCategory("report");
+		public static readonly InputCategory Keys = new InputCategory("report", () => STRINGS.ONIACCESS.REPORT.HANDLER_NAME, inMenus: true);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string Stop = "report";
 

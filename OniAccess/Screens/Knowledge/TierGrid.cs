@@ -153,7 +153,7 @@ namespace OniAccess.Screens.Knowledge {
 
 		/// <summary>The keys of a tree grid: Shift+Up to the prerequisites, Shift+Down to what the
 		/// entry leads to.</summary>
-		public static readonly InputCategory Keys = new InputCategory("knowledge_tree");
+		public static readonly InputCategory Keys = new InputCategory("knowledge_tree", () => STRINGS.ONIACCESS.KEY_CATEGORIES.KNOWLEDGE_TREE, inMenus: true);
 		public const string BackKey = "knowledge.tree_prerequisites";
 		public const string ForwardKey = "knowledge.tree_leads_to";
 

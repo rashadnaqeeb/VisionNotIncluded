@@ -23,7 +23,7 @@ namespace OniAccess.Map.Tools {
 	/// <c>OnLeftClickUp</c>).
 	/// </summary>
 	internal sealed class DragToolMode: ToolMode {
-		public static readonly InputCategory Keys = new InputCategory("tools");
+		public static readonly InputCategory Keys = new InputCategory("tools", () => STRINGS.ONIACCESS.KEY_CATEGORIES.TOOLS, inMenus: false);
 		private static readonly InputCategory[] KeysOnly = { Keys };
 
 		private readonly ModToolInfo _info;

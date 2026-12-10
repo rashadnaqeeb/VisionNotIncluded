@@ -14,7 +14,7 @@ namespace OniAccess.Screens.Details {
 	internal static class DetailsRegistration {
 		/// <summary>The details screen's own keys. The screen lists it before the
 		/// menu keys, so Tab and Shift+Tab are the screen's there.</summary>
-		public static readonly InputCategory Keys = new InputCategory("details");
+		public static readonly InputCategory Keys = new InputCategory("details", () => STRINGS.ONIACCESS.HANDLERS.DETAILS_SCREEN, inMenus: true);
 
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
 		public static void RegisterInput() {

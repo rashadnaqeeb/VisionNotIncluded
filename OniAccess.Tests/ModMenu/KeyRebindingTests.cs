@@ -12,8 +12,8 @@ namespace OniAccess.Tests.ModMenu {
 	/// is refused, and what a reset takes back.
 	/// </summary>
 	public class KeyRebindingTests: IDisposable {
-		private static readonly InputCategory Map = new InputCategory("map");
-		private static readonly InputCategory Cluster = new InputCategory("cluster_test");
+		private static readonly InputCategory Map = new InputCategory("map", () => "map", inMenus: false);
+		private static readonly InputCategory Cluster = new InputCategory("cluster_test", () => "cluster_test", inMenus: false);
 
 		private readonly InputAction _left, _home, _settings, _mapRead, _clusterRead, _mapPin;
 

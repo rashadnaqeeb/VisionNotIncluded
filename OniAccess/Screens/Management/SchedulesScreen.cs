@@ -26,7 +26,7 @@ namespace OniAccess.Screens.Management {
 	/// schedule's options, each pressing the game's own control.
 	/// </summary>
 	public sealed class SchedulesScreen: GameScreen<ScheduleScreen> {
-		public static readonly InputCategory Keys = new InputCategory("schedule");
+		public static readonly InputCategory Keys = new InputCategory("schedule", () => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME, inMenus: true);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string GridStop = "schedules";
 		private const string DupesStop = "duplicants";

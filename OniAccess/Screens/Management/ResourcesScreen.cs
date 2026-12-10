@@ -23,7 +23,7 @@ namespace OniAccess.Screens.Management {
 	/// Type-ahead finds resources from anywhere, never the pinned copies.
 	/// </summary>
 	public sealed class ResourcesScreen: GameScreen<AllResourcesScreen> {
-		public static readonly InputCategory Keys = new InputCategory("resources");
+		public static readonly InputCategory Keys = new InputCategory("resources", () => STRINGS.ONIACCESS.RESOURCES.BROWSER_TITLE, inMenus: true);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string PinKey = "resources.pin";
 
