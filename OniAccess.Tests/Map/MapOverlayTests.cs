@@ -39,5 +39,43 @@ namespace OniAccess.Tests.Map {
 		public void TurningAMenuOverlayOnAndOffIsSpokenEachTime() {
 			Assert.Equal(new[] { true, true }, Run(None, (Plumbing, true), (None, true)));
 		}
+
+		// Overlay changes while the mod is switched off are not heard and not
+		// taken as told; after it is back, a change is judged against the last
+		// overlay the player heard.
+		[Fact]
+		public void ChangesWhileTheModStandsAsideAreNotTakenAsTold() {
+			var told = Plumbing;
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, standsAside: true));
+			Assert.Equal(Plumbing, told);
+			Assert.True(MapOverlay.Tell(ref told, None, choosable: true));
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true));
+		}
+
+		// The player was told Plumbing; with the mod off the overlay went off.
+		// On the mod's return the picture is put right once, and the player's
+		// own Plumbing key afterwards is answered.
+		[Fact]
+		public void TheReturnOfTheModTellsAnOverlayThatChangedMeanwhile() {
+			var told = Plumbing;
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, standsAside: true));
+			Assert.True(MapOverlay.Resync(ref told, None, choosable: true, linePending: false));
+			Assert.False(MapOverlay.Resync(ref told, None, choosable: true, linePending: false));
+			Assert.True(MapOverlay.Tell(ref told, Plumbing, choosable: true));
+		}
+
+		[Fact]
+		public void TheReturnOfTheModWithNothingChangedSaysNothing() {
+			var told = Plumbing;
+			Assert.False(MapOverlay.Resync(ref told, Plumbing, choosable: true, linePending: false));
+		}
+
+		// While a tool's view is up, the overlay the tool ends on decides.
+		[Fact]
+		public void AToolViewOnTheReturnOfTheModSaysNothingYet() {
+			var told = Plumbing;
+			Assert.False(MapOverlay.Resync(ref told, ToolView, choosable: false, linePending: false));
+			Assert.Equal(Plumbing, told);
+		}
 	}
 }
