@@ -36,13 +36,23 @@ namespace OniAccess.UI.Controls {
 		/// (see <see cref="Spoken.Texts"/>).</summary>
 		public static string Text(Component root) => Spoken.Texts(root);
 
-		// A control's name where the screen gives none: the text inside it, or,
-		// for a control that is only a picture, its tooltip.
-		private static Func<string> NameOf(Component control, Func<string> label) =>
-			label ?? (() => {
-				string text = Spoken.Texts(control);
-				return Spoken.IsBlank(text) ? Spoken.Tooltip(control) : text;
-			});
+		/// <summary>
+		/// A control's name as the game shows it: the text inside it; for a
+		/// control that is only a picture, its tooltip; else what
+		/// <paramref name="fallback"/> reads (a word of the game's for what the
+		/// control does, "Close"). Null when none of the three says anything.
+		/// </summary>
+		public static string NameOf(Component control, Func<string> fallback = null) {
+			string text = Spoken.Texts(control);
+			if (!Spoken.IsBlank(text)) return text;
+			string tip = Spoken.Tooltip(control);
+			if (!Spoken.IsBlank(tip)) return tip;
+			return fallback?.Invoke();
+		}
+
+		// A control's name where the screen gives none.
+		private static Func<string> NameFor(Component control, Func<string> label) =>
+			label ?? (() => NameOf(control));
 
 		// What every node over a control gets: the control's tooltip, and the
 		// control as the place on screen the node stands for.
@@ -59,14 +69,14 @@ namespace OniAccess.UI.Controls {
 		/// game shows somewhere other than the control's tooltip.
 		/// </summary>
 		public static NodeVtable Button(Component control, Func<string> label = null, Func<string> disabledReason = null) =>
-			GraphNodes.Button(NameOf(control, label), () => Press.Click(control), () => Press.Enabled(control), disabledReason)
+			GraphNodes.Button(NameFor(control, label), () => Press.Click(control), () => Press.Enabled(control), disabledReason)
 				.WithOwnTooltip(control);
 
 		/// <summary>A button for a control whose enabled state the game keeps
 		/// somewhere other than on the control (a row the game greys out by
 		/// colour alone): <paramref name="enabled"/> reads it.</summary>
 		public static NodeVtable Button(Component control, Func<bool> enabled, Func<string> label = null, Func<string> disabledReason = null) =>
-			GraphNodes.Button(NameOf(control, label), () => Press.Click(control), enabled, disabledReason)
+			GraphNodes.Button(NameFor(control, label), () => Press.Click(control), enabled, disabledReason)
 				.WithOwnTooltip(control);
 
 		/// <summary>
@@ -78,7 +88,7 @@ namespace OniAccess.UI.Controls {
 		/// still be the old one.
 		/// </summary>
 		public static NodeVtable Toggle(KToggle toggle, Func<string> label = null, bool settlesLater = false) =>
-			GraphNodes.Toggle(NameOf(toggle, label), () => Spoken.IsOn(toggle), () => Press.Click(toggle),
+			GraphNodes.Toggle(NameFor(toggle, label), () => Spoken.IsOn(toggle), () => Press.Click(toggle),
 				() => Press.Enabled(toggle), announceOnActivate: !settlesLater).WithOwnTooltip(toggle);
 
 		/// <summary>
@@ -88,7 +98,7 @@ namespace OniAccess.UI.Controls {
 		/// selected and disabled. Enter clicks it.
 		/// </summary>
 		public static NodeVtable Toggle(MultiToggle toggle, Func<string> label = null, bool settlesLater = false) =>
-			GraphNodes.Switch(NameOf(toggle, label), () => Spoken.MultiToggleState(toggle), () => Press.Click(toggle),
+			GraphNodes.Switch(NameFor(toggle, label), () => Spoken.MultiToggleState(toggle), () => Press.Click(toggle),
 				announceOnActivate: !settlesLater).WithOwnTooltip(toggle);
 
 		/// <summary>
@@ -98,17 +108,17 @@ namespace OniAccess.UI.Controls {
 		/// shows. Enter clicks the control.
 		/// </summary>
 		public static NodeVtable Toggle(Component control, Func<bool> isOn, Func<string> label = null, bool settlesLater = false) =>
-			GraphNodes.Toggle(NameOf(control, label), isOn, () => Press.Click(control),
+			GraphNodes.Toggle(NameFor(control, label), isOn, () => Press.Click(control),
 				() => Press.Enabled(control), announceOnActivate: !settlesLater).WithOwnTooltip(control);
 
 		/// <summary>A tab over a live control ("label[, selected]"). Enter clicks it.</summary>
 		public static NodeVtable Tab(Component control, Func<bool> selected, Func<string> label = null) =>
-			GraphNodes.Tab(NameOf(control, label), selected, () => Press.Click(control)).WithOwnTooltip(control);
+			GraphNodes.Tab(NameFor(control, label), selected, () => Press.Click(control)).WithOwnTooltip(control);
 
 		/// <summary>One of several options of which one is chosen, over the
 		/// control that chooses it ("label[, selected]"). Enter clicks it.</summary>
 		public static NodeVtable Choice(Component control, Func<bool> selected, Func<string> label = null) {
-			var node = GraphNodes.ChoiceOption(NameOf(control, label), selected, () => Press.Click(control));
+			var node = GraphNodes.ChoiceOption(NameFor(control, label), selected, () => Press.Click(control));
 			node.StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null;
 			return node.WithOwnTooltip(control);
 		}
