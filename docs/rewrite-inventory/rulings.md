@@ -131,6 +131,7 @@ Changed by the owner's answer:
   - A group and the control inside it with the same name are said once.
   - The rocket crew screen stays one flat list with "Available" and "Offworld" as headings.
 - Kept, differs from 1.8.2 (R1c 2): a destination picked with the cluster map already open leaves the map open, with the details screen on the pressed line. Forcing the map shut as 1.8.2 did drops the player in Colony View, because the game deselects the craft.
+- The owner, 2026-12-10: punctuation keys keep the game's own names, the symbol characters ("\\", "/", "-"), wherever the mod names a key. No word names.
 
 ## Provisional, not yet asked
 
