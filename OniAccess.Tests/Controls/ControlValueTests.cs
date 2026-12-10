@@ -75,6 +75,24 @@ namespace OniAccess.Tests.Controls {
 		}
 
 		[Fact]
+		public void OnlyTheFieldsOwnSelectionIsGivenUp() {
+			object field = new object();
+			object panel = new object();
+			Assert.True(Press.IsSelected(field, field));
+			// Another object selected (a panel that closes when it loses the selection) is left alone.
+			Assert.False(Press.IsSelected(panel, field));
+			Assert.False(Press.IsSelected(null, field));
+		}
+
+		[Theory]
+		[InlineData("abc", "Editing, abc")]
+		[InlineData("", "Editing")]
+		[InlineData(null, "Editing")]
+		public void AnEmptyFieldSaysTheWordAlone(string text, string said) {
+			Assert.Equal(said, TextEdit.WithText("Editing", text));
+		}
+
+		[Fact]
 		public void TypingOverASelectionSaysNothingWhileTheCaretSettles() {
 			// "27" all selected. The player types 7: the text changes at once, and the field
 			// reports its caret and the end of its selection a frame or two later.

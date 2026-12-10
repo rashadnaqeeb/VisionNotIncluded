@@ -17,6 +17,8 @@ namespace OniAccess.Screens.Common {
 		public override void OnPush() {
 			base.OnPush();
 			View.inputField.DeactivateInputField();
+			// The game also selected it: left so, a real Enter on OK would reach the field too and open it again.
+			Press.Unselect(View.inputField);
 		}
 
 		protected override void Build(GraphBuilder b, FileNameDialog view) {

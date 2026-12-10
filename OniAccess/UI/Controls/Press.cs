@@ -186,6 +186,31 @@ namespace OniAccess.UI.Controls {
 			return min < low ? low - min : 0f;
 		}
 
+		/// <summary>
+		/// Take the event system's selection off a text field that is not being
+		/// edited, and leave any other selection alone (some of the game's panels
+		/// close when theirs is cleared).
+		///
+		/// Unity's input module sends Enter (submit), Escape (cancel) and the
+		/// arrows (move) to the selected object whenever the event system sends
+		/// navigation events. A TextMeshPro field that is selected but not being
+		/// edited answers submit and cancel by starting an edit on the next frame
+		/// (<c>TMP_InputField.OnSubmit</c> and <c>OnCancel</c> set
+		/// <c>m_ShouldActivateNextUpdate</c>), and a move by passing the selection
+		/// to a neighbour. So a field left selected would take the very Enter that
+		/// ended its edit, or the Enter that presses a dialog's OK, and open
+		/// itself again. Injected keys do not go through the input module, so no
+		/// test with them shows it.
+		/// </summary>
+		public static void Unselect(TMPro.TMP_InputField field) {
+			var system = UnityEngine.EventSystems.EventSystem.current;
+			if (system == null || field == null) return;
+			if (IsSelected(system.currentSelectedGameObject, field.gameObject)) system.SetSelectedGameObject(null);
+		}
+
+		/// <summary>Whether the selection is the field's object, and so is the field's to give up.</summary>
+		internal static bool IsSelected(object selected, object field) => selected != null && ReferenceEquals(selected, field);
+
 		/// <summary>The game's sound for a press that is refused.</summary>
 		public static void Refused() => Sound("Negative");
 
