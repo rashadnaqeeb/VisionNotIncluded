@@ -82,8 +82,9 @@ namespace OniAccess.Screens.Details {
 					else b.Dropdown(t.GetComponent<TMPro.TMP_Dropdown>(), label);
 					break;
 				case WalkKind.Button:
-					// Named by its own texts, else by its tooltip.
-					b.Button(Clickable(t));
+					// Named by its own texts, else by its tooltip, else by the screen's title.
+					var button = Clickable(t);
+					b.Button(button, () => ControlNodes.NameOf(button, title));
 					break;
 				case WalkKind.Text:
 					b.Line(t.GetComponent<LocText>());

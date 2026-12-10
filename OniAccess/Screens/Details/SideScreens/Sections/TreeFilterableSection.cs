@@ -70,7 +70,9 @@ namespace OniAccess.Screens.Details {
 			header.OnCollapse = () => { if (row.ArrowExpanded) Press.Click(row.arrowToggle); };
 			header.Target = row;
 			b.BeginGroup(ControlId.Referenced(row, ("tree filter category", tag)), header, expanded: row.ArrowExpanded);
-			foreach (var element in row.rowElements) {
+			// A closed category's resources are not lines: a storage bin's would
+			// be every solid the colony has found, declared on every render.
+			if (row.ArrowExpanded) foreach (var element in row.rowElements) {
 				if (!element.gameObject.activeSelf) continue; // left out by a search
 				var resource = element.GetElementTag();
 				var node = ControlNodes.Toggle(element.GetCheckboxToggle(), () => screen.IsTagAllowed(resource),

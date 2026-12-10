@@ -25,8 +25,12 @@ namespace OniAccess.Screens.Details {
 			b.Picker(() => THRESHOLD.ACTIVATE_IF, new Component[] { screen.aboveToggle, screen.belowToggle },
 				() => Spoken.IsOn(screen.aboveToggle) ? 0 : 1);
 			// The field holds the threshold as typed; the slider's value is a position.
-			b.SliderWithField(screen.thresholdSlider, screen.numberInput, () => THRESHOLD.THRESHOLD_SUBTITLE,
-				value: () => screen.thresholdSwitch.Format(screen.thresholdSwitch.Threshold, units: true));
+			// Some switches (the deprecated Thermo Switch) have the field alone.
+			if (Press.Shown(screen.thresholdSlider))
+				b.SliderWithField(screen.thresholdSlider, screen.numberInput, () => THRESHOLD.THRESHOLD_SUBTITLE,
+					value: () => screen.thresholdSwitch.Format(screen.thresholdSwitch.Threshold, units: true));
+			else
+				b.NumberField(screen.numberInput, () => THRESHOLD.THRESHOLD_SUBTITLE);
 		}
 	}
 }

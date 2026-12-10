@@ -19,8 +19,8 @@ namespace OniAccess.Screens.Details {
 			// Declared whether or not the game shows the labels: the prefab keeps them hidden.
 			b.AddItem(ControlNodes.Id(screen.moduleNameLabel), Text(screen.moduleNameLabel, () => screen.reorderable.GetProperName()));
 			b.AddItem(ControlNodes.Id(screen.moduleDescriptionLabel), Text(screen.moduleDescriptionLabel, () => screen.reorderable.GetComponent<Building>().Desc));
-			b.Button(screen.addNewModuleButton, RocketSections.TextOr(screen.addNewModuleButton, () => MODULE.ADDMODULE.LABEL));
-			b.Button(screen.changeModuleButton, RocketSections.TextOr(screen.changeModuleButton, () => MODULE.BUTTONCHANGEMODULE.LABEL));
+			b.Button(screen.addNewModuleButton, () => ControlNodes.NameOf(screen.addNewModuleButton, () => MODULE.ADDMODULE.LABEL));
+			b.Button(screen.changeModuleButton, () => ControlNodes.NameOf(screen.changeModuleButton, () => MODULE.BUTTONCHANGEMODULE.LABEL));
 			b.Button(screen.removeModuleButton, () => Spoken.Text(screen.removeButtonLabel)).LiveLabel();
 			// Both are pictures; their tooltips say what they do, or why they cannot.
 			b.Button(screen.moveModuleUpButton, () => STRINGS.ONIACCESS.BUTTONS.MOVE_UP);

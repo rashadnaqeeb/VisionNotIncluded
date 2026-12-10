@@ -22,7 +22,7 @@ namespace OniAccess.Screens.Details {
 			var diamond = refs.GetReference<GenericUIProgressBar>("diamondProgressBar");
 			var storage = module.GetComponent<Storage>();
 			b.AddItem(ControlNodes.Id(diamond), GraphNodes.Text(() =>
-				ElementLoader.GetElement(SimHashes.Diamond.CreateTag()).name + ": " + GameUtil.GetFormattedMass(storage.MassStored())));
+				string.Format(STRINGS.ONIACCESS.SIDESCREENS.HARVEST_STORED, ElementLoader.GetElement(SimHashes.Diamond.CreateTag()).name, GameUtil.GetFormattedMass(storage.MassStored()))));
 		}
 	}
 }
