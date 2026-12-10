@@ -96,8 +96,10 @@ namespace OniAccess.UI.Controls {
 				int enough = Enough(selector, y.Value).CompareTo(Enough(selector, x.Value));
 				return enough != 0 ? enough : x.Value.transform.GetSiblingIndex().CompareTo(y.Value.transform.GetSiblingIndex());
 			});
+			// Keyed by the material, not the toggle: the game destroys the toggles and makes them
+			// anew when the colony's stock changes, and focus stays on the material.
 			foreach (var pair in toggles)
-				b.AddItem(ControlNodes.Id(pair.Value), Material(selector, pair.Key, pair.Value));
+				b.AddItem(ControlId.Referenced(selector, ("material", pair.Key)), Material(selector, pair.Key, pair.Value));
 
 			b.Line(selector.MaterialDescriptionText);
 			// The details screen's panel has no effects pane.
