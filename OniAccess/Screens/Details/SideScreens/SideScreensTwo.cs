@@ -13,19 +13,19 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<BionicSideScreen>("S2");
 			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
 			SideScreens.Pending<DispenserSideScreen>("S2");
-			SideScreens.Pending<FilterSideScreen>("S2");
-			SideScreens.Pending<FlatTagFilterSideScreen>("S2");
+			SideScreens.Register(new FilterSection());
+			SideScreens.Register(new FlatTagFilterSection());
 			SideScreens.Pending<IncubatorSideScreen>("S2");
 			SideScreens.Pending<LureSideScreen>("S2");
 			SideScreens.Pending<OwnablesSidescreen>("S2");
 			SideScreens.Pending<PlanterSideScreen>("S2");
 			SideScreens.Pending<ReceptacleSideScreen>("S2");
 			SideScreens.Pending<SealedDoorSideScreen>("S2");
-			SideScreens.Pending<SingleItemSelectionSideScreen>("S2");
+			SideScreens.Register(new SingleItemSelectionSection());
 			SideScreens.Pending<SpecialCargoBayClusterSideScreen>("S2");
 			SideScreens.Pending<SuitLockerSideScreen>("S2");
-			SideScreens.Pending<TagFilterScreen>("S2");
-			SideScreens.Pending<TreeFilterableSideScreen>("S2");
+			SideScreens.NeverShown<TagFilterScreen>("not among the details screen's side screens; only ScreenPrefabs holds its prefab");
+			SideScreens.Register(new TreeFilterableSection());
 
 			SecondaryScreens.Pending<SelectedRecipeQueueScreen>("S2");
 			SecondaryScreens.Pending<OwnablesSecondSideScreen>("S2");
