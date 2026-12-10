@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -183,16 +184,27 @@ namespace OniAccess {
 				try {
 					Dev.DevServer.Instance.Pump();
 				} catch (Exception e) {
-					Log.Warn("[dev pump] " + e);
+					WarnOnce("[dev pump] ", e);
 				}
 #endif
 				// Apart from the module's tick: this must work when the module has failed.
 				try {
 					CrashDialog.CrashDialogReader.Tick();
 				} catch (Exception e) {
-					Log.Warn("[crash dialog] " + e);
+					WarnOnce("[crash dialog] ", e);
 				}
 				ModuleLoader.Tick();
+			}
+
+			// The last failure of each step, so one that throws every frame is logged
+			// once, not sixty times a second.
+			private readonly Dictionary<string, string> _lastFailure = new Dictionary<string, string>();
+
+			private void WarnOnce(string step, Exception e) {
+				string message = e.GetType().Name + ": " + e.Message;
+				if (_lastFailure.TryGetValue(step, out string last) && last == message) return;
+				_lastFailure[step] = message;
+				Log.Warn(step + e);
 			}
 		}
 	}

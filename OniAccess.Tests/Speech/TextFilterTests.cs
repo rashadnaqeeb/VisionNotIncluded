@@ -102,7 +102,7 @@ namespace OniAccess.Tests.Speech {
 		[InlineData("The file was [REDACTED]", "The file was [REDACTED]")]
 		[InlineData("Disabled buildings consume no energy or resources", "Disabled buildings consume no energy or resources")]
 		private static (string, bool, string) TextFilterDropsTheKeyHintOfOneLine(string line, string want) {
-			string result = TextFilter.WithoutKeyHint(line);
+			TextFilter.SplitKeyHint(line, out string result, out _);
 			return Assert("TextFilterDropsTheKeyHintOfOneLine", result == want, $"\"{line}\" gave \"{result}\"");
 		}
 

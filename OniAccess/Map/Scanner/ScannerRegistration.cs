@@ -19,36 +19,33 @@ namespace OniAccess.Map.Scanner {
 		/// keys, Home or End is bound by the game. Home moves the cursor to the
 		/// entry and End says how far it is, as ATS's scanner has them.</summary>
 		public static void RegisterInput() {
-			Key("map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(1))
+			MapInput.Category.Register("map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(1))
 				.AddBinding(KeyCode.PageDown, ctrl: true);
-			Key("map.scanner_category_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(-1))
+			MapInput.Category.Register("map.scanner_category_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(-1))
 				.AddBinding(KeyCode.PageUp, ctrl: true);
-			Key("map.scanner_subcategory_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_SUBCATEGORY, () => TileScanner.CycleSubcategory(1))
+			MapInput.Category.Register("map.scanner_subcategory_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_SUBCATEGORY, () => TileScanner.CycleSubcategory(1))
 				.AddBinding(KeyCode.PageDown, shift: true);
-			Key("map.scanner_subcategory_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_SUBCATEGORY, () => TileScanner.CycleSubcategory(-1))
+			MapInput.Category.Register("map.scanner_subcategory_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_SUBCATEGORY, () => TileScanner.CycleSubcategory(-1))
 				.AddBinding(KeyCode.PageUp, shift: true);
-			Key("map.scanner_item_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => TileScanner.CycleItem(1))
+			MapInput.Category.Register("map.scanner_item_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => TileScanner.CycleItem(1))
 				.AddBinding(KeyCode.PageDown);
-			Key("map.scanner_item_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => TileScanner.CycleItem(-1))
+			MapInput.Category.Register("map.scanner_item_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM, () => TileScanner.CycleItem(-1))
 				.AddBinding(KeyCode.PageUp);
-			Key("map.scanner_instance_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => TileScanner.CycleInstance(1))
+			MapInput.Category.Register("map.scanner_instance_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => TileScanner.CycleInstance(1))
 				.AddBinding(KeyCode.PageDown, alt: true);
-			Key("map.scanner_instance_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => TileScanner.CycleInstance(-1))
+			MapInput.Category.Register("map.scanner_instance_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE, () => TileScanner.CycleInstance(-1))
 				.AddBinding(KeyCode.PageUp, alt: true);
-			Key("map.scanner_teleport", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT, TileScanner.Teleport)
+			MapInput.Category.Register("map.scanner_teleport", () => STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT, TileScanner.Teleport)
 				.AddBinding(KeyCode.Home);
-			Key("map.scanner_orient", () => STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM, TileScanner.Orient)
+			MapInput.Category.Register("map.scanner_orient", () => STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM, TileScanner.Orient)
 				.AddBinding(KeyCode.End);
-			Key("map.scanner_auto_move", () => STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE, TileScanner.ToggleAutoMove)
+			MapInput.Category.Register("map.scanner_auto_move", () => STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE, TileScanner.ToggleAutoMove)
 				.AddBinding(KeyCode.End, shift: true);
 			// Ctrl+F (Command+F on a Mac): takes the game's Find, which opens its
 			// search of the map's things; the scanner's search does that job.
-			Key("map.scanner_search", () => STRINGS.ONIACCESS.SCANNER.HELP.SEARCH, TileScanner.OpenSearch)
-				.AddBinding(KeyCode.F, ctrl: true);
+			MapInput.Category.Register("map.scanner_search", () => STRINGS.ONIACCESS.SCANNER.HELP.SEARCH, TileScanner.OpenSearch)
+				.AddBinding(KeyCode.F, ctrl: true).StandsFor(Action.Find);
 		}
-
-		private static InputAction Key(string id, System.Func<string> label, System.Action handler) =>
-			InputManager.Register(id, label, MapInput.Category, handler);
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
 		public static void RegisterSettings() => ScannerSettings.Register();
