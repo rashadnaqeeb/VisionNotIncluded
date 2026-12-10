@@ -188,6 +188,39 @@ namespace OniAccess.Map.Scanner {
 		}
 
 		/// <summary>
+		/// For the tester: what each part of reading one loose thing costs, as the
+		/// time of a walk over every pickupable that does that part and those
+		/// before it. Each line's gain over the line above is that part's cost.
+		/// </summary>
+		public static string DebrisCost() {
+			var items = Components.Pickupables.Items;
+			int worldId = TileScan.WorldId;
+			var lines = new List<string> { items.Count + " pickupables" };
+			long sink = 0;
+			void Time(string what, Action<Pickupable> read) {
+				var watch = System.Diagnostics.Stopwatch.StartNew();
+				for (int i = 0; i < items.Count; i++) read(items[i]);
+				lines.Add(what + ": " + watch.Elapsed.TotalMilliseconds.ToString("0.00") + " ms");
+			}
+			Time("the pickupable and its prefab id", p => { if (p.storage == null && p.KPrefabID != null) sink++; });
+			Time("and its tags", p => { if (DebrisRouter.Route(p.KPrefabID) != null) sink++; });
+			Time("and its cell", p => {
+				if (DebrisRouter.Route(p.KPrefabID) != null && p.cellChangedHandlerID != -1 && TileScan.Seen(p.cachedCell, worldId)) sink++;
+			});
+			Time("and its name", p => {
+				if (DebrisRouter.Route(p.KPrefabID) != null && p.cellChangedHandlerID != -1 && TileScan.Seen(p.cachedCell, worldId))
+					sink += p.Clearable.selectable.GetName().Length;
+			});
+			Time("and its instance id", p => {
+				if (DebrisRouter.Route(p.KPrefabID) != null && p.cellChangedHandlerID != -1 && TileScan.Seen(p.cachedCell, worldId))
+					sink += p.Clearable.selectable.GetName().Length + p.GetInstanceID();
+			});
+			Time("the Garbage tag alone (orders)", p => { if (p.KPrefabID.HasTag(GameTags.Garbage)) sink++; });
+			lines.Add("(" + sink + ")");
+			return string.Join("\n", lines);
+		}
+
+		/// <summary>
 		/// For the tester: a fixed walk of keys through every category and a
 		/// search, and what each would say and where it lands, one line per key.
 		/// Run on two builds over the same paused game, the two texts must be
