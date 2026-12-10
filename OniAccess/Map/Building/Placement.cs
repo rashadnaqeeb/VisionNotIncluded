@@ -251,20 +251,40 @@ namespace OniAccess.Map.Building {
 		}
 
 		private static void CancelConstruction(int cell) {
-			foreach (var layer in new[] { _def.ObjectLayer, _def.TileLayer, _def.ReplacementLayer }) {
-				if (layer == ObjectLayer.NumLayers) continue;
-				var go = Grid.Objects[cell, (int)layer];
-				if (go == null) continue;
-				var construction = go.GetComponent<BuildingUnderConstruction>();
-				if (construction == null || construction.Def != _def) continue;
-				// What the game's cancel tool does to an order on a cell
-				// (CancelTool.OnDragTool triggers Cancel on each object there).
-				go.Trigger((int)GameHashes.Cancel);
-				MapInput.PlaySound("Tile_Confirm_NegativeTool");
-				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION, SpeechKind.KeyAnswer);
+			var go = ConstructionAt(cell);
+			if (go == null) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION);
 				return;
 			}
-			MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION);
+			// What the game's cancel tool does to an order on a cell
+			// (CancelTool.OnDragTool triggers Cancel on each object there).
+			go.Trigger((int)GameHashes.Cancel);
+			MapInput.PlaySound("Tile_Confirm_NegativeTool");
+			Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION, SpeechKind.KeyAnswer);
+		}
+
+		// A construction of the building in hand whose footprint covers the
+		// cell. A building is on its layer only at some of its cells (a
+		// bridge's middle holds nothing), so the constructions near the cell
+		// are asked for their footprint.
+		private static UnityEngine.GameObject ConstructionAt(int cell) {
+			int reach = System.Math.Max(_def.WidthInCells, _def.HeightInCells);
+			var layers = new[] { _def.ObjectLayer, _def.TileLayer, _def.ReplacementLayer };
+			for (int dy = -reach; dy <= reach; dy++) {
+				for (int dx = -reach; dx <= reach; dx++) {
+					int near = Grid.OffsetCell(cell, dx, dy);
+					if (!Grid.IsValidCell(near)) continue;
+					foreach (var layer in layers) {
+						if (layer == ObjectLayer.NumLayers) continue;
+						var go = Grid.Objects[near, (int)layer];
+						if (go == null) continue;
+						var construction = go.GetComponent<BuildingUnderConstruction>();
+						if (construction != null && construction.Def == _def && construction.PlacementCellsContainCell(cell))
+							return go;
+					}
+				}
+			}
+			return null;
 		}
 
 		/// <summary>R and Shift+R: the game's rotate button, once, or three
