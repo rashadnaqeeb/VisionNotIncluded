@@ -140,7 +140,7 @@ namespace OniAccess.UI.Controls {
 				// before the mod's keys did, or the game deactivated it.
 				bool cancelled = _field.wasCanceled;
 				if (cancelled) {
-					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _field.text), SpeechKind.KeyAnswer);
+					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
 					BackQuietly();
 				}
 				Finish(confirmed: !cancelled);
@@ -189,7 +189,9 @@ namespace OniAccess.UI.Controls {
 			if (!Active || _field == null) return;
 			var field = _field;
 			field.text = _restore;
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, field.text), SpeechKind.KeyAnswer);
+			// The text as the game showed it: a number field's units are back once the game
+			// takes the edit's end.
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
 			BackQuietly();
 			Finish(confirmed: false, deactivate: field);
 		}
