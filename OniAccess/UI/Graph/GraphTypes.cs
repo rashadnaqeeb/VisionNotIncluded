@@ -95,6 +95,11 @@ namespace OniAccess.UI.Graph {
 		public static Action<int, AdjustStep> OneSize(Action<int> step)
 			=> (sign, size) => step(sign);
 
+		/// <summary>The same for a step that answers whether it moved the value (a slider line:
+		/// see <c>GraphNodes.Slider</c>).</summary>
+		public static Func<int, AdjustStep, bool> OneSize(Func<int, bool> step)
+			=> (sign, size) => step(sign);
+
 		/// <summary>A value with a fine and a coarse step: <see cref="AdjustStep.Small"/> is the fine
 		/// one (large = false), every larger size the coarse one (large = true).</summary>
 		public static Action<int, AdjustStep> TwoSizes(Action<int, bool> step)

@@ -92,7 +92,7 @@ namespace OniAccess.Screens.ModMenu {
 					break;
 				case IntSetting s:
 					node = GraphNodes.Slider(label, () => Value(s, Number(s)), (sign, size) => StepNumber(s, sign, size));
-					node.OnActivate = () => StepNumber(s, 1, AdjustStep.Small);
+					node.OnActivate = () => node.OnAdjust(1, AdjustStep.Small);
 					// Enter steps the value too, and the value is spoken after it.
 					break;
 				case ChoiceSetting s:
@@ -137,10 +137,12 @@ namespace OniAccess.Screens.ModMenu {
 			Press.Sound("HUD_Click");
 		}
 
-		private static void StepNumber(IntSetting setting, int sign, AdjustStep size) {
+		private static bool StepNumber(IntSetting setting, int sign, AdjustStep size) {
+			int before = setting.Value;
 			int target = setting.Value + sign * StepOf(setting.Percent, setting.Step, size);
 			setting.Set(target);
 			Press.Sound(Set.SliderSound(setting.Value, setting.Min, setting.Max, sign));
+			return setting.Value != before;
 		}
 
 		// 1.8.2's two kinds of number: whole numbers from 0 to 100 (the voice's rate

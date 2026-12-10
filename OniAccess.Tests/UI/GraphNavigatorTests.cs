@@ -556,6 +556,21 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AStepThatCannotSayWhetherItMovedIsSilentWhenTheValueReadsAsBefore() {
+			int value = 9;
+			System.Action<int, AdjustStep> clamp = (sign, step) => value = Math.Max(0, Math.Min(10, value + sign));
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("s"), GraphNodes.Slider(() => "Size", () => value.ToString(), clamp)),
+			});
+			_nav.Take();
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.right");
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;
 			_nav = new NavKit(new TestScreen {

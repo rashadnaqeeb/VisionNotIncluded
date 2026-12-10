@@ -179,11 +179,16 @@ namespace OniAccess.UI {
 		/// navigation, so a slider is never a table cell. The value is spoken after each step. A
 		/// value with fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/> or
 		/// <see cref="Adjust.TwoSizes"/>.</summary>
+		/// <remarks>For a step that cannot tell whether it moved the value: a step after which
+		/// the value reads as before counts as one at the end. It plays no boundary sound of its
+		/// own; prefer the overload below. Kept for the sandbox brush sliders until they step
+		/// through <c>Set.SliderStep</c>.</remarks>
 		public static NodeVtable Slider(Func<string> label, Func<string> value, Action<int, AdjustStep> adjust,
 			Func<bool> enabled = null, Func<string> disabledReason = null) =>
 			Slider(label, value, (sign, step) => {
+				string before = value?.Invoke();
 				adjust?.Invoke(sign, step);
-				return true;
+				return value?.Invoke() != before;
 			}, enabled, disabledReason);
 
 		/// <summary>A slider whose step says whether it moved the value: <paramref name="adjust"/>

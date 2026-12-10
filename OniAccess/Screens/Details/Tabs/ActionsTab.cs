@@ -253,13 +253,17 @@ namespace OniAccess.Screens.Details {
 
 		// One step up or down, by a click on the game's own button for the new
 		// priority: it sets the priority and plays the game's confirm sound. At
-		// either end nothing is pressed.
-		private static void StepPriority(PriorityScreen screen, Prioritizable prioritizable, int sign) {
+		// either end nothing is pressed, and the slider's boundary sound plays.
+		private static bool StepPriority(PriorityScreen screen, Prioritizable prioritizable, int sign) {
 			int at = StepOf(screen, prioritizable.GetMasterPriority());
 			int to = Mathf.Clamp(at + sign, 0, EmergencyStep);
-			if (to == at) return;
+			if (to == at) {
+				Press.Sound(Set.SliderSound(at, 0, EmergencyStep, sign));
+				return false;
+			}
 			if (!Press.Click(PriorityButtonAt(screen, to).toggle))
 				Log.Error("The user menu's priority button for step " + to + " is not there to be pressed");
+			return true;
 		}
 
 		private static PriorityButton PriorityButtonAt(PriorityScreen screen, int step) =>
