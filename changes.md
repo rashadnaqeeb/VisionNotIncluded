@@ -2,6 +2,47 @@
 
 ## Unreleased changes since 1.8.2
 
+* Every mod key can be changed in Settings (F12), under Key bindings at the end, and the help (?) always names the keys you have.
+* Settings from 1.8.2 carry over only for speech and your custom scanner categories. Everything else, including footstep, verbosity and earcon settings, returns to its default.
+* Escape closes Settings at once from any depth.
+* Settings has a new Game events section, with a switch for each thing the mod announces on its own.
+* Earcon volumes are set in whole percents, 0 to 200.
+* Speech goes through the Loadstar library, with the old speech engine as a fallback if Loadstar cannot speak.
+* The game's crash dialog is read even when the mod itself has failed.
+* The mod needs game build U60-766861 or later.
+* The scanner is always up to date, so there is no rescan key. End says the distance and direction to the current entry without moving, and Shift+Home does nothing.
+* Home on a scanner entry you are already on says "here".
+* Ctrl+PageUp/Down leaves a scanner search. Escape only closes the search prompt.
+* The scanner lists transit tube runs and tube orders, puts Spaced Out rocket modules under Rocketry, and lists buildings it does not know under Buildings, Miscellaneous.
+* Arrows at the world's edge, Backspace with nowhere to return to, and the cursor size keys at their limits now say why nothing happened.
+* Ctrl, Alt and Shift with an arrow must be pressed alone: Ctrl+Shift+Arrow no longer skips.
+* A reads the game's own name for the biome.
+* The unarmed trap status is read in the Farming overlay too, and the Pixel Pack's leftmost cell is read.
+* Starting or ending the Harvest or Priority tool no longer says "default view".
+* Errand lines no longer repeat a word, such as "Dig" instead of "Dig, Dig".
+* Moving onto another world plays the cell's sounds once, when the camera settles. A follow's first step is silent, and Enter in Vitals plays the landing earcons.
+* Joint plate connections play pipe shape tones only in the Power overlay. Automation bridge ends now play a tone, and planned bridge ends do not.
+* On the details screen, Ctrl+B and a Copy line in the Actions tab copy the building.
+* Selecting something always starts on its Status tab.
+* Condition lines read the condition, then "met" or not.
+* Shuffle name is offered only while renaming, as the game shows it.
+* A switch waiting for a duplicant to toggle it says the state it will have, then "pending".
+* The Ice Maker and Water Cooler list one line per option instead of a picker.
+* The recipe queue has no Change recipe list; Tab and Shift+Tab change recipe.
+* The disinfect threshold's slider and number field are one line.
+* Receptacles say "1 item", not "1 items".
+* The research and skills trees are grids: each row is a tier. Left/Right walk the tier, Up/Down stay in the category, Ctrl+Up/Down change tier, and Shift+Up/Down go to prerequisites and to what a tech or skill leads to.
+* Space on the research screen no longer jumps to the tree.
+* Boosters on the skills screen have Assign and Unassign buttons on their row, reached with Left/Right, instead of Plus and Minus.
+* In the resource and diagnostics browsers, Left goes back instead of Backspace.
+* Type-ahead tries the group you are in first.
+* On the base game starmap, Space launches the rocket the game has selected, and destinations are picked by pressing the game's planet.
+* Leaving the printerceptor, or a destination pick started from a building, selects the building again.
+* Cancelling Reject All on the printing pod returns to Reject All.
+* Words the game writes in brackets, such as "[Food Poisoning]", are read. Key names in brackets are read without them, and a key hint at the end of a tooltip names the mod's key where the mod has taken the game's.
+* The save screen reads a save's time and date as two parts.
+* Notifications still standing are announced again when the mod is switched back on.
+
 ## 1.8.2
 
 * Fixed a Mac speech bug that sometimes led to long paragraphs of text losing the final few sentences.

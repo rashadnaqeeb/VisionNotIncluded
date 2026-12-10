@@ -103,7 +103,7 @@ The Steam Workshop upload is manual: on Windows, point the Oxygen Not Included M
 
 `strings_template.pot` and `translations/*.po` must always carry the same keys in the same order. After adding, removing, or rewording any `LocString`: build, launch the game once so it regenerates the template in the game's `mods/strings_templates/` folder, then run `python3 sync-translations.py` (Mac and Windows). It copies the template into the repo, rewrites every `.po` to match it, and lists the keys whose `msgstr` is empty; translate those, then rerun with `--check` to confirm nothing is left. Entries whose English changed are blanked (the game speaks a stale `msgstr` verbatim; an empty one falls back to English) and keep the old text as `#|` comment lines until retranslated.
 
-`StringsKeyTests` fails when a key in `strings_template.pot` is gone from the code or its English changed, unless `OniAccess.Tests/strings-removed.txt` lists it with the reason; a released key that is removed or reworded goes there. Once the template is regenerated, the test reports the lines there that no longer apply; delete them.
+`strings_template.pot` is the template the game last generated, the one every `.po` is synced to. `StringsKeyTests` fails when a key in it is gone from the code or its English changed, unless `OniAccess.Tests/strings-removed.txt` lists it with the reason: a key removed or reworded since the last sync goes there, so the loss of its translations is deliberate. Once `sync-translations.py` has synced a new template, the test reports the lines there that no longer apply; delete them.
 
 ## Changelog
 
