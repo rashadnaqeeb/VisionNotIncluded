@@ -28,8 +28,9 @@ namespace OniAccess.Map.Building {
 
 		/// <summary>The categories the plan screen shows, in plan order, each
 		/// with its buildings. A category is left out when the save's DLC
-		/// excludes it, when the game hides it until something in it is
-		/// researched and nothing is, and when none of its buildings is listed.</summary>
+		/// excludes it, and when the game hides it until something in it is
+		/// researched and nothing is. A category the game shows with nothing
+		/// researched in it yet is listed empty.</summary>
 		public static List<Category> Categories() {
 			var result = new List<Category>();
 			foreach (var planInfo in TUNING.BUILDINGS.PLANORDER) {
@@ -37,7 +38,7 @@ namespace OniAccess.Map.Building {
 				if (planInfo.hideIfNotResearched && !AnyResearched(planInfo)) continue;
 				var category = new Category { Id = planInfo.category };
 				category.Subcategories.AddRange(Subcategories(planInfo));
-				if (category.Subcategories.Count > 0) result.Add(category);
+				result.Add(category);
 			}
 			return result;
 		}

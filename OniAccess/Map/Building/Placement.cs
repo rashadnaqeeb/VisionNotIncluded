@@ -52,6 +52,10 @@ namespace OniAccess.Map.Building {
 			}
 		}
 
+		/// <summary>Whether a tool is one of the game's building tools.</summary>
+		internal static bool IsBuildingTool(InterfaceTool tool) =>
+			tool is BuildTool || tool is PrebuildTool || tool is BaseUtilityBuildTool;
+
 		private static bool InPrebuild => PlayerController.Instance.ActiveTool is PrebuildTool;
 
 		private static bool BuildToolActive => PlayerController.Instance.ActiveTool is BuildTool;
@@ -147,7 +151,6 @@ namespace OniAccess.Map.Building {
 			// Escape, a right click, or another tool: the game ended the placement.
 			MapInput.PlaySound("Tile_Cancel");
 			Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.CANCELED, SpeechKind.KeyAnswer);
-			MapOverlay.QueueNext();
 		}
 
 		private static void ResetSession() {
@@ -172,17 +175,13 @@ namespace OniAccess.Map.Building {
 			// recipe and its category when the select tool comes on.
 			SelectTool.Instance.Activate();
 			if (sound) MapInput.PlaySound("Tile_Cancel");
-			MapOverlay.QueueNext();
 		}
 
 		// After a click: a building the world may hold only one of ends the
 		// tool (BuildTool.PostProcessBuild turns on the select tool), and the
 		// "placed" just spoken is all there is to say.
 		private static void AfterClick() {
-			if (ActiveDef() == null) {
-				_leaveQuietly = true;
-				MapOverlay.QueueNext();
-			}
+			if (ActiveDef() == null) _leaveQuietly = true;
 		}
 
 		// The game's reason the building cannot be built, as its hover card shows it.

@@ -118,4 +118,19 @@ namespace OniAccess.Map.Building {
 			def.ReplacementLayer != ObjectLayer.NumLayers ? Grid.Objects[cell, (int)def.ReplacementLayer] : null,
 		};
 	}
+
+	/// <summary>
+	/// A building tool coming on or going off. The game switches the overlay
+	/// inside this call (a building's own view on the way in, the default
+	/// view on the way out), before the mode can say the building or
+	/// "canceled"; the overlay's name is queued behind that line.
+	/// </summary>
+	[HarmonyPatch(typeof(PlayerController), nameof(PlayerController.ActivateTool))]
+	internal static class PlayerController_ActivateTool_Patch {
+		private static void Prefix(PlayerController __instance, InterfaceTool tool) {
+			if (!ModToggle.IsEnabled || __instance.activeTool == tool) return;
+			if (Placement.IsBuildingTool(__instance.activeTool) != Placement.IsBuildingTool(tool))
+				OniAccess.Map.Cursor.MapOverlay.QueueNext();
+		}
+	}
 }
