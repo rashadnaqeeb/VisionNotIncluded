@@ -1,27 +1,23 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
+namespace OniAccess.Map.Tools.Sections {
 	/// <summary>
-	/// The extent of the sandbox Fill tool, appended last to the cursor
-	/// readout like BuildExtentSection: how many connected cells share the
-	/// cursor cell's element, and which element that is. Mirrors the highlight
-	/// sighted players see before clicking. The element is named because the
-	/// glance suppresses it under a foundation tile, and a fill started on a
-	/// tile replaces every connected tile of that material, dropping the
-	/// buildings that stood on them.
+	/// The extent of the sandbox fill tool, last in the readout: how many
+	/// connected cells share the cursor cell's element, and which element, as
+	/// the highlight a sighted player sees before clicking. The element is named
+	/// because the readout leaves it out under a tile, and a fill started on a
+	/// tile replaces every connected tile of that material.
 	/// </summary>
-	public class FloodFillSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var tool = PlayerController.Instance.ActiveTool as SandboxFloodTool;
-			if (tool == null) return System.Array.Empty<string>();
-			return new[] { Describe(tool, cell) };
+	public sealed class FloodFillSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
+			if (PlayerController.Instance.ActiveTool is SandboxFloodTool tool) into.Add(Describe(tool, cell));
 		}
 
 		/// <summary>
-		/// The cells a fill started at <paramref name="cell"/> would replace.
-		/// Syncs the tool's mouse cell first: its flood criteria compare against
-		/// the last mouse position, and the tile cursor's mouse lock only lands
-		/// on the new cell a frame after the cursor moves.
+		/// The cells a fill started at the cell would replace. Moves the tool's
+		/// mouse cell there first: its flood compares against the last mouse
+		/// position, and the cursor's mouse lock reaches the tool a frame later.
 		/// </summary>
 		internal static int FillCount(SandboxFloodTool tool, int cell) {
 			tool.OnMouseMove(Grid.CellToPosCCC(cell, Grid.SceneLayer.Move));
@@ -31,9 +27,9 @@ namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
 		internal static string Describe(SandboxFloodTool tool, int cell) {
 			int count = FillCount(tool, cell);
 			string element = Grid.Element[cell].name;
-			if (count == 1)
-				return string.Format((string)STRINGS.ONIACCESS.SANDBOX.FILL_PREVIEW_ONE, element);
-			return string.Format((string)STRINGS.ONIACCESS.SANDBOX.FILL_PREVIEW, count, element);
+			return count == 1
+				? string.Format(STRINGS.ONIACCESS.SANDBOX.FILL_PREVIEW_ONE, element)
+				: string.Format(STRINGS.ONIACCESS.SANDBOX.FILL_PREVIEW, count, element);
 		}
 	}
 }

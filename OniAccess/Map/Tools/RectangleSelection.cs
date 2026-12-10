@@ -1,16 +1,15 @@
-using System;
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using RectCorners = OniAccess.GameHelpers.RectangleGeometry.RectCorners;
 
-namespace OniAccess.Handlers {
+namespace OniAccess.Map.Tools {
 	/// <summary>
-	/// Two-press rectangle accumulation state machine. Tracks pending
-	/// first corners and completed rectangles. Game-independent: the
-	/// handler validates cells (visibility, big cursor, line mode)
-	/// before calling into this class.
+	/// The rectangles a mode has selected: a pending first corner and the
+	/// completed rectangles, filled or hollow. Pure state: the mode checks the
+	/// cells (fog, the big cursor, line tools) before it calls in. The building
+	/// area's rectangle placement uses it too.
 	/// </summary>
 	public class RectangleSelection {
-		// Moved to OniAccess/Game/RectangleGeometry.cs.
-
 		public enum SetCornerResult { FirstCornerSet, RectangleComplete }
 
 		private int _pendingFirstCorner = Grid.InvalidCell;
@@ -142,23 +141,5 @@ namespace OniAccess.Handlers {
 		}
 
 		public IReadOnlyList<RectCorners> GetRectangles() => _rectangles;
-
-		// ========================================
-		// STATIC HELPERS
-		// ========================================
-
-		// Moved to OniAccess/Game/RectangleGeometry.cs.
-
-		public static void PlayDragSound(string soundName, int tileCount) {
-			try {
-				var pos = Grid.CellToPosCCC(
-					Tiles.TileCursor.Instance.Cell, Grid.SceneLayer.Move);
-				var ev = KFMOD.BeginOneShot(GlobalAssets.GetSound(soundName), pos);
-				ev.setParameterByName("tileCount", tileCount);
-				KFMOD.EndOneShot(ev);
-			} catch (Exception ex) {
-				Util.Log.Warn($"RectangleSelection.PlayDragSound: {ex}");
-			}
-		}
 	}
 }

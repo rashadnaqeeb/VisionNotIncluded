@@ -1,126 +1,73 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.Readout;
+using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class PrioritizeToolSection: ICellSection {
-		private static readonly int[] Layers = {
-			(int)ObjectLayer.Building,
-			(int)ObjectLayer.FoundationTile,
-			(int)ObjectLayer.Gantry,
-			(int)ObjectLayer.Wire,
-			(int)ObjectLayer.WireConnectors,
-			(int)ObjectLayer.LiquidConduit,
-			(int)ObjectLayer.LiquidConduitConnection,
-			(int)ObjectLayer.GasConduit,
-			(int)ObjectLayer.GasConduitConnection,
-			(int)ObjectLayer.SolidConduit,
-			(int)ObjectLayer.SolidConduitConnection,
-			(int)ObjectLayer.LogicGate,
-			(int)ObjectLayer.LogicWire,
-			(int)ObjectLayer.Backwall,
-			(int)ObjectLayer.DigPlacer,
-			(int)ObjectLayer.MopPlacer,
-			(int)ObjectLayer.Pickupables,
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>Each errand on the cell the priority tool's filters allow, items
+	/// included, with its priority: "dig order, priority 5", "constructing
+	/// Ladder priority 5", "marked for sweep, priority 5", "Ladder priority 5".</summary>
+	public sealed class PrioritizeToolSection: CellSection {
+		private static readonly ObjectLayer[] Layers = {
+			ObjectLayer.Building, ObjectLayer.FoundationTile, ObjectLayer.Gantry,
+			ObjectLayer.Wire, ObjectLayer.WireConnectors,
+			ObjectLayer.LiquidConduit, ObjectLayer.LiquidConduitConnection,
+			ObjectLayer.GasConduit, ObjectLayer.GasConduitConnection,
+			ObjectLayer.SolidConduit, ObjectLayer.SolidConduitConnection,
+			ObjectLayer.LogicGate, ObjectLayer.LogicWire, ObjectLayer.Backwall,
+			ObjectLayer.DigPlacer, ObjectLayer.MopPlacer, ObjectLayer.Pickupables,
 		};
 
-		private static readonly int[] BuildingLayers = {
-			(int)ObjectLayer.Building,
-			(int)ObjectLayer.FoundationTile,
-			(int)ObjectLayer.Backwall,
-		};
-
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
-			var tokens = new List<string>();
-			var seen = new HashSet<UnityEngine.GameObject>();
-			foreach (int layer in Layers) {
-				var go = Grid.Objects[cell, layer];
-				if (go == null) continue;
-				if (!seen.Add(go)) continue;
-
-				if (layer == (int)ObjectLayer.Pickupables) {
-					var pickupable = go.GetComponent<Pickupable>();
-					if (pickupable == null) continue;
-					var item = pickupable.objectLayerListItem;
-					while (item != null) {
-						var obj = item.gameObject;
-						item = item.nextItem;
-						if (obj == null) continue;
-						if (obj.GetComponent<MinionIdentity>() != null) continue;
-						ReadPrioritizable(obj, tool, tokens);
-					}
-				} else {
-					if (ReadPrioritizable(go, tool, tokens)
-						&& System.Array.IndexOf(BuildingLayers, layer) >= 0)
-						ctx.Claimed.Add(go);
+			var seen = new HashSet<GameObject>();
+			foreach (var layer in Layers) {
+				var go = Grid.Objects[cell, (int)layer];
+				if (go == null || !seen.Add(go)) continue;
+				if (layer != ObjectLayer.Pickupables) {
+					if (ReadErrand(go, tool, into) && IsBuildingLayer(layer)) ctx.Claim(go);
+					continue;
+				}
+				var pickupable = go.GetComponent<Pickupable>();
+				if (pickupable == null) continue;
+				for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
+					var obj = item.gameObject;
+					if (obj == null || obj.GetComponent<MinionIdentity>() != null) continue;
+					ReadErrand(obj, tool, into);
 				}
 			}
-			return tokens;
 		}
 
-		private static bool ReadPrioritizable(UnityEngine.GameObject go,
-			FilteredDragTool tool, List<string> tokens) {
-			if (tool != null) {
-				string filterLayer = tool.GetFilterLayerFromGameObject(go);
-				if (!tool.IsActiveLayer(filterLayer)) return false;
-			}
-
+		private static bool ReadErrand(GameObject go, FilteredDragTool tool, List<string> into) {
+			if (tool != null && !tool.IsActiveLayer(tool.GetFilterLayerFromGameObject(go))) return false;
 			var pri = go.GetComponent<Prioritizable>();
 			if (pri == null || !pri.showIcon || !pri.IsPrioritizable()) return false;
-
-			string priority = Widgets.PriorityWidget.FormatPriority(
-				pri.GetMasterPriority());
-
-			var diggable = go.GetComponent<Diggable>();
-			if (diggable != null) {
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, priority));
-				return true;
+			string priority = PriorityFormat.FormatPriority(pri.GetMasterPriority());
+			var sel = go.GetComponent<KSelectable>();
+			string name = sel != null ? sel.GetName() : "";
+			if (go.GetComponent<Diggable>() != null) {
+				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, priority));
+			} else if (go.GetComponent<Constructable>() != null) {
+				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
+					string.Format(STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name), priority));
+			} else if (go.GetComponent<Deconstructable>() is Deconstructable d && d.IsMarkedForDeconstruction()) {
+				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
+					string.Format(STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name), priority));
+			} else if (go.GetComponent<Clearable>() != null) {
+				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, priority));
+			} else if (go.GetComponent<Moppable>() != null) {
+				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY, priority));
+			} else if (sel != null) {
+				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY, name, priority));
+			} else {
+				return false;
 			}
-
-			var constructable = go.GetComponent<Constructable>();
-			if (constructable != null) {
-				var sel = go.GetComponent<KSelectable>();
-				string name = sel != null ? sel.GetName() : "";
-				string label = string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY, label, priority));
-				return true;
-			}
-
-			var deconstructable = go.GetComponent<Deconstructable>();
-			if (deconstructable != null && deconstructable.IsMarkedForDeconstruction()) {
-				var sel = go.GetComponent<KSelectable>();
-				string name = sel != null ? sel.GetName() : "";
-				string label = string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name);
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY, label, priority));
-				return true;
-			}
-
-			var clearable = go.GetComponent<Clearable>();
-			if (clearable != null) {
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, priority));
-				return true;
-			}
-
-			var moppable = go.GetComponent<Moppable>();
-			if (moppable != null) {
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY, priority));
-				return true;
-			}
-
-			var sel2 = go.GetComponent<KSelectable>();
-			if (sel2 != null) {
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
-					sel2.GetName(), priority));
-				return true;
-			}
-			return false;
+			return true;
 		}
+
+		// A building, tile or backwall read here is not read again by the
+		// overlay's building section.
+		private static bool IsBuildingLayer(ObjectLayer layer) =>
+			layer == ObjectLayer.Building || layer == ObjectLayer.FoundationTile || layer == ObjectLayer.Backwall;
 	}
 }

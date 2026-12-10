@@ -1,17 +1,18 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class MopToolSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var mopGo = Grid.Objects[cell, (int)ObjectLayer.MopPlacer];
-			if (mopGo == null) return System.Array.Empty<string>();
-			if (mopGo.GetComponent<Moppable>() == null) return System.Array.Empty<string>();
-			var pri = mopGo.GetComponent<Prioritizable>();
-			if (pri != null)
-				return new[] { string.Format(
-					(string)STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY,
-					Widgets.PriorityWidget.FormatPriority(pri.GetMasterPriority())) };
-			return new[] { (string)STRINGS.ONIACCESS.TOOLS.MOP_ORDER };
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>"mop order" with its priority, on a cell marked for mopping.</summary>
+	public sealed class MopToolSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
+			var mop = Grid.Objects[cell, (int)ObjectLayer.MopPlacer];
+			if (mop == null || mop.GetComponent<Moppable>() == null) return;
+			ctx.Claim(mop);
+			var pri = mop.GetComponent<Prioritizable>();
+			into.Add(pri != null
+				? string.Format(STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY, PriorityFormat.FormatPriority(pri.GetMasterPriority()))
+				: (string)STRINGS.ONIACCESS.TOOLS.MOP_ORDER);
 		}
 	}
 }

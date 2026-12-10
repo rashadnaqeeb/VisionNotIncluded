@@ -1,16 +1,18 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class HarvestToolSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>A plant's harvest setting, in the words of the harvest tool's
+	/// own modes: "when ready" or "do not harvest".</summary>
+	public sealed class HarvestToolSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var go = Grid.Objects[cell, (int)ObjectLayer.Building];
-			if (go == null) return System.Array.Empty<string>();
+			if (go == null) return;
 			var harvestable = go.GetComponent<HarvestDesignatable>();
-			if (harvestable == null) return System.Array.Empty<string>();
-
-			if (harvestable.MarkedForHarvest)
-				return new[] { (string)Strings.Get("STRINGS.UI.TOOLS.FILTERLAYERS." + OniAccess.Handlers.Tools.ToolFilterHandler.HarvestWhenReadyKey + ".NAME") };
-			return new[] { (string)Strings.Get("STRINGS.UI.TOOLS.FILTERLAYERS." + OniAccess.Handlers.Tools.ToolFilterHandler.DoNotHarvestKey + ".NAME") };
+			if (harvestable == null) return;
+			into.Add(harvestable.MarkedForHarvest
+				? (string)STRINGS.UI.TOOLS.FILTERLAYERS.HARVEST_WHEN_READY.NAME
+				: (string)STRINGS.UI.TOOLS.FILTERLAYERS.DO_NOT_HARVEST.NAME);
 		}
 	}
 }

@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using OniAccess.Input;
+using OniAccess.Map.Cursor;
+using OniAccess.Screens;
+using OniAccess.Speech;
+using OniAccess.Util;
+using Screen = OniAccess.Screens.Screen;
+
+namespace OniAccess.Map.Tools {
+	/// <summary>
+	/// What the mod does while one of the game's tools is active: its keys, its
+	/// line on arrival, its selection. One mode per game tool, made when the
+	/// game's tool turns on, however it was turned on (the game's hotkey, the
+	/// action menu, a details screen button), and dropped when the tool ends.
+	/// </summary>
+	internal abstract class ToolMode {
+		protected ToolMode(InterfaceTool tool) {
+			Tool = tool;
+		}
+
+		/// <summary>The game's tool, a reference to the live component.</summary>
+		public InterfaceTool Tool { get; }
+
+		/// <summary>The mode's keys.</summary>
+		public abstract IReadOnlyList<InputCategory> Categories { get; }
+
+		/// <summary>What is said when the tool turns on, read from the live tool.</summary>
+		public abstract string Announcement();
+
+		/// <summary>The first corner of a rectangle being dragged out, or <c>Grid.InvalidCell</c>.</summary>
+		public virtual int PendingCorner => Grid.InvalidCell;
+
+		/// <summary>Whether the cell is in the mode's selection.</summary>
+		public virtual bool IsCellSelected(int cell) => false;
+
+		/// <summary>Whether the tool was chosen on the game's toolbar (its
+		/// button, its hotkey or the action menu), read when the mode began.</summary>
+		public bool FromToolbar { get; set; }
+
+		/// <summary>Whether the game plays its own sound when the player cancels
+		/// this tool with the game's Escape: it does for a tool of the toolbar
+		/// (<c>ToolMenu.OnKeyDown</c>), and leaves a tool armed from a selected
+		/// object silent.</summary>
+		public virtual bool GameSoundsOnCancel => FromToolbar;
+
+		/// <summary>The mode has just begun, before its line is spoken.</summary>
+		public virtual void Started() { }
+
+		/// <summary>The mode has ended, by the tool ending or the mode's own exit.</summary>
+		public virtual void Stopped() { }
+
+		/// <summary>The cursor moved to a cell.</summary>
+		public virtual void CursorMoved(int cell) { }
+
+		/// <summary>Every frame while the mode is current.</summary>
+		public virtual void Tick() { }
+	}
+
+	/// <summary>
+	/// Follows the game's active tool every frame and keeps the mode for it.
+	/// Nothing is hooked: the active tool is read from
+	/// <c>PlayerController.ActiveTool</c>, so no way of turning a tool on or
+	/// off is missed.
+	/// </summary>
+	internal static class ToolModes {
+		/// <summary>The mode of the tool that is active now, or null.</summary>
+		public static ToolMode Current { get; private set; }
+
+		// The action menu chose a tool whose mode is picked first (harvest): the
+		// mode opens its filter menu in place of saying its line.
+		private static System.Type _pickModeFirst;
+
+		/// <summary>Every frame of a loaded game.</summary>
+		public static void Tick() {
+			var tool = TileCursor.GameReady ? PlayerController.Instance.ActiveTool : null;
+			if (Current != null && !ReferenceEquals(Current.Tool, tool))
+				End(cancelled: tool is SelectTool);
+			if (Current == null && tool != null) {
+				var mode = Make(tool);
+				if (mode != null) Start(mode);
+			}
+			Current?.Tick();
+		}
+
+		// The mode for a tool, or null for a tool that is not this area's: the
+		// select tool, and the building tools, which are placement's.
+		private static ToolMode Make(InterfaceTool tool) {
+			if (tool is SelectTool) return null;
+			if (SandboxMode.Handles(tool)) return new SandboxMode(tool);
+			if (tool is CopySettingsTool || tool is MoveToLocationTool || tool is PlaceTool) return new ArmedToolMode(tool);
+			if (tool is BuildTool || tool is BaseUtilityBuildTool) return null;
+			if (tool is DragTool drag) return new DragToolMode(drag);
+			return null;
+		}
+
+		private static void Start(ToolMode mode) {
+			Current = mode;
+			mode.FromToolbar = ToolMenu.Instance.currentlySelectedTool != null;
+			mode.Started();
+			if (_pickModeFirst != null && _pickModeFirst == mode.Tool.GetType()) {
+				_pickModeFirst = null;
+				FilterMenu.OpenToPickMode();
+				return;
+			}
+			_pickModeFirst = null;
+			Tts.Speak(mode.Announcement(), SpeechKind.KeyAnswer);
+		}
+
+		// The tool has ended under the mode. When the game went back to the
+		// select tool (its Escape, a right click, Tab to the action menu), the
+		// player cancelled the tool.
+		private static void End(bool cancelled) {
+			var mode = Current;
+			Current = null;
+			mode.Stopped();
+			if (cancelled) {
+				if (!mode.GameSoundsOnCancel) MapInput.PlaySound("Tile_Cancel");
+				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
+			}
+			MapOverlay.QueueNext();
+		}
+
+		/// <summary>
+		/// The mode's own exit, after it has said its last line: the tool is
+		/// turned off as the game's Escape turns it off (<c>ToolMenu.OnKeyDown</c>:
+		/// the tool menu's selection is cleared, then the select tool comes on),
+		/// without the cancel sound and without "canceled". The game's tool menu
+		/// ignores a choice of the tool it has selected, so its selection must be
+		/// cleared for the same tool to be chosen again.
+		/// </summary>
+		public static void Leave() {
+			var mode = Current;
+			if (mode == null) return;
+			Current = null;
+			mode.Stopped();
+			MapOverlay.QueueNext();
+			ToolMenu.Instance.ClearSelection();
+			if (!(PlayerController.Instance.ActiveTool is SelectTool)) SelectTool.Instance.Activate();
+		}
+
+		/// <summary>The next time this tool turns on, its mode is picked before
+		/// anything is said (harvest from the action menu).</summary>
+		public static void PickModeFirst(System.Type toolType) => _pickModeFirst = toolType;
+
+		internal static void CursorMoved(CursorMoved move) => Current?.CursorMoved(move.Cell);
+
+		/// <summary>The module is going: forget the mode without touching the game.</summary>
+		internal static void Reset() {
+			Current = null;
+			_pickModeFirst = null;
+		}
+	}
+
+	/// <summary>
+	/// The tool's mode as a screen over the map. It has no lines: it shares the
+	/// keyboard with the map, its keys come first, and every other map key and
+	/// the cursor stay live. When it gets the focus back (a filter menu
+	/// closed), the tool's line is said again with what changed.
+	/// </summary>
+	internal sealed class ToolModeScreen: Screen {
+		private static readonly InputCategory[] None = new InputCategory[0];
+
+		public override string Key => "ToolMode";
+		public override int Layer => Layers.Base + 1;
+		public override bool Exclusive => false;
+		public override bool StartUnfocused => true;
+		public override bool AllowsTypeahead => false;
+		public override IReadOnlyList<InputCategory> InputCategories => ToolModes.Current?.Categories ?? None;
+
+		public override bool IsActive() => ToolModes.Current != null;
+
+		public override void OnFocus() {
+			// On arrival the mode has spoken already, as the answer to the key
+			// that turned the tool on.
+			var mode = ToolModes.Current;
+			if (ScreenManager.Regained && mode != null) Tts.Speak(mode.Announcement(), SpeechKind.ScreenChange);
+		}
+	}
+
+	/// <summary>The sounds the tool modes play that the game plays for a mouse.</summary>
+	internal static class ToolSounds {
+		/// <summary>A tool's drag sound at the cursor, with the game's
+		/// <c>tileCount</c> parameter.</summary>
+		public static void Drag(string sound, int tileCount) {
+			string path = GlobalAssets.GetSound(sound);
+			if (path == null) {
+				Log.Warn("ToolSounds: no sound named " + sound);
+				return;
+			}
+			var ev = KFMOD.BeginOneShot(path, Grid.CellToPosCCC(TileCursor.Cell, Grid.SceneLayer.Move));
+			ev.setParameterByName("tileCount", tileCount);
+			KFMOD.EndOneShot(ev);
+		}
+	}
+}

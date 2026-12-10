@@ -1,38 +1,32 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class DisconnectToolSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>The utilities on the cell the disconnect tool's filters allow:
+	/// "liquid", "gas", "solid", "wire".</summary>
+	public sealed class DisconnectToolSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
-			var tokens = new List<string>();
-			ReadConduit(cell, ConduitType.Liquid, ObjectLayer.LiquidConduit, tool, tokens);
-			ReadConduit(cell, ConduitType.Gas, ObjectLayer.GasConduit, tool, tokens);
-			ReadConduit(cell, ConduitType.Solid, ObjectLayer.SolidConduit, tool, tokens);
-			ReadPowerConnection(cell, tool, tokens);
-			return tokens;
+			ReadConduit(cell, ConduitType.Liquid, ObjectLayer.LiquidConduit, tool, into);
+			ReadConduit(cell, ConduitType.Gas, ObjectLayer.GasConduit, tool, into);
+			ReadConduit(cell, ConduitType.Solid, ObjectLayer.SolidConduit, tool, into);
+			if ((tool == null || tool.IsActiveLayer(ObjectLayer.Wire)) && Grid.Objects[cell, (int)ObjectLayer.Wire] != null)
+				into.Add(STRINGS.ONIACCESS.GLANCE.WIRE);
 		}
 
-		private static void ReadConduit(int cell, ConduitType type, ObjectLayer layer,
-			FilteredDragTool tool, List<string> tokens) {
+		private static void ReadConduit(int cell, ConduitType type, ObjectLayer layer, FilteredDragTool tool, List<string> into) {
 			if (tool != null && !tool.IsActiveLayer(layer)) return;
 			var flow = Conduit.GetFlowManager(type);
-			if (flow == null || !flow.HasConduit(cell)) return;
-			tokens.Add(ConduitName(type));
+			if (flow != null && flow.HasConduit(cell)) into.Add(ConduitName(type));
 		}
 
-		private static void ReadPowerConnection(int cell, FilteredDragTool tool, List<string> tokens) {
-			if (tool != null && !tool.IsActiveLayer(ObjectLayer.Wire)) return;
-			var go = Grid.Objects[cell, (int)ObjectLayer.Wire];
-			if (go != null)
-				tokens.Add((string)STRINGS.ONIACCESS.GLANCE.WIRE);
-		}
-
+		/// <summary>"liquid", "gas" or "solid".</summary>
 		internal static string ConduitName(ConduitType type) {
 			switch (type) {
-				case ConduitType.Liquid: return (string)STRINGS.ONIACCESS.GLANCE.CONDUIT_LIQUID;
-				case ConduitType.Gas: return (string)STRINGS.ONIACCESS.GLANCE.CONDUIT_GAS;
-				case ConduitType.Solid: return (string)STRINGS.ONIACCESS.GLANCE.CONDUIT_SOLID;
-				default: return (string)STRINGS.ONIACCESS.GLANCE.UNKNOWN_ELEMENT;
+				case ConduitType.Liquid: return STRINGS.ONIACCESS.GLANCE.CONDUIT_LIQUID;
+				case ConduitType.Gas: return STRINGS.ONIACCESS.GLANCE.CONDUIT_GAS;
+				case ConduitType.Solid: return STRINGS.ONIACCESS.GLANCE.CONDUIT_SOLID;
+				default: return STRINGS.ONIACCESS.GLANCE.UNKNOWN_ELEMENT;
 			}
 		}
 	}

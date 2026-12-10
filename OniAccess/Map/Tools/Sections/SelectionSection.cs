@@ -1,14 +1,16 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class SelectionSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var toolHandler = OniAccess.Handlers.Tools.ToolHandler.Instance;
-			var buildHandler = OniAccess.Handlers.Build.BuildToolHandler.Instance;
-			if ((toolHandler != null && toolHandler.IsCellSelected(cell))
-				|| (buildHandler != null && buildHandler.IsCellSelected(cell)))
-				return new[] { (string)STRINGS.ONIACCESS.STATES.SELECTED };
-			return System.Array.Empty<string>();
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>"selected" for a cell in the tool's selection: every cell of a
+	/// filled rectangle, the edges of a hollow one. The selection is the
+	/// player's own, so it is said in the fog too.</summary>
+	public sealed class SelectionSection: ICellSection {
+		public SectionVisibility Visibility => SectionVisibility.Always;
+
+		public void Read(int cell, CellContext ctx, List<string> into) {
+			var mode = ToolModes.Current;
+			if (mode != null && mode.IsCellSelected(cell)) into.Add(STRINGS.ONIACCESS.STATES.SELECTED);
 		}
 	}
 }

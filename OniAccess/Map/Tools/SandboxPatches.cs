@@ -1,39 +1,43 @@
 using HarmonyLib;
-using OniAccess.Handlers.Sandbox;
-using OniAccess.Input;
+using OniAccess.Events;
+using OniAccess.Map.Cursor;
 
-namespace OniAccess.Patches {
-	/// <summary>
-	/// Harmony patches for sandbox mode accessibility:
-	/// - Announces sandbox toggle via Game.SandboxModeActive setter
-	/// - Triggers parameter menu rediscovery on RefreshDisplay
-	/// </summary>
+namespace OniAccess.Map.Tools {
+	/// <summary>"sandbox tools on" and "sandbox tools off", as an event.</summary>
+	internal static class SandboxToggle {
+		public static EventDef Toggled { get; private set; }
 
-	/// <summary>
-	/// Announce sandbox tools on/off when the player toggles with Shift+S.
-	/// Game.SandboxModeActive is a property whose setter fires trigger -1948169901.
-	/// We patch the setter to speak the new state.
-	/// </summary>
-	[HarmonyPatch(typeof(Game), nameof(Game.SandboxModeActive), MethodType.Setter)]
-	internal static class Game_SandboxModeActive_Patch {
-		private static void Postfix(Game __instance) {
-			if (!ModToggle.IsEnabled) return;
-			string announcement = __instance.SandboxModeActive
-				? (string)STRINGS.ONIACCESS.SANDBOX.TOOLS_ON
-				: (string)STRINGS.ONIACCESS.SANDBOX.TOOLS_OFF;
-			Speech.SpeechPipeline.SpeakInterrupt(announcement);
+		// True while the game's tool menu handles a key: its sandbox hotkey is
+		// what turns sandbox mode on and off there, so the line answers that key.
+		internal static bool InHotkey;
+
+		internal static void RegisterEvent() {
+			Toggled = EventRegistry.Register(new EventDef("sandbox_toggled", MapOverlay.Group, () => STRINGS.ONIACCESS.EVENTS.SANDBOX_TOGGLED));
+		}
+
+		internal static void Raise(bool on) {
+			string line = on ? STRINGS.ONIACCESS.SANDBOX.TOOLS_ON : STRINGS.ONIACCESS.SANDBOX.TOOLS_OFF;
+			if (InHotkey) EventDispatcher.RaiseAsAnswer(Toggled, line);
+			else EventDispatcher.Raise(Toggled, line);
+		}
+
+		internal static void Reset() {
+			Toggled = null;
+			InHotkey = false;
 		}
 	}
 
-	/// <summary>
-	/// Trigger widget rediscovery in SandboxParamMenuHandler when the
-	/// parameter menu refreshes its visible rows (on tool change).
-	/// </summary>
-	[HarmonyPatch(typeof(SandboxToolParameterMenu), nameof(SandboxToolParameterMenu.RefreshDisplay))]
-	internal static class SandboxToolParameterMenu_RefreshDisplay_Patch {
-		private static void Postfix() {
-			if (!ModToggle.IsEnabled) return;
-			SandboxParamMenuHandler.OnRefreshDisplay();
-		}
+	/// <summary>The game's sandbox hotkey and the top bar's sandbox button both
+	/// set <c>Game.SandboxModeActive</c>.</summary>
+	[HarmonyPatch(typeof(Game), nameof(Game.SandboxModeActive), MethodType.Setter)]
+	internal static class Game_SandboxModeActive_Patch {
+		private static void Postfix(Game __instance) => SandboxToggle.Raise(__instance.SandboxModeActive);
+	}
+
+	[HarmonyPatch(typeof(ToolMenu), nameof(ToolMenu.OnKeyDown))]
+	internal static class ToolMenu_OnKeyDown_Patch {
+		private static void Prefix() => SandboxToggle.InHotkey = true;
+
+		private static void Finalizer() => SandboxToggle.InHotkey = false;
 	}
 }

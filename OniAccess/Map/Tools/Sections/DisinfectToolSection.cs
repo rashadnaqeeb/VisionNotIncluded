@@ -1,75 +1,37 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
+using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class DisinfectToolSection: ICellSection {
-		private static readonly int[] Layers = {
-			(int)ObjectLayer.Building,
-			(int)ObjectLayer.FoundationTile,
-			(int)ObjectLayer.Pickupables,
-		};
-
-		private static readonly int[] BuildingLayers = {
-			(int)ObjectLayer.Building,
-			(int)ObjectLayer.FoundationTile,
-		};
-
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var tokens = new List<string>();
-			var seen = new HashSet<UnityEngine.GameObject>();
-			foreach (int layer in Layers)
-				ReadLayer(cell, layer, seen, ctx, tokens);
-			return tokens;
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>The building, the tile and each item on the cell that can be
+	/// disinfected: "marked for disinfect", or "name, germ, count" when it
+	/// carries germs.</summary>
+	public sealed class DisinfectToolSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
+			var building = Grid.Objects[cell, (int)ObjectLayer.Building];
+			var tile = Grid.Objects[cell, (int)ObjectLayer.FoundationTile];
+			if (building != null && ReadDisinfectable(building, into)) ctx.Claim(building);
+			if (tile != null && tile != building && ReadDisinfectable(tile, into)) ctx.Claim(tile);
+			var items = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
+			var pickupable = items == null ? null : items.GetComponent<Pickupable>();
+			if (pickupable == null) return;
+			for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem)
+				ReadDisinfectable(item.gameObject, into);
 		}
 
-		private static void ReadLayer(int cell, int layer,
-			HashSet<UnityEngine.GameObject> seen, CellContext ctx,
-			List<string> tokens) {
-			var go = Grid.Objects[cell, layer];
-			if (go == null) return;
-			if (!seen.Add(go)) return;
-
-			if (layer == (int)ObjectLayer.Pickupables) {
-				var pickupable = go.GetComponent<Pickupable>();
-				if (pickupable == null) return;
-				var item = pickupable.objectLayerListItem;
-				while (item != null) {
-					ReadDisinfectable(item.gameObject, -1, ctx, tokens);
-					item = item.nextItem;
-				}
-			} else {
-				ReadDisinfectable(go, layer, ctx, tokens);
-			}
-		}
-
-		private static void ReadDisinfectable(UnityEngine.GameObject go, int layer,
-			CellContext ctx, List<string> tokens) {
+		private static bool ReadDisinfectable(GameObject go, List<string> into) {
 			var disinfectable = go.GetComponent<Disinfectable>();
-			if (disinfectable == null) return;
-
-			bool isBuildingLayer = System.Array.IndexOf(BuildingLayers, layer) >= 0;
-
-			if (IsMarkedForDisinfect(disinfectable)) {
-				tokens.Add((string)STRINGS.ONIACCESS.TOOLS.MARKED_DISINFECT);
-				if (isBuildingLayer) ctx.Claimed.Add(go);
-				return;
+			if (disinfectable == null) return false;
+			var sel = go.GetComponent<KSelectable>();
+			if (sel != null && sel.HasStatusItem(Db.Get().MiscStatusItems.MarkedForDisinfection)) {
+				into.Add(STRINGS.ONIACCESS.TOOLS.MARKED_DISINFECT);
+				return true;
 			}
-
 			var pe = go.GetComponent<PrimaryElement>();
-			if (pe != null && pe.DiseaseCount > 0) {
-				var sel = go.GetComponent<KSelectable>();
-				if (sel == null) return;
-				string diseaseName = GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx);
-				tokens.Add(string.Format(
-					(string)STRINGS.ONIACCESS.TOOLS.DISINFECT_OBJECT,
-					sel.GetName(), diseaseName, pe.DiseaseCount));
-				if (isBuildingLayer) ctx.Claimed.Add(go);
-			}
-		}
-
-		private static bool IsMarkedForDisinfect(Disinfectable disinfectable) {
-			var selectable = disinfectable.GetComponent<KSelectable>();
-			return selectable != null
-				&& selectable.HasStatusItem(Db.Get().MiscStatusItems.MarkedForDisinfection);
+			if (pe == null || pe.DiseaseCount <= 0 || sel == null) return false;
+			into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DISINFECT_OBJECT,
+				sel.GetName(), GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx), pe.DiseaseCount));
+			return true;
 		}
 	}
 }

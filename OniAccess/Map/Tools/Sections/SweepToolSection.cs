@@ -1,46 +1,32 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
-	public class SweepToolSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var tokens = new List<string>();
+namespace OniAccess.Map.Tools.Sections {
+	/// <summary>Each item on the cell that can be swept (not duplicants or
+	/// critters): "marked for sweep" with its priority, or its name.</summary>
+	public sealed class SweepToolSection: CellSection {
+		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-			if (go == null) return tokens;
+			if (go == null) return;
 			var pickupable = go.GetComponent<Pickupable>();
-			if (pickupable == null) return tokens;
-
-			var item = pickupable.objectLayerListItem;
-			while (item != null) {
+			if (pickupable == null) return;
+			for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
 				var obj = item.gameObject;
-				if (obj.GetComponent<MinionIdentity>() != null ||
-					obj.GetComponent<CreatureBrain>() != null) {
-					item = item.nextItem;
-					continue;
-				}
-
+				if (obj.GetComponent<MinionIdentity>() != null || obj.GetComponent<CreatureBrain>() != null) continue;
 				var clearable = obj.GetComponent<Clearable>();
-				if (clearable != null) {
-					if (IsMarkedForClear(clearable)) {
-						var pri = obj.GetComponent<Prioritizable>();
-						if (pri != null)
-							tokens.Add(string.Format(
-								(string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY,
-								Widgets.PriorityWidget.FormatPriority(pri.GetMasterPriority())));
-						else
-							tokens.Add((string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP);
-					} else {
-						var sel = obj.GetComponent<KSelectable>();
-						if (sel != null)
-							tokens.Add(sel.GetName());
-					}
+				if (clearable == null) continue;
+				// Marked for sweeping is the Garbage tag.
+				if (clearable.HasTag(GameTags.Garbage)) {
+					var pri = obj.GetComponent<Prioritizable>();
+					into.Add(pri != null
+						? string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, PriorityFormat.FormatPriority(pri.GetMasterPriority()))
+						: (string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP);
+				} else {
+					var sel = obj.GetComponent<KSelectable>();
+					if (sel != null) into.Add(sel.GetName());
 				}
-				item = item.nextItem;
 			}
-			return tokens;
-		}
-
-		private static bool IsMarkedForClear(Clearable clearable) {
-			return clearable.HasTag(GameTags.Garbage);
 		}
 	}
 }
