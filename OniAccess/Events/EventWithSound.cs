@@ -8,13 +8,10 @@ namespace OniAccess.Events {
 	public sealed class EventWithSound: ModEvent {
 		private readonly string _text;
 		private readonly string _sound;
-		public EventWithSound(EventDef def, string text, string sound, EventPlace? place) : base(def) {
+		public EventWithSound(EventDef def, string text, string sound) : base(def) {
 			_text = text;
 			_sound = sound;
-			Place = place;
 		}
-
-		public override EventPlace? Place { get; }
 
 		public override string GetMessage() {
 			Play(_sound);

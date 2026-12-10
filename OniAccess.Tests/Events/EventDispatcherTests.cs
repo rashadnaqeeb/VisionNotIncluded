@@ -22,8 +22,6 @@ namespace OniAccess.Tests {
 		private sealed class Probe: ModEvent {
 			public string Text = "probe";
 			public bool Seen = true;
-			public bool Quiet;
-			public bool Unkept;
 			public int Asked;
 			public System.Action WhenAsked;
 
@@ -36,8 +34,6 @@ namespace OniAccess.Tests {
 			}
 
 			public override bool Visible => Seen;
-			public override bool Silent => Quiet;
-			public override bool Unrecorded => Unkept;
 		}
 
 		public EventDispatcherTests() {
@@ -74,29 +70,23 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_event_is_spoken_after_the_batch_window_and_kept_with_its_time_place_and_detail() {
-			EventDispatcher.Raise(_stress, "Stress", new EventPlace(2, 314), "Meep");
+		public void An_event_is_spoken_after_the_batch_window() {
+			EventDispatcher.Raise(_stress, "Stress", new EventPlace(2, 314));
 			EventDispatcher.Tick();
 			Assert.Empty(_spoken);
 			_now += EventPipeline.BatchSeconds;
 			EventDispatcher.Tick();
 			EventTestKit.AssertLines(_spoken, "Stress");
-			EventDispatcher.History.Step(-1);
-			var kept = EventDispatcher.History.Current.Value;
-			Assert.Equal("Stress. Meep", kept.Text);
-			Assert.Equal(100 + EventPipeline.BatchSeconds, kept.Time);
-			Assert.Equal(new EventPlace(2, 314), kept.Place);
 		}
 
 		// No tick sees the game's loading flag, so the swap of scenes itself must drop what
-		// belongs to the game being left: an event not yet taken up, a line waiting in the
-		// batch, and the history.
+		// belongs to the game being left: an event not yet taken up and a line waiting in the
+		// batch.
 		[Fact]
-		public void A_scene_swap_drops_what_was_raised_what_waits_and_the_history_without_a_tick_seeing_the_load() {
+		public void A_scene_swap_drops_what_was_raised_and_what_waits_without_a_tick_seeing_the_load() {
 			EventDispatcher.Raise(_stress, "Old colony");
 			TickPastTheWindow();
 			EventTestKit.AssertLines(_spoken, "Old colony");
-			Assert.Equal(1, EventDispatcher.History.Count);
 			EventDispatcher.Raise(_cycle, "Waiting in the batch");
 			EventDispatcher.Tick();
 			var probe = new Probe(_stress);
@@ -107,7 +97,6 @@ namespace OniAccess.Tests {
 
 			EventTestKit.AssertLines(_spoken, "Old colony");
 			Assert.Equal(0, probe.Asked);
-			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
 		[Fact]
@@ -122,7 +111,7 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_event_switched_off_is_not_asked_for_its_line_spoken_or_kept() {
+		public void An_event_switched_off_is_not_asked_for_its_line_or_spoken() {
 			_settings.Values["events.colony.cycle.enabled"] = false;
 			var probe = new Probe(_cycle);
 			EventDispatcher.Raise(probe);
@@ -130,7 +119,6 @@ namespace OniAccess.Tests {
 			TickPastTheWindow();
 			Assert.Equal(0, probe.Asked);
 			EventTestKit.AssertLines(_spoken, "Stress");
-			Assert.Equal(1, EventDispatcher.History.Count);
 		}
 
 		[Fact]
@@ -150,7 +138,6 @@ namespace OniAccess.Tests {
 			EventDispatcher.Raise(new Probe(_cycle) { Text = "" });
 			TickPastTheWindow();
 			Assert.Empty(_spoken);
-			Assert.Equal(0, EventDispatcher.History.Count);
 			Assert.Empty(_errors);
 		}
 
@@ -163,28 +150,16 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_events_silence_and_its_staying_out_of_the_history_reach_the_pipeline() {
-			EventDispatcher.Raise(new Probe(_cycle) { Text = "kept only", Quiet = true });
-			EventDispatcher.Raise(new Probe(_cycle) { Text = "spoken only", Unkept = true });
-			TickPastTheWindow();
-			EventTestKit.AssertLines(_spoken, "spoken only");
-			EventDispatcher.History.Step(-1);
-			Assert.Equal("kept only", EventDispatcher.History.Current.Value.Text);
-			Assert.Equal(1, EventDispatcher.History.Count);
-		}
-
-		[Fact]
 		public void An_event_raised_while_a_save_loads_is_never_spoken() {
 			_loading = true;
 			EventDispatcher.Raise(_cycle, "Cycle 12");
 			_loading = false;
 			TickPastTheWindow();
 			Assert.Empty(_spoken);
-			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
 		[Fact]
-		public void A_load_drops_what_is_waiting_and_starts_the_history_over() {
+		public void A_load_drops_what_is_waiting() {
 			EventDispatcher.Raise(_cycle, "old colony");
 			TickPastTheWindow();
 			EventDispatcher.Raise(_cycle, "taken up, not yet spoken");
@@ -193,12 +168,10 @@ namespace OniAccess.Tests {
 			EventDispatcher.SceneLoading();
 			TickPastTheWindow();
 			EventTestKit.AssertLines(_spoken, "old colony");
-			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
-		// Switching the mod off and on keeps the history: its places are still the colony's.
 		[Fact]
-		public void The_mod_switched_off_drops_what_is_waiting_and_keeps_the_history() {
+		public void The_mod_switched_off_drops_what_is_waiting() {
 			EventDispatcher.Raise(_cycle, "before");
 			TickPastTheWindow();
 			EventDispatcher.Raise(_cycle, "waiting");
@@ -208,7 +181,6 @@ namespace OniAccess.Tests {
 			_loading = false;
 			TickPastTheWindow();
 			EventTestKit.AssertLines(_spoken, "before");
-			Assert.Equal(1, EventDispatcher.History.Count);
 		}
 
 		[Fact]
@@ -249,12 +221,11 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_answer_to_a_key_is_spoken_at_once_and_kept() {
-			EventDispatcher.RaiseAsAnswer(_cycle, "paused", new EventPlace(0, 7));
+		public void An_answer_to_a_key_is_spoken_at_once() {
+			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
 			Assert.Equal(new List<string> { "paused" }, _answered);
+			TickPastTheWindow();
 			Assert.Empty(_spoken); // never through the queued path as well
-			EventDispatcher.History.Step(-1);
-			Assert.Equal("paused", EventDispatcher.History.Current.Value.Text);
 		}
 
 		[Fact]
@@ -265,7 +236,6 @@ namespace OniAccess.Tests {
 			_loading = true;
 			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
 			Assert.Empty(_answered);
-			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
 		// A loaded save starts paused. The player may press the overlay, pause and speed keys
@@ -290,7 +260,6 @@ namespace OniAccess.Tests {
 			_now += 1;
 			EventDispatcher.Tick();
 			Assert.Empty(_spoken);
-			Assert.Equal(0, EventDispatcher.History.Count);
 		}
 
 		// Nothing else is withheld while the game settles: a save made before the first unpause.

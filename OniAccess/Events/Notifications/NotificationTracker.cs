@@ -58,7 +58,7 @@ namespace OniAccess.Events.Notifications {
 				() => UnityEngine.Time.unscaledTimeAsDouble,
 				EventDispatcher.Settling,
 				() => Shown(manager),
-				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first)));
+				text => EventDispatcher.Raise(new NotificationEvent(text)));
 			manager.notificationAdded += OnAdded;
 			if (announceStanding) _announcer.Arrived();
 			else _announcer.Adopt();
@@ -106,7 +106,7 @@ namespace OniAccess.Events.Notifications {
 		private readonly System.Func<double> _now;
 		private readonly System.Func<bool> _settling;
 		private readonly System.Func<IEnumerable<Notification>> _standing;
-		private readonly System.Action<string, string, Notification> _raise;
+		private readonly System.Action<string> _raise;
 		// The number standing of each title when it was last counted.
 		private readonly Dictionary<string, int> _known = new Dictionary<string, int>();
 		private bool _pending;
@@ -117,9 +117,9 @@ namespace OniAccess.Events.Notifications {
 		/// <param name="now">A clock in seconds.</param>
 		/// <param name="settling">Whether a loaded save is still settling.</param>
 		/// <param name="standing">The notifications standing now.</param>
-		/// <param name="raise">Announce one title: the title, the line, its first notification.</param>
+		/// <param name="raise">Announce one title's line.</param>
 		public NotificationAnnouncer(System.Func<double> now, System.Func<bool> settling, System.Func<IEnumerable<Notification>> standing,
-			System.Action<string, string, Notification> raise) {
+			System.Action<string> raise) {
 			_now = now;
 			_settling = settling;
 			_standing = standing;
@@ -166,7 +166,7 @@ namespace OniAccess.Events.Notifications {
 				_known[group.Key] = count;
 				if (!speak || count <= known) continue;
 				string text = count > 1 ? string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, group.Key, count) : group.Key;
-				_raise(group.Key, text, group.Value[0]);
+				_raise(text);
 			}
 			var gone = new List<string>();
 			foreach (string title in _known.Keys)
@@ -179,41 +179,12 @@ namespace OniAccess.Events.Notifications {
 	/// game has taken it away again by then: it stood when it was counted.</summary>
 	public sealed class NotificationEvent: ModEvent {
 		private readonly string _text;
-		private readonly Notification _first;
 
-		public NotificationEvent(string text, Notification first) : base(GameEvents.Notification) {
+		public NotificationEvent(string text) : base(GameEvents.Notification) {
 			_text = text;
-			_first = first;
 		}
 
 		public override string GetMessage() => _text;
-
-		public override EventPlace? Place => NotificationPlaces.Of(_first);
-	}
-
-	/// <summary>Where a notification is about, for the history and for the
-	/// cursor when it is opened.</summary>
-	internal static class NotificationPlaces {
-		/// <summary>The cell of the notification's click focus, else of the object
-		/// that raised it; null when neither is on a world (a message, a rocket in
-		/// space).</summary>
-		public static EventPlace? Of(Notification notification) {
-			// An unset field is passed over before Unity's own null test, which
-			// also answers for an object destroyed since it was set.
-			var focus = notification.clickFocus;
-			if (!ReferenceEquals(focus, null)) return focus != null ? At(focus.gameObject) : null;
-			// A message notification's notifier is a piece of the interface, not a place.
-			if (notification is MessageNotification) return null;
-			var notifier = notification.Notifier;
-			if (ReferenceEquals(notifier, null) || notifier == null) return null;
-			return At(notifier.gameObject);
-		}
-
-		private static EventPlace? At(UnityEngine.GameObject go) {
-			int worldId = go.GetMyWorldId();
-			if (worldId == -1) return null;
-			return new EventPlace(worldId, Grid.PosToCell(go));
-		}
 	}
 
 	/// <summary>

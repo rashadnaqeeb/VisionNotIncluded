@@ -3,9 +3,8 @@ using OniAccess.Events.Notifications;
 namespace OniAccess.Events {
 	/// <summary>
 	/// The events area: the notification system (announcements, the menu on
-	/// Shift+N, opening and dismissing, with the event history as its second
-	/// part), the events with no other home (<see cref="GameEvents"/>), and the
-	/// game fixes no other area owns.
+	/// Shift+N, opening and dismissing), the events with no other home
+	/// (<see cref="GameEvents"/>), and the game fixes no other area owns.
 	///
 	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
 	/// module's load, frame and unload. The dispatcher itself is not started or

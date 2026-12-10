@@ -10,9 +10,8 @@ using Screen = OniAccess.Screens.Screen;
 namespace OniAccess.Events.Notifications {
 	/// <summary>
 	/// The notification menu: Shift+N on the map, and its open state. Nothing
-	/// in the game says the menu is open. Two parts, moved between with Tab:
-	/// what the game's notification panel shows, then the history of the
-	/// events spoken (<see cref="History.EventHistoryPart"/>).
+	/// in the game says the menu is open; it lists what the game's notification
+	/// panel shows.
 	/// </summary>
 	internal static class NotificationMenu {
 		/// <summary>The menu's own key: Delete dismisses the group under focus.</summary>
@@ -34,6 +33,10 @@ namespace OniAccess.Events.Notifications {
 		internal static void RegisterScreens() => ScreenManager.Register(new NotificationMenuScreen());
 
 		private static void Open() {
+			if (NotificationGroups.Read().Count == 0) {
+				MapInput.Refuse(STRINGS.ONIACCESS.NOTIFICATIONS.EMPTY);
+				return;
+			}
 			IsOpen = true;
 			MapInput.PlaySound("HUD_Click_Open");
 		}
@@ -43,8 +46,7 @@ namespace OniAccess.Events.Notifications {
 			MapInput.PlaySound("HUD_Click_Close");
 		}
 
-		/// <summary>The menu closes to open a notification or go to a history
-		/// line's place: what follows is the answer.</summary>
+		/// <summary>The menu closes to open a notification: what follows is the answer.</summary>
 		internal static void CloseQuietly() => IsOpen = false;
 
 		/// <summary>The menu left the screen stack, closed or because the game
@@ -53,7 +55,7 @@ namespace OniAccess.Events.Notifications {
 	}
 
 	/// <summary>
-	/// The first part: one line per title group, in a fixed order. A group of one is its
+	/// One line per title group, in a fixed order. A group of one is its
 	/// title, with the notification's own tooltip; Enter opens it. A group of
 	/// several is "{title} x{count}" and opens into its members, each named by
 	/// what raised it and where, with its own tooltip. Delete dismisses a whole
@@ -67,10 +69,6 @@ namespace OniAccess.Events.Notifications {
 		public override int Layer => Layers.Mod;
 		public override bool IsPlayerWindow => true;
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
-		public override object InitialFocusStop => NotificationsStop;
-
-		private const string NotificationsStop = "notifications";
-		private const string HistoryStop = "history";
 
 		public override bool IsActive() => NotificationMenu.IsOpen && TileCursor.GameReady && NotificationScreen.Instance != null;
 
@@ -81,18 +79,10 @@ namespace OniAccess.Events.Notifications {
 		}
 
 		public override void Build(GraphBuilder b) {
-			b.BeginStop(NotificationsStop);
-			BuildNotifications(b);
-			b.BeginStop(HistoryStop);
-			b.PushContext(STRINGS.ONIACCESS.EVENTS.HISTORY);
-			History.EventHistoryPart.Build(b, NotificationMenu.CloseQuietly);
-			b.PopContext();
-		}
-
-		private void BuildNotifications(GraphBuilder b) {
 			var groups = NotificationGroups.Read();
+			// Every notification went while the menu was open.
 			if (groups.Count == 0) {
-				b.AddItem(ControlId.Structural("notifications:empty"), GraphNodes.Text(() => STRINGS.ONIACCESS.NOTIFICATIONS.EMPTY));
+				b.AddItem(ControlId.Structural("empty"), GraphNodes.Text(() => STRINGS.ONIACCESS.NOTIFICATIONS.EMPTY));
 				return;
 			}
 			foreach (var group in groups) {

@@ -55,7 +55,7 @@ namespace OniAccess.Tests {
 		}
 
 		private static void Check(int world, bool trapped, bool modOn = true) =>
-			TrappedDuplicants.Observe(world, trapped, modOn, () => "Maya", null);
+			TrappedDuplicants.Observe(world, trapped, modOn, () => "Maya");
 
 		[Fact]
 		public void APlayersSaveIsAnsweredAtOnceEvenBeforeTheGameHasRun() {

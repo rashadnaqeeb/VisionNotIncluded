@@ -2,7 +2,8 @@ using System;
 
 namespace OniAccess.Events {
 	/// <summary>Where on the map an event happened: the id of the world and the cell of the
-	/// game's grid. Plain numbers, so the event core needs no game type.</summary>
+	/// game's grid. Plain numbers, so the event core needs no game type. The repeat rule of an
+	/// event is per place (<see cref="EventDef.RepeatSeconds"/>).</summary>
 	public readonly struct EventPlace: IEquatable<EventPlace> {
 		public readonly int WorldId;
 		public readonly int Cell;
@@ -87,26 +88,15 @@ namespace OniAccess.Events {
 		}
 	}
 
-	/// <summary>One thing that happened, on its way to speech and to the history.</summary>
+	/// <summary>One thing that happened, on its way to speech.</summary>
 	public sealed class EventLine {
 		public EventDef Event { get; }
 
 		/// <summary>The spoken text, already localized.</summary>
 		public string Text { get; }
 
-		/// <summary>More about it, kept in the history after the text and not spoken when it
-		/// happens (a notification's tooltip).</summary>
-		public string Detail { get; set; }
-
-		/// <summary>Where it happened, when it has a place.</summary>
+		/// <summary>Where it happened, when it has a place, for the repeat rule.</summary>
 		public EventPlace? Place { get; set; }
-
-		/// <summary>Kept in the history without being spoken.</summary>
-		public bool Silent { get; set; }
-
-		/// <summary>Spoken without being kept in the history (a summary of lines that are kept one
-		/// by one).</summary>
-		public bool Unrecorded { get; set; }
 
 		/// <summary>How many identical lines this one stands for.</summary>
 		public int Count { get; internal set; } = 1;
@@ -114,23 +104,6 @@ namespace OniAccess.Events {
 		public EventLine(EventDef def, string text) {
 			Event = def;
 			Text = text;
-		}
-	}
-
-	/// <summary>One line of the history: what was said, when, and where it happened.</summary>
-	public readonly struct EventRecord {
-		public readonly string Text;
-
-		/// <summary>The dispatcher's clock when the line was spoken, in seconds.</summary>
-		public readonly double Time;
-
-		/// <summary>Where it happened, when it has a place.</summary>
-		public readonly EventPlace? Place;
-
-		public EventRecord(string text, double time, EventPlace? place) {
-			Text = text;
-			Time = time;
-			Place = place;
 		}
 	}
 }

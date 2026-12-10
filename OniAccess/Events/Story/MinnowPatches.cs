@@ -47,10 +47,8 @@ namespace OniAccess.Events.Story {
 			var parts = new List<string>();
 			foreach (string name in order)
 				parts.Add(counts[name] > 1 ? string.Format(STRINGS.ONIACCESS.MINNOW.REWARD_COUNT, counts[name], name) : name);
-			int site = Grid.PosToCell(smi.gameObject);
 			EventDispatcher.Raise(GameEvents.MinnowRewards,
-				string.Format(STRINGS.ONIACCESS.MINNOW.REWARDS, string.Join(", ", parts)),
-				new EventPlace(smi.gameObject.GetMyWorldId(), site));
+				string.Format(STRINGS.ONIACCESS.MINNOW.REWARDS, string.Join(", ", parts)));
 		}
 
 		// SpawnReward drops the items on the site's cell and one cell to each side.
@@ -82,8 +80,7 @@ namespace OniAccess.Events.Story {
 			int cell = Grid.PosToCell(position);
 			string distance = GridDistance.FormatDistance(TileCursor.Cell, cell);
 			EventDispatcher.Raise(GameEvents.MinnowNextSite,
-				string.Format(STRINGS.ONIACCESS.MINNOW.NEXT_SITE, STRINGS.BUILDINGS.PREFABS.MINNOW_IMPERATIVE_POI_A.NAME, distance),
-				new EventPlace(Grid.WorldIdx[cell], cell));
+				string.Format(STRINGS.ONIACCESS.MINNOW.NEXT_SITE, STRINGS.BUILDINGS.PREFABS.MINNOW_IMPERATIVE_POI_A.NAME, distance));
 		}
 	}
 }

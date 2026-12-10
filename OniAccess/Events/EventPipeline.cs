@@ -9,11 +9,11 @@ namespace OniAccess.Events {
 	/// <item>Lines are gathered for <see cref="BatchSeconds"/> from the first one, so things the game
 	/// fires together are ordered and collapsed together.</item>
 	/// <item>Identical lines of one event become one line with a count ("Stress x3"); the first
-	/// place among them is kept.</item>
+	/// place among them is kept, for the repeat rule.</item>
 	/// <item>Lines are ordered by their event's priority, then by arrival.</item>
 	/// <item>A line an event with a repeat time spoke that recently, about the same place, is dropped.</item>
 	/// </list>
-	/// Speech and the history are the two callbacks. The pipeline never interrupts: that is the
+	/// Speech is the callback. The pipeline never interrupts: that is the
 	/// caller's speech function, which queues. Whether an event is switched on is decided before a
 	/// line gets here, by <see cref="EventDispatcher"/>.
 	/// </summary>
@@ -30,9 +30,6 @@ namespace OniAccess.Events {
 
 		/// <summary>Speak one line. Must queue, never interrupt.</summary>
 		public Action<string> Speak { get; set; }
-
-		/// <summary>Keep one line in the history: its final text, the time and its place.</summary>
-		public Action<EventRecord> Record { get; set; }
 
 		public int PendingCount => _pending.Count;
 
@@ -65,16 +62,11 @@ namespace OniAccess.Events {
 			foreach (int index in order) {
 				var line = lines[index];
 				if (TooSoon(line, now)) continue;
-				string text = line.Count > 1 ? Repeated(line.Text, line.Count) : line.Text;
-				if (!line.Unrecorded) {
-					string kept = string.IsNullOrEmpty(line.Detail) ? text : text + ". " + line.Detail;
-					Record(new EventRecord(kept, now, line.Place));
-				}
-				if (!line.Silent) Speak(text);
+				Speak(line.Count > 1 ? Repeated(line.Text, line.Count) : line.Text);
 			}
 		}
 
-		/// <summary>Drop what is waiting to be spoken, unspoken and unkept.</summary>
+		/// <summary>Drop what is waiting to be spoken.</summary>
 		public void DropPending() => _pending.Clear();
 
 		/// <summary>Drop what is waiting and what was remembered (the colony is gone).</summary>
@@ -83,16 +75,15 @@ namespace OniAccess.Events {
 			_spokenAt.Clear();
 		}
 
-		// Identical lines of one event, spoken and kept the same way, become the first of them.
+		// Identical lines of one event become the first of them.
 		private static List<EventLine> Collapse(List<EventLine> pending) {
 			var result = new List<EventLine>(pending.Count);
-			var seen = new Dictionary<(EventDef, bool, bool, string), EventLine>();
+			var seen = new Dictionary<(EventDef, string), EventLine>();
 			foreach (var line in pending) {
-				var key = (line.Event, line.Silent, line.Unrecorded, line.Text);
+				var key = (line.Event, line.Text);
 				if (seen.TryGetValue(key, out var first)) {
 					first.Count += line.Count;
 					if (first.Place == null) first.Place = line.Place;
-					if (string.IsNullOrEmpty(first.Detail)) first.Detail = line.Detail;
 					continue;
 				}
 				seen[key] = line;

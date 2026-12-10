@@ -100,7 +100,7 @@ Camera pan (WASD), build category keys (Plan1-16) and Move To (Q) are globally b
 | Key | Action | Game Binding | Suppression |
 |-----|--------|-------------|-------------|
 | W | Open world selector | PanUp (camera) | Globally blocked |
-| Shift+N | Open notification menu (notifications, then the event history on Tab) | Sandbox Sprinkle (sandbox only) | ConsumedKey |
+| Shift+N | Open notification menu | Sandbox Sprinkle (sandbox only) | ConsumedKey |
 | Ctrl+R | Toggle red alert | None | N/A -- unbound |
 | Shift+I | Open resource browser | None | ConsumedKey |
 | Shift+P | Read pinned resources | None | ConsumedKey |

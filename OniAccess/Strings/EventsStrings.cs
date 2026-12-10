@@ -66,13 +66,6 @@ namespace STRINGS {
 			public static LocString DIAGNOSTIC_LINE = "{0}: {1}";
 			// {0} = world name, {1} = the world's status text, {2} = opinion word
 			public static LocString WORLD_STATUS_LINE = "{0}: {1}, {2}";
-			// The event history (a list of what was announced)
-			public static LocString HISTORY = "Event history";
-			public static LocString HISTORY_EMPTY = "no events";
-			// Enter on a history line whose event has no place on the map
-			public static LocString NO_PLACE = "no location";
-			// Enter on a history line whose world is not discovered or gone
-			public static LocString PLACE_UNREACHABLE = "location unavailable";
 		}
 	}
 }

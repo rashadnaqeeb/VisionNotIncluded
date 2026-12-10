@@ -31,7 +31,7 @@ namespace OniAccess.Tests {
 			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
 			_announcer = new NotificationAnnouncer(() => _now, () => _settling, () => _standing,
-				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first)));
+				text => EventDispatcher.Raise(new NotificationEvent(text)));
 		}
 
 		public void Dispose() {

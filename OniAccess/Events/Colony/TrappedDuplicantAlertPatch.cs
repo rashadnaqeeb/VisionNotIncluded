@@ -26,12 +26,10 @@ namespace OniAccess.Events.Colony {
 			bool trapped = __result.opinion == ColonyDiagnostic.DiagnosticResult.Opinion.Bad;
 			var duplicant = trapped ? __result.clickThroughTarget?.second : null;
 			int worldId = __instance.worldID;
-			TrappedDuplicants.Observe(worldId, trapped, ModToggle.IsEnabled,
-				() => {
-					var identity = duplicant != null ? duplicant.GetComponent<MinionIdentity>() : null;
-					return identity != null ? identity.GetProperName() : (string)STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
-				},
-				duplicant != null ? new EventPlace(worldId, Grid.PosToCell(duplicant)) : (EventPlace?)null);
+			TrappedDuplicants.Observe(worldId, trapped, ModToggle.IsEnabled, () => {
+				var identity = duplicant != null ? duplicant.GetComponent<MinionIdentity>() : null;
+				return identity != null ? identity.GetProperName() : (string)STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
+			});
 		}
 	}
 
@@ -51,7 +49,7 @@ namespace OniAccess.Events.Colony {
 
 		/// <summary>One check of a world. <paramref name="name"/> is asked only for a newly
 		/// trapped world. With the mod off nothing is kept.</summary>
-		public static void Observe(int worldId, bool trapped, bool modOn, System.Func<string> name, EventPlace? place) {
+		public static void Observe(int worldId, bool trapped, bool modOn, System.Func<string> name) {
 			if (!modOn) return;
 			_trappedByWorld.TryGetValue(worldId, out bool was);
 			_trappedByWorld[worldId] = trapped;
@@ -61,13 +59,13 @@ namespace OniAccess.Events.Colony {
 				string who = name();
 				_nameByWorld[worldId] = who;
 				EventDispatcher.Raise(new EventWithSound(GameEvents.DupeTrapped,
-					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, who), "Diagnostic_Active_Bad", place));
+					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, who), "Diagnostic_Active_Bad"));
 			} else {
 				if (!_nameByWorld.TryGetValue(worldId, out string who))
 					who = STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
 				_nameByWorld.Remove(worldId);
 				EventDispatcher.Raise(new EventWithSound(GameEvents.DupeFreed,
-					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_UNTRAPPED, who), "HUD_Click", null));
+					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_UNTRAPPED, who), "HUD_Click"));
 			}
 		}
 
