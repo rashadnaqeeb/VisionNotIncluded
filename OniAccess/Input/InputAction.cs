@@ -88,7 +88,6 @@ namespace OniAccess.Input {
 			return this;
 		}
 
-		/// <summary>The action may not be left without a key (see <see cref="KeyClashes"/>).</summary>
 		/// <summary>The game's action this key does the mod's way, where the mod has
 		/// taken the game's key for it: a hint the game shows for that action names
 		/// this key instead (<see cref="GameKeyHint"/>). Null for a key of the mod's own.</summary>
@@ -100,6 +99,7 @@ namespace OniAccess.Input {
 			return this;
 		}
 
+		/// <summary>The action may not be left without a key (see <see cref="KeyClashes"/>).</summary>
 		public bool IsEssential { get; private set; }
 
 		public InputAction Essential() {

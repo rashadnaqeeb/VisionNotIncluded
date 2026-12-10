@@ -136,6 +136,27 @@ namespace OniAccess.Input {
 			return false;
 		}
 
+		/// <summary>Whether the key the game sees as <paramref name="key"/> with these
+		/// modifiers is one of the mod's once the menus are closed: the keys live
+		/// everywhere and those of the screens up that do not own the keyboard (the
+		/// map, a tool over it). A menu's own keys and its type-ahead letters do not
+		/// count: they last only while the menu is open.</summary>
+		public static bool ClaimsOutsideMenus(KeyCode key, bool ctrl, bool shift, bool alt) {
+			var cats = new List<InputCategory> { InputCategory.Always, InputCategory.Global };
+			var screens = new List<Screen>();
+			ScreenManager.FocusedFirst(screens);
+			foreach (var screen in screens) {
+				if (screen.Exclusive || screen.CapturesRawInput) continue;
+				foreach (var cat in screen.InputCategories) if (!cats.Contains(cat)) cats.Add(cat);
+			}
+			foreach (var action in _actions) {
+				if (!cats.Contains(action.Category) || action.Yielding) continue;
+				foreach (var binding in action.Bindings)
+					if (binding is KeyboardBinding k && k.IsGameChord(key, ctrl, shift, alt)) return true;
+			}
+			return false;
+		}
+
 		/// <summary>Whether the key the game sees as <paramref name="key"/> with
 		/// these modifiers is one of the mod's right now.</summary>
 		public static bool Claims(KeyCode key, bool ctrl, bool shift, bool alt) {
