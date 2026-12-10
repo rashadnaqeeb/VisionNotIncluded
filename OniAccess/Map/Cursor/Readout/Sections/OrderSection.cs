@@ -7,7 +7,8 @@ namespace OniAccess.Map.Cursor.Readout {
 	/// The orders the player has left on a cell, each with its priority:
 	/// "dig priority 5, mop". How an order is found is <see cref="Orders"/>' to know.
 	/// Build, replace and deconstruct orders are not read here: the building
-	/// and line sections say them with the building.
+	/// and line sections say them with the building. An order whose object an
+	/// earlier section has claimed is not said again.
 	/// </summary>
 	public sealed class OrderSection: CellSection {
 		private static readonly OrderKind[] _kinds = {
@@ -23,8 +24,8 @@ namespace OniAccess.Map.Cursor.Readout {
 			for (int i = 0; i < _kinds.Length; i++) Orders.Collect(cell, _kinds[i], _hits);
 			for (int i = 0; i < _hits.Count; i++) {
 				var hit = _hits[i];
-				// The dig tool's own section reads the dig order under it.
-				if (hit.Type.Kind == OrderKind.Dig && ctx.IsClaimed(hit.Target)) continue;
+				// A tool's own section reads the order under it and claims its object.
+				if (ctx.IsClaimed(hit.Target)) continue;
 				into.Add(WithPriority(Label(cell, hit), hit.Target));
 			}
 		}
