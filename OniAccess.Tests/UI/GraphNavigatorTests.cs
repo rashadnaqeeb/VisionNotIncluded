@@ -557,6 +557,22 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void APressThatBlanksALivePartSaysTheLineOnce() {
+			bool selected = true;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("a"), GraphNodes.ChoiceOption(() => "Option A", () => selected, () => selected = false)
+					.WithTooltip(() => "Picks A")),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			var said = _nav.Take();
+			Assert.Equal(1, said.Length);
+			Assert.DoesNotContain("Option A, Option A", said[0]);
+			Assert.StartsWith("KeyAnswer: Option A", said[0]);
+		}
+
+		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;
 			_nav = new NavKit(new TestScreen {

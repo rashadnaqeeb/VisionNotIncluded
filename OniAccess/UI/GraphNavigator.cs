@@ -721,11 +721,17 @@ namespace OniAccess.UI {
 			var also = node != null ? _live.Poll(node, Navigation.Now()) : null;
 			if (also != null)
 				foreach (string part in also)
-					if (!GraphAnnouncer.Says(text, part)) line.Append(GraphAnnouncer.Joint(line)).Append(part);
+					if (!GraphAnnouncer.Says(text, part) && !Extends(part, text)) line.Append(GraphAnnouncer.Joint(line)).Append(part);
 			Speak(line.ToString(), kind);
 			_pressedLine = null;
 			return true;
 		}
+
+		// Whether a text the live watch gives is the whole line that begins with the answer (a
+		// part went blank, and the watch reads the line as it is now): the same answer again.
+		internal static bool Extends(string line, string answer) =>
+			line.Length > answer.Length && line.StartsWith(answer, StringComparison.OrdinalIgnoreCase)
+			&& (line[answer.Length] == ',' || line[answer.Length] == '.');
 
 		// Run the focused node's activation, then speak its state line at once when it has one.
 		private bool VtableActivate() {

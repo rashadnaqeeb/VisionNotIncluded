@@ -172,7 +172,10 @@ namespace OniAccess.UI.Controls {
 					refused = !refs.enoughMass;
 					Press.Click(toggle);
 				},
-			}.WithTooltip(() => Spoken.Tooltip(toggle));
+			}.WithTooltip(() => Spoken.Tooltip(toggle))
+				// The amount and "insufficient" are in the label: a change in stock under the
+				// focus is spoken.
+				.LiveLabel();
 		}
 
 		// An amount of a build material as the game formats one
