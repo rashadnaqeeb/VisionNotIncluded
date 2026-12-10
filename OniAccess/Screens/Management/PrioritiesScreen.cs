@@ -129,9 +129,10 @@ namespace OniAccess.Screens.Management {
 				sheet.Region(labels ? DupeTables.WorldName(world.World) : null, names);
 				foreach (var row in world.Rows) {
 					var primary = NameCell(row);
-					if (ReferenceEquals(row.Identity, landing)) primary.LandHere = () => true;
 					var cells = new NodeVtable[groups.Count];
 					for (int i = 0; i < groups.Count; i++) cells[i] = DupeCell(view, row, groups[i], columns[i]);
+					// The first errand type, as today.
+					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
 					sheet.Row(primary, row.Identity, cells);
 				}
 			}
@@ -158,8 +159,8 @@ namespace OniAccess.Screens.Management {
 		}
 
 		private NodeVtable ResetNode() {
-			var node = GraphNodes.Button(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS, () => PressOption(View.resetSettingsButton))
-				.WithTooltip(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS_TOOLTIP);
+			// No tooltip, as today: the game's starts with the button's name again.
+			var node = GraphNodes.Button(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS, () => PressOption(View.resetSettingsButton));
 			node.StateText = () => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS;
 			node.Target = View.resetSettingsButton;
 			return node;

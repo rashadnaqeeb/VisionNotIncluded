@@ -124,8 +124,9 @@ namespace OniAccess.Screens.Management {
 				}
 				b.EndGroup();
 			}
+			// Without the button's tooltip, which the game leaves at "Close".
 			var summary = b.Button(view.summaryButton, () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
-			if (summary != null) Line(summary, () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
+			if (summary != null) Line(summary.WithoutTooltip(), () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
 		}
 
 		// A statistic's entries by duplicant or building, or, where it has none, its notes.
@@ -164,7 +165,7 @@ namespace OniAccess.Screens.Management {
 		/// one value. A group formatter divides by the game's denominators, as
 		/// <c>ReportScreenEntryRow.SetLine</c> does.</summary>
 		private static string StatLabel(ReportManager.ReportEntry entry, ReportManager.ReportGroup group) {
-			var parts = new List<string> { group.stringKey };
+			var parts = new List<string>();
 			bool both = entry.Positive != 0f && entry.Negative != 0f;
 			if (group.groupFormatfn != null) {
 				float added, removed, net;
@@ -196,7 +197,9 @@ namespace OniAccess.Screens.Management {
 			} else {
 				parts.Add(Format(entry.Net, group));
 			}
-			return string.Join(", ", parts.ToArray());
+			// The game's names end in a colon ("Calorie Generation:"); no comma after one.
+			string name = group.stringKey;
+			return name + (name.EndsWith(":") ? " " : ", ") + string.Join(", ", parts.ToArray());
 		}
 
 		private static string ContextLabel(ReportManager.ReportEntry context, ReportManager.ReportGroup group) {

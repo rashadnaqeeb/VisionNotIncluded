@@ -375,8 +375,11 @@ namespace OniAccess.Screens.Management {
 				if (entry == null) return;
 				b.BeginStop("options");
 				Item(b, "rename", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_RENAME, Rename));
-				var alarm = GraphNodes.Toggle(() => Spoken.Text(entry.alarmField), () => _schedule.alarmActivated, () => Press.Click(Entry.alarmButton));
-				alarm.StateText = () => Spoken.Text(Entry.alarmField);
+				// The game's own title for the alarm's state, as its field shows it.
+				System.Func<string> title = () => _schedule.alarmActivated
+					? (string)STRINGS.UI.SCHEDULESCREEN.ALARM_TITLE_ENABLED : STRINGS.UI.SCHEDULESCREEN.ALARM_TITLE_DISABLED;
+				var alarm = GraphNodes.Button(title, () => Press.Click(Entry.alarmButton));
+				alarm.StateText = title;
 				Item(b, "alarm", alarm);
 				Item(b, "duplicate", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_DUPLICATE, Duplicate));
 				Item(b, "delete", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_DELETE_SCHEDULE, Delete));

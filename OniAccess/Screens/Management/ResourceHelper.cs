@@ -174,6 +174,8 @@ namespace OniAccess.Screens.Management {
 			var pickupables = worldInventory.GetPickupables(resourceTag);
 			if (pickupables == null) return result;
 
+			var food = EdiblesManager.GetFoodInfo(resourceTag.Name);
+			float calories = food != null && GetMeasureForResource(resourceTag) == GameUtil.MeasureUnit.kcal ? food.CaloriesPerUnit : 1f;
 			var cellMap = new Dictionary<int, InstanceEntry>();
 			int worldId = ClusterManager.Instance.activeWorld.id;
 
@@ -191,7 +193,8 @@ namespace OniAccess.Screens.Management {
 					entry = new InstanceEntry(cell, 0f, building);
 					cellMap[cell] = entry;
 				}
-				entry.Amount += p.TotalAmount;
+				// A food is counted in calories, as its resource row is: units times calories per unit.
+				entry.Amount += p.TotalAmount * calories;
 			}
 
 			result.AddRange(cellMap.Values);

@@ -65,9 +65,10 @@ namespace OniAccess.Screens.Management {
 				foreach (var row in world.Rows) {
 					var primary = GraphNodes.Text(() => row.Identity.GetProperName());
 					primary.Target = row.Row.GetWidget(view.columns["Names"]);
-					if (ReferenceEquals(row.Identity, landing)) primary.LandHere = () => true;
 					var cells = new NodeVtable[consumables.Count + 1];
 					cells[0] = Text(() => row.Live != null ? MoraleOf(row.Live) : DupeTables.NotAvailable(row.Stored));
+					// The first column, as today.
+					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
 					for (int i = 0; i < consumables.Count; i++) cells[i + 1] = DupeCell(row, consumables[i]);
 					sheet.Row(primary, row.Identity, cells);
 				}

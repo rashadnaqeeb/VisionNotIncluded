@@ -164,9 +164,23 @@ namespace OniAccess.Screens.Management {
 			int at = cycle.IndexOf(screen.Filter);
 			if (at < 0) at = cycle.Count - 1;
 			screen.Filter = cycle[(at + direction + cycle.Count) % cycle.Count];
+			// The world, then the first row shown. Where focus is on that row already nothing
+			// lands, so the line is read here with the world.
+			var target = CellOf(screen.FirstRow(), -1);
+			if (target != null && target.Equals(Navigation.FocusedIdentity)) {
+				Tts.Speak(WorldName(screen.Filter) + ", " + Navigation.FocusedText(), SpeechKind.KeyAnswer);
+				return;
+			}
 			Tts.Speak(WorldName(screen.Filter), SpeechKind.KeyAnswer);
-			FocusRow(screen.FirstRow());
+			if (target != null) Navigation.FocusNode(target);
 		}
+
+		/// <summary>A plain text cell of a table, for a row of nodes. <paramref name="live"/> when
+		/// a change under the focus should be spoken (not for a value that ticks all the time).</summary>
+		public static NodeVtable Cell(System.Func<string> text, bool live) => new NodeVtable {
+			ControlType = ControlTypes.Text,
+			Announcements = new[] { live ? GraphNodes.ValuePart(text) : GraphNodes.LabelPart(text) },
+		};
 
 		/// <summary>The duplicant focus lands on when a table opens: the first of the active
 		/// world's, else the first shown.</summary>
@@ -254,23 +268,29 @@ namespace OniAccess.Screens.Management {
 		/// <c>GraphSheet</c> makes its cells' identities itself, so the cell is looked up in a
 		/// fresh render of the screen.</summary>
 		public static bool FocusRow(object rowRef, int column, bool quiet) {
-			if (rowRef == null) return false;
+			var target = CellOf(rowRef, column);
+			if (target == null) return false;
+			Navigation.FocusNode(target, quiet);
+			return true;
+		}
+
+		/// <summary>The identity of a row's cell in a fresh render of the focused screen, or null.</summary>
+		private static ControlId CellOf(object rowRef, int column) {
+			if (rowRef == null) return null;
 			var nav = Navigation.Active as GraphNavigator;
 			var render = nav?.PeekRender();
-			if (render == null) return false;
+			if (render == null) return null;
 			var focused = nav.FocusedNodeId;
 			if (column < 0 && focused != null && nav.CurrentRender?.NodeAt(focused) is GraphNode at) column = at.Vtable.Column;
 			// The row's primary carries the object; its other cells share its row key.
 			GraphNode primary = null;
 			foreach (var node in render.Order)
 				if (node.Vtable.Column == 0 && node.Vtable.RowKey != null && RowOf(node, rowRef)) { primary = node; break; }
-			if (primary == null) return false;
-			var target = primary;
+			if (primary == null) return null;
 			if (column > 0)
 				foreach (var node in render.Order)
-					if (node.Vtable.Column == column && Equals(node.Vtable.RowKey, primary.Vtable.RowKey)) { target = node; break; }
-			Navigation.FocusNode(target.Id, quiet);
-			return true;
+					if (node.Vtable.Column == column && Equals(node.Vtable.RowKey, primary.Vtable.RowKey)) return node.Id;
+			return primary.Id;
 		}
 
 		// Whether a row's primary cell stands for this object: by reference for a game object,

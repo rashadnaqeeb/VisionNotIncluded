@@ -86,12 +86,14 @@ namespace OniAccess.Screens.Management {
 				sheet.Region(labels ? DupeTables.WorldName(world.World) : null, names);
 				foreach (var row in world.Rows) {
 					var primary = NameCell(view, row);
-					if (ReferenceEquals(row.Identity, landing)) primary.LandHere = () => true;
-					var cells = new Func<string>[columns.Count];
+					var cells = new NodeVtable[columns.Count];
 					for (int i = 0; i < columns.Count; i++) {
 						var value = columns[i].Value;
-						cells[i] = row.Live != null ? (Func<string>)(() => value(row.Live)) : () => DupeTables.NotAvailable(row.Stored);
+						// Not live: the vitals tick all the time.
+						cells[i] = DupeTables.Cell(row.Live != null ? (Func<string>)(() => value(row.Live)) : () => DupeTables.NotAvailable(row.Stored), live: false);
 					}
+					// The first vital, as today.
+					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
 					sheet.Row(primary, row.Identity, cells);
 				}
 			}

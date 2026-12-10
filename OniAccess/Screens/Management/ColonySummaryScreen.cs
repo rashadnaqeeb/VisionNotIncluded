@@ -36,7 +36,11 @@ namespace OniAccess.Screens.Management {
 		public override bool BackGoesToGame => !(InDetail(View) && !InGame);
 
 		public override IEnumerable<ElementAction> GetActions() {
-			yield return new ElementAction(ActionIds.Back, () => Press.Click(View.viewOtherColoniesButton));
+			// Back to the explorer, on the colony that was open.
+			yield return new ElementAction(ActionIds.Back, () => {
+				Press.Click(View.viewOtherColoniesButton);
+				Navigation.FocusStop("colonies", byKey: true);
+			});
 		}
 
 		// A confirmation over this screen hides it; it is the same screen when it comes back.
@@ -57,7 +61,7 @@ namespace OniAccess.Screens.Management {
 		private static RetiredColonyData DetailData(RetiredColonyInfoScreen view) {
 			if (InGame) return RetireColonyUtility.GetCurrentColonyRetiredColonyData();
 			if (view.retiredColonyData == null) return null;
-			string cycles = Spoken.Text(view.cycleCount);
+			string cycles = view.cycleCount.text;
 			foreach (var data in view.retiredColonyData)
 				if (data.colonyName.ToUpper() == view.colonyName.text
 					&& string.Format(STRINGS.UI.RETIRED_COLONY_INFO_SCREEN.CYCLE_COUNT, data.cycleCount.ToString()) == cycles)
@@ -187,7 +191,8 @@ namespace OniAccess.Screens.Management {
 		}
 
 		private static string AchievementLabel(RetiredColonyInfoScreen view, ColonyAchievement achievement, RetiredColonyData data, GameObject widget) {
-			string text = Status(view, achievement, data) + ", " + achievement.Name + ", " + achievement.description;
+			string text = Status(view, achievement, data) + ", " + achievement.Name;
+			if (!string.IsNullOrEmpty(achievement.description)) text += ", " + achievement.description;
 			if (achievement.isVictoryCondition) {
 				var requirements = VictoryRequirements(achievement);
 				if (requirements.Count > 0) text += ". " + string.Join(". ", requirements.ToArray());
