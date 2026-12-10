@@ -57,7 +57,7 @@ namespace OniAccess.Screens.Details {
 				int slot = i;
 				System.Func<string> colour = () => PixelPackColors.Name(active ? pack.colorSettings[slot].activeColor : pack.colorSettings[slot].standbyColor);
 				b.AddItem(ControlNodes.Id(button),
-					ControlNodes.Button(button, () => string.Format(PIXEL_PACK.PIXEL_SLOT, slot + 1)).WithValue(colour).AnswersWith(colour));
+					ControlNodes.Button(button, () => string.Format(PIXEL_PACK.PIXEL_SLOT, slot + 1)).WithValue(colour));
 			}
 			b.EndGroup();
 		}
