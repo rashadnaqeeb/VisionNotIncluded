@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
 
 namespace OniAccess.Map.Tools.Sections {
@@ -7,21 +8,15 @@ namespace OniAccess.Map.Tools.Sections {
 	public sealed class DisconnectToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
-			ReadConduit(cell, ConduitType.Liquid, ObjectLayer.LiquidConduit, tool, into);
-			ReadConduit(cell, ConduitType.Gas, ObjectLayer.GasConduit, tool, into);
-			ReadConduit(cell, ConduitType.Solid, ObjectLayer.SolidConduit, tool, into);
-			if ((tool == null || tool.IsActiveLayer(ObjectLayer.Wire)) && Grid.Objects[cell, (int)ObjectLayer.Wire] != null)
+			foreach (var network in UtilityNetworks.Conduits)
+				if ((tool == null || tool.IsActiveLayer(network.LineLayer)) && HasConduit(network, cell))
+					into.Add(ConduitName(network.ConduitType));
+			if ((tool == null || tool.IsActiveLayer(UtilityNetworks.Power.LineLayer)) && Grid.Objects[cell, (int)UtilityNetworks.Power.LineLayer] != null)
 				into.Add(STRINGS.ONIACCESS.GLANCE.WIRE);
 		}
 
-		private static void ReadConduit(int cell, ConduitType type, ObjectLayer layer, FilteredDragTool tool, List<string> into) {
-			if (tool != null && !tool.IsActiveLayer(layer)) return;
-			// Conduit.GetFlowManager answers the liquid flow for rails.
-			bool has = type == ConduitType.Solid
-				? Game.Instance.solidConduitFlow.HasConduit(cell)
-				: Conduit.GetFlowManager(type).HasConduit(cell);
-			if (has) into.Add(ConduitName(type));
-		}
+		internal static bool HasConduit(UtilityType network, int cell) =>
+			network.SolidFlow != null ? network.SolidFlow.HasConduit(cell) : network.FluidFlow.HasConduit(cell);
 
 		/// <summary>"liquid", "gas" or "solid".</summary>
 		internal static string ConduitName(ConduitType type) {

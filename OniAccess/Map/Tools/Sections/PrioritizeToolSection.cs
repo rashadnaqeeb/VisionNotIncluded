@@ -18,14 +18,18 @@ namespace OniAccess.Map.Tools.Sections {
 			ObjectLayer.DigPlacer, ObjectLayer.MopPlacer, ObjectLayer.Pickupables,
 		};
 
+		private static readonly Dictionary<GameObject, OrderKind> _orders = new Dictionary<GameObject, OrderKind>();
+
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
+			_orders.Clear();
+			ToolOrders.ByTarget(cell, _orders, OrderKind.Build, OrderKind.Replace, OrderKind.Deconstruct, OrderKind.Dig, OrderKind.Mop);
 			var seen = new HashSet<GameObject>();
 			foreach (var layer in Layers) {
 				var go = Grid.Objects[cell, (int)layer];
 				if (go == null || !seen.Add(go)) continue;
 				if (layer != ObjectLayer.Pickupables) {
-					if (ReadErrand(go, tool, into) && Claimable(layer)) ctx.Claim(go);
+					if (ReadErrand(go, tool, into) && ToolOrders.Claimable(go)) ctx.Claim(go);
 					continue;
 				}
 				var pickupable = go.GetComponent<Pickupable>();
@@ -36,6 +40,7 @@ namespace OniAccess.Map.Tools.Sections {
 					if (ReadErrand(obj, tool, into)) ctx.Claim(obj);
 				}
 			}
+			_orders.Clear();
 		}
 
 		private static bool ReadErrand(GameObject go, FilteredDragTool tool, List<string> into) {
@@ -45,31 +50,35 @@ namespace OniAccess.Map.Tools.Sections {
 			string priority = PriorityFormat.FormatPriority(pri.GetMasterPriority());
 			var sel = go.GetComponent<KSelectable>();
 			string name = sel != null ? sel.GetName() : "";
-			if (go.GetComponent<Diggable>() != null) {
-				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, priority));
-			} else if (go.GetComponent<Constructable>() != null) {
-				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
-					string.Format(STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name), priority));
-			} else if (go.GetComponent<Deconstructable>() is Deconstructable d && d.IsMarkedForDeconstruction()) {
-				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
-					string.Format(STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name), priority));
-			} else if (go.GetComponent<Clearable>() != null) {
+			if (Orders.IsMarkedForSweep(go)) {
+				// The item is claimed, so the debris line does not name it: it is named here.
 				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, priority));
-			} else if (go.GetComponent<Moppable>() != null) {
-				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY, priority));
-			} else if (sel != null) {
+				into.Add(ToolOrders.ItemName(go));
+				return true;
+			}
+			_orders.TryGetValue(go, out var kind);
+			if (!_orders.ContainsKey(go)) {
+				if (sel == null) return false;
 				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY, name, priority));
-			} else {
-				return false;
+				return true;
+			}
+			switch (kind) {
+				case OrderKind.Dig:
+					into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, priority));
+					break;
+				case OrderKind.Mop:
+					into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MOP_ORDER_PRIORITY, priority));
+					break;
+				case OrderKind.Deconstruct:
+					into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
+						string.Format(STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name), priority));
+					break;
+				default:
+					into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY,
+						string.Format(STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name), priority));
+					break;
 			}
 			return true;
 		}
-
-		// A building, tile or backwall, or an order, read here is not read again
-		// by the overlay's sections. A pipe or wire is: its line sections say
-		// what the tool does not.
-		private static bool Claimable(ObjectLayer layer) =>
-			layer == ObjectLayer.Building || layer == ObjectLayer.FoundationTile || layer == ObjectLayer.Backwall
-			|| layer == ObjectLayer.DigPlacer || layer == ObjectLayer.MopPlacer;
 	}
 }

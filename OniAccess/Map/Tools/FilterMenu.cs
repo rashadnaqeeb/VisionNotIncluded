@@ -88,11 +88,12 @@ namespace OniAccess.Map.Tools {
 				NodeVtable node;
 				if (data.isToggleInclusive)
 					node = GraphNodes.Toggle(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressCheckBox(widget));
-				else
+				else {
 					// The pick's line is the press's answer: without one the navigator
 					// would say what the press changed on the line ("selected").
 					node = GraphNodes.ChoiceOption(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressRadio(widget, name));
 					node.StateText = TakeAnswer;
+				}
 				node.Target = widget;
 				b.AddItem(id, node);
 				if (data.IsOn && !data.isToggleInclusive) b.SetStart(id);

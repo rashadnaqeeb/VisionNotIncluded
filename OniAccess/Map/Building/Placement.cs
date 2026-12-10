@@ -29,7 +29,7 @@ namespace OniAccess.Map.Building {
 		private static Orientation _orientation;
 		private static int _lineStart = Grid.InvalidCell;
 		private static RectMode _rectMode;
-		private static readonly BuildRectangles _rects = new BuildRectangles();
+		private static readonly RectangleSelection _rects = new RectangleSelection();
 		// The mod has ended the tool itself and said what happened.
 		private static bool _leaveQuietly;
 
@@ -72,7 +72,7 @@ namespace OniAccess.Map.Building {
 		public static bool RectangleMode => _rectMode != RectMode.Off;
 
 		/// <summary>The rectangles laid out in rectangle mode.</summary>
-		internal static BuildRectangles Rectangles => _rects;
+		internal static RectangleSelection Rectangles => _rects;
 
 		/// <summary>A utility line's start, or <c>Grid.InvalidCell</c>.</summary>
 		public static int LineStart => _lineStart;
@@ -453,14 +453,12 @@ namespace OniAccess.Map.Building {
 				return;
 			}
 			bool hollow = _rectMode == RectMode.Hollow;
-			var rect = _rects.SetCorner(cell, hollow);
+			var rect = _rects.Corner(cell, hollow, DragSound.Play);
 			if (rect == null) {
-				DragSound.Play(1);
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CORNER_SET, SpeechKind.KeyAnswer);
 				return;
 			}
 			var r = rect.Value;
-			DragSound.Play(hollow ? RectangleGeometry.ComputePerimeter(r.Cell1, r.Cell2) : RectangleGeometry.ComputeArea(r.Cell1, r.Cell2));
 			Tts.Speak(RectangleGeometry.BuildRectSummary(r.Cell1, r.Cell2, CountValid, hollow: hollow), SpeechKind.KeyAnswer);
 		}
 
@@ -482,7 +480,7 @@ namespace OniAccess.Map.Building {
 
 			int placed = 0;
 			bool materials = true;
-			foreach (int cell in _rects.SelectedCells()) {
+			foreach (int cell in _rects.Cells(Fog.IsRevealed)) {
 				if (!Fog.IsRevealed(cell) || !CanPlace(cell, out _)) continue;
 				placed += Click(cell);
 				materials &= PlacementResults.MaterialsAvailable;
@@ -491,10 +489,7 @@ namespace OniAccess.Map.Building {
 			if (placed == 0) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS);
 			} else {
-				var priority = PlanScreen.Instance.GetBuildingPriority();
-				string level = priority.priority_class == PriorityScreen.PriorityClass.topPriority
-					? (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY
-					: priority.priority_value.ToString();
+				string level = PriorityFormat.FormatLevel(PlanScreen.Instance.GetBuildingPriority());
 				Tts.Speak(string.Format(materials ? STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT
 					: STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT_NO_MATERIAL, placed, level), SpeechKind.KeyAnswer);
 			}
@@ -583,8 +578,8 @@ namespace OniAccess.Map.Building {
 				var tool = UtilityTool;
 				var path = Footprint.LinePath(_lineStart, cell);
 				if (tool != null && path != null && LineValid(tool, path)) DragSound.Play(path.Count);
-			} else if (RectangleMode && _rects.PendingCorner != Grid.InvalidCell) {
-				DragSound.Play(RectangleGeometry.TileCountBetween(_rects.PendingCorner, cell));
+			} else if (RectangleMode) {
+				_rects.DragTo(cell, DragSound.Play);
 			}
 		}
 	}

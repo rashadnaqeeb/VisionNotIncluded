@@ -20,6 +20,7 @@ STRINGS.ONIACCESS.STARMAP.CAN_CARRY	glued into a resource line; now the sentence
 STRINGS.ONIACCESS.STARMAP.NEEDS_BAY	glued into a resource line; now the sentence LINE_NEEDS_BAY with {0} and {1}
 STRINGS.ONIACCESS.STARMAP.REMAINING	glued after a cycle count; now inside the sentences ROCKET_IN_FLIGHT and TIME_LEFT
 STRINGS.ONIACCESS.STARMAP.COMPLETE	glued after a percent; now inside the sentences ROCKET_IN_FLIGHT and TIME_LEFT
+STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT	the game's disinfect tool takes no priority, so its line ended in "at priority" with nothing after; replaced by CONFIRM_DISINFECT_NO_PRIORITY
 STRINGS.ONIACCESS.CODEX.MADE_IN	made one sentence with the recipe time: CODEX.MADE_IN_TIME_FMT
 STRINGS.ONIACCESS.CODEX.PRODUCES	a word glued before a list; now the whole phrase CODEX.PRODUCES_FMT
 STRINGS.ONIACCESS.CODEX.REQUIRES	a word glued before a list; now the whole phrase CODEX.REQUIRES_FMT
