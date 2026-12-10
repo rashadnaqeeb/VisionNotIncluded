@@ -502,6 +502,9 @@ namespace OniAccess.UI {
 			return MatchFolded(Util.StringUtil.RemoveDiacritics(lowerName), Util.StringUtil.RemoveDiacritics(lowerPrefix), out position);
 		}
 
+		// What stands between two words of a name.
+		private static bool EndsWord(char c) => c == ' ' || c == ',' || c == '-';
+
 		private static int MatchFolded(string lowerName, string lowerPrefix, out int position) {
 			position = -1;
 			int prefixLen = lowerPrefix.Length;
@@ -511,19 +514,19 @@ namespace OniAccess.UI {
 			// Check start of string
 			if (string.Compare(lowerName, 0, lowerPrefix, 0, prefixLen, System.StringComparison.Ordinal) == 0) {
 				position = 0;
-				bool wholeWord = lowerName.Length == prefixLen || lowerName[prefixLen] == ' ' || lowerName[prefixLen] == ',';
+				bool wholeWord = lowerName.Length == prefixLen || EndsWord(lowerName[prefixLen]);
 				return wholeWord ? 0 : 1;
 			}
 
-			// Check word starts after spaces
+			// Check word starts: after a space or a comma, and after the hyphen of a
+			// joined name ("Mini-Pod", "Auto-Sweeper"), whose second half is a word too
 			for (int i = 1; i < lowerName.Length; i++) {
-				char prev = lowerName[i - 1];
-				if (prev != ' ' && prev != ',') continue;
+				if (!EndsWord(lowerName[i - 1])) continue;
 				if (lowerName[i] == ' ') continue;
 				if (lowerName.Length - i < prefixLen) break;
 				if (string.Compare(lowerName, i, lowerPrefix, 0, prefixLen, System.StringComparison.Ordinal) == 0) {
 					int afterMatch = i + prefixLen;
-					bool wholeWord = afterMatch >= lowerName.Length || lowerName[afterMatch] == ' ' || lowerName[afterMatch] == ',';
+					bool wholeWord = afterMatch >= lowerName.Length || EndsWord(lowerName[afterMatch]);
 					position = i;
 					return wholeWord ? 2 : 3;
 				}

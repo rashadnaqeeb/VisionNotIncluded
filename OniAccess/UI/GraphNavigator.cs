@@ -879,10 +879,19 @@ namespace OniAccess.UI {
 
 			foreach (char c in typed) {
 				if (char.IsLetter(c)) TypeChar(c);
-				else if (c == ' ' && _search.IsSearchActive) TypeChar(c);
+				else if (_search.IsSearchActive && JoinsSearch(c)) TypeChar(c);
 				else if ((c == '\b' || c == (char)127) && _search.HasBuffer) SearchBackspace();
 			}
 		}
+
+		/// <summary>
+		/// Whether a typed character that is not a letter joins a search under way. Only a letter
+		/// starts a search; once one runs, everything a name is written with is part of it: a
+		/// space, a digit, and the marks in the game's names ("Mini-Pod", "Russell's Teapot",
+		/// "Sweep &amp; Mop"). Never a control character.
+		/// </summary>
+		internal static bool JoinsSearch(char c) =>
+			c == ' ' || char.IsDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c);
 
 		private void TypeChar(char c) {
 			if (_search.HasBuffer && SearchStale) ClearSearch(announce: false);

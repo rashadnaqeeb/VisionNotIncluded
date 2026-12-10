@@ -276,7 +276,7 @@ public static void RegisterInput() {
 A key of one screen, and a menu key with another meaning on one screen:
 
 - Give the screen a category of its own and list it before the menu's: `InputCategories => new[] { MyScreenKeys, InputCategory.UI }`. A chord bound in both goes to the earlier one, so Tab registered in `MyScreenKeys` is the screen's while that screen is focused and the menu's everywhere else.
-- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. A screen may bind Space; it acts whenever no search is running.
+- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. So are digits and the marks names are written with (a hyphen, an apostrophe): they join a search that is running and never start one. A screen may bind Space; it acts whenever no search is running.
 - A key that acts on the focused line (pin this row, set this cell): register it once with a handler that calls `Navigation.RunKey("my.key")`, and declare on each node what it does there with `.On("my.key", () => Press.Click(row.pinButton), () => stateText)`. The state text is spoken at once as the key's answer. `RunKey` answers false when the focused line has nothing for the key, and the handler then says so.
 - `Navigation.FocusedReference` is the game object behind the focused line, for a handler that needs it.
 
