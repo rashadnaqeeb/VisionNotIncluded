@@ -26,7 +26,6 @@ namespace OniAccess.Events {
 		public static EventDef Saved { get; private set; }
 		public static EventDef ResourceDiscovered { get; private set; }
 		public static EventDef DiagnosticWorsened { get; private set; }
-		public static EventDef AchievementEarned { get; private set; }
 		public static EventDef DupeTrapped { get; private set; }
 		public static EventDef DupeFreed { get; private set; }
 		public static EventDef WorldSwitched { get; private set; }
@@ -46,7 +45,6 @@ namespace OniAccess.Events {
 			Saved = Def("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED);
 			ResourceDiscovered = Def("resource_discovered", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED);
 			DiagnosticWorsened = Def("diagnostic_worsened", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED);
-			AchievementEarned = Def("achievement_earned", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.ACHIEVEMENT_EARNED);
 
 			// A duplicant walled in at a load must still be told once the game runs.
 			DupeTrapped = Def("trapped", EventGroups.Duplicants, () => STRINGS.ONIACCESS.EVENTS.DUPE_TRAPPED, heldAtLoad: true);
@@ -68,7 +66,7 @@ namespace OniAccess.Events {
 			=> EventRegistry.Register(new EventDef(key, group, label, heldAtLoad: heldAtLoad));
 
 		public static void Reset() {
-			Notification = Saved = ResourceDiscovered = DiagnosticWorsened = AchievementEarned = null;
+			Notification = Saved = ResourceDiscovered = DiagnosticWorsened = null;
 			DupeTrapped = DupeFreed = WorldSwitched = WorldDiscovered = WorldDiagnostic = null;
 			DemoliorDetected = DemoliorImpacted = DemoliorDestroyed = DemoliorHealth = null;
 			MinnowRewards = MinnowNextSite = null;

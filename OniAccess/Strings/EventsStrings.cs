@@ -52,7 +52,6 @@ namespace STRINGS {
 			public static LocString SAVED = "Game saved";
 			public static LocString RESOURCE_DISCOVERED = "Resource discovered";
 			public static LocString DIAGNOSTIC_WORSENED = "Diagnostic worsened";
-			public static LocString ACHIEVEMENT_EARNED = "Achievement earned";
 			public static LocString DUPE_TRAPPED = "Duplicant trapped";
 			public static LocString DUPE_FREED = "Duplicant freed";
 			public static LocString WORLD_SWITCHED = "World switched";

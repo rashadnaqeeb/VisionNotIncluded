@@ -153,14 +153,9 @@ namespace OniAccess.Events.Notifications {
 		// ---- achievements ----
 
 		// An achievement message opens the colony summary, which shows the
-		// achievements just earned. Their names are said as events.
-		// S5: hand the ids to the colony summary's achievement reader instead, once it exists.
-		private static void AnnounceAchievements() {
-			var tracker = SaveGame.Instance.ColonyAchievementTracker;
-			var ids = new List<string>(tracker.achievementsToDisplay);
-			foreach (string id in ids)
-				EventDispatcher.Raise(GameEvents.AchievementEarned,
-					string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.ACHIEVEMENT_EARNED, Db.Get().ColonyAchievements.Get(id).Name));
-		}
+		// achievements just earned; opening it clears the game's list of them, so
+		// the ids are handed to the summary's reader first.
+		private static void AnnounceAchievements() =>
+			Screens.Management.AchievementsEarned.Announce(new List<string>(SaveGame.Instance.ColonyAchievementTracker.achievementsToDisplay));
 	}
 }

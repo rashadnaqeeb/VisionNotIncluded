@@ -207,7 +207,7 @@ namespace OniAccess.Tests {
 		public void EverySwitchKeepsItsSavedPath() {
 			foreach (string path in new[] {
 				"events.notifications.notification", "events.colony.saved", "events.colony.resource_discovered",
-				"events.colony.diagnostic_worsened", "events.colony.achievement_earned", "events.duplicants.trapped",
+				"events.colony.diagnostic_worsened", "events.duplicants.trapped",
 				"events.duplicants.freed", "events.map.world_switched", "events.worlds.world_discovered",
 				"events.worlds.world_diagnostic", "events.story.demolior_detected", "events.story.demolior_impacted",
 				"events.story.demolior_destroyed", "events.story.demolior_health", "events.story.quest_rewards",
