@@ -121,8 +121,8 @@ namespace OniAccess.Map.Scanner.Sources {
 			int count = Grid.CellCount;
 			if (_foundation.Length != count) _foundation = new bool[count];
 			else System.Array.Clear(_foundation, 0, count);
-			foreach (int cell in Grid.ObjectLayers[(int)ObjectLayer.FoundationTile].Keys)
-				if (cell >= 0 && cell < count) _foundation[cell] = true;
+			foreach (var pair in Grid.ObjectLayers[(int)ObjectLayer.FoundationTile])
+				if (pair.Value != null && pair.Key >= 0 && pair.Key < count) _foundation[pair.Key] = true;
 		}
 
 		private static void Route(Element element, out string category, out string subcategory) {

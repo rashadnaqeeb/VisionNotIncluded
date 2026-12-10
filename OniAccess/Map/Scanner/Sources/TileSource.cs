@@ -33,9 +33,9 @@ namespace OniAccess.Map.Scanner.Sources {
 			_prefabKeys.Clear();
 			_prefabs.Clear();
 			foreach (int layer in Layers) {
-				foreach (var pair in Grid.ObjectLayers[layer]) {
+				foreach (var pair in TileScan.Objects(layer, worldId)) {
 					int cell = pair.Key;
-					if (_keys.ContainsKey(cell) || !TileScan.Seen(cell, worldId)) continue;
+					if (_keys.ContainsKey(cell)) continue;
 					string prefab = PlainTile(pair.Value);
 					if (prefab == null) continue;
 					if (!_prefabKeys.TryGetValue(prefab, out int key)) {

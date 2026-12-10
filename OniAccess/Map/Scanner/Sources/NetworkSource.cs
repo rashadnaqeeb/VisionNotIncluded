@@ -38,9 +38,8 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// </summary>
 		public static void Pieces(UtilityType type, int worldId, System.Action<int, GameObject, int> each) {
 			var manager = type.Manager;
-			foreach (var pair in Grid.ObjectLayers[(int)type.LineLayer]) {
+			foreach (var pair in TileScan.Objects((int)type.LineLayer, worldId)) {
 				int cell = pair.Key;
-				if (!TileScan.Seen(cell, worldId)) continue;
 				var building = pair.Value.GetComponent<global::Building>();
 				if (building == null || !building.Def.isUtility) continue;
 				var network = manager.GetNetworkForCell(cell);

@@ -71,8 +71,8 @@ namespace OniAccess.Map.Scanner.Sources {
 				int cell = TileScan.CellOf(diggable.gameObject);
 				if (TileScan.Seen(cell, worldId)) _boxCells[0][cell] = 1;
 			}
-			foreach (var pair in Grid.ObjectLayers[(int)ObjectLayer.MopPlacer]) {
-				if (pair.Value.GetComponent<Moppable>() != null && TileScan.Seen(pair.Key, worldId))
+			foreach (var pair in TileScan.Objects((int)ObjectLayer.MopPlacer, worldId)) {
+				if (pair.Value.GetComponent<Moppable>() != null)
 					_boxCells[1][pair.Key] = 1;
 			}
 			foreach (var pickupable in _pickupables) {
@@ -86,8 +86,8 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (disinfect) _boxCells[3][cell] = 1;
 			}
 			foreach (int layer in new[] { (int)ObjectLayer.Building, (int)ObjectLayer.FoundationTile }) {
-				foreach (var pair in Grid.ObjectLayers[layer]) {
-					if (TileScan.Seen(pair.Key, worldId) && FlagsOf(pair.Value, Disinfect) != 0)
+				foreach (var pair in TileScan.Objects(layer, worldId)) {
+					if (FlagsOf(pair.Value, Disinfect) != 0)
 						_boxCells[3][pair.Key] = 1;
 				}
 			}
@@ -124,14 +124,14 @@ namespace OniAccess.Map.Scanner.Sources {
 			_sameKeys.Clear();
 			_sameKinds.Clear();
 			foreach (int layer in Orders.BuildingLayers)
-				foreach (var pair in Grid.ObjectLayers[layer])
-					if (Open(pair.Key, worldId) && FlagsOf(pair.Value, Constructable) != 0) Claim(0, pair.Key, pair.Value, worldId);
+				foreach (var pair in TileScan.Objects(layer, worldId))
+					if (Open(pair.Key) && FlagsOf(pair.Value, Constructable) != 0) Claim(0, pair.Key, pair.Value, worldId);
 			foreach (int layer in Orders.ReplacementLayers)
-				foreach (var pair in Grid.ObjectLayers[layer])
-					if (Open(pair.Key, worldId) && pair.Value.GetComponent<global::Constructable>() != null) Claim(1, pair.Key, pair.Value, worldId);
+				foreach (var pair in TileScan.Objects(layer, worldId))
+					if (Open(pair.Key) && pair.Value.GetComponent<global::Constructable>() != null) Claim(1, pair.Key, pair.Value, worldId);
 			foreach (int layer in Orders.BuildingLayers)
-				foreach (var pair in Grid.ObjectLayers[layer])
-					if (Open(pair.Key, worldId) && FlagsOf(pair.Value, Deconstruct) != 0) Claim(2, pair.Key, pair.Value, worldId);
+				foreach (var pair in TileScan.Objects(layer, worldId))
+					if (Open(pair.Key) && FlagsOf(pair.Value, Deconstruct) != 0) Claim(2, pair.Key, pair.Value, worldId);
 			foreach (var harvest in Components.HarvestDesignatables.Items)
 				if (harvest.MarkedForHarvest) Claim(3, TileScan.CellOf(harvest.gameObject), harvest.gameObject, worldId);
 			foreach (var uproot in Components.Uprootables.Items)
@@ -151,8 +151,8 @@ namespace OniAccess.Map.Scanner.Sources {
 			});
 		}
 
-		// A seen cell no order of these kinds has taken yet.
-		private bool Open(int cell, int worldId) => !_sameCells.ContainsKey(cell) && TileScan.Seen(cell, worldId);
+		// A cell no order of these kinds has taken yet.
+		private bool Open(int cell) => !_sameCells.ContainsKey(cell);
 
 		private void Claim(int typeIndex, int cell, GameObject go, int worldId) {
 			if (_sameCells.ContainsKey(cell) || !TileScan.Seen(cell, worldId)) return;
@@ -209,7 +209,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				AddSingle(Orders.Capture, capturable.gameObject, TileScan.CellOf(capturable.gameObject), worldId, into);
 			}
 			foreach (var network in UtilityNetworks.Conduits) {
-				foreach (var pair in Grid.ObjectLayers[(int)network.LineLayer])
+				foreach (var pair in TileScan.Objects((int)network.LineLayer, worldId))
 					if (Orders.IsMarkedForEmptying(pair.Value)) AddSingle(Orders.EmptyPipe, pair.Value, pair.Key, worldId, into);
 			}
 		}

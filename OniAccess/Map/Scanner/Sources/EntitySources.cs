@@ -78,10 +78,9 @@ namespace OniAccess.Map.Scanner.Sources {
 		// component, tagged Gravitas. The game lists them nowhere else.
 		private void ScanGravitasProps(int worldId, List<ScanEntry> into) {
 			_seen.Clear();
-			foreach (var pair in Grid.ObjectLayers[(int)ObjectLayer.Building]) {
+			foreach (var pair in TileScan.Objects((int)ObjectLayer.Building, worldId)) {
 				var go = pair.Value;
-				if (go == null || !_seen.Add(go)) continue;
-				if (Grid.WorldIdx[pair.Key] != worldId) continue;
+				if (!_seen.Add(go)) continue;
 				if (go.GetComponent<global::Building>() != null) continue;
 				var prefab = go.GetComponent<KPrefabID>();
 				if (prefab == null || !prefab.HasTag(GameTags.Gravitas)) continue;

@@ -25,6 +25,16 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// <summary>A game object's key: the same for the same object on every scan.</summary>
 		public static string KeyOf(GameObject go) => "go:" + go.GetInstanceID();
 
+		/// <summary>
+		/// The objects on a layer at seen cells of the world, from the game's map
+		/// of the layer. The map can keep an entry for an object already destroyed
+		/// (a placer of an order just done): those are left out.
+		/// </summary>
+		public static IEnumerable<KeyValuePair<int, GameObject>> Objects(int layer, int worldId) {
+			foreach (var pair in Grid.ObjectLayers[layer])
+				if (pair.Value != null && Seen(pair.Key, worldId)) yield return pair;
+		}
+
 		public static int Distance(int a, int b) {
 			int dx = Grid.CellColumn(a) - Grid.CellColumn(b);
 			int dy = Grid.CellRow(a) - Grid.CellRow(b);
