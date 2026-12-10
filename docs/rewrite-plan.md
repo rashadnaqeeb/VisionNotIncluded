@@ -306,6 +306,10 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Merged since M2: K2's copy-building key (Ctrl+B on the details screen), F1's rule that a bound bare key acts and stays out of type-ahead, K1's type-ahead taking digits and punctuation (`rewrite` bcb5cfec, 852 tests).
 - S3's first T1 pass: most sections pass. Sent on: a press that changes the focused line's label speaks nothing (K1); the return after Build in the module picker, an extra "INFORMATION", Up wrapping inside an open category (K2).
 - More for S7, from S3: Escape in the cluster map's destination mode also closed the details screen and said "Colony View" with the map still open; the base game starmap opened from Show Starmap and the telescope has no mod screen yet.
+- S5 merged and settled (2026-12-10, `rewrite` f2a3f7e2, 857 tests): priorities, vitals, consumables, the daily report, the colony summary from both entries, the diagnostics and resource browsers with their map keys, schedules. Not tested: `AchievementsEarned.Announce(ids)` (E1 told to wire it), schedule Rename and Shift+Home, diagnostics criteria on a world with none, the colony summary's render cost on a long colony.
+  - For D1: the hotkey reference should list Shift+Up and Down (timetable row), brushes 1 to 4, Tab as the world filter, Ctrl+R on priorities.
+- Merged since: K1's press-answer fix, K2's secondary return, M2's quick cancel by footprint.
+- Started: S6 (research, skills, codex). Still to start: S7 after M3, then X1.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -324,5 +328,6 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - S3 side screens three: `mcp:launch:4c13fcff01f37f5e9746ec0b182c177bf12cdb749a88c4436c0b0b358bbb8d8b` (branch `rewrite-s3`)
   - S4 front end: `mcp:launch:6c5d4636bd1303067d3d7d29f2e33175264a50e1d3944db97b52563d22162843` (branch `rewrite-s4`)
   - A1 audio: `mcp:launch:d09163d7ac1a7cdf2c8919a103c69e2a851ae038c3d5c6334684455eb3d55352` (branch `rewrite-a1`)
+  - S6 research, skills, codex: `mcp:launch:7c654bf20e2b61fa25129842fba157e8defc8ed66549f2942e0168167f775c8b` (branch `rewrite-s6`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.
