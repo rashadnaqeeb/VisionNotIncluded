@@ -395,14 +395,14 @@ The panels the game opens beside the details screen with `DetailsScreen.SetSecon
 
 1. Derive from `SecondaryScreen<T>` (`Secondary/SecondaryScreen.cs`) with the game's class. Declare its content in `Build(GraphBuilder b, T view)` as for any screen over a game screen.
 2. Implement `Close(view)`: press the control the game closes it with. The game has no Escape for these.
-3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot).
+3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot). Where the details screen has a line for each thing the secondary screen can show (a recipe row per recipe), override `ReturnsTo(view)` with the identity of the line for what it shows now, as the section declares it: focus then returns to that line, not to the one that first opened the screen.
 4. In your family's file, replace `SecondaryScreens.Pending<T>(...)` with `SecondaryScreens.Register<T>(view => new MyScreen(view));`.
 
 What the base class does:
 
 - Opening is the section's business: a line presses the game's control that opens the secondary screen. Nothing else is called.
 - The screen is active only while it is the secondary screen the details screen shows, and sits on top of the details screen. Its name is the title the game shows over it.
-- The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place and says its name again.
+- The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place: focus goes to the top and that line is read, without the screen's name again.
 - When the game hides it, focus is back on the control of the details screen that opened it, and that control alone is read. No thread sets anything on the details screen for this.
 - If the game selected another thing while it was up (Build in the module picker selects the new module), the details screen starts afresh for the new subject: it says the new name with the tab, and lands on the same control (the side screen object is the same one, so its Add Module button is too), or at the top of that tab when the control is not there.
 - The instance keeps its rows from the last time it was shown, and its labels may be filled after it opens. Declare from the game's data for the current subject.

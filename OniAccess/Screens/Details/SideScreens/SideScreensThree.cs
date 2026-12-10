@@ -8,43 +8,63 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensThree {
 		public static void Register() {
-			SideScreens.Pending<ArtableSelectionSideScreen>("S3");
-			SideScreens.Pending<ArtifactAnalysisSideScreen>("S3");
-			SideScreens.Pending<AssignPilotAndCrewSideScreen>("S3");
-			SideScreens.Pending<AutoPlumberSideScreen>("S3");
-			SideScreens.Pending<BaseGameImpactorImperativeSideScreen>("S3");
-			SideScreens.Pending<CargoModuleSideScreen>("S3");
-			SideScreens.Pending<ClusterDestinationSideScreen>("S3");
-			SideScreens.Pending<ClusterGridWorldSideScreen>("S3");
-			SideScreens.Pending<ClusterLocationFilterSideScreen>("S3");
-			SideScreens.Pending<CommandModuleSideScreen>("S3");
-			SideScreens.Pending<GeneShufflerSideScreen>("S3");
-			SideScreens.Pending<GeneticAnalysisStationSideScreen>("S3");
-			SideScreens.Pending<GeoTunerSideScreen>("S3");
-			SideScreens.Pending<HarvestModuleSideScreen>("S3");
-			SideScreens.Pending<LaunchButtonSideScreen>("S3");
-			SideScreens.Pending<LaunchPadSideScreen>("S3");
-			SideScreens.Pending<LoreBearerSideScreen>("S3");
-			SideScreens.Pending<MissileSelectionSideScreen>("S3");
-			SideScreens.Pending<ModuleFlightUtilitySideScreen>("S3");
-			SideScreens.Pending<MonumentSideScreen>("S3");
-			SideScreens.Pending<PixelPackSideScreen>("S3");
-			SideScreens.Pending<RailGunSideScreen>("S3");
-			SideScreens.Pending<RelatedEntitiesSideScreen>("S3");
-			SideScreens.Pending<RemoteWorkTerminalSidescreen>("S3");
-			SideScreens.Pending<ResearchSideScreen>("S3");
-			SideScreens.Pending<RocketInteriorSectionSideScreen>("S3");
-			SideScreens.Pending<RocketModuleSideScreen>("S3");
-			SideScreens.Pending<RocketRestrictionSideScreen>("S3");
-			SideScreens.Pending<SelfDestructButtonSideScreen>("S3");
-			SideScreens.Pending<SummonCrewSideScreen>("S3");
-			SideScreens.Pending<TelepadSideScreen>("S3");
-			SideScreens.Pending<TelescopeSideScreen>("S3");
-			SideScreens.Pending<TemporalTearSideScreen>("S3");
-			SideScreens.Pending<WarpPortalSideScreen>("S3");
+			RegisterRockets();
+			RegisterSpace();
+			RegisterRest();
+			RegisterSecondary();
+		}
 
-			SecondaryScreens.Pending<AssignmentGroupControllerSideScreen>("S3");
-			SecondaryScreens.Pending<SelectModuleSideScreen>("S3");
+		// Rocket modules, launch and crew.
+		private static void RegisterRockets() {
+			SideScreens.Register(new RocketModuleSection());
+			SideScreens.Register(new LaunchButtonSection());
+			SideScreens.Register(new ClusterDestinationSection());
+			SideScreens.Register(new AssignPilotAndCrewSection());
+			SideScreens.Register(new SummonCrewSection());
+			SideScreens.Register(new RocketInteriorSectionSection());
+			SideScreens.Register(new RocketRestrictionSection());
+			SideScreens.Register(new SelfDestructButtonSection());
+			SideScreens.Register(new LaunchPadSection());
+		}
+
+		// Rockets in flight, the cluster map, telescopes, research and the Meteor Blaster.
+		private static void RegisterSpace() {
+			SideScreens.Register(new ModuleFlightUtilitySection());
+			SideScreens.Register(new CargoModuleSection());
+			SideScreens.Register(new HarvestModuleSection());
+			SideScreens.Register(new TemporalTearSection());
+			SideScreens.Register(new ClusterGridWorldSection());
+			SideScreens.Register(new CommandModuleSection());
+			SideScreens.Register(new TelescopeSection());
+			SideScreens.Register(new ResearchSection());
+			SideScreens.Register(new ClusterLocationFilterSection());
+			SideScreens.Register(new RailGunSection());
+			SideScreens.Register(new BaseGameImpactorImperativeSection());
+			SideScreens.Register(new MissileSelectionSection());
+		}
+
+		// Row pickers, art, the Printing Pod, story buildings and the debug plumber.
+		private static void RegisterRest() {
+			SideScreens.Register(new GeoTunerSection());
+			SideScreens.Register(new RemoteWorkTerminalSection());
+			SideScreens.Register(new RelatedEntitiesSection());
+			SideScreens.Register(new GeneticAnalysisStationSection());
+			SideScreens.Register(new ArtifactAnalysisSection());
+			SideScreens.Register(new ArtableSelectionSection());
+			SideScreens.Register(new MonumentSection());
+			SideScreens.Register(new PixelPackSection());
+			SideScreens.Register(new TelepadSection());
+			SideScreens.Register(new GeneShufflerSection());
+			SideScreens.Register(new WarpPortalSection());
+			SideScreens.Register(new LoreBearerSection());
+			SideScreens.Register(new AutoPlumberSection());
+		}
+
+		// The crew assignment and the module picker, and the reader for side screens of Workshop mods.
+		private static void RegisterSecondary() {
+			SecondaryScreens.Register<AssignmentGroupControllerSideScreen>(view => new CrewAssignmentScreen(view));
+			SecondaryScreens.Register<SelectModuleSideScreen>(view => new SelectModuleScreen(view));
+			SideScreens.Unknown = new WorkshopSideScreenSection();
 		}
 	}
 }

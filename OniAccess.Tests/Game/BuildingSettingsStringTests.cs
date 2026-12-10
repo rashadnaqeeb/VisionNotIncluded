@@ -102,5 +102,16 @@ namespace OniAccess.Tests.GameHelpers {
 			Assert.Equal("2.5 kg", OniAccess.GameHelpers.BuildingSettings.SliderValue(2.5f, 1, " kg"));
 			Assert.Equal("7", OniAccess.GameHelpers.BuildingSettings.SliderValue(7f, 0, null));
 		}
+
+		// The game's cycles format has one decimal and falls back to seconds: a
+		// short timer read "0.0 cycles" or in seconds while its side screen
+		// showed 0.03 cycles.
+		[Fact]
+		public void ATimerInCyclesModeReadsCyclesWithTwoDecimals() {
+			string Cycles(string number) => ((string)STRINGS.UI.FORMATDAY).Replace("{0}", number);
+			Assert.Equal(Cycles("0.03"), OniAccess.GameHelpers.BuildingSettings.TimerDuration(18f, cyclesMode: true));
+			Assert.Equal(Cycles("1.50"), OniAccess.GameHelpers.BuildingSettings.TimerDuration(900f, cyclesMode: true));
+			Assert.Equal(Cycles("10.00"), OniAccess.GameHelpers.BuildingSettings.TimerDuration(6000f, cyclesMode: true));
+		}
 	}
 }

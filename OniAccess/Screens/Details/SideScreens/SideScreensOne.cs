@@ -8,33 +8,33 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensOne {
 		public static void Register() {
-			SideScreens.Pending<ActiveRangeSideScreen>("S1");
-			SideScreens.Pending<AlarmSideScreen>("S1");
-			SideScreens.Pending<AutomatableSideScreen>("S1");
-			SideScreens.Pending<CapacityControlSideScreen>("S1");
-			SideScreens.Pending<CheckboxListGroupSideScreen>("S1");
-			SideScreens.Pending<CometDetectorSideScreen>("S1");
-			SideScreens.Pending<ConfigureConsumerSideScreen>("S1");
-			SideScreens.Pending<CounterSideScreen>("S1");
-			SideScreens.Pending<CritterSensorSideScreen>("S1");
-			SideScreens.Pending<DoorToggleSideScreen>("S1");
-			SideScreens.Pending<DualSliderSideScreen>("S1");
-			SideScreens.Pending<FewOptionSideScreen>("S1");
-			SideScreens.Pending<HighEnergyParticleDirectionSideScreen>("S1");
-			SideScreens.Pending<IntSliderSideScreen>("S1");
-			SideScreens.Pending<LimitValveSideScreen>("S1");
-			SideScreens.Pending<LogicBitSelectorSideScreen>("S1");
-			SideScreens.Pending<LogicBroadcastChannelSideScreen>("S1");
-			SideScreens.Pending<MultiSliderSideScreen>("S1");
-			SideScreens.Pending<NToggleSideScreen>("S1");
-			SideScreens.Pending<PlayerControlledToggleSideScreen>("S1");
-			SideScreens.Pending<SingleSliderSideScreen>("S1");
-			SideScreens.Pending<TemperatureSwitchSideScreen>("S1");
-			SideScreens.Pending<ThresholdSwitchSideScreen>("S1");
-			SideScreens.Pending<TimeRangeSideScreen>("S1");
-			SideScreens.Pending<TimerSideScreen>("S1");
-			SideScreens.Pending<TurboModeSideScreen>("S1");
-			SideScreens.Pending<ValveSideScreen>("S1");
+			SideScreens.Register(new ActiveRangeSection());
+			SideScreens.Register(new AlarmSection());
+			SideScreens.Register(new AutomatableSection());
+			SideScreens.Register(new CapacityControlSection());
+			SideScreens.Register(new CheckboxListGroupSection());
+			SideScreens.Register(new CometDetectorSection());
+			SideScreens.Register(new ConfigureConsumerSection());
+			SideScreens.Register(new CounterSection());
+			SideScreens.Register(new CritterSensorSection());
+			SideScreens.Register(new DoorToggleSection());
+			SideScreens.Register(new DualSliderSection());
+			SideScreens.Register(new FewOptionSection());
+			SideScreens.Register(new HighEnergyParticleDirectionSection());
+			SideScreens.Register(new IntSliderSection());
+			SideScreens.Register(new LimitValveSection());
+			SideScreens.Register(new LogicBitSelectorSection());
+			SideScreens.Register(new LogicBroadcastChannelSection());
+			SideScreens.Register(new MultiSliderSection());
+			SideScreens.Register(new NToggleSection());
+			SideScreens.Register(new PlayerControlledToggleSection());
+			SideScreens.Register(new SingleSliderSection());
+			SideScreens.Register(new TemperatureSwitchSection());
+			SideScreens.Register(new ThresholdSwitchSection());
+			SideScreens.Register(new TimeRangeSection());
+			SideScreens.Register(new TimerSection());
+			SideScreens.Register(new TurboModeSection());
+			SideScreens.Register(new ValveSection());
 		}
 	}
 }

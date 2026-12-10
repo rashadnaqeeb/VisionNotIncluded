@@ -31,11 +31,17 @@ namespace OniAccess.UI.Controls {
 		/// <summary>
 		/// Set a slider's value, clamped to its range. The slider tells its value
 		/// listeners itself. The slider is then sent the move event the keyboard
-		/// would send, with no direction: a <c>KSlider</c> answers it with its own
-		/// sound (its boundary sound at an end) and with <c>onMove</c>, which is
-		/// the only thing many of the game's screens apply a value from. Setting
-		/// the value alone does neither. This stands in for
+		/// would send, with no direction: a <c>KSlider</c> answers it with
+		/// <c>onMove</c>, which is the only thing many of the game's screens apply
+		/// a value from. Setting the value alone does not. This stands in for
 		/// <c>KSlider.OnMove</c> as the arrow keys reach it.
+		///
+		/// The sound is the game's slider sound for where the step ended
+		/// (<see cref="SliderSound"/>): its low or high boundary sound at an end,
+		/// on the step that arrives there and on every step that pushes against
+		/// it, and its move sound otherwise. The slider's own sound for the move
+		/// event is kept quiet for that one event: it marks an end only on the
+		/// second push.
 		///
 		/// A slider the game has disabled is left alone, with the refusal sound.
 		/// </summary>
@@ -47,9 +53,25 @@ namespace OniAccess.UI.Controls {
 			float before = slider.value;
 			slider.value = Mathf.Clamp(value, slider.minValue, slider.maxValue);
 			var moved = new AxisEventData(UnityEngine.EventSystems.EventSystem.current) { moveDir = MoveDirection.None };
-			ExecuteEvents.Execute(slider.gameObject, moved, ExecuteEvents.moveHandler);
+			var own = slider as KSlider;
+			bool ownSounds = own != null && own.playSounds;
+			if (own != null) own.playSounds = false;
+			try {
+				ExecuteEvents.Execute(slider.gameObject, moved, ExecuteEvents.moveHandler);
+			} finally {
+				if (own != null) own.playSounds = ownSounds;
+			}
+			Press.Sound(SliderSound(slider.value, slider.minValue, slider.maxValue, value > before ? 1 : value < before ? -1 : 0));
 			return slider.value != before;
 		}
+
+		/// <summary>The game's sound for a slider step that ended at
+		/// <paramref name="value"/>: the low boundary at the minimum going down,
+		/// the high boundary at the maximum going up, else the move sound.</summary>
+		internal static string SliderSound(float value, float min, float max, int sign) =>
+			value <= min && sign < 0 ? "Slider_Boundary_Low"
+			: value >= max && sign > 0 ? "Slider_Boundary_High"
+			: "Slider_Move";
 
 		/// <summary>
 		/// Let go of a slider's handle, for a slider whose value the game applies

@@ -9,7 +9,8 @@ namespace OniAccess.UI.Graph {
 		Leaves,
 
 		/// <summary>The nodes as deep as the focused one, in every group: the level the player is
-		/// on.</summary>
+		/// on. From the header of a group that stands open, the lines inside that group as well,
+		/// ahead of the header's own level.</summary>
 		CurrentLevel,
 
 		/// <summary>The top level of the stop, however deep the focus is.</summary>
@@ -86,6 +87,20 @@ namespace OniAccess.UI.Graph {
 						var group = SubmenuOf(n);
 						if (group != null) filled.Add(group.Id);
 					}
+				}
+			}
+
+			// On the level the player is on, from the header of a group that stands open: the
+			// lines inside that group come first. The player opened it to get at them, and the
+			// header's own level seldom holds what they are typing.
+			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && focus.Expandable && focus.Expanded) {
+				foreach (var n in all.Order) {
+					if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0 || !Equals(n.StopKey, focus.StopKey)) continue;
+					var group = SubmenuOf(n);
+					if (group == null || !group.Id.Equals(focus.Id)) continue;
+					var around = new List<GraphNode>();
+					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
+					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
 				}
 			}
 
