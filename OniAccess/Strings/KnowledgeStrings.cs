@@ -131,6 +131,8 @@ namespace STRINGS {
 			public static LocString JUMP_TO_TREE_HELP = "Jump to skill in tree view";
 			public static LocString LEARN_HELP = "Learn skill or select hat";
 			public static LocString BOOSTER_HELP = "Assign or unassign boosters with +/-";
+			public static LocString HELP_BOOSTER_ASSIGN = "Assign a booster";
+			public static LocString HELP_BOOSTER_UNASSIGN = "Unassign a booster";
 		}
 
 		// In-game encyclopedia (Codex) browser
