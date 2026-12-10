@@ -31,7 +31,10 @@ namespace OniAccess.Map.Cursor.Readout {
 			}
 		}
 
-		private static string WithTemperature(string name, PrimaryElement item, float cellKelvin) {
+		/// <summary>An item's name with its temperature and state-change warnings,
+		/// as the Temperature overlay says them; also used by the sweep tool's
+		/// readout, which claims the items marked for sweeping.</summary>
+		internal static string WithTemperature(string name, PrimaryElement item, float cellKelvin) {
 			float kelvin = item.Temperature;
 			if (cellKelvin <= 0f || System.Math.Abs(kelvin - cellKelvin) >= 1f)
 				name = string.Format(STRINGS.ONIACCESS.GLANCE.ITEM_TEMPERATURE, name, GameUtil.GetFormattedTemperature(kelvin));
