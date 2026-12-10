@@ -335,6 +335,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// <summary>From the patch: the mode is about to begin.</summary>
 		internal static void Starting(ClusterMapScreen map) {
 			_returnTo = map.IsScreenActive() ? null : SelectTool.Instance.selected;
+			// The details screen keeps its place through the craft the game selects
+			// for the pick, until the thing is given back.
+			if (_returnTo != null)
+				DetailsReturn.KeepPlace(() => map != null && map.IsScreenActive() && ClusterMapView.InDestinationMode(map));
 			_announced = false;
 			_picked = false;
 		}
