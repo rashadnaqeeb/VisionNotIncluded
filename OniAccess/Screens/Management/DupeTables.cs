@@ -5,13 +5,12 @@ using OniAccess.UI;
 using OniAccess.UI.Graph;
 using OniAccess.UI.Controls;
 using UnityEngine;
-using UnityEngine.EventSystems;
 
 namespace OniAccess.Screens.Management {
 	/// <summary>
 	/// What the three duplicant tables (priorities, consumables, vitals) share: the game's
 	/// rows grouped by world, the world filter on Tab, the game's sort state as a
-	/// <see cref="SheetSort"/>, and focusing a row by its duplicant.
+	/// <see cref="SheetSort"/>.
 	///
 	/// The rows are the game's own (<see cref="TableScreen.all_sortable_rows"/>), in the order
 	/// the game's sort left them, so a sort is the game's. They are grouped by world in the
@@ -165,14 +164,14 @@ namespace OniAccess.Screens.Management {
 			if (at < 0) at = cycle.Count - 1;
 			screen.Filter = cycle[(at + direction + cycle.Count) % cycle.Count];
 			// The world, then the first row shown. Where focus is on that row already nothing
-			// lands, so the line is read here with the world.
-			var target = CellOf(screen.FirstRow(), -1);
-			if (target != null && target.Equals(Navigation.FocusedIdentity)) {
-				Tts.Speak(WorldName(screen.Filter) + ", " + Navigation.FocusedText(), SpeechKind.KeyAnswer);
+			// lands, so the line is read again after the world's name.
+			var first = screen.FirstRow();
+			var nav = Navigation.Active as GraphNavigator;
+			var focused = nav?.FocusedNodeId != null ? nav.CurrentRender?.NodeAt(nav.FocusedNodeId) : null;
+			if (first != null && ReferenceEquals(GraphSheet.RowObject(focused), first) && Navigation.ReadFocused(WorldName(screen.Filter)))
 				return;
-			}
 			Tts.Speak(WorldName(screen.Filter), SpeechKind.KeyAnswer);
-			if (target != null) Navigation.FocusNode(target);
+			Navigation.FocusRow(first);
 		}
 
 		/// <summary>A plain text cell of a table, for a row of nodes. <paramref name="live"/> when
@@ -200,7 +199,7 @@ namespace OniAccess.Screens.Management {
 			var column = view.columns["Names"];
 			var node = GraphSheet.SortHeader(() => STRINGS.UI.VITALSSCREEN_NAME,
 				() => SortOf(view, column, firstIsDescending: false),
-				() => Press.Click(column.column_sort_toggle));
+				() => Press.Click(column.column_sort_toggle), alphabetical: true);
 			node.Target = column.column_sort_toggle;
 			return node;
 		}
@@ -209,93 +208,5 @@ namespace OniAccess.Screens.Management {
 		public static string NotAvailable(StoredMinionIdentity stored) =>
 			STRINGS.UI.TABLESCREENS.NA + ", " + string.Format(STRINGS.UI.TABLESCREENS.INFORMATION_NOT_AVAILABLE_TOOLTIP,
 				stored.GetStorageReason(), stored.GetProperName());
-
-		/// <summary>
-		/// A double click on a button, as a player makes it: a first click, then a second
-		/// with a click count of two. <see cref="Press.Click(Component)"/> sends single clicks
-		/// only, and a <c>KButton</c> runs its double-click listeners only on a count of two.
-		/// </summary>
-		public static void DoubleClick(KButton button) {
-			Press.Click(button);
-			if (!Press.Shown(button)) return;
-			var system = UnityEngine.EventSystems.EventSystem.current;
-			var data = new PointerEventData(system) {
-				button = PointerEventData.InputButton.Left,
-				clickCount = 2,
-				position = Press.ScreenPoint(button),
-				pointerPress = button.gameObject,
-				rawPointerPress = button.gameObject,
-				pointerClick = button.gameObject,
-				eligibleForClick = true,
-			};
-			ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerDownHandler);
-			ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerUpHandler);
-			ExecuteEvents.Execute(button.gameObject, data, ExecuteEvents.pointerClickHandler);
-		}
-
-		/// <summary>Move focus to a row of the focused table by the object it stands for,
-		/// keeping the column focus is in. The landing is read after anything said this frame.</summary>
-		public static void FocusRow(object rowRef) => FocusRow(rowRef, -1, quiet: false);
-
-		/// <summary>
-		/// A click that leaves the control selected. <see cref="Press.Click(Component)"/> clears
-		/// the selection after its click, so Enter does not reach the control again; a control
-		/// that opens a panel which closes itself when it loses the selection (the priority
-		/// header's list, <c>SelectablePanel</c>) needs the selection kept, as a mouse keeps it
-		/// while it moves to the panel's entry.
-		/// </summary>
-		public static bool ClickKeepingSelection(Component control) {
-			if (!Press.Shown(control)) return false;
-			var system = UnityEngine.EventSystems.EventSystem.current;
-			var data = new PointerEventData(system) {
-				button = PointerEventData.InputButton.Left,
-				clickCount = 1,
-				position = Press.ScreenPoint(control),
-				pointerPress = control.gameObject,
-				rawPointerPress = control.gameObject,
-				pointerClick = control.gameObject,
-				eligibleForClick = true,
-			};
-			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerDownHandler);
-			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerUpHandler);
-			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerClickHandler);
-			return true;
-		}
-
-		/// <summary>Move focus to a cell of a row of the focused screen's table, found by the
-		/// row's object: at <paramref name="column"/>, or the column focus is in when it is -1.
-		/// <paramref name="quiet"/> for a cell the player has just been told about.
-		/// <c>GraphSheet</c> makes its cells' identities itself, so the cell is looked up in a
-		/// fresh render of the screen.</summary>
-		public static bool FocusRow(object rowRef, int column, bool quiet) {
-			var target = CellOf(rowRef, column);
-			if (target == null) return false;
-			Navigation.FocusNode(target, quiet);
-			return true;
-		}
-
-		/// <summary>The identity of a row's cell in a fresh render of the focused screen, or null.</summary>
-		private static ControlId CellOf(object rowRef, int column) {
-			if (rowRef == null) return null;
-			var nav = Navigation.Active as GraphNavigator;
-			var render = nav?.PeekRender();
-			if (render == null) return null;
-			var focused = nav.FocusedNodeId;
-			if (column < 0 && focused != null && nav.CurrentRender?.NodeAt(focused) is GraphNode at) column = at.Vtable.Column;
-			// The row's primary carries the object; its other cells share its row key.
-			GraphNode primary = null;
-			foreach (var node in render.Order)
-				if (node.Vtable.Column == 0 && node.Vtable.RowKey != null && RowOf(node, rowRef)) { primary = node; break; }
-			if (primary == null) return null;
-			if (column > 0)
-				foreach (var node in render.Order)
-					if (node.Vtable.Column == column && Equals(node.Vtable.RowKey, primary.Vtable.RowKey)) return node.Id;
-			return primary.Id;
-		}
-
-		// Whether a row's primary cell stands for this object: by reference for a game object,
-		// by value for a key made of values (a schedule and a row number).
-		private static bool RowOf(GraphNode primary, object rowRef) =>
-			rowRef is System.ValueType ? Equals(primary.Id.Reference, rowRef) : primary.Id.ReferenceMatches(rowRef);
 	}
 }

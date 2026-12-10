@@ -22,10 +22,6 @@ namespace OniAccess.Screens.Management {
 		public static readonly InputCategory Keys = new InputCategory("report");
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string Stop = "report";
-		private const string CycleKey = "report.cycle";
-
-		// Which way the cycle key goes, for the line's entry.
-		private static int _direction;
 
 		// The first render after the screen opens shows the first section's statistics.
 		private bool _opening;
@@ -66,18 +62,10 @@ namespace OniAccess.Screens.Management {
 				Tts.Speak(direction > 0 ? STRINGS.ONIACCESS.REPORT.NO_LATER_CYCLE : STRINGS.ONIACCESS.REPORT.NO_EARLIER_CYCLE, SpeechKind.KeyAnswer);
 				return;
 			}
-			_direction = direction;
-			// Every line answers the key with the new day and itself, read after the press.
-			if (!Navigation.RunKey(CycleKey)) {
-				Press.Click(button);
-				Tts.Speak(Title(screen.View), SpeechKind.KeyAnswer);
-			}
+			Press.Click(button);
+			// The new day, then the line focus is on, read for that day.
+			if (!Navigation.ReadFocused(Title(screen.View))) Tts.Speak(Title(screen.View), SpeechKind.KeyAnswer);
 		}
-
-		// A line of the report: Tab on it changes the day and reads the day and the line again.
-		private NodeVtable Line(NodeVtable node, Func<string> text) => node.On(CycleKey,
-			() => Press.Click(_direction > 0 ? View.nextButton : View.prevButton),
-			() => Title(View) + ", " + text());
 
 		private struct Section {
 			public ReportManager.ReportGroup Header;
@@ -111,12 +99,12 @@ namespace OniAccess.Screens.Management {
 					b.SetStart(ControlId.Structural("stat:" + shown[0]));
 					_opening = false;
 				}
-				b.BeginGroup(sectionId, Line(GraphNodes.Group(() => header.stringKey), () => header.stringKey));
+				b.BeginGroup(sectionId, GraphNodes.Group(() => header.stringKey));
 				foreach (var type in shown) {
 					var group = ReportManager.Instance.ReportGroups[type];
 					var statId = ControlId.Structural("stat:" + type);
 					Func<string> label = () => StatLabel(view.currentReport.GetEntry(type), group);
-					var stat = Line(GraphNodes.Group(label), label);
+					var stat = GraphNodes.Group(label);
 					stat.SearchText = () => group.stringKey;
 					b.BeginGroup(statId, stat);
 					if (b.IsExpanded(statId)) Details(b, view, type, group);
@@ -126,7 +114,7 @@ namespace OniAccess.Screens.Management {
 			}
 			// Without the button's tooltip, which the game leaves at "Close".
 			var summary = b.Button(view.summaryButton, () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
-			if (summary != null) Line(summary.WithoutTooltip(), () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
+			summary?.WithoutTooltip();
 		}
 
 		// A statistic's entries by duplicant or building, or, where it has none, its notes.
@@ -136,7 +124,7 @@ namespace OniAccess.Screens.Management {
 				for (int i = 0; i < entry.contextEntries.Count; i++) {
 					var context = entry.contextEntries[i];
 					Func<string> text = () => ContextLabel(context, group);
-					b.AddItem(ControlId.Structural("context:" + type + ":" + i + ":" + context.context), Line(GraphNodes.Text(text), text));
+					b.AddItem(ControlId.Structural("context:" + type + ":" + i + ":" + context.context), GraphNodes.Text(text));
 				}
 				return;
 			}
@@ -144,7 +132,7 @@ namespace OniAccess.Screens.Management {
 			for (int i = 0; i < notes.Count; i++) {
 				var note = notes[i];
 				Func<string> text = () => NoteLabel(note, group);
-				b.AddItem(ControlId.Structural("note:" + type + ":" + i), Line(GraphNodes.Text(text), text));
+				b.AddItem(ControlId.Structural("note:" + type + ":" + i), GraphNodes.Text(text));
 			}
 		}
 

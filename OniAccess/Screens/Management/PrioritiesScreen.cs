@@ -154,13 +154,13 @@ namespace OniAccess.Screens.Management {
 		// The reset and proximity buttons sit in the game's options panel, which its options
 		// button opens. A press opens the panel first when it is closed, as a player would.
 		private void PressOption(KButton button) {
-			if (!button.gameObject.activeInHierarchy && View.settingsButton != null) DupeTables.ClickKeepingSelection(View.settingsButton);
+			if (!button.gameObject.activeInHierarchy && View.settingsButton != null) Press.ClickKeepingSelection(View.settingsButton);
 			if (!Press.Click(button)) Log.Error("The priorities option " + button.name + " is not shown after its panel was opened");
 		}
 
 		private NodeVtable ResetNode() {
-			// No tooltip, as today: the game's starts with the button's name again.
-			var node = GraphNodes.Button(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS, () => PressOption(View.resetSettingsButton));
+			var node = GraphNodes.Button(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS, () => PressOption(View.resetSettingsButton))
+				.WithTooltip(() => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS_TOOLTIP);
 			node.StateText = () => STRINGS.UI.JOBSSCREEN.RESET_SETTINGS;
 			node.Target = View.resetSettingsButton;
 			return node;
@@ -307,7 +307,7 @@ namespace OniAccess.Screens.Management {
 			var refs = header.GetWidget(column).GetComponent<HierarchyReferences>();
 			var list = ((HierarchyReferences)refs.GetReference("PrioritizationWidget")).GetReference("ItemPanel").gameObject;
 			// The list closes itself when it loses the selection, which a plain press clears.
-			if (!list.activeInHierarchy) DupeTables.ClickKeepingSelection(refs.GetReference<KButton>("PrioritizeButton"));
+			if (!list.activeInHierarchy) Press.ClickKeepingSelection(refs.GetReference<KButton>("PrioritizeButton"));
 			if (!Press.Click(list.transform.GetChild(5 - value).GetComponent<KButton>())) {
 				Log.Error("The priority list of " + group.Name + " did not open");
 				Press.Refused();

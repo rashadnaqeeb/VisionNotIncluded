@@ -109,7 +109,7 @@ namespace OniAccess.Screens.Management {
 			node.Target = button;
 			if (row.Live == null) return node; // a stored duplicant is nowhere to go
 			node.OnActivate = () => {
-				DupeTables.DoubleClick(button);
+				Press.DoubleClick(button);
 				int from = TileCursor.Cell;
 				ReturnPoint.Arm(from);
 				TileCursor.JumpTo(Grid.PosToCell(row.Live), MoveCause.FromScreen, MoveSpeech.Silent);

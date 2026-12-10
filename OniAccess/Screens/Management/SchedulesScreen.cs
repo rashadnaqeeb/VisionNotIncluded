@@ -95,22 +95,6 @@ namespace OniAccess.Screens.Management {
 			_dragColumn = -1;
 		}
 
-		// A row to focus once the options list has closed and this screen has the keyboard again.
-		private object _focusAfterOptions;
-		private int _focusTries;
-
-		private void FocusAfterOptions(object rowKey) {
-			_focusAfterOptions = rowKey;
-			_focusTries = 0;
-		}
-
-		public override void OnUpdate() {
-			base.OnUpdate();
-			if (_focusAfterOptions == null || ScreenManager.Focused != this || !Navigation.HasFocus) return;
-			// The row is there once the game has rebuilt its entries; give it a few frames.
-			if (DupeTables.FocusRow(_focusAfterOptions, -1, quiet: false) || ++_focusTries > 10) _focusAfterOptions = null;
-		}
-
 		public override void OnFocus() {
 			bool regained = ScreenManager.Regained || ScreenManager.ReturningFromChild;
 			base.OnFocus();
@@ -203,7 +187,7 @@ namespace OniAccess.Screens.Management {
 				.On(PaintKey, () => _answer = Paint(view, row, column), () => _answer)
 				.On(PaintMoveKey, () => _answer = PaintAndMove(view, row, column, _arg), () => _answer)
 				.On(PaintRangeKey, () => _answer = PaintRange(view, row, column, _arg), () => _answer)
-				.On(EdgeKey, () => DupeTables.FocusRow(row.Key, _arg == 0 ? 0 : 23, quiet: false), null)
+				.On(EdgeKey, () => Navigation.FocusRow(row.Key, _arg == 0 ? 0 : 23, byKey: true), null)
 				.On(RotateKey, () => _answer = Rotate(row, column, _arg), () => _answer)
 				.On(ShiftKey, () => _answer = ShiftRow(row, _arg), () => _answer)
 				.On(ReorderKey, () => _answer = Reorder(row, _arg), () => _answer);
@@ -239,7 +223,7 @@ namespace OniAccess.Screens.Management {
 			ScheduleHelper.PlayPaintSound(_dragCount);
 			_dragRow = row.Key;
 			_dragColumn = target;
-			DupeTables.FocusRow(row.Key, target, quiet: true);
+			Navigation.FocusRow(row.Key, target, quiet: true);
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_LABEL, GroupOf(view), target);
 		}
 
@@ -248,7 +232,7 @@ namespace OniAccess.Screens.Management {
 			int from = Mathf.Min(column, target), to = Mathf.Max(column, target);
 			for (int c = from; c <= to; c++) SetBlock(view, row, c);
 			ScheduleHelper.PlayPaintSound(0);
-			DupeTables.FocusRow(row.Key, target, quiet: true);
+			Navigation.FocusRow(row.Key, target, quiet: true);
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.PAINTED_RANGE, GroupOf(view), from, to);
 		}
 
@@ -263,7 +247,7 @@ namespace OniAccess.Screens.Management {
 			int target = row.Index + direction;
 			if (target < 0 || target >= ScheduleHelper.GetTimetableCount(row.Schedule)) return null;
 			Press.Click(row.Refs.GetReference<KButton>(direction < 0 ? "ShiftUpButton" : "ShiftDownButton"));
-			DupeTables.FocusRow((row.Schedule, target), -1, quiet: true);
+			Navigation.FocusRow((row.Schedule, target), quiet: true);
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.ROW_LABEL, target + 1);
 		}
 
@@ -295,7 +279,7 @@ namespace OniAccess.Screens.Management {
 			var schedules = ScheduleManager.Instance.GetSchedules();
 			var added = schedules[schedules.Count - 1];
 			Tts.Speak(added.name, SpeechKind.KeyAnswer);
-			DupeTables.FocusRow((added, 0), 0, quiet: false);
+			Navigation.FocusRow((added, 0), 0);
 		}
 
 		// ---- the duplicants ----
@@ -404,7 +388,7 @@ namespace OniAccess.Screens.Management {
 				var schedules = ScheduleManager.Instance.GetSchedules();
 				var copy = schedules[schedules.Count - 1];
 				Tts.Speak(copy.name, SpeechKind.KeyAnswer);
-				_parent.FocusAfterOptions((copy, 0));
+				Navigation.FocusRow((copy, 0), on: _parent);
 			}
 
 			// The game refuses to delete the last schedule without a word.
@@ -417,7 +401,7 @@ namespace OniAccess.Screens.Management {
 				Press.Click(Entry.deleteScheduleButton);
 				Close();
 				Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_DELETED, SpeechKind.KeyAnswer);
-				_parent.FocusAfterOptions((ScheduleManager.Instance.GetSchedules()[0], 0));
+				Navigation.FocusRow((ScheduleManager.Instance.GetSchedules()[0], 0), on: _parent);
 			}
 
 			// The row's duplicate button inserts a copy of the row below it.
@@ -425,7 +409,7 @@ namespace OniAccess.Screens.Management {
 				Press.Click(RowRefs.GetReference<KButton>("DuplicateButton"));
 				Close();
 				Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.TIMETABLE_ROW_ADDED, SpeechKind.KeyAnswer);
-				_parent.FocusAfterOptions((_schedule, _row + 1));
+				Navigation.FocusRow((_schedule, _row + 1), on: _parent);
 			}
 
 			// The game refuses to delete the last row without a word.
