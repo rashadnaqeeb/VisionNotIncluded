@@ -140,6 +140,59 @@ namespace OniAccess.Tests.Screens {
 			Assert.Equal(0, Count("closed menu"));
 		}
 
+		// A screen that starts unfocused (the map) says its name whenever focus
+		// comes back to it, since the name is all there is to hear.
+		private sealed class NamedMap: Screen {
+			public override string Key => "map";
+			public override string ScreenName => "Map name";
+			public override bool StartUnfocused => true;
+			public override bool IsActive() => true;
+		}
+
+		private static string SpokenSince(long cursor) => OniAccess.Dev.DevServer.Instance.SpeechSince(cursor);
+
+		[Fact]
+		public void AScreenRegainingFocusSaysItsNameWhenNothingElseWasSaid() {
+			ScreenManager.Register(new NamedMap());
+			var menu = Add("menu", 300);
+			Ticks(1);
+			long cursor = OniAccess.Dev.DevServer.Instance.SpeechCursor;
+			menu.Active = false;
+			Ticks(5);
+			Assert.Contains("Map name", SpokenSince(cursor));
+		}
+
+		// The key that closed a menu was answered in words (a jump's readout): the
+		// name of the screen underneath would only trail that answer.
+		[Fact]
+		public void AScreenRegainingFocusDropsItsNameAfterAnAnswerToTheKeyThatClosedTheOther() {
+			ScreenManager.Register(new NamedMap());
+			var menu = Add("menu", 300);
+			Ticks(1);
+			long cursor = OniAccess.Dev.DevServer.Instance.SpeechCursor;
+			// One frame: the key's handler closes the menu and answers, then the manager ticks.
+			menu.Active = false;
+			OniAccess.Speech.Tts.Speak("jumped to the printing pod", OniAccess.Speech.SpeechKind.KeyAnswer);
+			Ticks(5);
+			string spoken = SpokenSince(cursor);
+			Assert.Contains("jumped to the printing pod", spoken);
+			Assert.DoesNotContain("Map name", spoken);
+		}
+
+		// An answer spoken before the frame the screen closed in is not about the closing.
+		[Fact]
+		public void AnAnswerFromAnEarlierFrameDoesNotDropTheName() {
+			ScreenManager.Register(new NamedMap());
+			var menu = Add("menu", 300);
+			Ticks(1);
+			OniAccess.Speech.Tts.Speak("moved in the menu", OniAccess.Speech.SpeechKind.KeyAnswer);
+			Ticks(1);
+			long cursor = OniAccess.Dev.DevServer.Instance.SpeechCursor;
+			menu.Active = false;
+			Ticks(5);
+			Assert.Contains("Map name", SpokenSince(cursor));
+		}
+
 		private static Screen ScreenManagerFocus() => ScreenManager.Focused;
 	}
 }

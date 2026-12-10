@@ -26,8 +26,13 @@ namespace OniAccess.Speech {
 	public static class Tts {
 		public static void Speak(string text, SpeechKind kind) {
 			if (string.IsNullOrEmpty(text)) return;
+			if (kind == SpeechKind.KeyAnswer) KeyAnswers++;
 			SpeechManager.Output(text, kind);
 		}
+
+		/// <summary>How many answers to a key have been spoken. It only grows; two
+		/// readings that differ mean a key was answered in between.</summary>
+		public static int KeyAnswers { get; private set; }
 
 		/// <summary>Cut what is speaking and what is pending.</summary>
 		public static void Stop() => SpeechManager.Silence();
