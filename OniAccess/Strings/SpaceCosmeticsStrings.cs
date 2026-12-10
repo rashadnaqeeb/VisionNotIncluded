@@ -115,6 +115,7 @@ namespace STRINGS {
 			public static LocString SELECT_DESTINATION = "select destination";
 			// {0} = path length
 			public static LocString DESTINATION_SET = "destination set, {0} hexes";
+			public static LocString DESTINATION_SET_ONE = "destination set, 1 hex";
 			public static LocString DESTINATION_CANCELLED = "destination cancelled";
 			// {0} = hex distance, {1} = compass direction
 			public static LocString HEX_COORDINATES = "{0} {1}";
@@ -127,6 +128,8 @@ namespace STRINGS {
 			public static LocString NO_PATH = "no path";
 			public static LocString SET_START_FIRST = "set start with space";
 			public static LocString UNSEEN = "unseen";
+			// Ctrl+Enter on a hex with no asteroid to switch to
+			public static LocString NO_WORLD = "no asteroid";
 
 			// Compass directions for hex coordinate reading
 			public class COMPASS {

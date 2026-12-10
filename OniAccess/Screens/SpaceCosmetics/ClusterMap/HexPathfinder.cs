@@ -1,9 +1,12 @@
 using System.Collections.Generic;
 
-namespace OniAccess.Handlers.Screens.ClusterMap {
+namespace OniAccess.Screens.SpaceCosmetics {
 	/// <summary>
-	/// Lightweight BFS pathfinder for the cluster hex grid.
-	/// Two passes: visible-only (no scanner module) and through-fog.
+	/// The cluster map's pathfinder (Space sets the start, D measures to the
+	/// cursor): a breadth-first search over the hex grid, once through revealed
+	/// hexes only and once also through fog. A visible asteroid blocks the way
+	/// except at the two ends. It is the mod's own measure: it does not ask a
+	/// rocket's range or whether it can fly through fog.
 	/// </summary>
 	public static class HexPathfinder {
 		public struct PathResult {
@@ -34,7 +37,8 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 		}
 
 		/// <summary>
-		/// Format the path result as a spoken announcement per the plan.
+		/// The spoken result: the visible path, or the fog path when only it exists
+		/// or it is shorter, with how many of its hexes are fogged.
 		/// </summary>
 		public static string FormatResult(PathResult result) {
 			if (!result.HasVisiblePath && !result.HasFogPath)
