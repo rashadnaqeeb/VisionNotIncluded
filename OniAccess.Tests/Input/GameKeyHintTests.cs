@@ -100,6 +100,13 @@ namespace OniAccess.Tests.Input {
 		}
 
 		// A key in the middle of a sentence is not a hint: it is never touched.
+		// Joined after another line, the line left behind leaves no gap before the join's stop.
+		[Fact]
+		public void ALeftOutHintLeavesNoGapBeforeWhatFollows() {
+			Assert.Equal("Halt the use of this building. Disabled buildings consume no energy",
+				TextFilter.FilterForSpeech(GameKeyHint.Resolve(Line) + ". Disabled buildings consume no energy"));
+		}
+
 		[Fact]
 		public void AKeyInASentenceIsLeftAlone() {
 			const string sentence = "I can access the Dig Tool with [G], which allows me to dig";

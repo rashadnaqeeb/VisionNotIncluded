@@ -80,6 +80,17 @@ foreach ($entry in @("osx\libloadstar.dylib", "win-x64\loadstar.dll")) {
     Copy-Item "$Repo\loadstar\native\$entry" "$Stage\native\$entry"
 }
 
+# The licences of the mod and of the native libraries it ships. Each NOTICE
+# names its licence files by paths relative to itself, so the two folders keep
+# their layout side by side.
+New-Item -ItemType Directory -Path "$Stage\licenses" -Force | Out-Null
+Copy-Item "$Repo\LICENSE" "$Stage\licenses\LICENSE-VisionNotIncluded.txt"
+foreach ($lib in @("prism", "loadstar")) {
+    New-Item -ItemType Directory -Path "$Stage\licenses\$lib" -Force | Out-Null
+    Copy-Item "$Repo\$lib\NOTICE" "$Stage\licenses\$lib\NOTICE"
+    Copy-Item "$Repo\$lib\LICENSES" "$Stage\licenses\$lib\LICENSES" -Recurse
+}
+
 $PoFiles = Get-ChildItem "$Repo\translations\*.po" -ErrorAction SilentlyContinue
 if ($PoFiles) {
     New-Item -ItemType Directory -Path "$Stage\translations" -Force | Out-Null

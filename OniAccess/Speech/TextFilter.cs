@@ -240,7 +240,15 @@ namespace OniAccess.Speech {
 			if (last == null || !IsKeyName(last.Groups[1].Value)) return false;
 			int end = last.Index + last.Length;
 			if (!EndsItsLine(line, end) || !HasWordsBefore(line, last.Index)) return false;
-			rest = (line.Substring(0, last.Index) + line.Substring(end)).TrimEnd();
+			// The space before the hint goes with it, also where the hint's own markup
+			// stands between them: what follows the line must not find a gap before it.
+			int start = last.Index;
+			while (start > 0 && line[start - 1] == '>') {
+				int open = line.LastIndexOf('<', start - 1);
+				if (open < 0) break;
+				start = open;
+			}
+			rest = (line.Substring(0, start).TrimEnd() + line.Substring(start, last.Index - start) + line.Substring(end)).TrimEnd();
 			keyName = last.Groups[1].Value;
 			return true;
 		}
@@ -344,7 +352,12 @@ namespace OniAccess.Speech {
 		// front of a comma ("Halt the use of this building , Disabled").
 		private static string Tidy(string text) {
 			text = text.Trim();
-			return text.IndexOf(" ,", System.StringComparison.Ordinal) < 0 ? text : text.Replace(" ,", ",");
+			if (text.IndexOf(" ,", System.StringComparison.Ordinal) >= 0) text = text.Replace(" ,", ",");
+			// The same gap before a full stop that ends a sentence (a dropped key hint
+			// before ". "), not one before a decimal or a dotted name.
+			if (text.IndexOf(" . ", System.StringComparison.Ordinal) >= 0) text = text.Replace(" . ", ". ");
+			if (text.EndsWith(" .", System.StringComparison.Ordinal)) text = text.Substring(0, text.Length - 2) + ".";
+			return text;
 		}
 
 		// Characters that are never heard: control characters (TMP's empty fields give

@@ -1,20 +1,21 @@
 ---
 name: release
-description: Cut and publish a Vision Not Included release end to end with release.sh - check the changelog, dry-run, then bump the version, build, commit, tag, push, and publish the GitHub release with release.zip and the Loadstone mod manager's loadstone-release.json, verify both assets and a Loadstone install, and put the Debug build back. Use when asked to release version X.Y.Z. The Steam Workshop upload stays manual on Windows.
+description: Cut and publish a Vision Not Included release end to end with release.sh - check the changelog, dry-run, then bump the version, build, commit, tag, push, and publish the GitHub release with release.zip and the Loadstone mod manager's loadstone-release.json, and verify both assets and a Loadstone install. Use when asked to release version X.Y.Z. The Steam Workshop upload stays manual on Windows.
 argument-hint: <version>
 ---
 
 `./release.sh` on the Mac does the release. This skill decides whether to run it, runs it, and checks what it published. Publish the version given as the argument: a bare three-part version like `1.8.1`; strip a leading `v` if one was typed. Work through the phases in order. Everything before Phase 3 leaves nothing public, so a failure there just stops.
 
-What `release.sh <version>` does, in order: preflight checks; builds the Loadstone CLI; bumps `<Version>` in `OniAccess/OniAccess.csproj` and `version:` in `OniAccess/mod_info.yaml`; turns line 3 of `changes.md` (`## Unreleased changes since <old>`) into a fresh unreleased heading plus `## <version>`; runs `./build.sh --release`, which also deploys the Release build into the local game and patches mods.json; fills `release/` for the Workshop uploader and zips it as `release.zip`; builds `loadstone-release.json` with `loadstone package` and checks it with `loadstone validate`; commits `Release <version>`, tags `v<version>`, pushes `main` and the tag; runs `gh release create` with both files attached and the changelog entries as notes; downloads both assets back and compares them byte for byte with what it built.
+What `release.sh <version>` does, in order: preflight checks; builds the Loadstone CLI; checks the translations (`sync-translations.py --check`); bumps `<Version>` in `OniAccess/OniAccess.csproj` and `version:` in `OniAccess/mod_info.yaml`; turns line 3 of `changes.md` (`## Unreleased changes since <old>`) into a fresh unreleased heading plus `## <version>`; runs `./build.sh --release`, which only compiles and stages in `build/Release/`; checks the staged files, copies them to `release/` for the Workshop uploader and zips them as `release.zip`; builds `loadstone-release.json` with `loadstone package` and checks it with `loadstone validate`; commits `Release <version>`, tags `v<version>`, pushes `main` and the tag; runs `gh release create` with both files attached and the changelog entries as notes; downloads both assets back and compares them byte for byte with what it built. It never copies anything into the game.
 
 ## Phase 0 - preconditions
 
 - The version must match `\d+\.\d+\.\d+` and be strictly greater than the newest `v*` tag (`git tag --sort=-v:refname | head -1`). release.sh only refuses a tag that already exists; it does not check order. Loadstone and the release title both read this version.
 - On `main`, working tree clean, `main` equal to `origin/main`, `gh auth status` succeeds. release.sh checks all of these and stops otherwise; do not stash or discard the user's changes to get past it.
 - The Loadstone checkout is `../loadstone` beside this repo unless `LOADSTONE_DIR` points elsewhere. It should be on `master` and up to date (`git -C ../loadstone fetch` then `git -C ../loadstone status`). The CLI built from it writes the release manifest, so a feature branch could produce a manifest that released Loadstone clients refuse. If it is behind or on another branch, ask the user before pulling or switching it: it is their checkout.
-- The game should not be running: release.sh deploys the Release build into the game's local mods folder, and a running game has the host DLL loaded.
 - `./test.sh` should pass.
+- `sync-translations.py --check`, which release.sh runs, compares the repo's template with the one the game generated on its last launch. If the game last ran another build (an older checkout, the published release), the check fails although the repo is in sync: launch the game once with this checkout's build (`scripts/run-game.sh`, then close it) before releasing.
+- `minimumSupportedBuild` in `OniAccess/mod_info.yaml` should be the game build the release compiles against, the number in `~/oni-rig/GAME-BUILD.txt` (`U60-766861` is `766861`). If they differ, tell the user before releasing.
 
 ## Phase 1 - changelog
 
@@ -24,13 +25,13 @@ What `release.sh <version>` does, in order: preflight checks; builds the Loadsto
 
 ## Phase 2 - dry run
 
-- `./release.sh <version> --dry-run`. It runs everything up to the commit, then reverts the version and changelog edits. It pushes and publishes nothing.
+- `./release.sh <version> --dry-run`. It runs everything up to the commit, then reverts the version and changelog edits. It pushes and publishes nothing. Unlike the release, it runs from any branch.
 - Read its output and check:
   - The release notes are the intended entries.
-  - The zip lists `OniAccess.dll`, `mod.yaml` and `mod_info.yaml` at the top level, plus `Module/OniAccess.Module.dll`, the three `native/` Prism libraries, `translations/*.po` and `audio/*.ogg`. Loadstone's manifest extracts the whole zip into `mods/Local/OniAccess` and then checks for `OniAccess.dll`, so the top-level layout is load-bearing.
+  - The zip lists `OniAccess.dll`, `mod.yaml` and `mod_info.yaml` at the top level, plus `Module/OniAccess.Module.dll`, the three `native/` Prism libraries and the two Loadstar libraries (`native/osx/libloadstar.dylib`, `native/win-x64/loadstar.dll`), `licenses/` (the mod's licence and Prism's and Loadstar's notices and licence files), `translations/*.po` and `audio/*.ogg`, and no `Mono.CSharp.dll` or `.pdb`. Loadstone's manifest extracts the whole zip into `mods/Local/OniAccess` and then checks for `OniAccess.dll`, so the top-level layout is load-bearing.
   - The validate lines say `OK` with 0 errors and only the `releaseNotes` warning. Any error, or any other warning, stops the release until it is fixed.
   - The `loadstone-release.json:` line names `vision-not-included`, the new version, and `release.zip` with a sha256.
-- Afterwards `git status` must be clean again (`release/` and build outputs are gitignored). The dry run leaves the Release build deployed in the local game.
+- Afterwards `git status` must be clean again (`release/` and build outputs are gitignored).
 
 ## Phase 3 - release
 
@@ -46,5 +47,4 @@ What `release.sh <version>` does, in order: preflight checks; builds the Loadsto
 
 ## Phase 5 - finish
 
-- `./build.sh` to put the Debug build back in the local game. Debug is the player build on this machine, and the release left the Release build deployed.
 - Tell the user the Workshop upload is theirs to do: in the Windows VM, point the Oxygen Not Included Mod Uploader at `C:\Users\rashadnaqeeb\Documents\access-mods\VisionNotIncluded\release`. Do not drive the VM for this unless they ask.

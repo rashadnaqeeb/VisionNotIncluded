@@ -2,8 +2,9 @@ namespace STRINGS {
 	public partial class ONIACCESS {
 		// Colony setup / destination select screen
 		public partial class COLONY_SETUP {
-			// On the cluster line. {0} = how many world traits the cluster's worlds have
-			public static LocString TRAIT_COUNT = "{0} World Traits";
+			// On the cluster line. {0} = how many world traits the cluster's worlds have,
+			// {1} = the game's own "World Traits" (COLONYDESTINATIONSCREEN.TRAITS_HEADER)
+			public static LocString TRAIT_COUNT = "{0} {1}";
 			// On the cluster line. {0} = how many planetoids besides the start world
 			public static LocString PLANETOID_COUNT = "{0} Planetoids";
 		}
@@ -40,14 +41,12 @@ namespace STRINGS {
 		// Labels used in the duplicant selection and game setup screens
 		public partial class INFO {
 			public static LocString DIFFICULTY = "Difficulty";
-			public static LocString STORY_TRAITS = "Story traits";
 			// Fallback noun label for a game difficulty setting when its name is unavailable
 			public static LocString SETTING = "setting";
 			// Duplicant skill interest label
 			public static LocString INTEREST = "Interest";
 			public static LocString INTEREST_FILTER = "Interest filter";
 			// Duplicant trait type labels
-			public static LocString TRAIT = "Trait";
 			public static LocString POSITIVE_TRAIT = "Positive trait";
 			public static LocString NEGATIVE_TRAIT = "Negative trait";
 			public static LocString BIONIC_UPGRADE = "Bionic upgrade";

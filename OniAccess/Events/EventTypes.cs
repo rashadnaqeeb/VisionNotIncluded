@@ -1,21 +1,6 @@
 using System;
 
 namespace OniAccess.Events {
-	/// <summary>Where on the map an event happened: the id of the world and the cell of the
-	/// game's grid. Plain numbers, so the event core needs no game type. The repeat rule of an
-	/// event is per place (<see cref="EventDef.RepeatSeconds"/>).</summary>
-	public readonly struct EventPlace: IEquatable<EventPlace> {
-		public readonly int WorldId;
-		public readonly int Cell;
-
-		public EventPlace(int worldId, int cell) { WorldId = worldId; Cell = cell; }
-
-		public bool Equals(EventPlace other) => WorldId == other.WorldId && Cell == other.Cell;
-		public override bool Equals(object obj) => obj is EventPlace other && Equals(other);
-		public override int GetHashCode() => WorldId * 397 ^ Cell;
-		public override string ToString() => "world " + WorldId + ", cell " + Cell;
-	}
-
 	/// <summary>A topic the events' switches are listed under in the settings.</summary>
 	public sealed class EventGroup {
 		/// <summary>The group's name. It is part of the saved settings path
@@ -59,10 +44,6 @@ namespace OniAccess.Events {
 		/// order the game raised them in.</summary>
 		public int Priority { get; }
 
-		/// <summary>A line with the same text as one this event spoke less than this many seconds
-		/// ago is dropped. Zero repeats freely. For sources that flicker (an alert that goes and
-		/// comes back).</summary>
-		public double RepeatSeconds { get; }
 
 		/// <summary>What happens to this event when it is raised just after a save has loaded,
 		/// before the game has run (<see cref="EventDispatcher.Settling"/>), when
@@ -76,13 +57,12 @@ namespace OniAccess.Events {
 		/// (discoveries, diagnostics, the sweeper's activity); nothing else is withheld.</summary>
 		public bool GatedAtLoad { get; }
 
-		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, double repeatSeconds = 0, bool heldAtLoad = false, bool gatedAtLoad = false) {
+		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, bool heldAtLoad = false, bool gatedAtLoad = false) {
 			Key = key;
 			Group = group;
 			Label = label;
 			DefaultOn = defaultOn;
 			Priority = priority;
-			RepeatSeconds = repeatSeconds;
 			HeldAtLoad = heldAtLoad;
 			GatedAtLoad = gatedAtLoad;
 		}
@@ -95,8 +75,6 @@ namespace OniAccess.Events {
 		/// <summary>The spoken text, already localized.</summary>
 		public string Text { get; }
 
-		/// <summary>Where it happened, when it has a place, for the repeat rule.</summary>
-		public EventPlace? Place { get; set; }
 
 		/// <summary>How many identical lines this one stands for.</summary>
 		public int Count { get; internal set; } = 1;

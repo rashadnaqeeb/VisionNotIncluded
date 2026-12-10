@@ -175,10 +175,6 @@ namespace STRINGS {
 			public static LocString ENTITY_SUBTITLE = "{0}, {1}";
 			// {0} = entity name, {1} = tab display name
 			public static LocString ENTITY_TAB = "{0}, {1}";
-			// {0} = parent container/context label, {1} = item speech text
-			public static LocString PARENT_ITEM = "{0}, {1}";
-			// {0} = section header label, {1} = first item speech text
-			public static LocString HEADER_ITEM = "{0}, {1}";
 			// {0} = bottom-left coordinates, {1} = top-right coordinates
 			public static LocString RANGE = "Range: {0} to {1}";
 			// Sky visibility for buildings that scan at a fixed height (telescopes, mission control).

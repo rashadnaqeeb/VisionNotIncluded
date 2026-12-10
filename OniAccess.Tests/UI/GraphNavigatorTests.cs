@@ -556,6 +556,50 @@ namespace OniAccess.Tests.UI {
 			Assert.Equal(new[] { "KeyAnswer: 9" }, _nav.Take());
 		}
 
+		private sealed class StateBox {
+			public string Text;
+		}
+
+		[Fact]
+		public void APressThatSwapsTheControlUnderTheLineIsAnsweredOnce() {
+			// The suit dock's request: one line over two of the game's buttons, which the press swaps.
+			// Each button reads its own text, so the old line keeps saying "Deliver Suit" until the
+			// next render puts the line over the other button.
+			var request = new StateBox { Text = "Deliver Suit" };
+			var cancel = new StateBox { Text = "Cancel Request" };
+			bool requested = false;
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					var button = requested ? cancel : request;
+					var node = GraphNodes.Button(() => button.Text, () => requested = true).LiveLabel();
+					node.Target = button;
+					b.AddItem(Id("suit request"), node);
+				},
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			_nav.Tick();
+			_nav.Tick(0.6f);
+			Assert.Equal(new[] { "KeyAnswer: Cancel Request" }, _nav.Take());
+		}
+
+		[Fact]
+		public void APressThatBlanksALivePartSaysTheLineOnce() {
+			bool selected = true;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("a"), GraphNodes.ChoiceOption(() => "Option A", () => selected, () => selected = false)
+					.WithTooltip(() => "Picks A")),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			var said = _nav.Take();
+			Assert.Equal(1, said.Length);
+			Assert.DoesNotContain("Option A, Option A", said[0]);
+			Assert.StartsWith("KeyAnswer: Option A", said[0]);
+		}
+
 		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;

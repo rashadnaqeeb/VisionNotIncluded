@@ -17,19 +17,19 @@ namespace OniAccess.Events {
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
 			EventDispatcher.Speak = text => Tts.Speak(text, SpeechKind.Event);
 			EventDispatcher.Answer = text => Tts.Speak(text, SpeechKind.KeyAnswer);
-			// While the mod is off or the crash dialog is up, nothing is spoken or kept. The game's flag is up
+			// While the mod is off or the crash dialog is up, nothing is spoken. The game's flag is up
 			// from the Update that asks for a scene to the end of that frame: no
 			// tick sees it, but what the game raises in the rest of that frame does,
 			// and is dropped. The swap itself is heard from LoadGate.BeforeSceneLoad.
 			EventDispatcher.Loading = () => ModToggle.StandsAside || App.isLoading;
-			// From a load until the game has run for a second, only answers to the
-			// player's keys are spoken; what is raised is dropped, or held if its
-			// event says so.
+			// From a load until the game has run for a second: an event that the
+			// game's replay of the save would raise is dropped (gatedAtLoad), one
+			// the player must still hear waits (heldAtLoad), every other is spoken.
 			EventDispatcher.Settling = () => !LoadGate.IsReady;
 		}
 
 		/// <summary>After the saved settings have loaded, before any area starts: the
-		/// pipeline and the history.</summary>
+		/// pipeline.</summary>
 		public static void Start() {
 			EventDispatcher.Start();
 			LoadGate.BeforeSceneLoad += EventDispatcher.SceneLoading;

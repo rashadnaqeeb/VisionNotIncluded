@@ -30,8 +30,10 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>Compare the node's live parts with the last poll. Returns the texts to speak, in
-		/// part order, or null when nothing is to be said.</summary>
-		public List<string> Poll(GraphNode node, float now) {
+		/// part order, or null when nothing is to be said. <paramref name="answered"/>: the poll
+		/// made as a press is answered, whose answer has just read the line as it is now; a
+		/// control the press made anew is then taken as it stands.</summary>
+		public List<string> Poll(GraphNode node, float now, bool answered = false) {
 			if (node == null) return null;
 			// Asked every frame for the same node of the cached render: the merged list is made
 			// once per node, not once per frame.
@@ -53,8 +55,8 @@ namespace OniAccess.UI.Graph {
 			object target = node.Vtable?.Target;
 			bool remade = _key != null && _key.Equals(node.Id) && !reshaped && !ReferenceEquals(target, _target);
 			_target = target;
-			if (remade) return null;
-			bool baseline = _key == null || !_key.Equals(node.Id) || reshaped;
+			if (remade && !answered) return null;
+			bool baseline = _key == null || !_key.Equals(node.Id) || reshaped || remade;
 			string whole = baseline ? Whole(node) : null;
 			string before = _whole;
 			if (baseline) {

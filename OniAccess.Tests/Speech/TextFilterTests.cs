@@ -95,7 +95,7 @@ namespace OniAccess.Tests.Speech {
 		// A tooltip's lines joined with commas before they are spoken: the hint that ended
 		// the first line must go before the join, markup and all, and a key in a sentence stays.
 		[Theory]
-		[InlineData("Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>", "Halt the use of this building <b><color=#F44A4A></b></color>")]
+		[InlineData("Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>", "Halt the use of this building<b><color=#F44A4A></b></color>")]
 		[InlineData("<b>Dig</b> [G]", "<b>Dig</b>")]
 		[InlineData("I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to dig", "I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to dig")]
 		[InlineData("<b><color=#F44A4A>[TAB]</b></color>", "<b><color=#F44A4A>[TAB]</b></color>")]
@@ -264,6 +264,9 @@ namespace OniAccess.Tests.Speech {
 		[Theory]
 		[InlineData("Halt the use of this building <b></b>, Disabled", "Halt the use of this building, Disabled")]
 		[InlineData("Wild Growth , 12%", "Wild Growth, 12%")]
+		[InlineData("Halt the use of this building <b><color=#F44A4A></b></color>. Disabled", "Halt the use of this building. Disabled")]
+		[InlineData("Gap . End .", "Gap. End.")]
+		[InlineData("Version 1 .5 and .NET", "Version 1 .5 and .NET")]
 		public static void NoGapIsLeftInFrontOfAComma(string text, string spoken) {
 			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
 		}

@@ -3,7 +3,6 @@ namespace STRINGS {
 		// Tool activation, selection feedback, and work order confirmations
 		public partial class TOOLS {
 			// Tool picker/filter panel names
-			public static LocString PICKER_NAME = "tool menu";
 			public static LocString FILTER_NAME = "tool filter";
 			// Singular/plural for generic counted items in tool confirmations
 			public static LocString ITEM_SINGULAR = "item";
@@ -140,6 +139,10 @@ namespace STRINGS {
 			public static LocString SAMPLE = "sampled";
 			// Sampling with a sandbox tool the game does not sample in
 			public static LocString NO_SAMPLE = "no sampling";
+			// The spawner took the entity on the cell. {0} = its name
+			public static LocString SAMPLE_ENTITY = "sampled {0}";
+			// The spawner's sample on a cell with nothing to take
+			public static LocString NOTHING_TO_SAMPLE = "nothing to sample";
 			// A sandbox slider's value and its unit. {0} = number, {1} = unit
 			public static LocString SLIDER_VALUE = "{0} {1}";
 			public static LocString TOOL_FALLBACK = "sandbox tool";

@@ -199,12 +199,14 @@ namespace OniAccess.Map.Tools {
 
 		/// <summary>
 		/// Ctrl+Space: sample the cursor cell into the tool's parameters. Stands in
-		/// for the game's SandboxCopyElement key (Ctrl and a left click), which only
-		/// the brush, sprinkle and fill tools answer, with
-		/// <c>SandboxSampleTool.Sample</c> on the mouse cell.
+		/// for the game's SandboxCopyElement key (Ctrl and a left click) on the
+		/// mouse cell, which the brush, sprinkle and fill tools answer with
+		/// <c>SandboxSampleTool.Sample</c>, and the spawner by taking the cell's
+		/// entity (<c>SandboxSpawnerTool.OnKeyDown</c>). The other tools do not answer it.
 		/// </summary>
 		public void Sample() {
-			if (!(Tool is SandboxBrushTool || Tool is SandboxSprinkleTool || Tool is SandboxFloodTool)) {
+			bool spawner = Tool is SandboxSpawnerTool;
+			if (!(spawner || Tool is SandboxBrushTool || Tool is SandboxSprinkleTool || Tool is SandboxFloodTool)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.SANDBOX.NO_SAMPLE);
 				return;
 			}
@@ -213,8 +215,29 @@ namespace OniAccess.Map.Tools {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 				return;
 			}
+			if (spawner) {
+				SampleEntity(cell);
+				return;
+			}
 			SandboxSampleTool.Sample(cell);
 			Tts.Speak(STRINGS.ONIACCESS.SANDBOX.SAMPLE, SpeechKind.KeyAnswer);
+		}
+
+		// The spawner's sample: the first thing on the cell, in the game's order
+		// of layers, becomes the entity to spawn.
+		private static readonly ObjectLayer[] SpawnerSampleLayers = {
+			ObjectLayer.Pickupables, ObjectLayer.Plants, ObjectLayer.Minion, ObjectLayer.Building,
+		};
+
+		private static void SampleEntity(int cell) {
+			foreach (var layer in SpawnerSampleLayers) {
+				var go = Grid.Objects[cell, (int)layer];
+				if (go == null) continue;
+				SandboxToolParameterMenu.instance.settings.SetStringSetting(SandboxSettings.KEY_SELECTED_ENTITY, go.PrefabID().ToString());
+				Tts.Speak(string.Format(STRINGS.ONIACCESS.SANDBOX.SAMPLE_ENTITY, go.GetProperName()), SpeechKind.KeyAnswer);
+				return;
+			}
+			MapInput.Refuse(STRINGS.ONIACCESS.SANDBOX.NOTHING_TO_SAMPLE);
 		}
 
 		/// <summary>F: the parameter menu.</summary>

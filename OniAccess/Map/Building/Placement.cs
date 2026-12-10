@@ -587,11 +587,6 @@ namespace OniAccess.Map.Building {
 	/// <summary>The game's drag sound at the cursor, with the count of cells
 	/// the drag covers.</summary>
 	internal static class DragSound {
-		internal static void Play(int tileCount) {
-			var pos = Grid.CellToPosCCC(TileCursor.Cell, Grid.SceneLayer.Move);
-			var sound = KFMOD.BeginOneShot(GlobalAssets.GetSound("Tile_Drag"), pos);
-			sound.setParameterByName("tileCount", tileCount);
-			KFMOD.EndOneShot(sound);
-		}
+		internal static void Play(int tileCount) => Tools.ToolSounds.Drag("Tile_Drag", tileCount);
 	}
 }

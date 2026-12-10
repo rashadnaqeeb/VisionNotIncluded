@@ -7,7 +7,8 @@
 # (Module/OniAccess.Module.dll, byte-loaded by the host and hot-reloadable)
 # against the pinned game assemblies (scripts/oni-env.sh), then lays out
 # build/<Configuration>/ exactly as the mod folder and release.zip are laid
-# out. windows/build.ps1 is the Windows counterpart.
+# out: the host, mod.yaml and mod_info.yaml at the top, Module/, native/,
+# licenses/, translations/ and audio/. windows/build.ps1 is the Windows counterpart.
 #
 # Debug is the default: the dev server is compiled in but stays inert without
 # its marker file. Release builds carry none of it.
@@ -73,6 +74,17 @@ for entry in osx/libprism.dylib win-x64/prism.dll linux-x64/libprism.so; do
 done
 for entry in osx/libloadstar.dylib win-x64/loadstar.dll; do
 	cp "$REPO/loadstar/native/$entry" "$STAGE/native/$entry"
+done
+
+# The licences of the mod and of the native libraries it ships. Each NOTICE
+# names its licence files by paths relative to itself, so the two folders keep
+# their layout side by side.
+mkdir -p "$STAGE/licenses"
+cp "$REPO/LICENSE" "$STAGE/licenses/LICENSE-VisionNotIncluded.txt"
+for lib in prism loadstar; do
+	mkdir -p "$STAGE/licenses/$lib"
+	cp "$REPO/$lib/NOTICE" "$STAGE/licenses/$lib/NOTICE"
+	cp -R "$REPO/$lib/LICENSES" "$STAGE/licenses/$lib/LICENSES"
 done
 
 shopt -s nullglob

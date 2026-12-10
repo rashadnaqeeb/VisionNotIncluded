@@ -153,6 +153,9 @@ namespace OniAccess.Input {
 			return was;
 		}
 
+		/// <summary>The game's live binding table. Injectable for offline testing.</summary>
+		internal static System.Func<BindingEntry[]> GameBindings = () => GameInputMapping.KeyBindings;
+
 		/// <summary>
 		/// Whether this key, with these modifiers, still works for the game under
 		/// the mod: the game binds it to something, the router does not block that
@@ -162,7 +165,7 @@ namespace OniAccess.Input {
 		/// registrations and the game's live binding table.
 		/// </summary>
 		internal static bool GameReceives(KKeyCode key, Modifier modifier) {
-			var bindings = GameInputMapping.KeyBindings;
+			var bindings = GameBindings();
 			bool bound = false;
 			for (int i = 0; i < bindings.Length; i++) {
 				if (bindings[i].mKeyCode != key || bindings[i].mModifier != modifier) continue;
@@ -170,7 +173,7 @@ namespace OniAccess.Input {
 				bound = true;
 			}
 			if (!bound) return false;
-			if (key < KKeyCode.KleiKeys && InputManager.Claims((KeyCode)key,
+			if (key < KKeyCode.KleiKeys && InputManager.ClaimsOutsideMenus((KeyCode)key,
 					(modifier & Modifier.Ctrl) != 0, (modifier & Modifier.Shift) != 0, (modifier & Modifier.Alt) != 0))
 				return false;
 			return true;
