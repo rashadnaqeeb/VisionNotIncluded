@@ -1,24 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using OniAccess.UI.Controls;
 
-using HarmonyLib;
-
-namespace OniAccess.Handlers.Screens.Codex {
+namespace OniAccess.Screens.Knowledge {
 	/// <summary>
-	/// Extracts speech text from ICodexWidget data objects.
-	/// Uses Traverse for private fields on panel widgets.
-	/// All methods read the widget's data model directly — no UI hierarchy walking.
+	/// What each of the codex's widgets says, read from the widget's own data
+	/// (the <c>ICodexWidget</c> objects of an article), not from the laid-out
+	/// labels. Text keeps the game's markup: the speech layer strips it, and the
+	/// links are read from it.
 	/// </summary>
-	internal static class WidgetTextExtractor {
+	internal static class CodexWidgetText {
 		/// <summary>
-		/// Appends a semicolon-separated item list to sb. Each item is
-		/// "name, formatted". Uses a bool tracker instead of loop index
-		/// so that skipped items don't leave a leading separator.
+		/// "name, amount" for each item, joined by "; ". Skipped items leave no
+		/// separator behind.
 		/// </summary>
 		private static void AppendItemList(StringBuilder sb, int count,
-				System.Func<int, Tag> getTag, System.Func<int, string> getFormatted,
-				System.Func<int, bool> skip = null) {
+				Func<int, Tag> getTag, Func<int, string> getFormatted,
+				Func<int, bool> skip = null) {
 			bool first = true;
 			for (int i = 0; i < count; i++) {
 				if (skip != null && skip(i)) continue;
@@ -31,69 +30,37 @@ namespace OniAccess.Handlers.Screens.Codex {
 		}
 
 		/// <summary>
-		/// Returns speech text for a widget, or null if the widget should be skipped.
+		/// A widget's text as lines. The game packs several properties into one
+		/// text with new lines (an element's or a critter's description); each is
+		/// its own line here, with deeper bullets merged onto their parent line.
+		/// Lines that are only markup are dropped. Null when the widget says nothing.
 		/// </summary>
-		internal static string GetText(ICodexWidget widget, string currentEntryId = null) {
-			string raw = GetRawText(widget, currentEntryId);
-			return Widgets.WidgetOps.CleanTooltipEntry(raw);
-		}
-
-		/// <summary>
-		/// Returns one content line per newline-separated segment in the widget text.
-		/// Element descriptions, critter descriptions, etc. pack multiple properties
-		/// into a single CodexText separated by newlines. Splitting them gives each
-		/// property its own cursor position.
-		/// </summary>
-		internal static List<string> GetTextLines(ICodexWidget widget, string currentEntryId = null) {
-			string raw = GetRawText(widget, currentEntryId);
+		internal static List<string> Lines(ICodexWidget widget, string entryId) {
+			string raw = Text(widget, entryId);
 			if (string.IsNullOrEmpty(raw)) return null;
-
-			string[] parts = raw.Split('\n');
-			if (parts.Length <= 1) {
-				string cleaned = Widgets.WidgetOps.CleanTooltipEntry(raw);
-				if (string.IsNullOrEmpty(cleaned)) return null;
-				return new List<string> { cleaned };
-			}
-
-			// Merge sub-items (deeper indented bullets) with their parent
-			// line. Top-level items use "    • " (4-space indent), sub-items
-			// use "        • " (8-space). Collapsing sub-items onto the
-			// parent produces e.g. "Atmosphere: Carbon Dioxide, Oxygen".
-			var merged = MergeSubBullets(parts);
-
 			var result = new List<string>();
-			foreach (string part in merged) {
-				string cleaned = Widgets.WidgetOps.CleanTooltipEntry(part);
-				if (string.IsNullOrEmpty(cleaned)) continue;
-				// CleanTooltipEntry preserves rich text tags; a fragment
-				// that is only markup (e.g. "</indent></indent>") would
-				// become empty after FilterForSpeech strips tags.
-				if (string.IsNullOrEmpty(Speech.TextFilter.FilterForSpeech(cleaned))) continue;
-				result.Add(cleaned);
-			}
+			foreach (string part in MergeSubBullets(raw.Split('\n')))
+				if (!string.IsNullOrEmpty(Speech.TextFilter.FilterForSpeech(part))) result.Add(part);
 			return result.Count > 0 ? result : null;
 		}
 
 		/// <summary>
-		/// Merge lines that are sub-bullets (8+ space indent) into the
-		/// preceding parent line, separated by commas. This collapses
-		/// e.g. "Atmosphere:\n        • CO2\n        • O2" into
-		/// "Atmosphere: CO2, O2".
+		/// Merge sub-bullets (an indent of eight spaces or more) onto the line
+		/// before them, separated by commas: "Atmosphere:", "        • Carbon
+		/// Dioxide" and "        • Oxygen" become "Atmosphere: Carbon Dioxide,
+		/// Oxygen". Top-level bullets have an indent of four.
 		/// </summary>
-		private static List<string> MergeSubBullets(string[] parts) {
+		internal static List<string> MergeSubBullets(string[] parts) {
 			var result = new List<string>();
 			bool lastWasParent = false;
 			foreach (string part in parts) {
 				if (part.StartsWith("        ") && result.Count > 0) {
 					string stripped = part.TrimStart();
-					if (stripped.StartsWith("\u2022 "))
-						stripped = stripped.Substring(2);
-					else if (stripped.StartsWith("\u2022"))
-						stripped = stripped.Substring(1);
+					if (stripped.StartsWith("•")) stripped = stripped.Substring(1);
 					stripped = stripped.TrimStart();
 					if (string.IsNullOrEmpty(stripped)) continue;
 					if (lastWasParent) {
-						// First sub-item: parent ends with ": " so just append
+						// The first sub-item: the parent ends with a colon.
 						result[result.Count - 1] = result[result.Count - 1].TrimEnd() + " " + stripped;
 						lastWasParent = false;
 					} else {
@@ -107,100 +74,66 @@ namespace OniAccess.Handlers.Screens.Codex {
 			return result;
 		}
 
-		private static string GetRawText(ICodexWidget widget, string currentEntryId) {
-			if (widget is CodexText ct)
-				return GetCodexTextSpeech(ct);
-			if (widget is CodexTextWithTooltip ctwt)
-				return GetCodexTextWithTooltipSpeech(ctwt);
-			if (widget is CodexLabelWithLargeIcon clli)
-				return clli.label?.text;
-			if (widget is CodexLabelWithIcon cli)
-				return cli.label?.text;
-			if (widget is CodexIndentedLabelWithIcon cili)
-				return cili.label?.text;
-			if (widget is CodexRecipePanel crp)
-				return GetRecipeSpeech(crp, currentEntryId);
-			if (widget is CodexConversionPanel ccp)
-				return GetConversionSpeech(ccp, currentEntryId);
-			if (widget is CodexTemperatureTransitionPanel cttp)
-				return GetTemperatureTransitionSpeech(cttp);
-			if (widget is CodexConfigurableConsumerRecipePanel ccrp)
-				return GetConsumerRecipeSpeech(ccrp);
-			if (widget is CodexCollapsibleHeader cch)
-				return GetCollapsibleHeaderSpeech(cch);
-			if (widget is CodexVideo cv)
-				return GetVideoSpeech(cv);
-			if (widget is CodexContentLockedIndicator)
-				return (string)STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT;
-			// Skip visual-only widgets: CodexImage, CodexDividerLine,
-			// CodexSpacer, CodexLargeSpacer, CodexCritterLifecycleWidget
-			return null;
+		/// <summary>What a widget says, with the game's markup; null for a widget that
+		/// shows only pictures or space.</summary>
+		internal static string Text(ICodexWidget widget, string entryId) {
+			switch (widget) {
+				case CodexText ct: return ct.text;
+				case CodexTextWithTooltip ctwt: return ctwt.text;
+				case CodexLabelWithIcon cli: return cli.label?.text; // and CodexLabelWithLargeIcon
+				case CodexIndentedLabelWithIcon cili: return cili.label?.text;
+				case CodexRecipePanel crp: return RecipeText(crp, entryId);
+				case CodexConversionPanel ccp: return ConversionText(ccp, entryId);
+				case CodexTemperatureTransitionPanel cttp: return TemperatureTransitionText(cttp);
+				case CodexConfigurableConsumerRecipePanel ccrp: return ConsumerRecipeText(ccrp);
+				case CodexElementCategoryList _: return null; // its own lines, see the article
+				case CodexCollapsibleHeader cch: return cch.label;
+				case CodexVideo cv: return VideoText(cv);
+				case CodexContentLockedIndicator _: return STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT;
+				// Pictures and space: CodexImage, CodexDividerLine, CodexSpacer,
+				// CodexLargeSpacer, CodexCritterLifecycleWidget.
+				default: return null;
+			}
 		}
 
-		/// <summary>
-		/// Whether the widget is a section heading (for Ctrl+Up/Down jumping).
-		/// </summary>
-		internal static bool IsSectionHeading(ICodexWidget widget) {
+		/// <summary>The tooltip the game shows on a text widget, or null.</summary>
+		internal static string Tooltip(ICodexWidget widget) => (widget as CodexTextWithTooltip)?.tooltip;
+
+		/// <summary>Whether the widget is a heading: a title, a subtitle or a collapsible header.</summary>
+		internal static bool IsHeading(ICodexWidget widget) {
 			if (widget is CodexText ct)
 				return ct.style == CodexTextStyle.Title || ct.style == CodexTextStyle.Subtitle;
-			if (widget is CodexCollapsibleHeader)
-				return true;
-			return false;
+			return widget is CodexCollapsibleHeader;
 		}
 
+		/// <summary>Whether a widget is a panel that carries links of its own.</summary>
+		internal static bool HasPanelLinks(ICodexWidget widget) =>
+			widget is CodexLabelWithLargeIcon || widget is CodexRecipePanel || widget is CodexConversionPanel;
+
 		/// <summary>
-		/// Get navigable links from a widget.
-		/// Returns (entryID, displayText) pairs for valid codex entries.
+		/// The links a panel widget carries besides any in its text: a large
+		/// icon's page, a recipe's and a conversion's materials and building.
+		/// The ids are the ones the panel's own buttons follow.
 		/// </summary>
-		internal static List<(string id, string text)> GetLinks(ICodexWidget widget) {
-			var links = new List<(string id, string text)>();
-
-			if (widget is CodexText ct && ct.style == CodexTextStyle.Body)
-				links.AddRange(CodexHelper.ExtractTextLinks(ct.text));
-
-			if (widget is CodexLabelWithLargeIcon clli && !string.IsNullOrEmpty(clli.linkID))
-				links.Add((clli.linkID, clli.label?.text ?? clli.linkID));
-
-			if (widget is CodexRecipePanel crp)
-				links.AddRange(GetRecipeLinks(crp));
-
-			if (widget is CodexConversionPanel ccp)
-				links.AddRange(GetConversionLinks(ccp));
-
-			// Filter to entries or sub-entries that actually exist in the codex.
-			// SubEntry IDs are uppercased by FormatLinkID but subEntries keys
-			// are mixed case, so use FindSubEntry for case-insensitive lookup.
-			links.RemoveAll(l => !CodexCache.entries.ContainsKey(l.id)
-				&& CodexCache.FindSubEntry(l.id) == null);
-
+		internal static List<TextLink> PanelLinks(ICodexWidget widget) {
+			var links = new List<TextLink>();
+			switch (widget) {
+				case CodexLabelWithLargeIcon clli when !string.IsNullOrEmpty(clli.linkID):
+					links.Add(new TextLink(clli.linkID, clli.label?.text ?? clli.linkID));
+					break;
+				case CodexRecipePanel crp:
+					AddRecipeLinks(links, crp);
+					break;
+				case CodexConversionPanel ccp:
+					AddConversionLinks(links, ccp);
+					break;
+			}
 			return links;
 		}
 
-		// ========================================
-		// TEXT WIDGETS
-		// ========================================
+		// ---- video ----
 
-		private static string GetCodexTextSpeech(CodexText ct) {
-			return ct.text;
-		}
-
-		private static string GetCodexTextWithTooltipSpeech(CodexTextWithTooltip ctwt) {
-			return Widgets.WidgetOps.AppendTooltip(ctwt.text, ctwt.tooltip);
-		}
-
-		// ========================================
-		// COLLAPSIBLE HEADER
-		// ========================================
-
-		private static string GetCollapsibleHeaderSpeech(CodexCollapsibleHeader header) {
-			return Traverse.Create(header).Field<string>("label").Value;
-		}
-
-		// ========================================
-		// VIDEO
-		// ========================================
-
-		private static string GetVideoSpeech(CodexVideo video) {
+		private static string VideoText(CodexVideo video) {
 			var sb = new StringBuilder();
 			sb.Append((string)STRINGS.ONIACCESS.HANDLERS.VIDEO);
 			if (video.overlayTexts != null && video.overlayTexts.Count > 0) {
@@ -210,35 +143,26 @@ namespace OniAccess.Handlers.Screens.Codex {
 			return sb.ToString();
 		}
 
-		// ========================================
-		// RECIPE PANEL
-		// ========================================
+		// ---- recipe panel ----
 
-		private static string GetRecipeSpeech(CodexRecipePanel panel, string currentEntryId) {
-			var t = Traverse.Create(panel);
-			var complexRecipe = t.Field<ComplexRecipe>("complexRecipe").Value;
-			var simpleRecipe = t.Field<Recipe>("recipe").Value;
-			bool useFabTitle = t.Field<bool>("useFabricatorForTitle").Value;
-
-			if (complexRecipe != null)
-				return BuildComplexRecipeSpeech(complexRecipe, useFabTitle, currentEntryId);
-			if (simpleRecipe != null)
-				return BuildSimpleRecipeSpeech(simpleRecipe);
+		private static string RecipeText(CodexRecipePanel panel, string entryId) {
+			if (panel.complexRecipe != null)
+				return ComplexRecipeText(panel.complexRecipe, panel.useFabricatorForTitle, entryId);
+			if (panel.recipe != null)
+				return SimpleRecipeText(panel.recipe);
 			return null;
 		}
 
-		private static string BuildComplexRecipeSpeech(ComplexRecipe recipe, bool useFabTitle, string currentEntryId) {
+		private static string ComplexRecipeText(ComplexRecipe recipe, bool useFabTitle, string entryId) {
 			var sb = new StringBuilder();
+			var fab = recipe.fabricators.Count > 0 ? Assets.GetPrefab(recipe.fabricators[0].Name.ToTag()) : null;
 
-			// Title
 			if (useFabTitle && recipe.fabricators.Count > 0) {
-				var fab = Assets.GetPrefab(recipe.fabricators[0].Name.ToTag());
 				if (fab != null) sb.Append(fab.GetProperName());
 			} else if (recipe.results.Length > 0) {
 				sb.Append(recipe.results[0].material.ProperName());
 			}
 
-			// Ingredients
 			sb.Append(". ");
 			sb.Append((string)STRINGS.ONIACCESS.CODEX.REQUIRES);
 			sb.Append(' ');
@@ -246,7 +170,6 @@ namespace OniAccess.Handlers.Screens.Codex {
 				i => recipe.ingredients[i].material,
 				i => GameUtil.GetFormattedByTag(recipe.ingredients[i].material, recipe.ingredients[i].amount));
 
-			// Results
 			sb.Append(". ");
 			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
 			sb.Append(' ');
@@ -254,188 +177,147 @@ namespace OniAccess.Handlers.Screens.Codex {
 				i => recipe.results[i].material,
 				i => GameUtil.GetFormattedByTag(recipe.results[i].material, recipe.results[i].amount));
 
-			// Fabricator + time
-			if (recipe.fabricators.Count > 0) {
-				var fab = Assets.GetPrefab(recipe.fabricators[0].Name.ToTag());
-				if (fab != null) {
-					bool isSameArticle = currentEntryId != null &&
-						recipe.fabricators[0].Name.ToUpper() == currentEntryId;
-					sb.Append(". ");
-					if (!isSameArticle && !useFabTitle) {
-						sb.Append((string)STRINGS.ONIACCESS.CODEX.MADE_IN);
-						sb.Append(' ');
-						sb.Append(fab.GetProperName());
-						sb.Append(", ");
-					}
-					sb.Append((string)STRINGS.ONIACCESS.CODEX.TIME);
+			if (fab != null) {
+				bool sameArticle = entryId != null && recipe.fabricators[0].Name.ToUpper() == entryId;
+				sb.Append(". ");
+				if (!sameArticle && !useFabTitle) {
+					sb.Append((string)STRINGS.ONIACCESS.CODEX.MADE_IN);
 					sb.Append(' ');
-					sb.Append(GameUtil.GetFormattedTime(recipe.time));
+					sb.Append(fab.GetProperName());
+					sb.Append(", ");
 				}
+				sb.Append((string)STRINGS.ONIACCESS.CODEX.TIME);
+				sb.Append(' ');
+				sb.Append(GameUtil.GetFormattedTime(recipe.time));
 			}
-
 			return sb.ToString();
 		}
 
-		private static string BuildSimpleRecipeSpeech(Recipe recipe) {
+		private static string SimpleRecipeText(Recipe recipe) {
 			var sb = new StringBuilder();
 			sb.Append(recipe.Result.ProperName());
-
 			sb.Append(". ");
 			AppendItemList(sb, recipe.Ingredients.Count,
 				i => recipe.Ingredients[i].tag,
 				i => GameUtil.GetFormattedByTag(recipe.Ingredients[i].tag, recipe.Ingredients[i].amount));
-
 			return sb.ToString();
 		}
 
-		private static List<(string id, string text)> GetRecipeLinks(CodexRecipePanel panel) {
-			var links = new List<(string, string)>();
-			var t = Traverse.Create(panel);
-			var complexRecipe = t.Field<ComplexRecipe>("complexRecipe").Value;
-			var simpleRecipe = t.Field<Recipe>("recipe").Value;
-
-			if (complexRecipe != null) {
-				foreach (var ing in complexRecipe.ingredients)
-					AddTagLink(links, ing.material);
-				foreach (var res in complexRecipe.results)
-					AddTagLink(links, res.material);
-				if (complexRecipe.fabricators.Count > 0) {
-					var fab = Assets.GetPrefab(complexRecipe.fabricators[0].Name.ToTag());
-					if (fab != null)
-						AddNameLink(links, fab.GetProperName());
-				}
-			} else if (simpleRecipe != null) {
-				foreach (var ing in simpleRecipe.Ingredients)
-					AddTagLink(links, ing.tag);
-				AddTagLink(links, simpleRecipe.Result);
+		// The recipe panel's buttons follow UI.ExtractLinkID of the prefab's name.
+		private static void AddRecipeLinks(List<TextLink> links, CodexRecipePanel panel) {
+			var complex = panel.complexRecipe;
+			if (complex != null) {
+				foreach (var ing in complex.ingredients) AddPrefabLink(links, ing.material);
+				foreach (var res in complex.results) AddPrefabLink(links, res.material);
+				if (complex.fabricators.Count > 0) AddPrefabLink(links, complex.fabricators[0].Name.ToTag());
+			} else if (panel.recipe != null) {
+				foreach (var ing in panel.recipe.Ingredients) AddPrefabLink(links, ing.tag);
+				AddPrefabLink(links, panel.recipe.Result);
 			}
-
-			return links;
 		}
 
-		// ========================================
-		// CONVERSION PANEL
-		// ========================================
+		private static void AddPrefabLink(List<TextLink> links, Tag tag) {
+			var prefab = Assets.TryGetPrefab(tag);
+			string name = prefab != null ? prefab.GetProperName() : tag.ProperName();
+			links.Add(new TextLink(STRINGS.UI.ExtractLinkID(name), STRINGS.UI.StripLinkFormatting(name)));
+		}
 
-		private static string GetConversionSpeech(CodexConversionPanel panel, string currentEntryId) {
-			var t = Traverse.Create(panel);
-			string title = t.Field<string>("title").Value;
-			var ins = t.Field<ElementUsage[]>("ins").Value;
-			var outs = t.Field<ElementUsage[]>("outs").Value;
-			var converter = t.Field<UnityEngine.GameObject>("Converter").Value;
+		// ---- conversion panel ----
 
-			string converterName = converter?.GetProperName();
+		private static string ConversionText(CodexConversionPanel panel, string entryId) {
+			var ins = panel.ins;
+			var outs = panel.outs;
+			var converter = panel.Converter;
+			string converterName = converter != null ? converter.GetProperName() : null;
 
 			var sb = new StringBuilder();
+			string title = panel.title;
 			if (!string.IsNullOrEmpty(title)) {
-				string firstInputName = (ins != null && ins.Length > 0 && ins[0].tag != Tag.Invalid)
-					? ins[0].tag.ProperName() : null;
-				if (title != firstInputName && title != converterName)
-					sb.Append(title);
+				string firstInput = ins != null && ins.Length > 0 && ins[0].tag != Tag.Invalid ? ins[0].tag.ProperName() : null;
+				if (title != firstInput && title != converterName) sb.Append(title);
 			}
 
 			if (ins != null && ins.Length > 0) {
 				if (sb.Length > 0) sb.Append(". ");
-				AppendItemList(sb, ins.Length,
-					i => ins[i].tag,
-					i => {
-						var timeSlice = ins[i].continuous ? GameUtil.TimeSlice.PerCycle : GameUtil.TimeSlice.None;
-						return ins[i].customFormating != null
-							? ins[i].customFormating(ins[i].tag, ins[i].amount, ins[i].continuous)
-							: GameUtil.GetFormattedByTag(ins[i].tag, ins[i].amount, timeSlice);
-					},
-					skip: i => ins[i].tag == Tag.Invalid);
+				AppendItemList(sb, ins.Length, i => ins[i].tag, i => UsageAmount(ins[i]), skip: i => ins[i].tag == Tag.Invalid);
 			}
 
 			if (outs != null && outs.Length > 0) {
 				if (sb.Length > 0) sb.Append(". ");
 				sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
 				sb.Append(' ');
-				AppendItemList(sb, outs.Length,
-					i => outs[i].tag,
-					i => {
-						var timeSlice = outs[i].continuous ? GameUtil.TimeSlice.PerCycle : GameUtil.TimeSlice.None;
-						return outs[i].customFormating != null
-							? outs[i].customFormating(outs[i].tag, outs[i].amount, outs[i].continuous)
-							: GameUtil.GetFormattedByTag(outs[i].tag, outs[i].amount, timeSlice);
-					},
-					skip: i => outs[i].tag == Tag.Invalid);
+				AppendItemList(sb, outs.Length, i => outs[i].tag, i => UsageAmount(outs[i]), skip: i => outs[i].tag == Tag.Invalid);
 			}
 
-			if (converterName != null && !IsConverterSameArticle(converter, currentEntryId)) {
+			if (converterName != null && !IsConverterOfArticle(converter, entryId)) {
 				sb.Append(". ");
 				sb.Append(converterName);
 			}
-
 			return sb.ToString();
 		}
 
+		private static string UsageAmount(ElementUsage usage) {
+			if (usage.customFormating != null) return usage.customFormating(usage.tag, usage.amount, usage.continuous);
+			var slice = usage.continuous ? GameUtil.TimeSlice.PerCycle : GameUtil.TimeSlice.None;
+			return GameUtil.GetFormattedByTag(usage.tag, usage.amount, slice);
+		}
+
 		/// <summary>
-		/// Whether the converter GameObject belongs to the article currently being viewed.
-		/// Matches both standalone entries (buildings) and SubEntries (critter morphs
-		/// whose parent entry is the active article).
+		/// Whether a conversion's building is the article being read: the article
+		/// of the building itself, or the parent article of a sub-entry for it (a
+		/// critter morph).
 		/// </summary>
-		private static bool IsConverterSameArticle(UnityEngine.GameObject converter, string currentEntryId) {
-			if (currentEntryId == null) return false;
+		private static bool IsConverterOfArticle(UnityEngine.GameObject converter, string entryId) {
+			if (entryId == null) return false;
 			var kpid = converter.GetComponent<KPrefabID>();
 			if (kpid == null) return false;
 			string prefabId = kpid.PrefabTag.Name;
-			if (prefabId.ToUpper() == currentEntryId) return true;
+			if (prefabId.ToUpper() == entryId) return true;
 			if (CodexCache.subEntries.TryGetValue(prefabId, out var sub))
-				return sub.parentEntryID.ToUpper() == currentEntryId;
+				return sub.parentEntryID.ToUpper() == entryId;
 			return false;
 		}
 
-		private static List<(string id, string text)> GetConversionLinks(CodexConversionPanel panel) {
-			var links = new List<(string, string)>();
-			var t = Traverse.Create(panel);
-			var ins = t.Field<ElementUsage[]>("ins").Value;
-			var outs = t.Field<ElementUsage[]>("outs").Value;
-			var converter = t.Field<UnityEngine.GameObject>("Converter").Value;
-
-			if (ins != null)
-				foreach (var eu in ins)
-					if (eu.tag != Tag.Invalid) AddTagLink(links, eu.tag);
-			if (outs != null)
-				foreach (var eu in outs)
-					if (eu.tag != Tag.Invalid) AddTagLink(links, eu.tag);
-			if (converter != null)
-				AddNameLink(links, converter.GetProperName());
-
-			return links;
+		// The conversion panel's buttons follow UI.ExtractLinkID of the tag's and the building's names.
+		private static void AddConversionLinks(List<TextLink> links, CodexConversionPanel panel) {
+			if (panel.ins != null)
+				foreach (var usage in panel.ins)
+					if (usage.tag != Tag.Invalid) AddNameLink(links, usage.tag.ProperName());
+			if (panel.outs != null)
+				foreach (var usage in panel.outs)
+					if (usage.tag != Tag.Invalid) AddNameLink(links, usage.tag.ProperName());
+			if (panel.Converter != null) AddNameLink(links, panel.Converter.GetProperName());
 		}
 
-		// ========================================
-		// TEMPERATURE TRANSITION PANEL
-		// ========================================
+		private static void AddNameLink(List<TextLink> links, string name) =>
+			links.Add(new TextLink(STRINGS.UI.ExtractLinkID(name), STRINGS.UI.StripLinkFormatting(name)));
 
-		private static string GetTemperatureTransitionSpeech(CodexTemperatureTransitionPanel panel) {
-			var t = Traverse.Create(panel);
-			var source = t.Field<Element>("sourceElement").Value;
-			var type = t.Field<CodexTemperatureTransitionPanel.TransitionType>("transitionType").Value;
+		// ---- temperature transition panel ----
+
+		private static string TemperatureTransitionText(CodexTemperatureTransitionPanel panel) {
+			var source = panel.sourceElement;
 			if (source == null) return null;
+			var type = panel.transitionType;
 
 			var sb = new StringBuilder();
 			sb.Append(source.name);
-
 			switch (type) {
 				case CodexTemperatureTransitionPanel.TransitionType.HEAT:
 					sb.Append(", ");
 					sb.Append(GameUtil.GetFormattedTemperature(source.highTemp));
-					AppendTransitionResult(sb, source.highTempTransition, source.highTempTransitionOreID, source.highTempTransitionOreMassConversion);
+					AppendTransitionResult(sb, source.highTempTransition, source.highTempTransitionOreID);
 					break;
 				case CodexTemperatureTransitionPanel.TransitionType.COOL:
 					sb.Append(", ");
 					sb.Append(GameUtil.GetFormattedTemperature(source.lowTemp));
-					AppendTransitionResult(sb, source.lowTempTransition, source.lowTempTransitionOreID, source.lowTempTransitionOreMassConversion);
+					AppendTransitionResult(sb, source.lowTempTransition, source.lowTempTransitionOreID);
 					break;
 				case CodexTemperatureTransitionPanel.TransitionType.SUBLIMATE:
 				case CodexTemperatureTransitionPanel.TransitionType.OFFGASS: {
-						string label = type == CodexTemperatureTransitionPanel.TransitionType.SUBLIMATE
-							? STRINGS.CODEX.FORMAT_STRINGS.SUBLIMATION_NAME
-							: STRINGS.CODEX.FORMAT_STRINGS.OFFGASS_NAME;
 						sb.Append(", ");
-						sb.Append(label);
+						sb.Append(type == CodexTemperatureTransitionPanel.TransitionType.SUBLIMATE
+							? (string)STRINGS.CODEX.FORMAT_STRINGS.SUBLIMATION_NAME
+							: (string)STRINGS.CODEX.FORMAT_STRINGS.OFFGASS_NAME);
 						var result = ElementLoader.FindElementByHash(source.sublimateId);
 						if (result != null) {
 							sb.Append(". ");
@@ -446,17 +328,15 @@ namespace OniAccess.Handlers.Screens.Codex {
 						break;
 					}
 			}
-
 			return sb.ToString();
 		}
 
-		private static void AppendTransitionResult(StringBuilder sb, Element primary, SimHashes secondaryHash, float secondaryMassConversion) {
+		private static void AppendTransitionResult(StringBuilder sb, Element primary, SimHashes secondaryHash) {
 			if (primary == null) return;
 			sb.Append(". ");
 			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
 			sb.Append(' ');
 			sb.Append(primary.name);
-
 			var secondary = ElementLoader.FindElementByHash(secondaryHash);
 			if (secondary != null) {
 				sb.Append(", ");
@@ -464,23 +344,19 @@ namespace OniAccess.Handlers.Screens.Codex {
 			}
 		}
 
-		// ========================================
-		// CONFIGURABLE CONSUMER RECIPE PANEL
-		// ========================================
+		// ---- configurable consumer recipe panel ----
 
-		private static string GetConsumerRecipeSpeech(CodexConfigurableConsumerRecipePanel panel) {
-			var data = Traverse.Create(panel).Field<IConfigurableConsumerOption>("data").Value;
+		private static string ConsumerRecipeText(CodexConfigurableConsumerRecipePanel panel) {
+			var data = panel.data;
 			if (data == null) return null;
 
 			var sb = new StringBuilder();
 			sb.Append(data.GetName());
-
 			string desc = data.GetDescription();
 			if (!string.IsNullOrEmpty(desc)) {
 				sb.Append(". ");
 				sb.Append(desc);
 			}
-
 			var ingredients = data.GetIngredients();
 			if (ingredients != null && ingredients.Length > 0) {
 				sb.Append(". ");
@@ -489,56 +365,27 @@ namespace OniAccess.Handlers.Screens.Codex {
 					i => GameUtil.GetFormattedByTag(ingredients[i].GetIDSets()[0], ingredients[i].GetAmount()),
 					skip: i => ingredients[i].GetIDSets().Length == 0);
 			}
-
 			return sb.ToString();
 		}
 
-		// ========================================
-		// ELEMENT CATEGORY LIST
-		// ========================================
+		// ---- grouped converter effects ----
 
 		/// <summary>
-		/// Get the items for a CodexElementCategoryList: header label + individual elements.
-		/// Returns (text, isHeader) pairs for flattening into the content cursor.
-		/// </summary>
-		internal static List<(string text, bool isHeader)> GetElementCategoryItems(CodexElementCategoryList widget) {
-			var items = new List<(string, bool)>();
-
-			// Header text from the parent CodexCollapsibleHeader
-			string headerLabel = Traverse.Create(widget).Field<string>("label").Value;
-			if (!string.IsNullOrEmpty(headerLabel))
-				items.Add((headerLabel, true));
-
-			// Element items from Assets.GetPrefabsWithTag at speech time
-			var prefabs = Assets.GetPrefabsWithTag(widget.categoryTag);
-			foreach (var prefab in prefabs) {
-				items.Add((prefab.GetProperName(), false));
-			}
-
-			return items;
-		}
-
-		// ========================================
-		// GROUPED CONVERTER EFFECTS
-		// ========================================
-
-		/// <summary>
-		/// Conversion summary for a building article. GroupedItems are the mod's
-		/// per-converter speech lines pairing each input with its outputs and
-		/// temperature info. SuppressedRows are the exact game-rendered descriptor
-		/// row texts those lines replace (trimmed, without indent or bullet).
+		/// The conversions of a building article, as the mod speaks them.
+		/// <see cref="GroupedItems"/> are one line per converter, each input with
+		/// its outputs and their temperatures. <see cref="SuppressedRows"/> are the
+		/// exact texts of the game's descriptor rows those lines replace (trimmed,
+		/// without the indent and bullet the game puts before them).
 		/// </summary>
 		internal sealed class ConverterSummary {
 			public List<string> GroupedItems;
 			public HashSet<string> SuppressedRows;
 		}
 
-		/// <summary>
-		/// Build the conversion summary for a building entry, or null if the
-		/// entry is not a building or has no ElementConverters.
-		/// </summary>
+		/// <summary>The conversion summary for a building article, or null when the
+		/// article is not a building or the building has no element converter.</summary>
 		internal static ConverterSummary GetConverterSummary(string entryId) {
-			// Codex entry IDs are uppercase but PrefabIDs are mixed case
+			// Codex entry ids are upper case; prefab ids are not.
 			BuildingDef buildingDef = null;
 			foreach (var def in Assets.BuildingDefs) {
 				if (def.PrefabID.ToUpperInvariant() == entryId) {
@@ -551,43 +398,25 @@ namespace OniAccess.Handlers.Screens.Codex {
 			var converters = buildingDef.BuildingComplete.GetComponents<ElementConverter>();
 			if (converters == null || converters.Length == 0) return null;
 
-			// Collect groups: each group has inputs and outputs.
-			// A converter with inputs starts a new group.
-			// A converter without inputs (e.g. Algae Terrarium's second converter
-			// that just emits Dirty Water) folds its outputs into the previous group.
-			var groups = new List<(List<ElementConverter.ConsumedElement> inputs,
-				List<ElementConverter.OutputElement> outputs)>();
-
+			// A converter with inputs starts a group. One without (the Algae
+			// Terrarium's second converter, which only emits Polluted Water) adds its
+			// outputs to the group before it.
+			var groups = new List<(List<ElementConverter.ConsumedElement> inputs, List<ElementConverter.OutputElement> outputs)>();
 			foreach (var converter in converters) {
 				if (!converter.showDescriptors) continue;
-
-				bool hasInputs = false;
-				if (converter.consumedElements != null) {
-					foreach (var input in converter.consumedElements) {
-						if (input.IsActive) hasInputs = true;
-					}
-				}
-
-				if (hasInputs || groups.Count == 0) {
-					var inputs = new List<ElementConverter.ConsumedElement>();
-					if (converter.consumedElements != null) {
-						foreach (var input in converter.consumedElements)
-							if (input.IsActive) inputs.Add(input);
-					}
+				var inputs = new List<ElementConverter.ConsumedElement>();
+				if (converter.consumedElements != null)
+					foreach (var input in converter.consumedElements)
+						if (input.IsActive) inputs.Add(input);
+				if (inputs.Count > 0 || groups.Count == 0)
 					groups.Add((inputs, new List<ElementConverter.OutputElement>()));
-				}
-
-				if (converter.outputElements != null) {
+				if (converter.outputElements != null)
 					foreach (var output in converter.outputElements)
 						if (output.IsActive) groups[groups.Count - 1].outputs.Add(output);
-				}
 			}
-
 			if (groups.Count == 0) return null;
 
-			// Build speech strings
-			var byproduct = buildingDef.BuildingComplete
-				.GetDefImplementingInterface<IConverterByproduct>();
+			var byproduct = buildingDef.BuildingComplete.GetDefImplementingInterface<IConverterByproduct>();
 			bool byproductSpoken = false;
 			var groupedItems = new List<string>();
 			foreach (var (inputs, outputs) in groups) {
@@ -606,44 +435,29 @@ namespace OniAccess.Handlers.Screens.Codex {
 
 				bool firstOutput = true;
 				foreach (var output in outputs) {
-					var outputElement = ElementLoader.FindElementByHash(output.elementHash);
-					if (outputElement == null) continue;
-					if (firstOutput) {
-						sb.Append(". ");
-						sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-						sb.Append(' ');
-						firstOutput = false;
-					} else {
-						sb.Append(". ");
-					}
-					sb.Append(outputElement.tag.ProperName());
+					var element = ElementLoader.FindElementByHash(output.elementHash);
+					if (element == null) continue;
+					AppendOutputLead(sb, ref firstOutput);
+					sb.Append(element.tag.ProperName());
 					sb.Append(", ");
 					sb.Append(GameUtil.GetFormattedMass(output.massGenerationRate, GameUtil.TimeSlice.PerSecond));
 					sb.Append(", ");
 					if (output.useEntityTemperature)
 						sb.Append((string)STRINGS.ONIACCESS.CODEX.BUILDING_TEMPERATURE);
 					else if (output.minOutputTemperature > 0f)
-						sb.Append(string.Format((string)STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE,
+						sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE,
 							GameUtil.GetFormattedTemperature(output.minOutputTemperature)));
 					else
 						sb.Append((string)STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE);
 				}
 
-				// A converter byproduct (the Gleaner's Caviar) is mechanically just
-				// another output of the conversion whose input it's tied to; the game
-				// only delivers it through a separate interface. Speak it with the
-				// group's outputs, emitted at input temperature like its descriptor.
+				// A byproduct (the Gleaner's Caviar) is another output of the conversion
+				// its input belongs to; the game only delivers it another way. It is
+				// spoken with that group, at input temperature as its descriptor says.
 				if (byproduct != null && !byproductSpoken && byproduct.ByproductRate > 0f) {
 					foreach (var input in inputs) {
 						if (input.Tag != byproduct.ByproductAssociatedInputTag) continue;
-						if (firstOutput) {
-							sb.Append(". ");
-							sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-							sb.Append(' ');
-							firstOutput = false;
-						} else {
-							sb.Append(". ");
-						}
+						AppendOutputLead(sb, ref firstOutput);
 						sb.Append(byproduct.ByproductTag.ProperName());
 						sb.Append(", ");
 						sb.Append(GameUtil.GetFormattedMass(byproduct.ByproductRate, GameUtil.TimeSlice.PerSecond));
@@ -653,11 +467,8 @@ namespace OniAccess.Handlers.Screens.Codex {
 						break;
 					}
 				}
-
 				groupedItems.Add(sb.ToString());
 			}
-
-			if (groupedItems.Count == 0) return null;
 
 			return new ConverterSummary {
 				GroupedItems = groupedItems,
@@ -665,75 +476,53 @@ namespace OniAccess.Handlers.Screens.Codex {
 			};
 		}
 
+		private static void AppendOutputLead(StringBuilder sb, ref bool firstOutput) {
+			sb.Append(". ");
+			if (!firstOutput) return;
+			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
+			sb.Append(' ');
+			firstOutput = false;
+		}
+
 		/// <summary>
-		/// The exact descriptor row texts the game renders for converter data in
-		/// a building article: the "Inputs:" partition heading, each converter's
-		/// own requirement/effect descriptor lines, and the per-converter
-		/// "input names:" group headers in the Effects section. All trimmed;
-		/// rendered rows carry indentation and bullets on top of these.
+		/// The exact texts of the game's rows for converter data in a building
+		/// article: the "Inputs:" heading, each converter's own descriptor rows,
+		/// the per-converter "input names:" group headers in the Effects section,
+		/// and the byproduct's rows. All trimmed.
 		/// </summary>
-		private static HashSet<string> BuildSuppressedRows(
-				UnityEngine.GameObject go, ElementConverter[] converters) {
-			var rows = new HashSet<string> {
-				((string)STRINGS.UI.BUILDINGEFFECTS.OPERATIONINPUTS).Trim()
-			};
+		private static HashSet<string> BuildSuppressedRows(UnityEngine.GameObject go, ElementConverter[] converters) {
+			var rows = new HashSet<string> { ((string)STRINGS.UI.BUILDINGEFFECTS.OPERATIONINPUTS).Trim() };
 
 			foreach (var converter in converters) {
 				var descriptors = new List<Descriptor>();
 				converter.CollectDescriptors(go, descriptors);
-				foreach (var d in descriptors)
-					rows.Add(d.text.Trim());
+				foreach (var d in descriptors) rows.Add(d.text.Trim());
 
-				// Effects group header: input names joined, with a trailing colon
-				// (mirrors GameUtil.BuildPartitionedEffects / AddEffectDescriptors)
+				// The Effects group header: the input names joined, with a colon
+				// (as GameUtil.BuildPartitionedEffects writes it).
 				if (converter.consumedElements != null && converter.consumedElements.Length > 0) {
 					var names = new List<string>();
-					foreach (var input in converter.consumedElements)
-						names.Add(input.Name);
+					foreach (var input in converter.consumedElements) names.Add(input.Name);
 					rows.Add(string.Join(", ", names) + ":");
 				}
 			}
 
-			// Byproduct rows (the Gleaner's Caviar) are spoken inside the grouped
-			// summary, so the game's standalone row is suppressed like the rest.
 			var byproduct = go.GetDefImplementingInterface<IConverterByproduct>();
 			if (byproduct != null && byproduct.ByproductRate > 0f) {
-				var byproductDescriptors = new List<Descriptor>();
-				byproduct.GetByproductDescriptors(go, byproductDescriptors);
-				foreach (var d in byproductDescriptors)
-					rows.Add(d.text.Trim());
+				var descriptors = new List<Descriptor>();
+				byproduct.GetByproductDescriptors(go, descriptors);
+				foreach (var d in descriptors) rows.Add(d.text.Trim());
 			}
-
 			return rows;
 		}
 
-		/// <summary>
-		/// Whether a rendered descriptor row duplicates the converter summary.
-		/// Strips the indentation and bullet the game prepends, then matches
-		/// against the suppressed row texts exactly.
-		/// </summary>
+		/// <summary>Whether a row of the game's duplicates the converter summary: its
+		/// text without indent and bullet is one of the suppressed rows.</summary>
 		internal static bool IsSuppressedRow(string rawText, ConverterSummary summary) {
 			if (string.IsNullOrEmpty(rawText)) return false;
 			string t = rawText.Trim();
-			if (t.StartsWith("•"))
-				t = t.Substring(1).TrimStart();
+			if (t.StartsWith("•")) t = t.Substring(1).TrimStart();
 			return summary.SuppressedRows.Contains(t);
-		}
-
-
-		// ========================================
-		// LINK HELPERS
-		// ========================================
-
-		private static void AddTagLink(List<(string id, string text)> links, Tag tag) {
-			string name = tag.ProperName();
-			string id = CodexCache.FormatLinkID(name);
-			links.Add((id, name));
-		}
-
-		private static void AddNameLink(List<(string id, string text)> links, string name) {
-			string id = CodexCache.FormatLinkID(name);
-			links.Add((id, name));
 		}
 	}
 }

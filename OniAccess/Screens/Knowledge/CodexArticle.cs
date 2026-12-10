@@ -1,318 +1,78 @@
+using System;
 using System.Collections.Generic;
+using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
 
-using HarmonyLib;
+namespace OniAccess.Screens.Knowledge {
+	/// <summary>One line of an article as the content part reads it.</summary>
+	internal sealed class CodexLine {
+		/// <summary>From the article, the container and the widget the line comes from.</summary>
+		public ControlId Id;
 
-using OniAccess.Input;
-using OniAccess.Speech;
-using OniAccess.Widgets;
+		/// <summary>What the line says, with the game's markup.</summary>
+		public string Text;
 
-namespace OniAccess.Handlers.Screens.Codex {
+		/// <summary>The tooltip the game shows on it, or null.</summary>
+		public string Tooltip;
+
+		/// <summary>A title, a subtitle or a collapsible header.</summary>
+		public bool Heading;
+
+		/// <summary>The index of the container the line comes from in the article's list.</summary>
+		public int ContainerIndex;
+
+		/// <summary>Where the game laid the line's container out, for a sighted observer;
+		/// may be null.</summary>
+		public UnityEngine.GameObject Shown;
+
+		/// <summary>The links the line carries, read when Enter is pressed; null for none.</summary>
+		public Func<List<TextLink>> Links;
+
+		/// <summary>The video the line stands for, or null.</summary>
+		public CodexVideo Video;
+	}
+
 	/// <summary>
-	/// Content tab: flat BaseMenuHandler that reads through article widgets
-	/// sequentially. Rebuilt from CodexCache on each ChangeArticle call.
-	/// Ctrl+Up/Down jumps between section headings (Title, Subtitle,
-	/// CollapsibleHeader). Enter follows links.
+	/// An article as lines, in the order the game lays it out, read from the
+	/// article's data (<c>CodexCache.entries</c>) as the game's
+	/// <c>CodexScreen.ChangeArticle</c> walks it:
+	///  - containers for another DLC are skipped; a run of containers behind one
+	///    lock the save has not opened is one "locked content" line;
+	///  - each widget says what <see cref="CodexWidgetText"/> gives it; a label
+	///    with an icon is joined with the body text after it ("Meat, 4800 kcal");
+	///  - an element category list is its header and then each element;
+	///  - the reference links above a Plants or Creatures page are a line each;
+	///  - the container that only lists the article's own sub-entries is one line,
+	///    "entries: Sweetle, Grubgrub";
+	///  - in a building's article the conversions are one line per converter
+	///    under the Effects heading, and the game's rows they repeat are left out.
 	/// </summary>
-	internal class ContentTab: BaseMenuHandler, IScreenTab {
-		private readonly CodexScreenHandler _parent;
+	internal static class CodexArticle {
+		/// <summary>The lines of an article; empty for an article with none.</summary>
+		public static List<CodexLine> Lines(CodexEntry entry) {
+			var lines = new List<CodexLine>();
+			if (entry?.contentContainers == null) return lines;
+			string entryId = entry.id;
+			string prefix = "codex:" + entryId + "/c";
 
-		/// <summary>
-		/// Flat list of readable items in the current article.
-		/// Rebuilt on every article change from CodexCache data.
-		/// </summary>
-		private readonly List<ContentItem> _items = new List<ContentItem>();
-
-		/// <summary>
-		/// Maps each ContentContainer to its first index in _items.
-		/// Used for positioning the cursor on a specific SubEntry.
-		/// </summary>
-		private readonly List<(ContentContainer cc, int startIndex)> _containerMap
-			= new List<(ContentContainer, int)>();
-
-		private string _pendingSubEntryId;
-
-		internal ContentTab(CodexScreenHandler parent) : base(screen: null) {
-			_parent = parent;
-		}
-
-		public string TabName => (string)STRINGS.ONIACCESS.CODEX.CONTENT_TAB;
-
-		public override string DisplayName => TabName;
-
-		private static readonly List<HelpEntry> _helpEntries = new List<HelpEntry> {
-			new HelpEntry("Up/Down", STRINGS.ONIACCESS.HELP.NAVIGATE_ITEMS),
-			new HelpEntry("Ctrl+Up/Down", STRINGS.ONIACCESS.HELP.JUMP_GROUP),
-			new HelpEntry("Home/End", STRINGS.ONIACCESS.HELP.JUMP_FIRST_LAST),
-			new HelpEntry("Enter", STRINGS.ONIACCESS.CODEX.FOLLOW_LINK_HELP),
-			new HelpEntry("Alt+Left/Backspace", STRINGS.ONIACCESS.HELP.GO_BACK),
-			new HelpEntry("Alt+Right", STRINGS.ONIACCESS.CODEX.HISTORY_FORWARD_HELP),
-		};
-
-		public override IReadOnlyList<HelpEntry> HelpEntries => _helpEntries;
-
-		// ========================================
-		// IScreenTab
-		// ========================================
-
-		public void OnTabActivated(bool announce) {
-			CurrentIndex = 0;
-			_search.Clear();
-			SuppressSearchThisFrame();
-			if (announce)
-				SpeechPipeline.SpeakInterrupt(TabName);
-			RebuildWidgetList();
-			ApplyPendingSubEntry();
-			SpeakCurrentItemQueued();
-		}
-
-		public void OnTabDeactivated() {
-			_search.Clear();
-		}
-
-		public bool HandleInput() {
-			if (base.Tick())
-				return true;
-			return TryHistoryNavigation();
-		}
-
-		public new bool HandleKeyDown(KButtonEvent e) {
-			return base.HandleKeyDown(e);
-		}
-
-		// ========================================
-		// Article change notification
-		// ========================================
-
-		/// <summary>
-		/// Called by CodexScreenHandler when ChangeArticle fires.
-		/// Rebuilds the widget list and resets cursor.
-		/// </summary>
-		internal void OnArticleChanged() {
-			CurrentIndex = 0;
-			_search.Clear();
-			SuppressSearchThisFrame();
-			RebuildWidgetList();
-			ApplyPendingSubEntry();
-			SpeakCurrentItemQueued();
-		}
-
-		// ========================================
-		// BaseMenuHandler abstracts
-		// ========================================
-
-		public override int ItemCount => _items.Count;
-
-		public override string GetItemLabel(int index) {
-			if (index < 0 || index >= _items.Count) return null;
-			return _items[index].text;
-		}
-
-		public override void SpeakCurrentItem(string parentContext = null) {
-			if (_items.Count == 0) {
-				SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.CODEX.NO_ARTICLE);
-				return;
-			}
-			if (CurrentIndex < 0 || CurrentIndex >= _items.Count) return;
-			string text = _items[CurrentIndex].text;
-			if (string.IsNullOrEmpty(text)) return;
-			if (!string.IsNullOrEmpty(parentContext))
-				text = parentContext + ", " + text;
-			SpeechPipeline.SpeakInterrupt(ComposeItem(text, CurrentIndex));
-		}
-
-		// ========================================
-		// Section jumping (Ctrl+Up/Down)
-		// ========================================
-
-		protected override void JumpNextGroup() {
-			for (int i = CurrentIndex + 1; i < _items.Count; i++) {
-				if (_items[i].isHeading) {
-					CurrentIndex = i;
-					PlaySound("HUD_Mouseover");
-					SpeakCurrentItem();
-					return;
-				}
-			}
-			// Wrap to first heading
-			for (int i = 0; i < CurrentIndex; i++) {
-				if (_items[i].isHeading) {
-					CurrentIndex = i;
-					PlaySound("HUD_Click");
-					SpeakCurrentItem();
-					return;
-				}
-			}
-		}
-
-		protected override void JumpPrevGroup() {
-			for (int i = CurrentIndex - 1; i >= 0; i--) {
-				if (_items[i].isHeading) {
-					CurrentIndex = i;
-					PlaySound("HUD_Mouseover");
-					SpeakCurrentItem();
-					return;
-				}
-			}
-			// Wrap to last heading
-			for (int i = _items.Count - 1; i > CurrentIndex; i--) {
-				if (_items[i].isHeading) {
-					CurrentIndex = i;
-					PlaySound("HUD_Click");
-					SpeakCurrentItem();
-					return;
-				}
-			}
-		}
-
-		// ========================================
-		// Activation (Enter): links and videos
-		// ========================================
-
-		protected override void ActivateCurrentItem() {
-			if (CurrentIndex < 0 || CurrentIndex >= _items.Count) return;
-
-			var item = _items[CurrentIndex];
-
-			if (item.video != null) {
-				PlayVideo(item.video);
-				return;
-			}
-
-			var links = item.links;
-			if (links == null || links.Count == 0) return;
-
-			if (links.Count == 1) {
-				FollowLink(links[0].id);
-				return;
-			}
-
-			// Multiple links: open popup sub-menu
-			var linkMenu = new LinkMenuHandler(_parent, links);
-			HandlerStack.Push(linkMenu);
-		}
-
-		private static void PlayVideo(CodexVideo video) {
-			var clip = Assets.GetVideo(video.name);
-			if (clip == null) return;
-			VideoScreen.Instance.PlayVideo(clip);
-			if (!string.IsNullOrEmpty(video.overlayName))
-				VideoScreen.Instance.SetOverlayText(video.overlayName, video.overlayTexts);
-		}
-
-		internal void FollowLink(string entryId) {
-			var codexScreen = _parent.CodexScreen;
-			if (codexScreen == null) return;
-			// If the link targets a sub-entry, set pending ID so the cursor
-			// lands on the right section after ChangeArticle rebuilds.
-			if (CodexCache.FindSubEntry(entryId) != null)
-				_pendingSubEntryId = entryId;
-			PlaySound("HUD_Click_Open");
-			codexScreen.ChangeArticle(entryId);
-		}
-
-		// ========================================
-		// Left/Right override — Alt+Arrow navigates history
-		// ========================================
-
-		protected override void HandleLeftRight(int direction, int stepLevel) {
-			if (InputUtil.AltHeld())
-				NavigateHistory(back: direction < 0);
-		}
-
-		// ========================================
-		// History navigation (Alt+Left / Backspace / Alt+Right)
-		// ========================================
-
-		private bool TryHistoryNavigation() {
-			bool back = UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Backspace);
-
-			if (!back) return false;
-
-			NavigateHistory(back: true);
-			return true;
-		}
-
-		private void NavigateHistory(bool back) {
-			var codexScreen = _parent.CodexScreen;
-			if (codexScreen == null) return;
-
-			var t = Traverse.Create(codexScreen);
-			int idx = t.Field<int>("currentHistoryIdx").Value;
-			var history = t.Field<List<CodexScreen.HistoryEntry>>("history").Value;
-
-			if (back) {
-				if (idx <= 0) {
-					SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.CODEX.NO_BACK);
-					return;
-				}
-				t.Method("HistoryStepBack").GetValue();
-			} else {
-				if (idx >= history.Count - 1) {
-					SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.CODEX.NO_FORWARD);
-					return;
-				}
-				t.Method("HistoryStepForward").GetValue();
-			}
-		}
-
-		// ========================================
-		// SubEntry cursor positioning
-		// ========================================
-
-		internal void SetPendingSubEntryId(string id) { _pendingSubEntryId = id; }
-
-		private void SeekToSubEntry(string subEntryId) {
-			var subEntry = CodexCache.FindSubEntry(subEntryId);
-			if (subEntry?.contentContainers == null || subEntry.contentContainers.Count == 0) return;
-			var target = subEntry.contentContainers[0];
-			foreach (var (cc, startIndex) in _containerMap) {
-				if (object.ReferenceEquals(cc, target) && startIndex < _items.Count) {
-					CurrentIndex = startIndex;
-					return;
-				}
-			}
-		}
-
-		private void ApplyPendingSubEntry() {
-			if (_pendingSubEntryId == null) return;
-			string id = _pendingSubEntryId;
-			_pendingSubEntryId = null;
-			SeekToSubEntry(id);
-		}
-
-		// ========================================
-		// Widget list building
-		// ========================================
-
-		private void RebuildWidgetList() {
-			_items.Clear();
-			_containerMap.Clear();
-
-			var codexScreen = _parent.CodexScreen;
-			if (codexScreen == null) return;
-
-			string entryId = codexScreen.activeEntryID;
-			if (string.IsNullOrEmpty(entryId)) return;
-			if (!CodexCache.entries.TryGetValue(entryId, out var entry)) return;
-			if (entry.contentContainers == null) return;
-
-			// For building articles with converters, the mod speaks one grouped
-			// conversion summary; the game rows it duplicates are skipped below.
-			var converterSummary = WidgetTextExtractor.GetConverterSummary(entryId);
+			// In a building's article the conversions are one grouped line per converter.
+			var converterSummary = CodexWidgetText.GetConverterSummary(entryId);
 
 			string lastLockedId = null;
-			foreach (var cc in entry.contentContainers) {
-				_containerMap.Add((cc, _items.Count));
+			for (int ci = 0; ci < entry.contentContainers.Count; ci++) {
+				var cc = entry.contentContainers[ci];
 				if (!CodexHelper.IsContainerVisible(cc)) continue;
+				string key = prefix + ci;
 
 				if (CodexHelper.IsContainerLocked(cc)) {
-					// Only announce locked content once per lockID
+					// One line per run of containers behind the same lock, as the game shows one indicator.
 					if (cc.lockID != lastLockedId) {
 						lastLockedId = cc.lockID;
-						_items.Add(new ContentItem {
-							text = (string)STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT,
-							isHeading = false,
-							links = null,
+						lines.Add(new CodexLine {
+							Id = ControlId.Referenced(cc, key + "/locked"),
+							Text = STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT,
+							ContainerIndex = ci,
+							Shown = cc.go,
 						});
 					}
 					continue;
@@ -320,122 +80,166 @@ namespace OniAccess.Handlers.Screens.Codex {
 				lastLockedId = null;
 
 				if (cc.content == null) continue;
-				if (TryAddSubEntriesItem(cc, entry)) continue;
+				if (TryAddSubEntriesLine(lines, cc, ci, key, entry)) continue;
+
 				for (int w = 0; w < cc.content.Count; w++) {
 					var widget = cc.content[w];
 					if (!CodexHelper.IsWidgetVisible(widget)) continue;
+					string wkey = key + "/w" + w;
 
 					if (converterSummary != null) {
-						// Skip game rows duplicated by the grouped summary: the
-						// "Inputs:" line, converter descriptor rows, and per-converter
-						// group headers in Requirements/Effects. The per-cycle
-						// conversion panels are kept — they communicate cycle
-						// totals the per-second summary does not.
+						// The game's rows the grouped conversions repeat. The per-cycle
+						// conversion panels stay: they give cycle totals the summary does not.
 						string raw = widget is CodexText rawCt ? rawCt.text
 							: widget is CodexTextWithTooltip rawCtwt ? rawCtwt.text : null;
-						if (raw != null && WidgetTextExtractor.IsSuppressedRow(raw, converterSummary))
-							continue;
+						if (raw != null && CodexWidgetText.IsSuppressedRow(raw, converterSummary)) continue;
 					}
 
-					// CodexElementCategoryList expands to header + individual elements
 					if (widget is CodexElementCategoryList ecl) {
-						AddElementCategoryItems(ecl);
+						AddElementCategoryLines(lines, ecl, ci, wkey, cc);
 						continue;
 					}
 
-					// Reference links atop the Plants and Creatures pages: one followable item each
 					if (widget is CodexPreTitleLinks preTitleLinks) {
-						AddPreTitleLinkItems(preTitleLinks);
+						AddPreTitleLinkLines(lines, preTitleLinks, ci, wkey, cc);
 						continue;
 					}
 
-					// Merge label-with-icon + following body text (e.g. critter drops: "Meat" + "4800 kcal")
+					// A label with an icon and the body text after it are one line (a critter's drops).
 					if (widget is CodexIndentedLabelWithIcon cili) {
-						string label = WidgetTextExtractor.GetText(cili);
-						string suffix = GetNextBodyText(cc.content, ref w);
-						if (suffix != null)
-							label += ", " + suffix;
-						if (!string.IsNullOrEmpty(label))
-							_items.Add(new ContentItem { text = label });
+						string label = CodexWidgetText.Text(cili, entryId);
+						var body = NextBodyText(cc.content, ref w);
+						string text = body == null ? label : string.IsNullOrEmpty(label) ? body.text : label + ", " + body.text;
+						if (Spoken.IsBlank(text)) continue;
+						lines.Add(new CodexLine {
+							Id = ControlId.Referenced(cili, wkey),
+							Text = text,
+							ContainerIndex = ci,
+							Shown = cc.go,
+							Links = body != null && HasLinkMarkup(body.text) ? () => TextLinksOf(body.text) : (Func<List<TextLink>>)null,
+						});
 						continue;
 					}
 
-					var lines = WidgetTextExtractor.GetTextLines(widget, entryId);
-					if (lines == null) continue;
-
-					bool isHeading = WidgetTextExtractor.IsSectionHeading(widget);
-					var links = WidgetTextExtractor.GetLinks(widget);
-					var video = widget as CodexVideo;
-
-					if (lines.Count == 1) {
-						_items.Add(new ContentItem {
-							text = lines[0],
-							isHeading = isHeading,
-							links = links,
-							video = video,
-						});
-					} else {
-						foreach (string line in lines) {
-							_items.Add(new ContentItem {
-								text = line,
-								isHeading = false,
-								links = null,
-							});
+					var parts = CodexWidgetText.Lines(widget, entryId);
+					if (parts != null) {
+						bool heading = CodexWidgetText.IsHeading(widget);
+						string tooltip = CodexWidgetText.Tooltip(widget);
+						var video = widget as CodexVideo;
+						for (int p = 0; p < parts.Count; p++) {
+							string part = parts[p];
+							var line = new CodexLine {
+								Id = ControlId.Referenced(widget, parts.Count == 1 ? wkey : wkey + "/l" + p),
+								Text = part,
+								Heading = heading && parts.Count == 1,
+								ContainerIndex = ci,
+								Shown = cc.go,
+								Video = video,
+								// The tooltip goes with the last line of the text it belongs to.
+								Tooltip = p == parts.Count - 1 ? tooltip : null,
+							};
+							var panel = widget;
+							bool textLinks = (widget is CodexText || widget is CodexTextWithTooltip) && HasLinkMarkup(part);
+							bool panelLinks = parts.Count == 1 && CodexWidgetText.HasPanelLinks(widget);
+							if (textLinks || panelLinks)
+								line.Links = () => {
+									var links = textLinks ? TextLinksOf(part) : new List<TextLink>();
+									if (panelLinks) links.AddRange(CodexWidgetText.PanelLinks(panel));
+									return links;
+								};
+							lines.Add(line);
 						}
 					}
 
-					// The grouped summary goes right under the Effects heading
+					// The grouped conversions go right under the Effects heading.
 					if (converterSummary != null && widget is CodexText headingCt
 							&& headingCt.style == CodexTextStyle.Subtitle
 							&& headingCt.text == (string)STRINGS.CODEX.HEADERS.BUILDINGEFFECTS) {
-						foreach (string item in converterSummary.GroupedItems) {
-							_items.Add(new ContentItem {
-								text = item,
-								isHeading = false,
-								links = null,
+						for (int g = 0; g < converterSummary.GroupedItems.Count; g++)
+							lines.Add(new CodexLine {
+								Id = ControlId.Referenced(widget, wkey + "/converter" + g),
+								Text = converterSummary.GroupedItems[g],
+								ContainerIndex = ci,
+								Shown = cc.go,
 							});
-						}
 					}
 				}
 			}
+			return lines;
 		}
 
-		private void AddPreTitleLinkItems(CodexPreTitleLinks widget) {
+		/// <summary>The line an opened sub-entry's section starts on: the first line of
+		/// its first container, or of the next container that has a line.</summary>
+		public static CodexLine SubEntryStart(List<CodexLine> lines, CodexEntry entry, SubEntry sub) {
+			if (sub?.contentContainers == null || sub.contentContainers.Count == 0) return null;
+			int at = entry.contentContainers.IndexOf(sub.contentContainers[0]);
+			if (at < 0) return null;
+			foreach (var line in lines)
+				if (line.ContainerIndex >= at) return line;
+			return null;
+		}
+
+		/// <summary>The links of a line that lead to an entry or a sub-entry, each id once.</summary>
+		public static List<TextLink> FollowableLinks(CodexLine line) {
+			var result = new List<TextLink>();
+			if (line.Links == null) return result;
+			var seen = new HashSet<string>();
+			foreach (var link in line.Links()) {
+				if (!CodexHelper.IsLinkTarget(link.Id)) continue;
+				if (seen.Add(link.Id)) result.Add(link);
+			}
+			return result;
+		}
+
+		private static List<TextLink> TextLinksOf(string rawText) => new List<TextLink>(TextLinks.In(rawText));
+
+		private static bool HasLinkMarkup(string rawText) => rawText.IndexOf("<link", StringComparison.OrdinalIgnoreCase) >= 0;
+
+		private static void AddPreTitleLinkLines(List<CodexLine> lines, CodexPreTitleLinks widget, int ci, string wkey, ContentContainer cc) {
 			foreach (var (label, pageId, _) in widget.links) {
 				if (!CodexCache.entries.ContainsKey(pageId)) {
-					Util.Log.Warn($"ContentTab: reference link target '{pageId}' is not a codex entry");
+					// The game's button would land on its page-not-found article.
+					Util.Log.Warn("Codex: the reference link to '" + pageId + "' is not a codex entry");
 					continue;
 				}
-				string text = TextFilter.FilterForSpeech(label);
-				_items.Add(new ContentItem {
-					text = text,
-					isHeading = false,
-					links = new List<(string id, string text)> { (pageId, text) },
+				string id = pageId;
+				lines.Add(new CodexLine {
+					Id = ControlId.Referenced(widget, wkey + "/ref:" + pageId),
+					Text = label,
+					ContainerIndex = ci,
+					Shown = cc.go,
+					Links = () => new List<TextLink> { new TextLink(id, label) },
 				});
 			}
 		}
 
-		private void AddElementCategoryItems(CodexElementCategoryList widget) {
-			var items = WidgetTextExtractor.GetElementCategoryItems(widget);
-			foreach (var (text, isHeader) in items) {
-				_items.Add(new ContentItem {
-					text = text,
-					isHeading = isHeader,
-					links = null,
+		// The category's header, then every element the game lists under it.
+		private static void AddElementCategoryLines(List<CodexLine> lines, CodexElementCategoryList widget, int ci, string wkey, ContentContainer cc) {
+			if (!string.IsNullOrEmpty(widget.label))
+				lines.Add(new CodexLine {
+					Id = ControlId.Referenced(widget, wkey),
+					Text = widget.label,
+					Heading = true,
+					ContainerIndex = ci,
+					Shown = cc.go,
 				});
-			}
+			foreach (var prefab in Assets.GetPrefabsWithTag(widget.categoryTag))
+				lines.Add(new CodexLine {
+					Id = ControlId.Referenced(prefab, wkey + "/" + prefab.PrefabID()),
+					Text = prefab.GetProperName(),
+					ContainerIndex = ci,
+					Shown = cc.go,
+				});
 		}
 
-		/// <summary>
-		/// If the next visible widget after index w is a body-style CodexText,
-		/// returns its cleaned text and advances w past it. Otherwise returns null.
-		/// </summary>
-		private static string GetNextBodyText(List<ICodexWidget> widgets, ref int w) {
+		/// <summary>The next shown widget after <paramref name="w"/> when it is body
+		/// text, which then counts as read; else null.</summary>
+		private static CodexText NextBodyText(List<ICodexWidget> widgets, ref int w) {
 			for (int i = w + 1; i < widgets.Count; i++) {
 				if (!CodexHelper.IsWidgetVisible(widgets[i])) continue;
 				if (widgets[i] is CodexText ct && ct.style == CodexTextStyle.Body) {
 					w = i;
-					return Widgets.WidgetOps.CleanTooltipEntry(ct.text);
+					return ct;
 				}
 				break;
 			}
@@ -443,82 +247,52 @@ namespace OniAccess.Handlers.Screens.Codex {
 		}
 
 		/// <summary>
-		/// Detects the SubEntries container and collapses it into a single item
-		/// like "entries: Sweetle, Grubgrub". Identified structurally: a container
-		/// whose only visible non-spacer widgets are one Subtitle and body
-		/// CodexTexts that are all link markup (no plain body text).
+		/// The container that lists the article's own sub-entries, as one heading
+		/// line: "entries: Sweetle, Grubgrub", which follows those links. Found by
+		/// its shape: one subtitle and body texts that are all links to this
+		/// article's sub-entries, nothing else but space. A container that links
+		/// anywhere else is read as it is.
 		/// </summary>
-		private bool TryAddSubEntriesItem(ContentContainer cc, CodexEntry entry) {
+		private static bool TryAddSubEntriesLine(List<CodexLine> lines, ContentContainer cc, int ci, string key, CodexEntry entry) {
 			if (entry.subEntries == null || entry.subEntries.Count < 2) return false;
 
 			CodexText header = null;
 			var names = new List<string>();
-			var links = new List<(string id, string text)>();
+			var links = new List<TextLink>();
 			foreach (var widget in cc.content) {
 				if (!CodexHelper.IsWidgetVisible(widget)) continue;
 				if (widget is CodexSpacer) continue;
-				if (widget is CodexText ct) {
-					if (ct.style == CodexTextStyle.Subtitle) {
-						if (header != null) return false;
-						header = ct;
-						continue;
-					}
-					var widgetLinks = CodexHelper.ExtractTextLinks(ct.text);
-					if (widgetLinks.Count == 0) return false;
-					// Every link must target a sub-entry of this article.
-					// External links (to other codex articles) mean this
-					// isn't the SubEntries container.
-					foreach (var (id, _) in widgetLinks) {
-						if (!IsSubEntryOfArticle(id, entry)) return false;
-					}
-					names.Add(Widgets.WidgetOps.CleanTooltipEntry(ct.text));
-					links.AddRange(widgetLinks);
+				if (!(widget is CodexText ct)) return false;
+				if (ct.style == CodexTextStyle.Subtitle) {
+					if (header != null) return false;
+					header = ct;
 					continue;
 				}
-				return false;
+				var widgetLinks = TextLinks.In(ct.text);
+				if (widgetLinks.Count == 0) return false;
+				foreach (var link in widgetLinks)
+					if (!IsSubEntryOf(link.Id, entry)) return false;
+				names.Add(ct.text);
+				links.AddRange(widgetLinks);
 			}
 			if (header == null || names.Count < 2) return false;
 
-			if (links.Count == 0) return false;
-
-			string text = (string)STRINGS.ONIACCESS.CODEX.SUBENTRIES
-				+ ": " + string.Join(", ", names);
-			_items.Add(new ContentItem {
-				text = text,
-				isHeading = true,
-				links = links,
+			string text = (string)STRINGS.ONIACCESS.CODEX.SUBENTRIES + ": " + string.Join(", ", names);
+			lines.Add(new CodexLine {
+				Id = ControlId.Referenced(cc, key + "/entries"),
+				Text = text,
+				Heading = true,
+				ContainerIndex = ci,
+				Shown = cc.go,
+				Links = () => new List<TextLink>(links),
 			});
 			return true;
 		}
 
-		private static bool IsSubEntryOfArticle(string linkId, CodexEntry entry) {
-			foreach (var sub in entry.subEntries) {
-				if (string.Equals(sub.id, linkId, System.StringComparison.OrdinalIgnoreCase))
-					return true;
-			}
+		private static bool IsSubEntryOf(string linkId, CodexEntry entry) {
+			foreach (var sub in entry.subEntries)
+				if (string.Equals(sub.id, linkId, StringComparison.OrdinalIgnoreCase)) return true;
 			return false;
-		}
-
-		private void SpeakCurrentItemQueued() {
-			if (_items.Count == 0) {
-				SpeechPipeline.SpeakQueued(STRINGS.ONIACCESS.CODEX.NO_ARTICLE);
-				return;
-			}
-			if (CurrentIndex < 0 || CurrentIndex >= _items.Count) return;
-			string text = _items[CurrentIndex].text;
-			if (!string.IsNullOrEmpty(text))
-				SpeechPipeline.SpeakQueued(ComposeItem(text, CurrentIndex));
-		}
-
-		// ========================================
-		// Content item
-		// ========================================
-
-		private struct ContentItem {
-			internal string text;
-			internal bool isHeading;
-			internal List<(string id, string text)> links;
-			internal CodexVideo video;
 		}
 	}
 }
