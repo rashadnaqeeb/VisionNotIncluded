@@ -21,7 +21,9 @@
 #
 #   --no-build    launch the already-deployed build without rebuilding or deploying
 #   --via-steam   ask Steam to launch the game (in the background, with the guard)
-#   --front       launch in front, without the guard: for the owner at the keyboard
+#   --front       launch in front through Steam's launcher, without the guard: for
+#                 the owner at the keyboard. Steam's launcher pulls the cloud saves
+#                 down first, which a direct launch does not reliably do.
 set -euo pipefail
 
 NO_BUILD=0
@@ -31,13 +33,14 @@ for arg in "$@"; do
 	case "$arg" in
 		--no-build) NO_BUILD=1 ;;
 		--via-steam) VIA_STEAM=1 ;;
-		--front) FRONT=1 ;;
+		--front) FRONT=1; VIA_STEAM=1 ;;
 		-h|--help)
 			echo "Usage: scripts/run-game.sh [--no-build] [--via-steam] [--front]"
 			echo "  Builds + deploys (Debug), launches the game in the background with the dev server on,"
 			echo "  blocks until exit. Drive it over http://127.0.0.1:8772 while it runs."
 			echo "  --no-build skips the rebuild. --via-steam launches through Steam's launcher."
-			echo "  --front brings the game to the front, for playing it yourself."
+			echo "  --front launches through Steam in front, for playing it yourself: Steam pulls the"
+			echo "  cloud saves down first."
 			exit 0 ;;
 		*) echo "Unknown option: $arg" >&2; exit 1 ;;
 	esac
