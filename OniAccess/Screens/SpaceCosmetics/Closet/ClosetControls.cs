@@ -1,0 +1,90 @@
+using System;
+using System.Collections.Generic;
+using OniAccess.UI;
+using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
+using UnityEngine;
+
+namespace OniAccess.Screens.SpaceCosmetics {
+	/// <summary>
+	/// What the supply closet's pages share: finding which of the game's pooled
+	/// grid items stands for which thing, the gallery filters, and whether a
+	/// control the game fades in and out can be seen.
+	/// </summary>
+	internal static class ClosetControls {
+		/// <summary>
+		/// The objects a pool has lent out, in the order the game laid them out.
+		/// Every borrow is moved to the end of its parent, so for a pool whose
+		/// objects stay under one parent this is the order the game borrowed them.
+		/// </summary>
+		internal static List<GameObject> Borrowed(UIPrefabLocalPool pool) {
+			var list = new List<GameObject>(pool.checkedOutInstances.Values);
+			list.Sort((a, b) => a.transform.GetSiblingIndex().CompareTo(b.transform.GetSiblingIndex()));
+			return list;
+		}
+
+		/// <summary>
+		/// The game fills a pooled grid with one object per thing, in the order of
+		/// its list, and keeps the thing only in the object's click handler. This
+		/// pairs the list with the objects. A list that does not match the grid
+		/// would give lines the wrong things, so it throws.
+		/// </summary>
+		internal static List<KeyValuePair<TThing, TObject>> Pair<TThing, TObject>(IReadOnlyList<TThing> things, IReadOnlyList<TObject> objects) {
+			if (things.Count != objects.Count)
+				throw new InvalidOperationException("The game's grid has " + objects.Count + " items for " + things.Count + " things");
+			var pairs = new List<KeyValuePair<TThing, TObject>>(things.Count);
+			for (int i = 0; i < things.Count; i++) pairs.Add(new KeyValuePair<TThing, TObject>(things[i], objects[i]));
+			return pairs;
+		}
+
+		/// <summary>Whether a control the game fades in and out is drawn at all:
+		/// every canvas group above it lets some of it through.</summary>
+		internal static bool Visible(Component control) {
+			if (!Press.Shown(control)) return false;
+			for (Transform t = control.transform; t != null; t = t.parent) {
+				var group = t.GetComponent<CanvasGroup>();
+				if (group == null || !group.enabled) continue;
+				if (group.alpha <= 0.01f) return false;
+				if (group.ignoreParentGroups) break;
+			}
+			return true;
+		}
+
+		/// <summary>A close button, named by its text or tooltip, or by the game's
+		/// "Close" where it is only a picture.</summary>
+		internal static NodeVtable CloseButton(GraphBuilder b, KButton button) =>
+			b.Button(button, () => {
+				string text = Spoken.Texts(button);
+				if (!Spoken.IsBlank(text)) return text;
+				string tip = Spoken.Tooltip(button);
+				return Spoken.IsBlank(tip) ? (string)STRINGS.UI.TOOLTIPS.CLOSETOOLTIP : tip;
+			});
+
+		/// <summary>
+		/// A gallery's DLC filter (<c>KleiInventoryDLCFilter</c>) as a picker:
+		/// "Collection: all". Left and Right open the game's list with its own
+		/// button and click the neighbouring entry in it, going round, which sets
+		/// the filter and closes the list.
+		/// </summary>
+		internal static void DlcFilter(GraphBuilder b, KleiInventoryDLCFilter filter) {
+			b.Add(filter.dropdownButton, () => {
+				var node = GraphNodes.Picker(() => null, () => InventoryHelper.DlcFilterLabel(filter.SelectedDLCID),
+					sign => StepDlcFilter(filter, sign), () => Press.Enabled(filter.dropdownButton));
+				node.Target = filter.dropdownButton;
+				return node;
+			});
+		}
+
+		private static void StepDlcFilter(KleiInventoryDLCFilter filter, int sign) {
+			var order = InventoryHelper.DlcFilterOrder(DlcManager.GetActiveDLCIds());
+			var container = filter.dlcFilterButtonContainer;
+			if (container.childCount != order.Count)
+				throw new InvalidOperationException("The DLC filter has " + container.childCount + " buttons for " + order.Count + " choices");
+			int target = ControlNodes.PickerStep(order.IndexOf(filter.SelectedDLCID), sign, order.Count);
+			if (!filter.IsDropdownVisible()) Press.Click(filter.dropdownButton);
+			var entry = container.GetChild(target).GetComponent<HierarchyReferences>().GetReference<KButton>("Button");
+			if (!Press.Click(entry))
+				throw new InvalidOperationException("The DLC filter's list did not open, so its entry could not be clicked");
+		}
+	}
+}

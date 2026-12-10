@@ -1,157 +1,58 @@
-using System.Collections.Generic;
-using System.Linq;
-
 using Database;
 
-namespace OniAccess.Handlers.Screens.Outfits {
+namespace OniAccess.Screens.SpaceCosmetics {
 	/// <summary>
-	/// Data access layer for the wardrobe and outfit designer screens.
-	/// Reads from ClothingOutfitTarget, Db.Get().Permits, and PermitCategories.
-	/// All data is re-queried on each call — no caching of game state.
+	/// The words for outfits, their slots and their items, read from the game's
+	/// permit database and outfit targets at the moment of speaking.
 	/// </summary>
 	internal static class OutfitHelper {
-		// ========================================
-		// OUTFIT TYPE LABELS
-		// ========================================
-
-		private static readonly ClothingOutfitUtility.OutfitType[] OutfitTypes = {
-			ClothingOutfitUtility.OutfitType.Clothing,
-			ClothingOutfitUtility.OutfitType.AtmoSuit,
-			ClothingOutfitUtility.OutfitType.JetSuit
-		};
-
-		internal static int OutfitTypeCount => OutfitTypes.Length;
-
-		internal static ClothingOutfitUtility.OutfitType GetOutfitType(int index) {
-			return OutfitTypes[index % OutfitTypes.Length];
-		}
-
-		internal static int IndexOfOutfitType(ClothingOutfitUtility.OutfitType type) {
-			for (int i = 0; i < OutfitTypes.Length; i++) {
-				if (OutfitTypes[i] == type) return i;
-			}
-			return 0;
-		}
-
+		/// <summary>"Type: Clothing", for the outfit type the game has chosen.</summary>
 		internal static string GetOutfitTypeLabel(ClothingOutfitUtility.OutfitType type) {
-			return GetAllOutfitTypeLabel(type);
-		}
-
-		// ========================================
-		// MINION BROWSER OUTFIT TYPE LABELS (includes JoyResponse)
-		// ========================================
-
-		// Order must match ClothingOutfitUtility.OutfitType enum values
-		// (Clothing=0, JoyResponse=1, AtmoSuit=2, JetSuit=3) because
-		// MinionBrowserScreen.CyclerUI indexes by enum integer.
-		private static readonly ClothingOutfitUtility.OutfitType[] AllOutfitTypes = {
-			ClothingOutfitUtility.OutfitType.Clothing,
-			ClothingOutfitUtility.OutfitType.JoyResponse,
-			ClothingOutfitUtility.OutfitType.AtmoSuit,
-			ClothingOutfitUtility.OutfitType.JetSuit
-		};
-
-		internal static int AllOutfitTypeCount => AllOutfitTypes.Length;
-
-		internal static ClothingOutfitUtility.OutfitType GetAllOutfitType(int index) {
-			int wrapped = ((index % AllOutfitTypes.Length) + AllOutfitTypes.Length) % AllOutfitTypes.Length;
-			return AllOutfitTypes[wrapped];
-		}
-
-		internal static int IndexOfAllOutfitType(ClothingOutfitUtility.OutfitType type) {
-			for (int i = 0; i < AllOutfitTypes.Length; i++) {
-				if (AllOutfitTypes[i] == type) return i;
-			}
-			return 0;
-		}
-
-		internal static string GetAllOutfitTypeLabel(ClothingOutfitUtility.OutfitType type) {
 			string typeName;
 			switch (type) {
 				case ClothingOutfitUtility.OutfitType.Clothing:
-					typeName = (string)STRINGS.ONIACCESS.WARDROBE.TYPE_CLOTHING;
+					typeName = STRINGS.ONIACCESS.WARDROBE.TYPE_CLOTHING;
 					break;
 				case ClothingOutfitUtility.OutfitType.AtmoSuit:
-					typeName = (string)STRINGS.ONIACCESS.WARDROBE.TYPE_ATMO_SUIT;
+					typeName = STRINGS.ONIACCESS.WARDROBE.TYPE_ATMO_SUIT;
 					break;
 				case ClothingOutfitUtility.OutfitType.JetSuit:
-					typeName = (string)STRINGS.ONIACCESS.WARDROBE.TYPE_JET_SUIT;
+					typeName = STRINGS.ONIACCESS.WARDROBE.TYPE_JET_SUIT;
 					break;
 				case ClothingOutfitUtility.OutfitType.JoyResponse:
-					typeName = (string)STRINGS.ONIACCESS.WARDROBE.TYPE_JOY_RESPONSE;
+					typeName = STRINGS.ONIACCESS.WARDROBE.TYPE_JOY_RESPONSE;
 					break;
 				default:
-					typeName = type.ToString();
+					typeName = type.GetName();
 					break;
 			}
-			return string.Format((string)STRINGS.ONIACCESS.WARDROBE.OUTFIT_TYPE, typeName);
+			return string.Format(STRINGS.ONIACCESS.WARDROBE.OUTFIT_TYPE, typeName);
 		}
 
-		// ========================================
-		// JOY RESPONSE COMPOSITION
-		// ========================================
-
-		internal static List<string> GetJoyResponseComposition(MinionBrowserScreen.GridItem gridItem) {
-			var result = new List<string>();
-			string slotName = Database.PermitCategories.GetDisplayName(Database.PermitCategory.JoyResponse);
-			string itemName;
-
-			var target = gridItem.GetJoyResponseOutfitTarget();
-			var facadeId = target.ReadFacadeId();
-			if (facadeId.HasValue) {
-				var facade = Db.Get().Permits.BalloonArtistFacades.TryGet(facadeId.Unwrap());
-				itemName = facade != null ? facade.Name
-					: KleiItemsUI.GetNoneClothingItemStrings(Database.PermitCategory.JoyResponse).name;
-			} else {
-				itemName = KleiItemsUI.GetNoneClothingItemStrings(Database.PermitCategory.JoyResponse).name;
-			}
-
-			result.Add(string.Format(
-				(string)STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM,
-				slotName, itemName));
-			return result;
-		}
-
-		// ========================================
-		// OUTFIT LIST
-		// ========================================
-
-		/// <summary>
-		/// Get all template outfits of the given type, in the same order
-		/// the game populates them (database-authored first, then user-authored).
-		/// </summary>
-		internal static List<ClothingOutfitTarget> GetOutfitsForType(
-			ClothingOutfitUtility.OutfitType outfitType
-		) {
-			return ClothingOutfitTarget.GetAllTemplates()
-				.Where(o => o.OutfitType == outfitType)
-				.ToList();
-		}
-
-		// ========================================
-		// OUTFIT LABELS
-		// ========================================
-
+		/// <summary>An outfit in a list: its name, and that it holds blueprints
+		/// the colony does not own.</summary>
 		internal static string GetOutfitLabel(ClothingOutfitTarget outfit) {
 			string name = outfit.ReadName();
 			if (outfit.DoesContainLockedItems())
-				return name + ", " + (string)STRINGS.ONIACCESS.WARDROBE.CONTAINS_LOCKED;
+				return name + ", " + STRINGS.ONIACCESS.WARDROBE.CONTAINS_LOCKED;
 			return name;
 		}
 
-		// ========================================
-		// SLOT COMPOSITION
-		// ========================================
+		/// <summary>The overjoyed response a duplicant has: "Overjoyed Response:
+		/// {balloon or the game's none name}".</summary>
+		internal static string GetJoyResponseLine(MinionBrowserScreen.GridItem gridItem) {
+			string slotName = PermitCategories.GetDisplayName(PermitCategory.JoyResponse);
+			string itemName = KleiItemsUI.GetNoneClothingItemStrings(PermitCategory.JoyResponse).name;
+			var facadeId = gridItem.GetJoyResponseOutfitTarget().ReadFacadeId();
+			if (facadeId.HasValue) {
+				var facade = Db.Get().Permits.BalloonArtistFacades.TryGet(facadeId.Unwrap());
+				if (facade != null) itemName = facade.Name;
+			}
+			return string.Format(STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM, slotName, itemName);
+		}
 
-		/// <summary>
-		/// Get the slot categories for an outfit type.
-		/// </summary>
+		/// <summary>The slots of an outfit type, in the game's order.</summary>
 		internal static PermitCategory[] GetSlotCategories(ClothingOutfitUtility.OutfitType outfitType) {
-			if (OutfitDesignerScreen.outfitTypeToCategoriesDict != null
-				&& OutfitDesignerScreen.outfitTypeToCategoriesDict.TryGetValue(outfitType, out var categories))
-				return categories;
-
-			// Fallback if dict not yet initialized
 			switch (outfitType) {
 				case ClothingOutfitUtility.OutfitType.Clothing:
 					return ClothingOutfitUtility.PERMIT_CATEGORIES_FOR_CLOTHING;
@@ -165,88 +66,37 @@ namespace OniAccess.Handlers.Screens.Outfits {
 		}
 
 		/// <summary>
-		/// Build a list of "Slot: Item" strings describing an outfit's composition.
+		/// "{slot}: {item}, {description}": the item of an outfit's items that
+		/// goes in a slot, or the game's default item name for an empty slot.
 		/// </summary>
-		internal static List<string> GetOutfitComposition(ClothingOutfitTarget outfit) {
-			var result = new List<string>();
-			var categories = GetSlotCategories(outfit.OutfitType);
-			var items = outfit.ReadItems();
-			var itemLookup = new Dictionary<PermitCategory, ClothingItemResource>();
-
-			foreach (string itemId in items) {
+		internal static string GetSlotLine(PermitCategory category, string[] itemIds) {
+			string itemText = KleiItemsUI.GetNoneClothingItemStrings(category).name;
+			foreach (string itemId in itemIds) {
 				var item = Db.Get().Permits.ClothingItems.TryGet(itemId);
-				if (item != null)
-					itemLookup[item.Category] = item;
+				if (item == null || item.Category != category) continue;
+				itemText = item.Name;
+				if (!InventoryHelper.IsPlaceholder(item.Description)) itemText += ", " + item.Description;
 			}
-
-			foreach (var category in categories) {
-				string slotName = PermitCategories.GetDisplayName(category);
-				if (itemLookup.TryGetValue(category, out var item)) {
-					string itemText = item.Name;
-					if (!string.IsNullOrEmpty(item.Description)
-						&& !item.Description.Equals("n/a", System.StringComparison.OrdinalIgnoreCase))
-						itemText += ", " + item.Description;
-					result.Add(string.Format(
-						(string)STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM,
-						slotName, itemText));
-				} else {
-					string defaultName = KleiItemsUI.GetNoneClothingItemStrings(category).name;
-					result.Add(string.Format(
-						(string)STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM,
-						slotName, defaultName));
-				}
-			}
-
-			return result;
+			return string.Format(STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM, PermitCategories.GetDisplayName(category), itemText);
 		}
 
-		// ========================================
-		// DESIGNER: ITEMS FOR CATEGORY
-		// ========================================
-
-		/// <summary>
-		/// Get all clothing items available for a given category and outfit type.
-		/// Filters out visonly_ items (same as the game does).
-		/// </summary>
-		internal static List<ClothingItemResource> GetItemsForCategory(
-			PermitCategory category, ClothingOutfitUtility.OutfitType outfitType
-		) {
-			var result = new List<ClothingItemResource>();
-			foreach (var resource in Db.Get().Permits.ClothingItems.resources) {
-				if (resource.Category == category
-					&& resource.outfitType == outfitType
-					&& !resource.Id.StartsWith("visonly_"))
-					result.Add(resource);
-			}
-			return result;
+		/// <summary>"{slot}: {item}", the item an outfit being designed has in a
+		/// slot, or the game's default name for an empty one.</summary>
+		internal static string GetSlotLabel(PermitCategory category, Option<ClothingItemResource> item) {
+			string itemName = item.HasValue ? item.Value.Name : KleiItemsUI.GetNoneClothingItemStrings(category).name;
+			return string.Format(STRINGS.ONIACCESS.WARDROBE.SLOT_ITEM, PermitCategories.GetDisplayName(category), itemName);
 		}
 
 		/// <summary>
-		/// Build a label for a clothing item in the designer gallery.
-		/// Shows name, rarity, and owned/unowned status.
+		/// A blueprint in a designer's gallery: name, rarity, "unowned" when the
+		/// colony could own it and does not, then its description.
 		/// </summary>
-		internal static string GetItemLabel(ClothingItemResource item) {
-			if (item == null)
-				return KleiItemsUI.GetNoneClothingItemStrings(PermitCategory.DupeTops).name;
-
-			string name = item.Name;
-			string rarity = item.Rarity.GetLocStringName();
-			string label;
-			if (item.IsOwnableOnServer()) {
-				int count = PermitItems.GetOwnedCount(item);
-				if (count > 0)
-					label = name + ", " + rarity;
-				else
-					label = name + ", " + rarity + ", "
-						+ (string)STRINGS.ONIACCESS.INVENTORY.UNOWNED;
-			} else {
-				label = name + ", " + rarity;
-			}
-
-			if (!string.IsNullOrEmpty(item.Description)
-				&& !item.Description.Equals("n/a", System.StringComparison.OrdinalIgnoreCase))
+		internal static string GetItemLabel(PermitResource item) {
+			string label = item.Name + ", " + item.Rarity.GetLocStringName();
+			if (item.IsOwnableOnServer() && PermitItems.GetOwnedCount(item) <= 0)
+				label += ", " + STRINGS.ONIACCESS.INVENTORY.UNOWNED;
+			if (!InventoryHelper.IsPlaceholder(item.Description))
 				label += ", " + item.Description;
-
 			return label;
 		}
 	}
