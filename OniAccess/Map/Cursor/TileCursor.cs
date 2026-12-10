@@ -293,6 +293,13 @@ namespace OniAccess.Map.Cursor {
 			if (!FocusPointer.Holding) KInputManager.isMousePosLocked = false;
 		}
 
+		/// <summary>Every frame the map is up but its keys are not live (a menu
+		/// owns the keyboard): only the mouse lock, left alone while a menu's
+		/// focused control holds it.</summary>
+		internal static void HoldLock() {
+			if (Active && !Timelapsing) LockMouse();
+		}
+
 		/// <summary>Every frame the map's keys are live.</summary>
 		internal static void Tick() {
 			if (!Active) return;
