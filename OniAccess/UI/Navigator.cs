@@ -44,12 +44,22 @@ namespace OniAccess.UI {
 		/// when the node is not in that render the request is dropped. With
 		/// <paramref name="quiet"/> the landing is not spoken, for a node the player has just
 		/// heard. With <paramref name="byKey"/> the move is the answer to a key the player just
-		/// pressed (a screen's own key that jumps somewhere), and its landing is spoken as one.</summary>
-		public virtual void FocusNode(Graph.ControlId id, bool quiet = false, bool byKey = false) { }
+		/// pressed (a screen's own key that jumps somewhere), and its landing is spoken as one.
+		///
+		/// A request is for the focused screen. One made for a screen that is about to get the
+		/// focus (by a screen over it as it closes, or by a screen's own <c>OnFocus</c>, which
+		/// runs before the navigator turns to it) names that screen in <paramref name="on"/>,
+		/// and is applied once the screen has the focus.</summary>
+		public virtual void FocusNode(Graph.ControlId id, bool quiet = false, bool byKey = false, Screen on = null) { }
 
 		/// <summary>Move focus into a Tab stop: onto its remembered node, else its selected one,
 		/// else its first.</summary>
-		public virtual void FocusStop(object stopKey, bool byKey = false) { }
+		public virtual void FocusStop(object stopKey, bool byKey = false, Screen on = null) { }
+
+		/// <summary>Move focus to the row of a table that stands for <paramref name="rowRef"/>,
+		/// in <paramref name="column"/> (0 is the row's own name; -1 keeps the column focus is
+		/// in). A row with no cell in that column is entered at its first cell.</summary>
+		public virtual void FocusRow(object rowRef, int column = -1, bool quiet = false, bool byKey = false, Screen on = null) { }
 
 		/// <summary>The one place the navigator speaks from. The caller names the kind of line;
 		/// how it is spoken is the speech layer's business.</summary>

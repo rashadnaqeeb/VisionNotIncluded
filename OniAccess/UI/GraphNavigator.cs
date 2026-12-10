@@ -81,9 +81,10 @@ namespace OniAccess.UI {
 					_spokenOn.TryGetValue(screen, out _returnKey);
 					_pressedOn.TryGetValue(screen, out _returnPressed);
 				}
-				_pendingFocus = null;
-				_pendingStop = null;
-				_quietLanding = null;
+				// A request made for this screen before it had the focus (by a screen above it
+				// as it closed, or by the screen's own OnFocus) is kept; any other is dropped.
+				if (!ReferenceEquals(_pendingOn, screen) || screen == null) ClearPending();
+				_pendingOn = null;
 				_live.Rebaseline();
 				Navigation.SetIme(screen != null);
 			}
@@ -140,16 +141,61 @@ namespace OniAccess.UI {
 		private bool AwaitingScreen => _acted != null && _acted.Equals(_lastSpokenKey)
 			&& Navigation.Now() - _actedAt < ScreenWait && !_graph.Current.Nodes.ContainsKey(_acted);
 
-		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false) {
+		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false, Screens.Screen on = null) {
 			if (id == null) return;
+			ClearPending();
 			_pendingFocus = id;
 			_quietLanding = quiet ? id : null;
 			_pendingByKey = byKey;
+			_pendingOn = on;
 		}
 
-		public override void FocusStop(object stopKey, bool byKey = false) {
+		public override void FocusStop(object stopKey, bool byKey = false, Screens.Screen on = null) {
+			ClearPending();
 			_pendingStop = stopKey;
 			_pendingByKey = byKey;
+			_pendingOn = on;
+		}
+
+		public override void FocusRow(object rowRef, int column = -1, bool quiet = false, bool byKey = false, Screens.Screen on = null) {
+			if (rowRef == null) return;
+			ClearPending();
+			_pendingRow = rowRef;
+			_pendingRowColumn = column;
+			_pendingRowQuiet = quiet;
+			_pendingByKey = byKey;
+			_pendingOn = on;
+		}
+
+		// A FocusRow request: the row's object, and the column wanted (-1 = the one focus is in).
+		private object _pendingRow;
+		private int _pendingRowColumn;
+		private bool _pendingRowQuiet;
+
+		// The screen a pending request is for, when that is not the one attached now.
+		private Screens.Screen _pendingOn;
+
+		private void ClearPending() {
+			_pendingFocus = null;
+			_pendingStop = null;
+			_pendingRow = null;
+			_quietLanding = null;
+			_pendingByKey = false;
+			_pendingOn = null;
+		}
+
+		// The cell of a table row to land on: the row whose object this is, in the column asked
+		// for, or the column focus is in, or the row's first cell where it has no such column.
+		private GraphNode RowCell(object rowRef, int column) {
+			if (column < 0) column = _graph.CurrentNode?.Vtable.Column ?? 0;
+			GraphNode first = null;
+			foreach (var node in _graph.Current.Order) {
+				object row = GraphSheet.RowObject(node);
+				if (row == null || !(row is string || row is ValueType ? Equals(row, rowRef) : ReferenceEquals(row, rowRef))) continue;
+				if (node.Vtable.Column == column) return node;
+				if (first == null || node.Vtable.Column == 0) first = node;
+			}
+			return first;
 		}
 
 		// Whether the pending focus request answers a key the player just pressed: its landing
@@ -236,9 +282,7 @@ namespace OniAccess.UI {
 			_state.Forget();
 			_lastSpokenKey = null;
 			_lastSpokenNode = null;
-			_pendingFocus = null;
-			_pendingStop = null;
-			_quietLanding = null;
+			ClearPending();
 			ClearSearch(announce: false);
 			_live.Rebaseline();
 		}
@@ -265,9 +309,11 @@ namespace OniAccess.UI {
 			// of which needs every frame. On the frames between, the focused node's live parts
 			// are still watched against the kept render (their functions read the live game), so
 			// a value that changes is spoken at once; only structure is late.
-			bool asked = _pendingFocus != null || _pendingStop != null;
+			// A request for a screen that is not attached yet waits for it.
+			bool asked = (_pendingFocus != null || _pendingStop != null || _pendingRow != null)
+				&& (_pendingOn == null || ReferenceEquals(_pendingOn, Screen));
 			bool byKey = asked && _pendingByKey;
-			_pendingByKey = false;
+			if (asked) _pendingByKey = false;
 			float now = Navigation.Now();
 			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
 			if (lookAgain) _lookAgainAt = -1f;
@@ -301,6 +347,14 @@ namespace OniAccess.UI {
 					if (_graph.Current.Nodes.ContainsKey(_pendingFocus))
 						landed |= _graph.Focus(_pendingFocus);
 					_pendingFocus = null;
+				}
+				if (_pendingRow != null) {
+					var cell = RowCell(_pendingRow, _pendingRowColumn);
+					if (cell != null) {
+						if (_pendingRowQuiet) _quietLanding = cell.Id;
+						landed |= _graph.Focus(cell.Id);
+					}
+					_pendingRow = null;
 				}
 				if (_pendingStop != null) {
 					var land = Enter(_pendingStop);
@@ -674,6 +728,24 @@ namespace OniAccess.UI {
 			node = _graph.CurrentNode;
 			var state = node?.Vtable.StateText;
 			if (state != null) Answered(node, state());
+			return true;
+		}
+
+		/// <summary>Read the focused line again, in full, as the answer to a key (see
+		/// <see cref="Navigation.ReadFocused"/>). False when nothing is focused.</summary>
+		public bool ReadFocused(string prefix) {
+			if (_graph == null || !_graph.Rerender()) return false;
+			var node = _graph.CurrentNode;
+			if (node == null) return false;
+			string line = GraphAnnouncer.LeafText(node);
+			if (!string.IsNullOrEmpty(prefix)) {
+				var sb = new StringBuilder(prefix);
+				line = string.IsNullOrEmpty(line) ? prefix : sb.Append(GraphAnnouncer.Joint(sb)).Append(line).ToString();
+			}
+			Speak(line, SpeechKind.KeyAnswer);
+			Spoke(node);
+			_cameFrom = null;
+			_live.Rebaseline();
 			return true;
 		}
 
