@@ -117,6 +117,8 @@ Changed by the owner's answer:
 - The scanner's Home and End follow ATS: Home moves the cursor to the entry (or says "here"), End says the distance and direction to it without moving. Leaving a search is changing category; no other key does it.
 - The event history has no screen or key of its own. It is a second part of the notification menu on Shift+N, after the game's notifications, reached with Tab.
 
+- Asked 2026-12-10 (wave 5): a management table keeps the game's sort between openings; door, Space Scanner and notifier type choices are one line per option; Escape inside a link list returns to its line everywhere; a key hint ending a button's tooltip is spoken, as the mod's key where the mod's differs ("speak the mod keys when differing"). The rest of wave 5's rulings are in `wave5-fixes.md`.
+
 ## Provisional, not yet asked
 
 Built as written here until the owner says otherwise.

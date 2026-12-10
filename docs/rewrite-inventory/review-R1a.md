@@ -4,7 +4,7 @@ Reviewed at `rewrite` 84714e50. Areas: F1 (foundation, dev harness excluded), K1
 
 Counts: 4 lost, 6 differs, 13 minor.
 
-Three findings wait on T1 (request sent to T1, queued): 1 (the mouse lock with the mod off), 3 (sprite characters in speech), 9 (the settings key over other mod screens). The code alone is clear on each; T1 confirms what the player hears.
+T1 confirmed findings 1, 3 and 9 in the game (rewrite 8d2310ca, base game, fixture-midgame, no errors in the log).
 
 ## Lost
 
@@ -16,7 +16,7 @@ Three findings wait on T1 (request sent to T1, queued): 1 (the mouse lock with t
 - What the player loses: switching the mod off is how a sighted helper takes over. The hover card, tools and clicks act on the cursor cell, not where the mouse is.
 - Severity: lost.
 - Suggested fix: make the cursor area's tick (or `HoldLock`) do nothing while `!ModToggle.IsEnabled || Mod.CrashDialogUp`, and release the lock on the switch off.
-- needs T1: sent (check A): toggle the mod off on fixture-midgame and read `KInputManager.isMousePosLocked`.
+- Confirmed by T1: after "Vision Not Included off", `isMousePosLocked` read True on every sample over 1.2 seconds.
 
 2. Input method composition is forced on over the tile map and the cluster map
 - Area: F1 (input), in K1's `UI/`.
@@ -33,9 +33,9 @@ Three findings wait on T1 (request sent to T1, queued): 1 (the mouse lock with t
 - 1.8.2: `main:OniAccess/Widgets/WidgetOps.cs:16-17` ran every item's own text through `CleanTooltipEntry`, whose lines 161-171 removed the characters TextMeshPro puts in a parsed text where a sprite was (the code comment names the germ icon, U+E00F). Must-not-lose lists the strip.
 - What the new code does: every label read through `Spoken.Text` that contains a sprite passes one private-use character per sprite to the speech engine. By then `TextFilter`'s sprite-to-word table cannot act on it. A certain case: the details screen's storage rows, where the game adds freshness and germ icons to the item name (game `SimpleInfoScreen.cs:1001-1027`; new `OniAccess/Screens/Details/Tabs/StatusPanelRows.cs:88, 143-144`).
 - What the player hears: after the 1.8.2 line, whatever the voice makes of a private-use character ("symbol", a code point, or nothing), on any label with an icon.
-- Severity: lost (wrong speech; confirm with T1).
+- Severity: lost (wrong speech).
 - Suggested fix: in `Spoken.Text`, remove U+E000 to U+F8FF and U+FFFC from the parsed text, as `CleanTooltip` does.
-- needs T1: sent (check B): a stored food row in a Ration Box or Refrigerator on fixture-midgame.
+- Confirmed by T1: Ration Box rows "Nutrient Bar , 19.9 °, 1000 g, Nutrient Bar, 2,024 germs [Food Poisoning]" contained U+E00F, and the Mush Bar row U+E00D and U+E00F. T1 also heard the item name twice in each row and a double space after "Total change per cycle:"; not compared with 1.8.2 here, for K2 to look at with the fix.
 
 4. With the verbose interface on, the tab position and the schedule's "grid" are gone
 - Area: F1 (verbosity), S5 (schedules).
@@ -90,7 +90,7 @@ Three findings wait on T1 (request sent to T1, queued): 1 (the mouse lock with t
 - What the player hears: "closed" with nothing closed, or an open sound with no screen; after that, Escape from the manager lands on whatever was under settings.
 - Severity: differs.
 - Suggested fix: have the settings key close the mod screens above settings as well, or open settings above them, so F12 always ends in settings or out of it.
-- needs T1: sent (check C).
+- Confirmed by T1: over help, F12 said nothing and opened settings beneath help; inside the custom category manager, F12 said "closed", settings closed beneath it and the manager kept the focus.
 
 10. The cluster map scanner no longer orders items by kind before distance
 - Area: S7 (from the old suite's specification `ClusterSnapshotItemSortBySortKeyThenDistance`, `legacy/OniAccess.Tests/Program.cs:3278`).
