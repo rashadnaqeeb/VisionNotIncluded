@@ -23,3 +23,7 @@ ONI_MOD_DIR="$ONI_DATA_DIR/mods/local/OniAccess"
 ONI_MOD_DATA_DIR="$ONI_DATA_DIR/mods/OniAccess"
 ONI_DEV_PORT="${ONIACCESS_DEV_PORT:-8772}"
 ONI_PROCESS_PATTERN="Contents/MacOS/Oxygen Not Included"
+# The game's app, for launching it. An ONI_APP already in the environment wins
+# (a Steam library on another disk).
+ONI_APP="${ONI_APP:-$HOME/Library/Application Support/Steam/steamapps/common/OxygenNotIncluded/OxygenNotIncluded.app}"
+ONI_STEAM_APPID=457140
