@@ -47,6 +47,7 @@ namespace OniAccess.Events.Notifications {
 			_manager = manager;
 			_announcer = new NotificationAnnouncer(
 				() => UnityEngine.Time.unscaledTimeAsDouble,
+				EventDispatcher.Settling,
 				() => manager.notifications,
 				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => Stands(manager, title))));
 			manager.notificationAdded += OnAdded;
@@ -80,12 +81,17 @@ namespace OniAccess.Events.Notifications {
 	/// spoken, removals are silent, and a title that went away entirely is
 	/// spoken again when it comes back. Titles are taken in the game's order.
 	///
+	/// While a loaded save settles the game brings its notifications back a few
+	/// at a time; nothing is counted until it has settled, so what stood at the
+	/// load is said once, with its full numbers, as 1.8.2 did.
+	///
 	/// No speech of its own: each line is raised as an event.
 	/// </summary>
 	public sealed class NotificationAnnouncer {
 		public const double QuietSeconds = 0.2;
 
 		private readonly System.Func<double> _now;
+		private readonly System.Func<bool> _settling;
 		private readonly System.Func<IEnumerable<Notification>> _standing;
 		private readonly System.Action<string, string, Notification> _raise;
 		// The number standing of each title when it was last counted.
@@ -94,11 +100,13 @@ namespace OniAccess.Events.Notifications {
 		private double _lastArrival;
 
 		/// <param name="now">A clock in seconds.</param>
+		/// <param name="settling">Whether a loaded save is still settling.</param>
 		/// <param name="standing">The notifications standing now.</param>
 		/// <param name="raise">Announce one title: the title, the line, its first notification.</param>
-		public NotificationAnnouncer(System.Func<double> now, System.Func<IEnumerable<Notification>> standing,
+		public NotificationAnnouncer(System.Func<double> now, System.Func<bool> settling, System.Func<IEnumerable<Notification>> standing,
 			System.Action<string, string, Notification> raise) {
 			_now = now;
+			_settling = settling;
 			_standing = standing;
 			_raise = raise;
 		}
@@ -116,7 +124,7 @@ namespace OniAccess.Events.Notifications {
 		}
 
 		public void Tick() {
-			if (!_pending || _now() < _lastArrival + QuietSeconds) return;
+			if (!_pending || _now() < _lastArrival + QuietSeconds || _settling()) return;
 			_pending = false;
 			Count(speak: true);
 		}

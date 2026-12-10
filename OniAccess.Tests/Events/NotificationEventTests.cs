@@ -30,7 +30,7 @@ namespace OniAccess.Tests {
 			EventDispatcher.Loading = () => false;
 			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
-			_announcer = new NotificationAnnouncer(() => _now, () => _standing,
+			_announcer = new NotificationAnnouncer(() => _now, () => _settling, () => _standing,
 				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => _standing.Exists(n => n.titleText == title))));
 		}
 
@@ -143,6 +143,19 @@ namespace OniAccess.Tests {
 			_settling = false;
 			Wait(1);
 			EventTestKit.AssertLines(_spoken, "Stress x2");
+		}
+
+		[Fact]
+		public void WhatComesBackOverALoadIsSaidOnceWithItsFullNumber() {
+			_settling = true;
+			Add("Lacks resources");
+			Wait(1);
+			Add("Lacks resources");
+			Add("Lacks resources");
+			Wait(1);
+			_settling = false;
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Lacks resources x3");
 		}
 
 		[Fact]
