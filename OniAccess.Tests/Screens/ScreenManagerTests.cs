@@ -23,7 +23,7 @@ namespace OniAccess.Tests.Screens {
 			public override bool HasFocus => false;
 			public override void Attach(Screen screen) => _log.Add("attach " + (screen == null ? "none" : screen.Key));
 			public override void Blur() { }
-			public override void EnsureFocus() { }
+			public override void EnsureFocus() => _log.Add("ensure");
 			public override bool OnInputJustPressed(InputAction action) => false;
 			public override void ScreenClosed(Screen screen) => _log.Add("closed " + screen.Key);
 		}
@@ -41,6 +41,26 @@ namespace OniAccess.Tests.Screens {
 			public override int Layer => _layer;
 			public override bool IsActive() => Active;
 			public override void OnFocus() => _log.Add("focus " + Key);
+			public bool RestartOnUpdate;
+			public override void OnUpdate() {
+				if (!RestartOnUpdate) return;
+				RestartOnUpdate = false;
+				ScreenManager.Restart(this);
+			}
+		}
+
+		[Fact]
+		public void AScreenWhoseSubjectChangedIsNotReadBeforeItStartsAfresh() {
+			// The details screen turned to another thing: its kept lines read the game's
+			// panels for the old one, which may be gone.
+			var details = Add("details", 0);
+			Ticks(1);
+			_log.Clear();
+			details.RestartOnUpdate = true;
+			Ticks(1);
+			Assert.Equal(0, Count("ensure"));
+			Ticks(1);
+			Assert.Equal(1, Count("ensure"));
 		}
 
 		public ScreenManagerTests() {

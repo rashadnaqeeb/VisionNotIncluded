@@ -185,8 +185,10 @@ namespace OniAccess.Screens {
 			}
 			SyncFocus();
 			// Once the focused screen has content, make sure something is focused,
-			// announce focus changes and watch live values.
-			Navigation.EnsureFocus();
+			// announce focus changes and watch live values. Not for a screen that
+			// starts afresh next tick (its subject changed in OnUpdate): its lines
+			// stand for the thing it showed, which the game has let go.
+			if (cur == null || !_restart.Contains(OuterOf(cur))) Navigation.EnsureFocus();
 			_answersSeen = Speech.Tts.KeyAnswers;
 			if (++_sweepCountdown >= 600) {
 				_sweepCountdown = 0;
