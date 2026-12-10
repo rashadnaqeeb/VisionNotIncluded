@@ -92,6 +92,14 @@ Built as written here until the owner says otherwise.
 - Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
 - The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
 - The ruler's and bookmark sounds get no setting.
+- A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. 1.8.2 listed both as separate lines.
+- On the details screen: a condition line reads "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" is offered only during a name edit, as the game shows it.
+- A slider step that changes nothing (at its limit) repeats the value. 1.8.2 was silent.
+- A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
+- Tab or Shift+Tab on a screen with one part re-reads the focused line. Today it does nothing. Up and Down in a one-line list stay silent, as today.
+- The map says "Colony View" each time focus returns to it from a menu.
+- Temperatures are spoken with "°" and no unit letter, as 1.8.2 does. Whether that is wanted is the owner's call.
+- The map now says so when an arrow hits the world edge, when Backspace has nowhere to go, and when the cursor size is at its limit.
 - Type-ahead has no timeout, as today. The foundation took a two-second timeout from ATS; K1 removes it.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
 - An empty group says "empty". Today it is silent.

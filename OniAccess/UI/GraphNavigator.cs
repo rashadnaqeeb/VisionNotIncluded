@@ -745,7 +745,7 @@ namespace OniAccess.UI {
 				bool ownLine = part.Kind == AnnouncementKinds.Tooltip || part.Kind == AnnouncementKinds.Position
 					|| part.Kind == AnnouncementKinds.Hint;
 				var into = ownLine ? tail : body;
-				if (into.Length > 0) into.Append(ownLine ? ". " : ", ");
+				if (into.Length > 0) into.Append(ownLine ? ". " : GraphAnnouncer.Joint(into));
 				into.Append(text);
 			}
 			if (!ownPosition && node.PositionCount > 1 && !node.Vtable.SpeaksOwnPosition

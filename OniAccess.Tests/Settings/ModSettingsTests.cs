@@ -57,6 +57,20 @@ namespace OniAccess.Tests {
 
 		private string[] SavedKeys() => _dir.Json(FileName).Properties().Select(p => p.Name).ToArray();
 
+		// The settings menu shows a category's children in this order: the events'
+		// groups are added by whichever area loads first, and are listed by their number.
+		[Fact]
+		public void ChildrenAreKeptBySortPriorityAndInTheOrderAddedAmongEquals() {
+			var parent = new CategorySetting("parent", "parent");
+			parent.Add(new CategorySetting("second", "second") { SortPriority = 2 });
+			parent.Add(new CategorySetting("first", "first") { SortPriority = 1 });
+			parent.Add(new CategorySetting("first_b", "first b") { SortPriority = 1 });
+			parent.Add(new CategorySetting("plain", "plain"));
+			var keys = new List<string>();
+			foreach (var child in parent.Children) keys.Add(child.Key);
+			Assert.Equal(new List<string> { "plain", "first", "first_b", "second" }, keys);
+		}
+
 		[Fact]
 		public void EveryKindSurvivesARestart() {
 			Assert.Equal(LoadOutcome.NoFile, Load());

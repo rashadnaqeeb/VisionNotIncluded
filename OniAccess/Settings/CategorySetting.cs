@@ -19,9 +19,14 @@ namespace OniAccess.Settings {
 			IncludeInPath = includeInPath;
 		}
 
+		/// <summary>Add a child. The children are kept in the order they are shown:
+		/// by <see cref="Setting.SortPriority"/>, lower first, and in the order they
+		/// were added among equals. Set the priority before adding.</summary>
 		public CategorySetting Add(Setting child) {
 			child.Parent = this;
-			_children.Add(child);
+			int at = _children.Count;
+			while (at > 0 && _children[at - 1].SortPriority > child.SortPriority) at--;
+			_children.Insert(at, child);
 			return this;
 		}
 

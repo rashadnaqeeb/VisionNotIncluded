@@ -162,6 +162,97 @@ namespace OniAccess.UI.Controls {
 		public static NodeVtable TextField(KInputField field, Func<string> label = null) =>
 			TextField(field.field, label);
 
+		/// <summary>
+		/// A number field with the units the game shows after it: "label, 5 s".
+		/// <paramref name="units"/> reads the units text beside the field, for a
+		/// field whose own text has none; it carries its own space where it wants
+		/// one. Enter starts typing; on Enter the game parses, clamps and applies
+		/// what was typed.
+		/// </summary>
+		public static NodeVtable NumberField(KNumberInputField field, Func<string> label, Func<string> units = null) {
+			var input = field.field;
+			return GraphNodes.TextField(label, () => units == null ? input.text : input.text + units(),
+				() => TextEdit.Begin(input), () => Press.Enabled(input)).WithOwnTooltip(input);
+		}
+
+		/// <summary>
+		/// One line for a slider and the number field the game puts beside it,
+		/// which are two views of one value: "label, 5 s". Left and Right step the
+		/// slider with the four step sizes; Enter starts typing in the field. The
+		/// value is the field's text as the game shows it, with
+		/// <paramref name="units"/> after it (see <see cref="NumberField"/>), or
+		/// what <paramref name="value"/> reads where the field's text is not the
+		/// setting (a slider whose position is not the value).
+		/// </summary>
+		public static NodeVtable SliderWithField(Slider slider, KNumberInputField field, Func<string> label,
+			Func<string> units = null, Func<string> value = null, bool appliesOnRelease = false) {
+			var input = field.field;
+			Func<string> shown = value ?? (() => units == null ? input.text : input.text + units());
+			bool typed = false; // whether the last key was Enter, which says "Editing" itself
+			var node = GraphNodes.Slider(label, shown,
+				(sign, step) => {
+					typed = false;
+					if (Set.SliderStep(slider, sign, step) && appliesOnRelease) Set.SliderRelease(slider);
+				}, () => Press.Enabled(slider));
+			var afterStep = node.StateText;
+			node.StateText = () => typed ? null : afterStep();
+			node.OnActivate = () => {
+				typed = true;
+				TextEdit.Begin(input);
+			};
+			return node.WithOwnTooltip(slider);
+		}
+
+		/// <summary>
+		/// One of the game's <c>SliderSet</c>s (the slider side screens) as one
+		/// line: the set's slider and number field (<see cref="SliderWithField"/>),
+		/// named by the game's title over the slider, else by
+		/// <paramref name="fallbackName"/>, with the set's units after the number.
+		/// A <c>SliderSet</c> applies a value only from the slider's own events,
+		/// which a step sends (<see cref="Set.Slider"/>).
+		/// </summary>
+		public static NodeVtable SliderSet(SliderSet set, Func<string> fallbackName) =>
+			SliderWithField(set.valueSlider, set.numberInput,
+				() => set.targetLabel != null && !Spoken.IsBlank(Spoken.Text(set.targetLabel)) ? Spoken.Text(set.targetLabel) : fallbackName(),
+				() => Spoken.Text(set.unitsLabel));
+
+		/// <summary>A slider setting as the game writes its own minimum and maximum
+		/// labels: the number with the setting's decimal places, then the units
+		/// suffix, which carries its own space where it wants one (" s", "%").</summary>
+		public static string SliderText(float value, int decimalPlaces, string units) =>
+			value.ToString("F" + Math.Max(0, decimalPlaces)) + units;
+
+		/// <summary>
+		/// Two or more of the game's toggles of which one is chosen, as one
+		/// picker: "label, chosen toggle's text". Left and Right click the
+		/// previous and the next toggle, going round; the game makes the choice.
+		/// <paramref name="chosen"/> reads from the game which toggle is chosen
+		/// now (its place in <paramref name="toggles"/>, or -1 for none: then
+		/// Right clicks the first and Left the last). <paramref name="value"/> is
+		/// for a choice the game names somewhere other than on the toggle.
+		/// </summary>
+		public static NodeVtable Picker(Func<string> label, System.Collections.Generic.IReadOnlyList<Component> toggles,
+			Func<int> chosen, Func<string> value = null) {
+			Func<Component> current = () => {
+				int at = chosen();
+				return at >= 0 && at < toggles.Count ? toggles[at] : null;
+			};
+			var node = GraphNodes.Picker(label,
+				value ?? (() => current() == null ? null : Spoken.Texts(current())),
+				sign => Press.Click(toggles[PickerStep(chosen(), sign, toggles.Count)]),
+				() => Press.Enabled(toggles[0]));
+			node.Target = toggles[0];
+			return node.WithTooltip(() => current() == null ? null : Spoken.Tooltip(current()));
+		}
+
+		/// <summary>The option a step lands on from <paramref name="current"/>
+		/// among <paramref name="count"/>, going round. With nothing chosen, Right
+		/// lands on the first and Left on the last.</summary>
+		internal static int PickerStep(int current, int sign, int count) {
+			if (current < 0 || current >= count) return sign > 0 ? 0 : count - 1;
+			return ((current + sign) % count + count) % count;
+		}
+
 		/// <summary>A line of one of the game's texts, read live.</summary>
 		public static NodeVtable Line(LocText text) {
 			var node = GraphNodes.Text(() => Spoken.Text(text));
