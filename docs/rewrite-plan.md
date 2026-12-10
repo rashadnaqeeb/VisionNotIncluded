@@ -287,6 +287,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Still to start: A1, S2, S3, S4, S6, then S7 after M3, then X1.
 - K1 and K3 follow-ups merged (`rewrite` 0dd955a8, 797 tests): compound units keep the degree letter; the cursor leaves the mouse lock to a focused menu control. K2's last check passed in full.
 - Cleanup owed to the owner at the end, with the owner's word: T1's `fixture-*` and `wip-*` saves, their records under `RetiredColonies/` (they show in the owner's Colony Summary), and the cloud copies. T1 keeps the list in the rig notes.
+- T1's queue is the bottleneck (15 requests waiting at 01:30 on 2026-12-10). T1 was told to keep the game running between requests and skip the restore until the orchestrator says the queue is empty; the orchestrator then tells it to close and restore. No new threads until the queue drains: A1, S2, S3, S4, S6 wait.
+- To tell the owner: the main menu's Resume Game now points at a test save (`SaveFilenameKey` in `kplayerprefs.yaml`); the owner's own value was lost before the baseline copy was taken. At cleanup it is set to one of the owner's saves (The Lunar League or The Galactic Trainwreck), on the owner's word.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
