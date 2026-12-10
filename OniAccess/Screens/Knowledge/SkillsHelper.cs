@@ -4,9 +4,8 @@ using System.Collections.Generic;
 using Database;
 using Klei.AI;
 
-using OniAccess.Speech;
-
-namespace OniAccess.Handlers.Screens.Skills {
+namespace OniAccess.Screens.Knowledge {
+	/// <summary>What the skills screen says of a duplicant, a skill, a hat and a booster, read live.</summary>
 	internal static class SkillsHelper {
 		// ========================================
 		// DUPE QUERIES
@@ -54,9 +53,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 		internal static List<Skill> GetSkillsForModel(Tag model) {
 			var result = new List<Skill>();
 			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
-				if (skill.requiredDuplicantModel != null &&
-					skill.requiredDuplicantModel != model) continue;
+				if (!Shows(skill, model)) continue;
 				result.Add(skill);
 			}
 			result.Sort((a, b) => {
@@ -70,41 +67,29 @@ namespace OniAccess.Handlers.Screens.Skills {
 			return result;
 		}
 
-		internal static List<Skill> GetRootSkills(Tag model) {
-			var roots = new List<Skill>();
-			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
-				if (skill.requiredDuplicantModel != null &&
-					skill.requiredDuplicantModel != model) continue;
-				if (skill.priorSkills == null || skill.priorSkills.Count == 0)
-					roots.Add(skill);
-			}
-			roots.Sort((a, b) => {
-				string groupA = Db.Get().SkillGroups.Get(a.skillGroup).Name;
-				string groupB = Db.Get().SkillGroups.Get(b.skillGroup).Name;
-				int cmp = string.Compare(groupA, groupB, StringComparison.Ordinal);
-				return cmp != 0 ? cmp : string.Compare(a.Name, b.Name, StringComparison.Ordinal);
-			});
-			return roots;
-		}
+		/// <summary>Whether the game's skill screen shows a skill for a duplicant of this model:
+		/// not deprecated, right for the save's DLC, and for this model or any.</summary>
+		internal static bool Shows(Skill skill, Tag model) =>
+			!skill.deprecated && Game.IsCorrectDlcActiveForCurrentSave(skill)
+			&& (skill.requiredDuplicantModel == null || skill.requiredDuplicantModel == model);
 
-		internal static IReadOnlyList<Skill> GetChildren(Skill parent) {
+		/// <summary>The skills that need this one, that the game shows for this model.</summary>
+		internal static IList<Skill> GetChildren(Skill parent, Tag model) {
 			var children = new List<Skill>();
 			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
-				if (skill.priorSkills != null && skill.priorSkills.Contains(parent.Id))
+				if (!Shows(skill, model)) continue;
+				if (skill.priorSkills.Contains(parent.Id))
 					children.Add(skill);
 			}
 			return children;
 		}
 
-		internal static IReadOnlyList<Skill> GetParents(Skill child) {
-			if (child.priorSkills == null || child.priorSkills.Count == 0)
-				return Array.Empty<Skill>();
+		/// <summary>The skills this one needs, that the game shows for this model.</summary>
+		internal static IList<Skill> GetParents(Skill child, Tag model) {
 			var parents = new List<Skill>();
 			foreach (var id in child.priorSkills) {
 				var skill = Db.Get().Skills.TryGet(id);
-				if (skill != null && !skill.deprecated)
+				if (skill != null && Shows(skill, model))
 					parents.Add(skill);
 			}
 			return parents;
@@ -114,7 +99,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 		// BUCKET CLASSIFICATION
 		// ========================================
 
-		internal enum Bucket { DupeInfo, Available, Locked, Mastered, Boosters }
+		internal enum Bucket { Available, Locked, Mastered }
 
 		internal static List<Skill> GetSkillsInBucket(
 			Bucket bucket, IAssignableIdentity identity, Tag model) {
@@ -130,7 +115,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 			return result;
 		}
 
-		private static Bucket ClassifySkill(
+		internal static Bucket ClassifySkill(
 			Skill skill, MinionResume resume, IAssignableIdentity identity) {
 			if (resume != null) {
 				if (resume.HasMasteredSkill(skill.Id))
@@ -175,20 +160,25 @@ namespace OniAccess.Handlers.Screens.Skills {
 			return string.Join(", ", parts);
 		}
 
+		/// <summary>
+		/// A skill: "Name. group. status. description. perks. morale need. mastered by N". In
+		/// the tree, where the column is the group, the group is left out and the skills it
+		/// needs and leads to are added at the end.
+		/// </summary>
 		internal static string BuildSkillLabel(
-			Skill skill, IAssignableIdentity identity) {
+			Skill skill, IAssignableIdentity identity, bool inTree = false) {
 			var parts = new List<string>();
 			parts.Add(skill.Name);
 
 			var group = Db.Get().SkillGroups.Get(skill.skillGroup);
-			if (group != null && !string.IsNullOrEmpty(group.Name))
-				parts.Add(TextFilter.FilterForSpeech(group.Name));
+			if (!inTree && group != null && !string.IsNullOrEmpty(group.Name))
+				parts.Add(group.Name);
 
 			var resume = GetResume(identity);
 			AddStatusDetail(parts, skill, resume, identity);
 
 			if (!string.IsNullOrEmpty(skill.description))
-				parts.Add(TextFilter.FilterForSpeech(skill.description));
+				parts.Add(skill.description);
 
 			string perks = BuildPerksList(skill);
 			if (perks != null)
@@ -210,7 +200,28 @@ namespace OniAccess.Handlers.Screens.Skills {
 				parts.Add(string.Format(
 					STRINGS.ONIACCESS.SKILLS.MASTERED_BY, masteryCount));
 
-			return string.Join(". ", parts);
+			if (inTree) {
+				var model = GetDupeModel(identity);
+				string needs = Names(GetParents(skill, model));
+				if (needs != null) parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.NEEDS_FMT, needs));
+				string leads = Names(GetChildren(skill, model));
+				if (leads != null) parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT, leads));
+			}
+			return ResearchHelper.Sentences(parts);
+		}
+
+		private static string Names(IList<Skill> skills) {
+			if (skills.Count == 0) return null;
+			var names = new List<string>(skills.Count);
+			foreach (var skill in skills) names.Add(skill.Name);
+			return string.Join(", ", names);
+		}
+
+		/// <summary>"Name, status", for a list of skills to go to.</summary>
+		internal static string NameAndStatus(Skill skill, IAssignableIdentity identity) {
+			var parts = new List<string>();
+			AddStatusDetail(parts, skill, GetResume(identity), identity);
+			return string.Format(STRINGS.ONIACCESS.SKILLS.NAME_STATUS, skill.Name, string.Join(", ", parts));
 		}
 
 		private static void AddStatusDetail(
@@ -293,20 +304,9 @@ namespace OniAccess.Handlers.Screens.Skills {
 				if (!Game.IsCorrectDlcActiveForCurrentSave(perk)) continue;
 				string desc = SkillPerk.GetDescription(perk.Id);
 				if (!string.IsNullOrEmpty(desc))
-					perkParts.Add(TextFilter.FilterForSpeech(desc));
+					perkParts.Add(desc);
 			}
 			return perkParts.Count > 0 ? string.Join(", ", perkParts) : null;
-		}
-
-		internal static string BuildPrereqList(Skill skill) {
-			if (skill.priorSkills == null || skill.priorSkills.Count == 0)
-				return null;
-			var names = new List<string>();
-			foreach (var prereqId in skill.priorSkills) {
-				var prereq = Db.Get().Skills.TryGet(prereqId);
-				names.Add(prereq != null ? prereq.Name : prereqId);
-			}
-			return string.Format(STRINGS.ONIACCESS.RESEARCH.NEEDS_FMT, string.Join(", ", names));
 		}
 
 		internal static int CountMasters(string skillId) {
@@ -360,13 +360,13 @@ namespace OniAccess.Handlers.Screens.Skills {
 			labels.Add(string.Format(STRINGS.ONIACCESS.SKILLS.XP_PROGRESS,
 				$"{xp - prevBar:F0}", $"{nextBar - prevBar:F0}"));
 
-			// Current hat
-			string hatName = GetCurrentHatName(resume);
-			labels.Add(string.Format(STRINGS.ONIACCESS.SKILLS.HAT_LABEL,
-				hatName ?? (string)STRINGS.ONIACCESS.SKILLS.NO_HAT));
-
 			return labels;
 		}
+
+		/// <summary>"hat: name", the hat the duplicant is changing to, else the one worn.</summary>
+		internal static string HatLabel(MinionResume resume) =>
+			string.Format(STRINGS.ONIACCESS.SKILLS.HAT_LABEL,
+				GetCurrentHatName(resume) ?? (string)STRINGS.ONIACCESS.SKILLS.NO_HAT);
 
 		private static string BuildInterestsLabel(MinionResume resume) {
 			var names = new List<string>();
@@ -386,14 +386,14 @@ namespace OniAccess.Handlers.Screens.Skills {
 			string total = $"{attr.GetTotalValue():F0}";
 			var parts = new List<string>();
 			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.HEADER_TOTAL,
-				TextFilter.FilterForSpeech(header), total));
+				header, total));
 			for (int i = 0; i < attr.Modifiers.Count; i++) {
 				var mod = attr.Modifiers[i];
 				float val = mod.Value;
 				if (val == 0f) continue;
 				string sign = val > 0 ? "+" : "";
 				parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.MODIFIER_LINE,
-					TextFilter.FilterForSpeech(mod.GetDescription()), sign, $"{val:F0}"));
+					mod.GetDescription(), sign, $"{val:F0}"));
 			}
 			// ". " so the Alt+Up/Down reviewer breaks each modifier onto its own line;
 			// the total and every contributor step one at a time instead of one long blob.
@@ -416,24 +416,6 @@ namespace OniAccess.Handlers.Screens.Skills {
 			return hatId;
 		}
 
-		internal static List<HatEntry> GetAvailableHats(MinionResume resume) {
-			var hats = new List<HatEntry>();
-			hats.Add(new HatEntry(STRINGS.ONIACCESS.STATES.NONE, ""));
-			foreach (var hatInfo in resume.GetAllHats()) {
-				hats.Add(new HatEntry(hatInfo.Source, hatInfo.Hat));
-			}
-			return hats;
-		}
-
-		internal struct HatEntry {
-			internal readonly string Name;
-			internal readonly string HatId;
-			internal HatEntry(string name, string hatId) {
-				Name = name;
-				HatId = hatId;
-			}
-		}
-
 		// ========================================
 		// BOOSTER QUERIES (DLC3-safe)
 		// ========================================
@@ -441,231 +423,78 @@ namespace OniAccess.Handlers.Screens.Skills {
 		internal static bool IsBionic(IAssignableIdentity identity) {
 			if (!DlcManager.IsContentSubscribed(DlcManager.DLC3_ID))
 				return false;
-			try {
-				var model = GetDupeModel(identity);
-				return model == GameTags.Minions.Models.Bionic;
-			} catch (Exception ex) {
-				Util.Log.Warn($"SkillsHelper.IsBionic: {ex.Message}");
-				return false;
-			}
+			return GetDupeModel(identity) == GameTags.Minions.Models.Bionic;
 		}
 
 		internal static string BuildSlotSummary(MinionIdentity minionIdentity) {
-			try {
-				var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
-				if (smi == null) return null;
-				return string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_SLOTS,
-					smi.AssignedSlotCount, smi.UnlockedSlotCount);
-			} catch (Exception ex) {
-				Util.Log.Warn($"SkillsHelper.BuildSlotSummary: {ex.Message}");
-				return null;
-			}
+			var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
+			return string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_SLOTS,
+				smi.AssignedSlotCount, smi.UnlockedSlotCount);
 		}
 
-		internal static List<BoosterEntry> GetBoosterEntries(MinionIdentity minionIdentity) {
-			var entries = new List<BoosterEntry>();
-			try {
-				var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
-				if (smi == null) return entries;
-
-				// Count assigned by prefab tag (matches game's RefreshBoosters)
-				var assignedCounts = new Dictionary<Tag, int>();
-				foreach (var slot in smi.upgradeComponentSlots) {
-					if (slot.assignedUpgradeComponent != null) {
-						var tag = slot.assignedUpgradeComponent.PrefabID();
-						assignedCounts.TryGetValue(tag, out int c);
-						assignedCounts[tag] = c + 1;
-					}
-				}
-
-				// Gather all booster types from assigned + known prefabs
-				var boosterTags = new HashSet<Tag>();
-				foreach (var kv in assignedCounts)
-					boosterTags.Add(kv.Key);
-				foreach (var tag in Assets.GetPrefabTagsWithComponent<BionicUpgradeComponent>())
-					boosterTags.Add(tag);
-
-				// Availability: unassigned pickupables in this dupe's world
-				var worldId = minionIdentity.GetMyWorldId();
-				var worldInventory = ClusterManager.Instance.GetWorld(worldId).worldInventory;
-
-				foreach (var tag in boosterTags) {
-					assignedCounts.TryGetValue(tag, out int assignedCount);
-					var prefab = Assets.GetPrefab(tag);
-					if (prefab == null) continue;
-					string name = prefab.GetProperName();
-
-					// Match game: filter to unassigned pickupables
-					int available = 0;
-					var pickupables = worldInventory.CreatePickupablesList(tag);
-					if (pickupables != null) {
-						foreach (var p in pickupables) {
-							if (p.GetComponent<Assignable>().assignee == null)
-								available++;
-						}
-					}
-
-					string desc = "";
-					var prefabTag = prefab.PrefabID();
-					if (BionicUpgradeComponentConfig.UpgradesData.TryGetValue(
-						prefabTag, out var upgradeData))
-						desc = upgradeData.stateMachineDescription ?? "";
-
-					entries.Add(new BoosterEntry(tag, name, assignedCount,
-						available, desc));
-				}
-			} catch (Exception ex) {
-				Util.Log.Warn($"SkillsHelper.GetBoosterEntries: {ex.Message}");
-			}
-			return entries;
-		}
-
-		internal static bool TryAssignBooster(
-			MinionIdentity minionIdentity, Tag boosterTag) {
-			try {
-				var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
-				if (smi == null) return false;
-
-				// Find a truly empty slot (not locked, not assigned, not mid-ejection)
-				bool hasEmptySlot = false;
-				foreach (var slot in smi.upgradeComponentSlots) {
-					if (!slot.IsLocked && !slot.HasUpgradeComponentAssigned
-						&& !slot.HasUpgradeInstalled) {
-						hasEmptySlot = true;
-						break;
-					}
-				}
-				if (!hasEmptySlot) return false;
-
-				// Find an available booster item (matches game's FindAvailableBoosterOfType)
-				var worldId = minionIdentity.GetMyWorldId();
-				var worldInventory = ClusterManager.Instance.GetWorld(worldId).worldInventory;
-				var items = worldInventory.CreatePickupablesList(boosterTag);
-				if (items == null) return false;
-				foreach (var item in items) {
-					var comp = item.GetComponent<BionicUpgradeComponent>();
-					if (comp != null && comp.assignee == null) {
-						comp.Assign(minionIdentity);
-						return true;
-					}
-				}
-				return false;
-			} catch (Exception ex) {
-				Util.Log.Warn($"SkillsHelper.TryAssignBooster: {ex.Message}");
-				return false;
-			}
-		}
-
-		internal static bool TryUnassignBooster(
-			MinionIdentity minionIdentity, Tag boosterTag) {
-			try {
-				var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
-				if (smi == null) return false;
-				var slots = smi.upgradeComponentSlots;
-				// First pass: installed+matching (matches game's DecrementBoosterAssignment)
-				for (int i = slots.Length - 1; i >= 0; i--) {
-					var slot = slots[i];
-					if (slot.assignedUpgradeComponent != null &&
-						slot.assignedUpgradeComponent.PrefabID() == boosterTag &&
-						slot.HasUpgradeInstalled &&
-						slot.AssignedUpgradeMatchesInstalledUpgrade) {
-						slot.GetAssignableSlotInstance().Unassign();
-						return true;
-					}
-				}
-				// Second pass: any assigned booster of this type
-				for (int i = slots.Length - 1; i >= 0; i--) {
-					var slot = slots[i];
-					if (slot.assignedUpgradeComponent != null &&
-						slot.assignedUpgradeComponent.PrefabID() == boosterTag) {
-						slot.GetAssignableSlotInstance().Unassign();
-						return true;
-					}
-				}
-				return false;
-			} catch (Exception ex) {
-				Util.Log.Warn($"SkillsHelper.TryUnassignBooster: {ex.Message}");
-				return false;
-			}
-		}
-
-		internal struct BoosterEntry {
-			internal readonly Tag Tag;
-			internal readonly string Name;
-			internal readonly int AssignedCount;
-			internal readonly int AvailableCount;
-			internal readonly string Description;
-			internal BoosterEntry(Tag tag, string name, int assigned,
-				int available, string desc) {
-				Tag = tag;
-				Name = name;
-				AssignedCount = assigned;
-				AvailableCount = available;
-				Description = desc;
-			}
-		}
-
-		internal static string BuildBoosterLabel(BoosterEntry entry) {
+		/// <summary>
+		/// One kind of booster for a bionic duplicant, as the game's booster row counts it:
+		/// assigned is the duplicant's slots holding one of this kind, available the boosters
+		/// of this kind on the duplicant's world assigned to nobody.
+		/// </summary>
+		internal static string BuildBoosterDetail(MinionIdentity minionIdentity, Tag tag) {
+			int assigned = AssignedBoosters(minionIdentity, tag);
 			var parts = new List<string>();
-			parts.Add(entry.Name);
-			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.ASSIGNED,
-				entry.AssignedCount));
-			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_AVAILABLE,
-				entry.AvailableCount));
-			if (!string.IsNullOrEmpty(entry.Description))
-				parts.Add(TextFilter.FilterForSpeech(entry.Description));
-			return string.Join(". ", parts);
+			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.ASSIGNED, assigned));
+			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_AVAILABLE, FreeBoosters(minionIdentity, tag)));
+			if (BionicUpgradeComponentConfig.UpgradesData.TryGetValue(tag, out var upgradeData)
+				&& !string.IsNullOrEmpty(upgradeData.stateMachineDescription))
+				parts.Add(upgradeData.stateMachineDescription);
+			return ResearchHelper.Sentences(parts);
 		}
 
-		// ========================================
-		// ACTIONS
-		// ========================================
-
-		internal static void TryLearnSkill(
-			Skill skill, IAssignableIdentity identity, KScreen screen) {
-			var resume = GetResume(identity);
-			if (resume == null) {
-				PlayRejectSound();
-				SpeechPipeline.SpeakInterrupt(STRINGS.ONIACCESS.SKILLS.CANNOT_LEARN);
-				return;
-			}
-
-			if (resume.HasMasteredSkill(skill.Id)) {
-				PlayRejectSound();
-				SpeechPipeline.SpeakInterrupt(string.Format(
-					STRINGS.ONIACCESS.SKILLS.NAME_STATUS,
-					skill.Name, STRINGS.ONIACCESS.SKILLS.MASTERED));
-				return;
-			}
-
-			var conditions = resume.GetSkillMasteryConditions(skill.Id);
-			if (!resume.CanMasterSkill(conditions)) {
-				PlayRejectSound();
-				string reason = GetLockReason(skill, resume);
-				SpeechPipeline.SpeakInterrupt(string.Format(
-					STRINGS.ONIACCESS.SKILLS.NAME_STATUS, skill.Name, reason));
-				return;
-			}
-
-			resume.MasterSkill(skill.Id);
-			var skillsScreen = screen as SkillsScreen;
-			if (skillsScreen != null)
-				skillsScreen.RefreshAll();
-			PlayClickSound();
-			SpeechPipeline.SpeakInterrupt(string.Format(
-				STRINGS.ONIACCESS.SKILLS.LEARNED, skill.Name));
+		/// <summary>The boosters of a kind on the duplicant's world that nobody has.</summary>
+		internal static int FreeBoosters(MinionIdentity minionIdentity, Tag tag) {
+			var items = ClusterManager.Instance.GetWorld(minionIdentity.GetMyWorldId()).worldInventory.CreatePickupablesList(tag);
+			int free = 0;
+			if (items != null)
+				foreach (var item in items)
+					if (item.GetComponent<Assignable>().assignee == null) free++;
+			return free;
 		}
 
-		// ========================================
-		// SOUNDS
-		// ========================================
-
-		internal static void PlayClickSound() {
-			BaseScreenHandler.PlaySound("HUD_Click_Open");
+		/// <summary>Whether the duplicant has a slot a new booster can go in: unlocked,
+		/// holding no assignment and no installed booster (one being ejected).</summary>
+		internal static bool HasEmptySlot(MinionIdentity minionIdentity) {
+			foreach (var slot in minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots)
+				if (!slot.IsLocked && !slot.HasUpgradeComponentAssigned && !slot.HasUpgradeInstalled)
+					return true;
+			return false;
 		}
 
-		internal static void PlayRejectSound() {
-			BaseScreenHandler.PlaySound("Negative");
+		/// <summary>How many of the duplicant's slots hold a booster of this kind.</summary>
+		internal static int AssignedBoosters(MinionIdentity minionIdentity, Tag tag) {
+			int count = 0;
+			foreach (var slot in minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots)
+				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag) count++;
+			return count;
+		}
+
+		/// <summary>
+		/// The slot to take a booster of this kind out of, in the order the game's own
+		/// decrement means to (its button tests its condition the wrong way round and does
+		/// nothing): the last one whose booster is installed and is the one assigned, else the
+		/// last one holding this kind. -1 when none does.
+		/// </summary>
+		internal static int SlotToUnassign(MinionIdentity minionIdentity, Tag tag) {
+			var slots = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots;
+			for (int i = slots.Length - 1; i >= 0; i--) {
+				var slot = slots[i];
+				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag
+					&& slot.HasUpgradeInstalled && slot.AssignedUpgradeMatchesInstalledUpgrade)
+					return i;
+			}
+			for (int i = slots.Length - 1; i >= 0; i--) {
+				var slot = slots[i];
+				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag)
+					return i;
+			}
+			return -1;
 		}
 	}
 }

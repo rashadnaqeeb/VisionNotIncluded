@@ -55,26 +55,26 @@ namespace OniAccess.Screens.Management {
 				InputManager.Register("schedule.brush_" + (n + 1), () => STRINGS.ONIACCESS.SCHEDULE.HELP_SELECT_BRUSH, Keys, () => Brush(n))
 					.AddBinding(KeyCode.Alpha1 + n).AddBinding(KeyCode.Keypad1 + n);
 			}
-			Key(PaintKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT, 0, KeyCode.Space);
-			Key(PaintMoveKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_MOVE, -1, KeyCode.LeftArrow, shift: true).Repeating();
-			Key(PaintMoveKey + "_right", PaintMoveKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_MOVE, 1, KeyCode.RightArrow, shift: true).Repeating();
-			Key(PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 0, KeyCode.Home, shift: true);
-			Key(PaintRangeKey + "_end", PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 23, KeyCode.End, shift: true);
-			Key(EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 0, KeyCode.Home);
-			Key(EdgeKey + "_end", EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 1, KeyCode.End);
-			Key(RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, -1, KeyCode.LeftArrow, ctrl: true);
-			Key(RotateKey + "_right", RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, 1, KeyCode.RightArrow, ctrl: true);
-			Key(ShiftKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW, -1, KeyCode.UpArrow, shift: true);
-			Key(ShiftKey + "_down", ShiftKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW, 1, KeyCode.DownArrow, shift: true);
-			Key(ReorderKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_REORDER_SCHEDULE, -1, KeyCode.UpArrow, ctrl: true);
-			Key(ReorderKey + "_down", ReorderKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_REORDER_SCHEDULE, 1, KeyCode.DownArrow, ctrl: true);
+			LineKey(PaintKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT, 0, KeyCode.Space);
+			LineKey(PaintMoveKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_MOVE, -1, KeyCode.LeftArrow, shift: true).Repeating();
+			LineKey(PaintMoveKey + "_right", PaintMoveKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_MOVE, 1, KeyCode.RightArrow, shift: true).Repeating();
+			LineKey(PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 0, KeyCode.Home, shift: true);
+			LineKey(PaintRangeKey + "_end", PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 23, KeyCode.End, shift: true);
+			LineKey(EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 0, KeyCode.Home);
+			LineKey(EdgeKey + "_end", EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 1, KeyCode.End);
+			LineKey(RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, -1, KeyCode.LeftArrow, ctrl: true);
+			LineKey(RotateKey + "_right", RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, 1, KeyCode.RightArrow, ctrl: true);
+			LineKey(ShiftKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW, -1, KeyCode.UpArrow, shift: true);
+			LineKey(ShiftKey + "_down", ShiftKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW, 1, KeyCode.DownArrow, shift: true);
+			LineKey(ReorderKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_REORDER_SCHEDULE, -1, KeyCode.UpArrow, ctrl: true);
+			LineKey(ReorderKey + "_down", ReorderKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_REORDER_SCHEDULE, 1, KeyCode.DownArrow, ctrl: true);
 		}
 
-		private static InputAction Key(string id, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) =>
-			Key(id, id, help, arg, key, ctrl, shift);
+		private static InputAction LineKey(string id, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) =>
+			LineKey(id, id, help, arg, key, ctrl, shift);
 
 		// A key that runs the focused line's entry for runKey with arg.
-		private static InputAction Key(string id, string runKey, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) {
+		private static InputAction LineKey(string id, string runKey, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) {
 			return InputManager.Register(id, help, Keys, () => {
 				_arg = arg;
 				_answer = null;

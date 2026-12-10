@@ -1,33 +1,63 @@
 using System.Collections.Generic;
 
-using OniAccess.Speech;
-
-namespace OniAccess.Handlers.Screens.Research {
+namespace OniAccess.Screens.Knowledge {
 	/// <summary>
-	/// Shared helpers for building tech speech labels. Used by all three
-	/// research tabs. All data is read live from game singletons on every call.
+	/// What a tech says, read live from the game's research on every call.
 	/// </summary>
 	internal static class ResearchHelper {
 		/// <summary>
-		/// Build a full spoken label for a tech in Browse or Tree context.
-		/// Format: "Name, state. cost. unlocks: items. description"
+		/// A tech in the Browse tab: "Name. state[. needs prerequisites]. progress or cost.
+		/// unlocks items. description". The prerequisites only for a locked tech.
 		/// </summary>
 		internal static string BuildTechLabel(Tech tech) {
 			var parts = new List<string>();
 			parts.Add(tech.Name);
-
-			if (tech.IsComplete())
-				parts.Add(STRINGS.ONIACCESS.RESEARCH.COMPLETED);
-			else if (tech.ArePrerequisitesComplete())
-				parts.Add(STRINGS.ONIACCESS.RESEARCH.AVAILABLE);
-			else {
-				parts.Add(STRINGS.ONIACCESS.RESEARCH.LOCKED);
+			parts.Add(State(tech));
+			if (!tech.IsComplete() && !tech.ArePrerequisitesComplete()) {
 				string prereqs = BuildPrereqList(tech);
 				if (prereqs != null)
 					parts.Add(prereqs);
 			}
+			AddBody(tech, parts);
+			return Sentences(parts);
+		}
 
-			// Show progress if partially researched, otherwise show total cost
+		/// <summary>
+		/// A tech in the tree: "Name. state. progress or cost. unlocks items. description.
+		/// needs prerequisites. leads to techs", the last two where there are any.
+		/// </summary>
+		internal static string BuildTreeLabel(Tech tech) {
+			var parts = new List<string>();
+			parts.Add(tech.Name);
+			parts.Add(State(tech));
+			AddBody(tech, parts);
+			string prereqs = BuildPrereqList(tech);
+			if (prereqs != null)
+				parts.Add(prereqs);
+			if (tech.unlockedTech.Count > 0) {
+				var names = new List<string>();
+				foreach (var next in tech.unlockedTech) names.Add(next.Name);
+				parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT, string.Join(", ", names)));
+			}
+			return Sentences(parts);
+		}
+
+		/// <summary>"Name, state", for a list of techs to go to.</summary>
+		internal static string NameAndState(Tech tech) =>
+			string.Format(STRINGS.ONIACCESS.SKILLS.NAME_STATUS, tech.Name, State(tech));
+
+		/// <summary>"completed", "available" or "locked", with "queued" after it while the tech is
+		/// in the research queue.</summary>
+		internal static string State(Tech tech) {
+			if (tech.IsComplete()) return STRINGS.ONIACCESS.RESEARCH.COMPLETED;
+			string state = tech.ArePrerequisitesComplete() ? (string)STRINGS.ONIACCESS.RESEARCH.AVAILABLE : STRINGS.ONIACCESS.RESEARCH.LOCKED;
+			foreach (var queued in global::Research.Instance.GetResearchQueue())
+				if (queued.tech == tech) return state + ", " + STRINGS.ONIACCESS.RESEARCH.IN_QUEUE;
+			return state;
+		}
+
+		// Progress if any points are in the tech, else its cost; then what it unlocks and its description.
+		private static void AddBody(Tech tech, List<string> parts) {
 			var ti = !tech.IsComplete() ? global::Research.Instance.Get(tech) : null;
 			string progress = ti != null && HasProgress(ti) ? BuildProgressString(ti) : null;
 			if (progress != null)
@@ -42,11 +72,8 @@ namespace OniAccess.Handlers.Screens.Research {
 			if (unlocks != null)
 				parts.Add(unlocks);
 
-			string desc = tech.desc;
-			if (!string.IsNullOrEmpty(desc))
-				parts.Add(TextFilter.FilterForSpeech(desc));
-
-			return string.Join(". ", parts);
+			if (!string.IsNullOrEmpty(tech.desc))
+				parts.Add(tech.desc);
 		}
 
 		/// <summary>
@@ -68,11 +95,10 @@ namespace OniAccess.Handlers.Screens.Research {
 			if (unlocks != null)
 				parts.Add(unlocks);
 
-			string desc = ti.tech.desc;
-			if (!string.IsNullOrEmpty(desc))
-				parts.Add(TextFilter.FilterForSpeech(desc));
+			if (!string.IsNullOrEmpty(ti.tech.desc))
+				parts.Add(ti.tech.desc);
 
-			return string.Join(". ", parts);
+			return Sentences(parts);
 		}
 
 		/// <summary>
@@ -124,11 +150,11 @@ namespace OniAccess.Handlers.Screens.Research {
 		/// Build unlocks list: "unlocks Gas Pipe, Gas Pump"
 		/// </summary>
 		internal static string BuildUnlocksList(Tech tech) {
-			if (tech.unlockedItems == null || tech.unlockedItems.Count == 0)
-				return null;
 			var names = new List<string>();
 			foreach (var item in tech.unlockedItems)
-				names.Add(item.Name);
+				if (Game.IsCorrectDlcActiveForCurrentSave(item)) names.Add(item.Name);
+			if (names.Count == 0)
+				return null;
 			return string.Format(STRINGS.ONIACCESS.RESEARCH.UNLOCKS_FMT, string.Join(", ", names));
 		}
 
@@ -164,57 +190,13 @@ namespace OniAccess.Handlers.Screens.Research {
 		}
 
 		/// <summary>
-		/// Get techs matching a bucket filter, sorted by tier then name.
+		/// What else type-ahead finds a tech by: the name and description of each item it
+		/// unlocks, the text of the game's own tooltip on the tech. Never spoken.
 		/// </summary>
-		internal static List<Tech> GetTechsInBucket(int bucket) {
-			var all = GetAllTechs();
-			var result = new List<Tech>();
-			foreach (var tech in all) {
-				bool match = bucket switch {
-					0 => !tech.IsComplete() && tech.ArePrerequisitesComplete(),
-					1 => !tech.IsComplete() && !tech.ArePrerequisitesComplete(),
-					2 => tech.IsComplete(),
-					_ => false,
-				};
-				if (match) result.Add(tech);
-			}
-			return result;
-		}
-
-		/// <summary>
-		/// Get root techs (no prerequisites), ordered by tier then name.
-		/// </summary>
-		internal static List<Tech> GetRootTechs() {
-			var roots = new List<Tech>();
-			foreach (var tech in Db.Get().Techs.resources) {
-				if (tech.requiredTech == null || tech.requiredTech.Count == 0)
-					roots.Add(tech);
-			}
-			roots.Sort((a, b) => {
-				int cmp = a.tier.CompareTo(b.tier);
-				return cmp != 0 ? cmp : string.Compare(a.Name, b.Name, System.StringComparison.Ordinal);
-			});
-			return roots;
-		}
-
-		internal static string GetBucketName(int bucket) {
-			return bucket switch {
-				0 => (string)STRINGS.ONIACCESS.RESEARCH.BUCKET_AVAILABLE,
-				1 => (string)STRINGS.ONIACCESS.RESEARCH.BUCKET_LOCKED,
-				2 => (string)STRINGS.ONIACCESS.RESEARCH.BUCKET_COMPLETED,
-				_ => "",
-			};
-		}
-
-		/// <summary>
-		/// Build a search-only label containing tech name plus each TechItem's
-		/// name and description — the same tooltip text the player has seen.
-		/// Never spoken; only used for type-ahead matching.
-		/// </summary>
-		internal static string BuildSearchLabel(Tech tech) {
+		internal static string BuildSearchSecondary(Tech tech) {
 			var parts = new List<string>();
-			parts.Add(tech.Name);
 			foreach (var item in tech.unlockedItems) {
+				if (!Game.IsCorrectDlcActiveForCurrentSave(item)) continue;
 				parts.Add(item.Name);
 				if (!string.IsNullOrEmpty(item.description))
 					parts.Add(item.description);
@@ -222,19 +204,26 @@ namespace OniAccess.Handlers.Screens.Research {
 			return string.Join(" ", parts);
 		}
 
+		/// <summary>Parts joined as sentences: ". " between them, or a space after a part that
+		/// already ends a sentence (a game description ending in a full stop).</summary>
+		internal static string Sentences(List<string> parts) {
+			var sb = new System.Text.StringBuilder();
+			foreach (var part in parts) {
+				if (string.IsNullOrEmpty(part)) continue;
+				if (sb.Length > 0) {
+					char last = sb[sb.Length - 1];
+					sb.Append(last == '.' || last == '!' || last == '?' ? " " : ". ");
+				}
+				sb.Append(part);
+			}
+			return sb.ToString();
+		}
+
 		static bool HasProgress(TechInstance ti) {
 			foreach (var kv in ti.progressInventory.PointsByTypeID) {
 				if (kv.Value > 0f) return true;
 			}
 			return false;
-		}
-
-		internal static void PlayClickSound() {
-			BaseScreenHandler.PlaySound("HUD_Click_Open");
-		}
-
-		internal static void PlayRejectSound() {
-			BaseScreenHandler.PlaySound("Negative");
 		}
 
 		static string GetResearchTypeName(string typeId) {

@@ -8,12 +8,16 @@ namespace OniAccess.Events.Notifications {
 	///
 	/// A manager first seen when a game comes up may already hold notifications
 	/// restored from the save: they are announced (held over the load by the
-	/// event, so spoken once the game runs). A module reload finds the game
-	/// already running: what stands then has been heard and is only counted.
+	/// event, so spoken once the game runs). So is what stands when the mod is
+	/// switched back on. A module reload finds the game already running: what
+	/// stands then has been heard and is only counted.
 	/// </summary>
 	internal static class NotificationTracker {
 		private static NotificationManager _manager;
 		private static NotificationAnnouncer _announcer;
+		// The mod's switch at the last tick: switched back on, the player hears
+		// again what stands (as 1.8.2 did), once the game runs.
+		private static bool _wasOn = true;
 
 		/// <summary>The module starts: a manager already there belongs to a game in
 		/// progress, whose notifications have been heard.</summary>
@@ -30,10 +34,16 @@ namespace OniAccess.Events.Notifications {
 				Detach();
 				if (manager != null) Attach(manager, announceStanding: true);
 			}
+			bool on = ModToggle.IsEnabled;
+			if (on && !_wasOn) _announcer?.AnnounceAll();
+			_wasOn = on;
 			_announcer?.Tick();
 		}
 
-		internal static void Dispose() => Detach();
+		internal static void Dispose() {
+			Detach();
+			_wasOn = true;
+		}
 
 		// The manager, or null for none and for one Unity has destroyed.
 		private static NotificationManager Live {
@@ -48,7 +58,7 @@ namespace OniAccess.Events.Notifications {
 			_announcer = new NotificationAnnouncer(
 				() => UnityEngine.Time.unscaledTimeAsDouble,
 				EventDispatcher.Settling,
-				() => manager.notifications,
+				() => Shown(manager),
 				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => Stands(manager, title))));
 			manager.notificationAdded += OnAdded;
 			if (announceStanding) _announcer.Arrived();
@@ -63,8 +73,15 @@ namespace OniAccess.Events.Notifications {
 
 		private static void OnAdded(Notification notification) => _announcer.Arrived();
 
+		// What the game's notification panel shows, which the menu lists. The
+		// manager goes on holding a notification the panel has let expire.
+		private static List<Notification> Shown(NotificationManager manager) {
+			var screen = NotificationScreen.Instance;
+			return screen != null ? screen.notifications : manager.notifications;
+		}
+
 		private static bool Stands(NotificationManager manager, string title) {
-			foreach (var notification in manager.notifications)
+			foreach (var notification in Shown(manager))
 				if (notification.titleText == title) return true;
 			return false;
 		}
@@ -120,6 +137,13 @@ namespace OniAccess.Events.Notifications {
 		public void Arrived() {
 			_pending = true;
 			_lastArrival = _now();
+		}
+
+		/// <summary>Everything standing is news again: it is spoken at the next count
+		/// (the mod switched back on).</summary>
+		public void AnnounceAll() {
+			_known.Clear();
+			Arrived();
 		}
 
 		/// <summary>Count what stands as heard, without a word.</summary>

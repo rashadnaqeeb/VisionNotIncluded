@@ -96,6 +96,9 @@ namespace OniAccess.UI.Controls {
 		/// </summary>
 		public static bool Enabled(Component control) {
 			if (!GroupsAllow(control.transform)) return false;
+			// Unity delivers no pointer event to a switched-off component (the game switches
+			// the skills screen's hat button off for a duplicant in storage).
+			if (control is Behaviour behaviour && !behaviour.enabled) return false;
 			if (control is KButton button) return button.isInteractable;
 			if (control is Selectable selectable) return selectable.IsInteractable();
 			if (control is KInputField field) return field.field.IsInteractable();
