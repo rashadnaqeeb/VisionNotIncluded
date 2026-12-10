@@ -199,8 +199,8 @@ namespace OniAccess.Screens.Details {
 
 		private static string DirectionWord(WorkableReactable.AllowedDirection direction) {
 			switch (direction) {
-				case WorkableReactable.AllowedDirection.Left: return DirectionNames.Name(GameHelpers.Direction.Left);
-				case WorkableReactable.AllowedDirection.Right: return DirectionNames.Name(GameHelpers.Direction.Right);
+				case WorkableReactable.AllowedDirection.Left: return DirectionNames.Name(StepDirection.Left);
+				case WorkableReactable.AllowedDirection.Right: return DirectionNames.Name(StepDirection.Right);
 				default: return STRINGS.ONIACCESS.DETAILS.DIRECTION_BOTH;
 			}
 		}
