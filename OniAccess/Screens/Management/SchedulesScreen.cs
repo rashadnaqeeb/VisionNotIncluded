@@ -50,6 +50,9 @@ namespace OniAccess.Screens.Management {
 		public SchedulesScreen(ScheduleScreen view) : base(view) { }
 
 		public static void RegisterInput() {
+			InputManager.Register("schedule.options_back", () => STRINGS.ONIACCESS.HELP.GO_BACK, OptionsKeys, () => {
+				if (ScreenManager.Focused is OptionsScreen options) options.InvokeAction(ActionIds.Back);
+			}).AddBinding(KeyCode.LeftArrow);
 			for (int i = 0; i < ScheduleHelper.BrushGroupIds.Length; i++) {
 				int n = i;
 				InputManager.Register("schedule.brush_" + (n + 1), () => STRINGS.ONIACCESS.SCHEDULE.HELP_SELECT_BRUSH, Keys, () => Brush(n))
@@ -83,6 +86,10 @@ namespace OniAccess.Screens.Management {
 				if (runKey == EdgeKey && !Equals(Navigation.FocusedStop, GridStop)) EdgeOfList(arg);
 			}).AddBinding(key, ctrl: ctrl, shift: shift);
 		}
+
+		/// <summary>The options list's keys: Left closes it, as Escape does (as today).</summary>
+		public static readonly InputCategory OptionsKeys = new InputCategory("schedule_options", () => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME, inMenus: true);
+		private static readonly InputCategory[] OptionsCategories = { OptionsKeys, InputCategory.UI };
 
 		public override string ScreenName => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME;
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
@@ -345,6 +352,7 @@ namespace OniAccess.Screens.Management {
 			}
 
 			public override string Key => "schedule.options";
+			public override IReadOnlyList<InputCategory> InputCategories => OptionsCategories;
 			public override string ScreenName => _schedule.name;
 			public override int Layer => _parent.Layer;
 			public override bool IsActive() => _parent.IsActive() && Entry != null;

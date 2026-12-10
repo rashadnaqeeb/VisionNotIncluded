@@ -53,6 +53,7 @@ namespace OniAccess.UI {
 		private object _rowRef;        // the current row's domain object (identity keys), or null
 		private System.Action _rowActivate;   // the primary's Enter, inherited by the row's cells
 		private System.Action _rowSecondary;
+		private Func<string> _rowState;       // what the primary says after its Enter, with it
 
 		/// <summary>Whether a row's primary cell carries the row's object as its reference, so
 		/// focus follows the object when it moves (the default). Turn it off for a table whose
@@ -207,6 +208,7 @@ namespace OniAccess.UI {
 			// The row is one thing: every cell in it answers Enter as the primary does (see EmitCell).
 			_rowActivate = primary.OnActivate;
 			_rowSecondary = primary.OnSecondary;
+			_rowState = primary.StateText;
 
 			EmitCell(primary, 0);
 		}
@@ -231,8 +233,12 @@ namespace OniAccess.UI {
 		private void EmitCell(NodeVtable vt, int col) {
 			// A row is one thing spread over its cells: Enter on any cell does what it does on the
 			// primary unless the cell has its own, so acting does not mean walking back to column 0.
+			// The answer the primary gives to Enter comes with its Enter.
 			if (col > 0) {
-				if (vt.OnActivate == null) vt.OnActivate = _rowActivate;
+				if (vt.OnActivate == null) {
+					vt.OnActivate = _rowActivate;
+					if (vt.StateText == null) vt.StateText = _rowState;
+				}
 				if (vt.OnSecondary == null) vt.OnSecondary = _rowSecondary;
 			}
 			string header = Header(col);
