@@ -46,7 +46,7 @@ namespace OniAccess.Screens.Details {
 
 				var dropDown = panel.GetReference<DropDown>("dropDown");
 				if (module.ChooseDuplicant)
-					b.DropDown(dropDown, () => (string)FLIGHT.SELECT_DUPLICANT);
+					b.DropDown(dropDown, () => (string)FLIGHT.SELECT_DUPLICANT, id: ControlId.Referenced(dropDown, (go, "duplicant")));
 
 				b.EndGroup();
 			}
