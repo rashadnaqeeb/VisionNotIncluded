@@ -1,8 +1,6 @@
 namespace STRINGS {
 	public partial class ONIACCESS {
 		public partial class SCANNER {
-			// Confirmation
-			public static LocString REFRESHED = "scanned";
 			public static LocString EMPTY = "no results";
 			// A backend threw and the whole scan was discarded; distinct from
 			// EMPTY so the user knows the scan broke rather than found nothing.
@@ -70,7 +68,6 @@ namespace STRINGS {
 				public static LocString GEYSERS = "Geysers";
 				public static LocString LIFE = "Life";
 				public static LocString WARNINGS = "Warnings";
-				public static LocString SEARCH = "Search";
 			}
 
 			// Scanner subcategory names within each category
@@ -185,7 +182,6 @@ namespace STRINGS {
 
 			// Help entries
 			public class HELP {
-				public static LocString REFRESH = "Refresh scanner";
 				public static LocString TELEPORT = "Jump to selected scanner entry";
 				public static LocString TOGGLE_AUTO_MOVE = "Toggle auto-move cursor";
 				public static LocString CYCLE_CATEGORY = "Scanner: cycle category";
@@ -223,9 +219,6 @@ namespace STRINGS {
 			public static LocString KEYWORD_REMOVED = "Removed {0}";
 			// Spoken when a keyword the user typed is already in the category
 			public static LocString KEYWORD_DUPLICATE = "{0} already added";
-			// Help entries
-			public static LocString HELP_EDIT = "Edit category";
-			public static LocString HELP_TOGGLE = "Toggle filter";
 		}
 	}
 }

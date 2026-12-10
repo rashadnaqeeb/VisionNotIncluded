@@ -2,40 +2,24 @@ namespace STRINGS {
 	public partial class ONIACCESS {
 		// Supply closet (Klei rewards) screen messages
 		public partial class SUPPLY_CLOSET {
-			public static LocString NO_ITEMS = "No items to claim";
 			public static LocString OFFLINE = "Not connected to server";
 		}
 
 		// Inventory (blueprint gallery) screen
 		public partial class INVENTORY {
-			public static LocString GALLERY_TAB = "Gallery";
-			public static LocString DETAIL_TAB = "Details";
 			public static LocString OWNED = "owned {0}";
 			public static LocString UNOWNED = "unowned";
-			public static LocString NOT_FOR_SALE = "not for sale";
-			public static LocString NOT_FOR_SALE_YET = "not yet available";
-			public static LocString TOO_EXPENSIVE = "too expensive, {0} filaments";
-			public static LocString ALREADY_OWNED = "already owned";
-			public static LocString BUY = "Buy for {0} filaments";
-			public static LocString SELL = "Sell for {0} filaments";
-			public static LocString SELL_NONE = "Sell, none owned";
 			public static LocString FILAMENTS = "Filaments: {0}";
-			public static LocString FACADE_FOR = "Blueprint for {0}";
 			public static LocString FILTER_OWNERSHIP_ALL = "all";
 			public static LocString FILTER_OWNERSHIP_OWNED = "owned only";
 			public static LocString FILTER_OWNERSHIP_DOUBLES = "doubles only";
 			public static LocString FILTER_DLC_ALL = "all";
 			public static LocString OWNERSHIP_FILTER = "Ownership: {0}";
 			public static LocString DLC_FILTER = "Collection: {0}";
-			public static LocString CONFIRM_BUY = "Buy {0} for {1} filaments?";
-			public static LocString CONFIRM_SELL = "Sell {0} for {1} filaments?";
-			public static LocString TRANSACTION_LOADING = "Processing";
 		}
 
 		// Wardrobe (outfit browser) screen
 		public partial class WARDROBE {
-			public static LocString GALLERY_TAB = "Outfits";
-			public static LocString DETAIL_TAB = "Details";
 			// {0} = slot display name, {1} = item name or "None"
 			public static LocString SLOT_ITEM = "{0}: {1}";
 			// {0} = type name (Clothing, Atmo Suit, Jet Suit)
@@ -45,7 +29,6 @@ namespace STRINGS {
 			public static LocString TYPE_JET_SUIT = "Jet Suit";
 			public static LocString TYPE_JOY_RESPONSE = "Overjoyed Response";
 			public static LocString CONTAINS_LOCKED = "contains unowned items";
-			public static LocString NO_OUTFITS = "No outfits";
 			// {0} = current name, {1} = personality name
 			public static LocString DUPE_RENAMED = "{0} ({1})";
 		}

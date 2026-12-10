@@ -11,7 +11,7 @@ namespace OniAccess.Tests {
 	/// Translations are matched to the mod's strings by key alone, so a key
 	/// that moves, is renamed or changes its English loses its translation in
 	/// every language without a trace. strings_template.pot at the repo root is
-	/// the template the game generated from the last release; every key in it
+	/// the template the translations were last synced to; every key in it
 	/// must still be in the code with the same English, or be listed in
 	/// strings-removed.txt with a reason. Keys that exist only in the code are
 	/// new strings and are allowed.

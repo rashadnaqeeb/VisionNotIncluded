@@ -25,8 +25,6 @@ namespace STRINGS {
 			// mod with; keep it generic, it may carry another name.
 			public static LocString MOD_OUT_OF_DATE = "Your mod is out of date. Please run the installer.";
 			public static LocString NO_COMMANDS = "No commands available in this context";
-			// {0} = screen handler display name (e.g. "Key Bindings", "Minion Select")
-			public static LocString HANDLER_FAILED = "Error, {0} failed";
 			// {0} = Duplicant proper name
 			public static LocString DUPE_TRAPPED = "{0} is trapped";
 			// {0} = Duplicant proper name
@@ -45,9 +43,7 @@ namespace STRINGS {
 			public static LocString LOADING = "Loading";
 			public static LocString HELP = "Help";
 			public static LocString MAIN_MENU = "Main menu";
-			public static LocString PAUSE_MENU = "Pause menu";
 			public static LocString AUDIO_OPTIONS = "Audio options";
-			public static LocString GRAPHICS_OPTIONS = "Graphics options";
 			public static LocString GAME_OPTIONS = "Game options";
 			public static LocString COLONY_SUMMARY = "Colony summary";
 			public static LocString WORLD_GEN = "Generating world";
@@ -55,8 +51,6 @@ namespace STRINGS {
 			public static LocString SAVE_LOAD = "Save and load";
 			public static LocString MODS = "Mods";
 			public static LocString TRANSLATIONS = "Translations";
-			public static LocString DATA_OPTIONS = "Data options";
-			public static LocString FEEDBACK = "Feedback";
 			public static LocString KEY_BINDINGS = "Key bindings";
 			public static LocString SUPPLY_CLOSET = "Supply closet";
 			public static LocString INVENTORY = "Inventory";
@@ -69,11 +63,8 @@ namespace STRINGS {
 			public static LocString EVENT_INFO = "Event";
 			public static LocString VIDEO = "Video";
 			public static LocString COLONY_VIEW = "Colony View";
-			public static LocString ENTITY_PICKER = "object selection";
 			public static LocString DETAILS_SCREEN = "Entity details";
-			public static LocString PRINTING_POD = "Printing pod";
 			public static LocString PRINTERCEPTOR = "Choose blueprint";
-			public static LocString ERROR_SCREEN = "Error";
 			public static LocString DIAGNOSTICS = "Diagnostics";
 			public static LocString WORLD_SELECTOR = "World list";
 			public static LocString DISINFECT_SETTINGS = "disinfect settings";
@@ -85,7 +76,6 @@ namespace STRINGS {
 
 		// Help overlay key descriptions
 		public partial class HELP {
-			public static LocString NAVIGATE = "Step through help entries";
 			public static LocString CLOSE = "Close";
 			public static LocString NAVIGATE_ITEMS = "Navigate items";
 			public static LocString JUMP_FIRST_LAST = "Jump to first or last";
@@ -103,38 +93,25 @@ namespace STRINGS {
 			public static LocString SWITCH_PANEL = "Switch panel";
 			public static LocString SWITCH_SECTION = "Switch section";
 			public static LocString COPY_SETTINGS = "Copy settings";
-			public static LocString SWITCH_DUPE_SLOT = "Switch duplicant slot";
-			public static LocString SWITCH_OPTION = "Switch option";
 			public static LocString MOVE_CURSOR = "Move tile cursor";
 			public static LocString READ_COORDS = "Read coordinates";
-			public static LocString CYCLE_COORD_MODE = "Cycle coordinate display";
 			public static LocString READ_TOOLTIP_SUMMARY = "Read tooltip summary at cursor";
 			public static LocString READ_TILE_DETAILS = "Read tile environment details";
 			public static LocString CYCLE_GAME_SPEED = "Cycle game speed";
 			public static LocString SELECT_ENTITY = "Select object at cursor";
-			public static LocString OPEN_GROUP = "Open group";
 			public static LocString GO_BACK = "Go back";
 			public static LocString JUMP_GROUP = "Jump to next or previous group";
 			public static LocString CYCLE_RECIPE = "Cycle recipe";
-			public static LocString TOGGLE_OPTION = "Toggle option";
 			public static LocString OPEN_CONFIG = "Open settings";
-			public static LocString OPEN_FILTER = "Open filter";
-			public static LocString TREE_UP_DOWN = "Navigate to prerequisite or dependent";
-			public static LocString TREE_LEFT_RIGHT = "Cycle siblings";
 
 			// Help entries for tool-specific keys
 			public class TOOLS_HELP {
-
 				public static LocString SET_CORNER = "Set rectangle corner";
 				public static LocString CLEAR_RECT = "Clear rectangle at cursor";
 				public static LocString CLEAR_CELL = "Clear cell at cursor";
-				public static LocString SELECT_CELL = "Select cell";
 				public static LocString TOGGLE_MODE = "Toggle selection mode";
 				public static LocString CONFIRM_TOOL = "Apply tool at cursor and dismiss";
 				public static LocString APPLY_SETTINGS = "Apply settings";
-				public static LocString APPLY_AND_EXIT = "Apply settings and exit";
-				public static LocString CANCEL_TOOL = "Cancel tool";
-				public static LocString SET_PRIORITY = "Set priority";
 				public static LocString OPEN_FILTER = "Change filter";
 				public static LocString CANCEL_ALL = "Cancel all on map";
 			}
@@ -185,11 +162,7 @@ namespace STRINGS {
 			public static LocString CONDITION_MET_OTHER = "met by past colony";
 			public static LocString CONDITION_NOT_MET = "not met";
 			public static LocString CONDITION_FAILED = "failed";
-			// Widget type labels announced for focus context
-			public static LocString INPUT_FIELD = "input field";
-			public static LocString SLIDER = "slider";
 			// Item availability (e.g. blueprint available to claim)
-			public static LocString AVAILABLE = "available";
 			public static LocString LOCKED = "locked";
 			public static LocString ASSIGNED = "assigned";
 			public static LocString UNASSIGNED = "unassigned";
@@ -200,10 +173,8 @@ namespace STRINGS {
 
 		// Button labels for actions not covered by game strings
 		public partial class BUTTONS {
-			public static LocString ACCEPT = "Accept";
 			public static LocString MANAGE = "Manage";
 			public static LocString VIEW_OTHER_COLONIES = "View other colonies";
-			public static LocString TOGGLE_ALL = "Toggle all";
 			public static LocString MOVE_UP = "Move up";
 			public static LocString MOVE_DOWN = "Move down";
 		}
@@ -222,8 +193,6 @@ namespace STRINGS {
 		public partial class TOOLTIP {
 			public static LocString NO_TOOLTIP = "no tooltip";
 			public static LocString CLOSED = "closed";
-			public static LocString CANNOT_CONTINUE = "cannot continue";
-			public static LocString CONTINUING = "continuing";
 		}
 
 		// Table-based screens (priorities, vitals, consumables)
@@ -235,10 +204,6 @@ namespace STRINGS {
 			// The same for a column of names. {0} = column name
 			public static LocString SORT_AZ_FMT = "{0}, sorted A to Z";
 			public static LocString SORT_ZA_FMT = "{0}, sorted Z to A";
-			// Help entries for table navigation
-			public static LocString NAVIGATE_TABLE = "Navigate rows and columns";
-			public static LocString JUMP_FIRST_LAST = "Jump to first or last row";
-			public static LocString SORT_COLUMN = "Sort by column on header row";
 			// Resource storage column header
 			public static LocString STORED = "Stored";
 			// World filter
