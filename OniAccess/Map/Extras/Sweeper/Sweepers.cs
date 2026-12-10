@@ -30,8 +30,9 @@ namespace OniAccess.Map.Extras.Sweeper {
 		public static event System.Action<GameObject> PickupCompleted;
 
 		internal static void RegisterSettings() {
+			// Gated while a save settles, as 1.8.2: the game replays its sweepers' state then.
 			Activity = EventRegistry.Register(new EventDef("sweeper_activity", MapOverlay.Group,
-				() => STRINGS.ONIACCESS.CONFIG.SWEEPER_ACTIVITY_READOUT));
+				() => STRINGS.ONIACCESS.CONFIG.SWEEPER_ACTIVITY_READOUT, gatedAtLoad: true));
 		}
 
 		internal static void RegisterScreens() {

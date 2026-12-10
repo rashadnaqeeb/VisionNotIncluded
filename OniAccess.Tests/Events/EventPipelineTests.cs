@@ -3,11 +3,9 @@ using OniAccess.Events;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The event pipeline's rules: batching, collapsing, order, repeats, and what goes to
-	/// speech and what to the history.</summary>
+	/// <summary>The event pipeline's rules: batching, collapsing, order and repeats.</summary>
 	public class EventPipelineTests {
 		private readonly List<string> _spoken = new List<string>();
-		private readonly List<EventRecord> _kept = new List<EventRecord>();
 		private readonly EventPipeline _pipeline;
 
 		private static readonly EventDef Research = EventTestKit.Def("research");
@@ -18,7 +16,6 @@ namespace OniAccess.Tests {
 		public EventPipelineTests() {
 			_pipeline = new EventPipeline {
 				Speak = _spoken.Add,
-				Record = _kept.Add,
 			};
 		}
 
@@ -26,15 +23,12 @@ namespace OniAccess.Tests {
 			=> _pipeline.Raise(new EventLine(def, text) { Place = place }, now);
 
 		[Fact]
-		public void A_line_waits_for_the_batch_window_then_is_spoken_and_kept() {
+		public void A_line_waits_for_the_batch_window_then_is_spoken() {
 			Raise(Research, "Research complete", 10);
 			_pipeline.Tick(10 + EventPipeline.BatchSeconds / 2);
 			Assert.Empty(_spoken);
 			_pipeline.Tick(10 + EventPipeline.BatchSeconds);
 			EventTestKit.AssertLines(_spoken, "Research complete");
-			var kept = Assert.Single(_kept);
-			Assert.Equal("Research complete", kept.Text);
-			Assert.Equal(10 + EventPipeline.BatchSeconds, kept.Time);
 			Assert.Equal(0, _pipeline.PendingCount);
 		}
 
@@ -47,15 +41,12 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void Identical_lines_of_one_event_become_one_with_a_count_and_the_first_place() {
+		public void Identical_lines_of_one_event_become_one_with_a_count() {
 			Raise(Alert, "Stress", 0);
 			Raise(Alert, "Stress", 0, new EventPlace(0, 45));
 			Raise(Alert, "Stress", 0, new EventPlace(1, 99));
 			_pipeline.Flush(1);
 			EventTestKit.AssertLines(_spoken, "Stress x3");
-			var kept = Assert.Single(_kept);
-			Assert.Equal("Stress x3", kept.Text);
-			Assert.Equal(new EventPlace(0, 45), kept.Place);
 		}
 
 		[Fact]
@@ -89,7 +80,6 @@ namespace OniAccess.Tests {
 			Raise(Alert, "Low food", 61);
 			_pipeline.Flush(61);
 			EventTestKit.AssertLines(_spoken, "Low food", "Low oxygen", "Low food");
-			Assert.Equal(3, _kept.Count);
 		}
 
 		[Fact]
@@ -100,7 +90,6 @@ namespace OniAccess.Tests {
 			Raise(Alert, "Building broken", 30.1, new EventPlace(0, 11));
 			_pipeline.Flush(31);
 			Assert.Equal(2, _spoken.Count);
-			Assert.Equal(new EventPlace(0, 88), _kept[1].Place);
 		}
 
 		[Fact]
@@ -110,23 +99,6 @@ namespace OniAccess.Tests {
 			Raise(Research, "Research complete", 1);
 			_pipeline.Flush(1);
 			Assert.Equal(2, _spoken.Count);
-		}
-
-		[Fact]
-		public void A_silent_line_is_kept_and_not_spoken_and_an_unrecorded_one_the_reverse() {
-			_pipeline.Raise(new EventLine(Alert, "Low food") { Silent = true, Place = new EventPlace(0, 2) }, 0);
-			_pipeline.Raise(new EventLine(Alert, "Alerts: Low food, Low oxygen") { Unrecorded = true }, 0);
-			_pipeline.Flush(1);
-			EventTestKit.AssertLines(_spoken, "Alerts: Low food, Low oxygen");
-			Assert.Equal("Low food", Assert.Single(_kept).Text);
-		}
-
-		[Fact]
-		public void The_detail_goes_to_the_history_only() {
-			_pipeline.Raise(new EventLine(Alert, "Stress") { Detail = "Meep, Bubbles" }, 0);
-			_pipeline.Flush(1);
-			EventTestKit.AssertLines(_spoken, "Stress");
-			Assert.Equal("Stress. Meep, Bubbles", Assert.Single(_kept).Text);
 		}
 
 		[Fact]

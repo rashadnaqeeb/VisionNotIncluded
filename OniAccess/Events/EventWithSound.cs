@@ -5,21 +5,20 @@ namespace OniAccess.Events {
 	/// for an event that is switched on and not held back by a load: a switched
 	/// off event makes no sound either.
 	/// </summary>
-	public sealed class SoundEvent: ModEvent {
+	public sealed class EventWithSound: ModEvent {
 		private readonly string _text;
 		private readonly string _sound;
-
-		public SoundEvent(EventDef def, string text, string sound, EventPlace? place) : base(def) {
+		public EventWithSound(EventDef def, string text, string sound) : base(def) {
 			_text = text;
 			_sound = sound;
-			Place = place;
 		}
-
-		public override EventPlace? Place { get; }
 
 		public override string GetMessage() {
-			KFMOD.PlayUISound(GlobalAssets.GetSound(_sound));
+			Play(_sound);
 			return _text;
 		}
+
+		/// <summary>Plays one of the game's interface sounds by name. A test replaces it.</summary>
+		public static System.Action<string> Play = name => KFMOD.PlayUISound(GlobalAssets.GetSound(name));
 	}
 }

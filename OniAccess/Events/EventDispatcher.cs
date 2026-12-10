@@ -9,10 +9,10 @@ namespace OniAccess.Events {
 	/// the middle of the game method that raised it. Each event that is switched on
 	/// (<see cref="EventRegistry"/>) hands its line to the <see cref="EventPipeline"/>, which
 	/// gathers lines for a moment, collapses identical ones, orders them, and passes each to
-	/// speech and to the <see cref="History"/>.
+	/// speech.
 	///
 	/// It never interrupts: <see cref="Speak"/> queues behind what is being said. Nothing raised
-	/// while a save loads is spoken or kept, and the history starts over with each load.
+	/// while a save loads is spoken.
 	///
 	/// The dispatcher knows no speech, no clock and no game: <see cref="Speak"/>,
 	/// <see cref="Now"/> and <see cref="Loading"/> are set before <see cref="Start"/>.
@@ -28,29 +28,24 @@ namespace OniAccess.Events {
 		/// <summary>A clock in seconds that does not stop with the game's pause.</summary>
 		public static Func<double> Now { get; set; }
 
-		/// <summary>True while a scene is loading, or the mod is switched off: nothing is spoken,
-		/// nothing waits, and the history is emptied, since its places belong to one colony.</summary>
+		/// <summary>True while a scene is loading, or the mod is switched off: nothing is spoken
+		/// and nothing waits.</summary>
 		public static Func<bool> Loading { get; set; }
 
 		/// <summary>True from a load until the game has run for a moment (a loaded save starts
-		/// paused). The game is restoring its state through the code that otherwise raises events,
-		/// so an event raised now is dropped, or waits if it is <see cref="EventDef.HeldAtLoad"/>.
-		/// An answer to a key the player pressed is spoken all the same: the player may press the
-		/// overlay, pause and speed keys before the game has ever run.</summary>
+		/// paused). The game is restoring its state through the code that otherwise raises some
+		/// events: one that is <see cref="EventDef.GatedAtLoad"/> is dropped now, one that is
+		/// <see cref="EventDef.HeldAtLoad"/> waits until the game runs, and every other is spoken
+		/// as it happens.</summary>
 		public static Func<bool> Settling { get; set; }
 
-		/// <summary>The history of spoken events. Null until <see cref="Start"/>.</summary>
-		public static EventHistory History { get; private set; }
-
-		/// <summary>After the settings have loaded: the pipeline and the history.</summary>
+		/// <summary>After the settings have loaded: the pipeline.</summary>
 		public static void Start() {
 			if (Speak == null || Answer == null || Now == null || Loading == null || Settling == null)
 				throw new InvalidOperationException("EventDispatcher.Speak, Answer, Now, Loading and Settling must be set before Start");
-			History = new EventHistory();
 			_pipeline = new EventPipeline {
 				Repeated = (text, count) => string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, text, count),
 				Speak = Speak,
-				Record = History.Append,
 			};
 		}
 
@@ -58,15 +53,15 @@ namespace OniAccess.Events {
 		public static void Raise(ModEvent e) {
 			if (e == null) throw new ArgumentNullException(nameof(e));
 			if (Loading() || Now() < _hushedUntil) return;
-			if (Settling() && !e.Def.HeldAtLoad) return;
+			if (e.Def.GatedAtLoad && Settling()) return;
 			_raised.Add(e);
 		}
 
 		/// <summary>Announce an event whose text is known now. <paramref name="text"/> is already
 		/// localized: the game's text, or a <c>LocString</c> of the mod. <paramref name="place"/> is
-		/// where the history can jump to. <paramref name="detail"/> is kept in the history only.</summary>
-		public static void Raise(EventDef def, string text, EventPlace? place = null, string detail = null)
-			=> Raise(new TextEvent(def, text, place, detail));
+		/// where it happened, for the event's repeat rule.</summary>
+		public static void Raise(EventDef def, string text, EventPlace? place = null)
+			=> Raise(new TextEvent(def, text, place));
 
 		/// <summary>The speech of an event that answers a key the player just pressed (the game's
 		/// pause or speed hotkey, cancelling a tool). Must interrupt. Set before <see cref="Start"/>.</summary>
@@ -75,34 +70,39 @@ namespace OniAccess.Events {
 		/// <summary>Announce an event that is the answer to a key the player just pressed. The
 		/// raiser knows that; nothing else can. It is spoken at once, as any answer to a key is,
 		/// cutting off what was being said, and it does not wait in the batch. It still has its
-		/// switch and its line in the history. Only a scene load or the mod being off silences
+		/// switch. Only a scene load or the mod being off silences
 		/// it: just after a load, before the game has run, the player's keys are still answered.</summary>
-		public static void RaiseAsAnswer(EventDef def, string text, EventPlace? place = null) {
+		public static void RaiseAsAnswer(EventDef def, string text) {
 			if (Loading()) return;
 			if (!EventRegistry.Enabled(def) || string.IsNullOrEmpty(text)) return;
 			Answer(text);
-			History.Append(new EventRecord(text, Now(), place));
 		}
 
 		/// <summary>Every frame: take up what was raised, speak what is due.</summary>
 		public static void Tick() {
 			if (Loading()) {
-				Forget();
+				_raised.Clear();
+				_pipeline.Clear();
 				return;
 			}
-			// What was raised to be held waits here, and is asked for its line once the game runs.
-			if (Settling()) return;
+			bool settling = Settling();
 			double now = Now();
 			// Only what is present now: an event raised while another's line is worked out waits
-			// for the next tick.
+			// for the next tick. What is held waits here while the game settles, and is asked for
+			// its line once the game runs.
 			int n = _raised.Count;
-			for (int i = 0; i < n; i++) Dispatch(_raised[i], now);
-			_raised.RemoveRange(0, n);
+			int kept = 0;
+			for (int i = 0; i < n; i++) {
+				var e = _raised[i];
+				if (settling && e.Def.HeldAtLoad) _raised[kept++] = e;
+				else Dispatch(e, now);
+			}
+			_raised.RemoveRange(kept, n - kept);
 			_pipeline.Tick(now);
 		}
 
-		/// <summary>The game is about to swap scenes: what was raised, what waits to be spoken
-		/// and the history all belong to the game being left. A tick cannot be relied on to see
+		/// <summary>The game is about to swap scenes: what was raised and what waits to be spoken
+		/// belong to the game being left. A tick cannot be relied on to see
 		/// the load (<see cref="Loading"/> is true for part of one frame, after the module's
 		/// tick), so this is called at the swap itself.</summary>
 		public static void SceneLoading() => Forget();
@@ -110,7 +110,6 @@ namespace OniAccess.Events {
 		private static void Forget() {
 			_raised.Clear();
 			_pipeline.Clear();
-			History.Reset();
 		}
 
 		private static void Dispatch(ModEvent e, double now) {
@@ -119,10 +118,7 @@ namespace OniAccess.Events {
 				string text = e.GetMessage();
 				if (string.IsNullOrEmpty(text)) return;
 				_pipeline.Raise(new EventLine(e.Def, text) {
-					Detail = e.Detail,
 					Place = e.Place,
-					Silent = e.Silent,
-					Unrecorded = e.Unrecorded,
 				}, now);
 			} catch (Exception ex) {
 				// The player loses this announcement.
@@ -143,21 +139,18 @@ namespace OniAccess.Events {
 			_raised.Clear();
 			_pipeline = null;
 			_hushedUntil = 0;
-			History = null;
 		}
 
 		private sealed class TextEvent: ModEvent {
 			private readonly string _text;
 
-			public TextEvent(EventDef def, string text, EventPlace? place, string detail) : base(def) {
+			public TextEvent(EventDef def, string text, EventPlace? place) : base(def) {
 				_text = text;
 				Place = place;
-				Detail = detail;
 			}
 
 			public override string GetMessage() => _text;
 			public override EventPlace? Place { get; }
-			public override string Detail { get; }
 		}
 	}
 }
