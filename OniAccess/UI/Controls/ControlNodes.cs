@@ -136,9 +136,14 @@ namespace OniAccess.UI.Controls {
 		/// </summary>
 		public static NodeVtable Slider(Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false) =>
 			GraphNodes.Slider(label, value ?? (() => Spoken.SliderValue(slider)),
-				(sign, step) => {
-					if (Set.SliderStep(slider, sign, step) && appliesOnRelease) Set.SliderRelease(slider);
-				}, () => Press.Enabled(slider)).WithOwnTooltip(slider);
+				(sign, step) => Step(slider, sign, step, appliesOnRelease), () => Press.Enabled(slider)).WithOwnTooltip(slider);
+
+		// One step of a slider; false when it changed nothing (the slider at its end).
+		private static bool Step(Slider slider, int sign, AdjustStep step, bool appliesOnRelease) {
+			bool moved = Set.SliderStep(slider, sign, step);
+			if (moved && appliesOnRelease) Set.SliderRelease(slider);
+			return moved;
+		}
 
 		/// <summary>
 		/// A Unity dropdown as a picker: "label, option". Left and Right pick the
@@ -202,7 +207,7 @@ namespace OniAccess.UI.Controls {
 			var node = GraphNodes.Slider(label, shown,
 				(sign, step) => {
 					typed = false;
-					if (Set.SliderStep(slider, sign, step) && appliesOnRelease) Set.SliderRelease(slider);
+					return Step(slider, sign, step, appliesOnRelease);
 				}, () => Press.Enabled(slider));
 			var afterStep = node.StateText;
 			node.StateText = () => typed ? null : afterStep();

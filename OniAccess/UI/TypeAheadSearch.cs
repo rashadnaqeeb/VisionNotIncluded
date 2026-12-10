@@ -27,6 +27,11 @@ namespace OniAccess.UI {
 		/// <summary>The labels of the groups the item is inside, outermost first. Empty at the root level.</summary>
 		public IReadOnlyList<string> GroupPath = System.Array.Empty<string>();
 
+		/// <summary>Searched first: within each match tier, such candidates come before the
+		/// others, however short the others' names (the lines of the group the player is in).
+		/// A better match elsewhere still comes before a weaker one here.</summary>
+		public bool First;
+
 		/// <summary>The item is a group with items inside it, so it is not a leaf.</summary>
 		public bool HasChildren;
 	}
@@ -259,6 +264,10 @@ namespace OniAccess.UI {
 			RunSearch(itemCount, nameByIndex, null, GroupOf, null);
 		}
 
+		// Added to the sort length of a candidate not marked First, so the First ones lead
+		// their tier and the length still orders each part.
+		private const int NotFirst = 1 << 20;
+
 		private void RunSearch(int itemCount, System.Func<int, string> nameByIndex,
 				System.Func<int, string> secondaryByIndex, System.Func<int, int> groupOf,
 				IReadOnlyList<SearchCandidate> source) {
@@ -320,6 +329,8 @@ namespace OniAccess.UI {
 					if (!string.IsNullOrEmpty(secondary))
 						folded = folded + ", " + Util.StringUtil.RemoveDiacritics(secondary.ToLowerInvariant());
 				}
+				// Within a tier, the lines of the group the player is in come first.
+				if (source != null && !source[i].First) sortLength += NotFirst;
 				int tier = MatchFolded(folded, foldedBuffer, out int pos);
 				if (tier >= 0) {
 					_tierIndices[tier].Add(i);

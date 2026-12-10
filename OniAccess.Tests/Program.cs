@@ -62,6 +62,8 @@ namespace OniAccess.Tests {
 
 		static int Run(string filter, bool excludeEvaluator, bool evaluatorOnly) {
 			OniAccess.Speech.TextFilter.KeyName = OfflineKeyName;
+			// The game's sounds go through Unity's native code, which the offline tests cannot reach.
+			OniAccess.UI.Controls.Press.PlaySound = name => { };
 			int passed = 0;
 			var failures = new List<string>();
 			var types = typeof(Program).Assembly.GetTypes().OrderBy(t => t.FullName, StringComparer.Ordinal);

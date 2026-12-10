@@ -295,25 +295,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ASearchBuildOpensOnlyTheGroupsMarkedForIt() {
-			GraphRender Build(bool forSearch) {
-				var inside = Vt("Searchable");
-				inside.SearchInside = true;
-				var b = new GraphBuilder(new System.Collections.Generic.HashSet<ControlId>()) { ForSearch = forSearch };
-				b.BeginGroup(Id("s"), inside);
-				Assert.Equal(forSearch, b.IsExpanded(Id("s")));
-				b.AddItem(Id("found"), Vt("Found")).EndGroup();
-				b.BeginGroup(Id("p"), Vt("Plain")).AddItem(Id("hidden"), Vt("Hidden")).EndGroup();
-				return b.Build();
-			}
-
-			Assert.False(Build(false).Nodes.ContainsKey(Id("found")));
-			var search = Build(true);
-			Assert.True(search.Nodes.ContainsKey(Id("found")));
-			Assert.False(search.Nodes.ContainsKey(Id("hidden")));
-		}
-
-		[Fact]
 		public void OpenAllOpensEveryGroupWhateverItsDeclaredState() {
 			var b = new GraphBuilder(new System.Collections.Generic.HashSet<ControlId>()) { OpenAll = true };
 			b.BeginGroup(Id("set"), Vt("From the set")).AddItem(Id("one"), Vt("One")).EndGroup();

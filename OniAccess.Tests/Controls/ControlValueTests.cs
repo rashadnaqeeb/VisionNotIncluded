@@ -74,6 +74,18 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
 		}
 
+		[Theory]
+		// One private-use character per sprite the game drew in a label (the germ icon, U+E00F).
+		[InlineData("Nutrient Bar \uE00F", "Nutrient Bar ")]
+		[InlineData("\uE00F\uE010Meal Lice", "Meal Lice")]
+		[InlineData("Bar \uFFFC", "Bar ")]
+		// The null characters of a label not yet laid out.
+		[InlineData("abc\0\0", "abc")]
+		[InlineData("plain", "plain")]
+		public void ALabelLosesThePlaceholdersTextMeshProPutsInIt(string parsed, string spoken) {
+			Assert.Equal(spoken, Spoken.WithoutPlaceholders(parsed));
+		}
+
 		[Fact]
 		public void OnlyTheFieldsOwnSelectionIsGivenUp() {
 			object field = new object();
@@ -82,6 +94,18 @@ namespace OniAccess.Tests.Controls {
 			// Another object selected (a panel that closes when it loses the selection) is left alone.
 			Assert.False(Press.IsSelected(panel, field));
 			Assert.False(Press.IsSelected(null, field));
+		}
+
+		[Theory]
+		[InlineData("1000 g", "1000")]
+		[InlineData("1,000.5 kg", "1,000.5")]
+		[InlineData("-5.5 \u00B0C", "-5.5")]
+		[InlineData("42", "42")]
+		[InlineData("50%", "50")]
+		[InlineData("Every 2 cycles", null)]
+		[InlineData("", null)]
+		public void ANumberFieldsEditStartsFromTheNumberItShows(string shown, string bare) {
+			Assert.Equal(bare, TextEdit.BareNumber(shown));
 		}
 
 		[Theory]

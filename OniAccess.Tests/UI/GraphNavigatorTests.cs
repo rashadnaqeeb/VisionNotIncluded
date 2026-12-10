@@ -473,7 +473,7 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
-		public void AButtonThatDisablesItselfByThePressDoesNotSayUnavailable() {
+		public void AButtonThatDisablesItselfByThePressSaysUnavailableOnce() {
 			bool enabled = true;
 			_nav = new NavKit(new TestScreen {
 				Content = b => b.AddItem(Id("apply"), GraphNodes.Button(() => "Apply", () => enabled = false, () => enabled)),
@@ -481,7 +481,159 @@ namespace OniAccess.Tests.UI {
 			_nav.Take();
 			_nav.Press("ui.activate");
 			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Equal(new[] { "KeyAnswer: unavailable" }, _nav.Take());
+		}
+
+		[Theory]
+		[InlineData("Auto|selected|3", "Auto|selected|4", "4")]
+		// A part that went blank: the line as it is now.
+		[InlineData("Auto|selected|3", "Auto||4", "Auto, 4")]
+		[InlineData("Auto|selected", "Auto|", "Auto")]
+		[InlineData("Auto|on", "Auto|on", null)]
+		public void APressIsAnsweredWithWhatItChangedOnTheLine(string before, string now, string answer) {
+			Assert.Equal(answer, GraphNavigator.Changed(new List<string>(before.Split('|')), new List<string>(now.Split('|'))));
+		}
+
+		// A stand-in for a Unity object the game can destroy.
+		private sealed class Destroyable {
+			public bool Destroyed;
+		}
+
+		[Fact]
+		public void AControlTheGameDestroysUnderFocusIsNotReadBeforeTheNextRender() {
+			var old = new Destroyable();
+			var rebuilt = new Destroyable();
+			var prev = GraphNavigator.Destroyed;
+			GraphNavigator.Destroyed = o => o is Destroyable d && d.Destroyed;
+			try {
+				Func<Destroyable, NodeVtable> slider = d => {
+					var node = GraphNodes.Text(() => "Flow")
+						.WithValue(() => d.Destroyed ? throw new NullReferenceException("destroyed slider") : "5 kg");
+					node.Target = d; // as every control node's target is its control
+					return node;
+				};
+				// The identity is the panel's, which the game keeps: only the control is made anew.
+				var panel = new Destroyable();
+				_nav = new NavKit(new TestScreen {
+					Content = b => b.AddItem(ControlId.Referenced(panel, "flow"), slider(old.Destroyed ? rebuilt : old)),
+				});
+				_nav.Take();
+				_nav.Tick(0.6f); // past an idle render: the frames after it read the kept render
+				old.Destroyed = true; // the game makes the panel again, between two renders
+				_nav.Tick();
+				_nav.Tick();
+				Assert.Empty(_nav.Errors);
+				Assert.Equal("Flow, 5 kg", _nav.Nav.FocusedText());
+				Assert.Empty(_nav.Errors);
+			} finally {
+				GraphNavigator.Destroyed = prev;
+			}
+		}
+
+		[Fact]
+		public void AStepAtTheEndOfASliderSaysNothing() {
+			int value = 9;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("s"), GraphNodes.Slider(() => "Volume", () => value.ToString(), (sign, step) => {
+					int to = Math.Max(0, Math.Min(10, value + sign));
+					bool moved = to != value;
+					value = to;
+					return moved; // the boundary sound is the caller's, as Set.Slider plays it
+				})),
+			});
+			_nav.Take();
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.right");
+			_nav.Tick();
 			Assert.Empty(_nav.Take());
+			// Enter still reads the value, and a step back says it.
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.left");
+			Assert.Equal(new[] { "KeyAnswer: 9" }, _nav.Take());
+		}
+
+		[Fact]
+		public void AStepThatCannotSayWhetherItMovedIsSilentWhenTheValueReadsAsBefore() {
+			int value = 9;
+			System.Action<int, AdjustStep> clamp = (sign, step) => value = Math.Max(0, Math.Min(10, value + sign));
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("s"), GraphNodes.Slider(() => "Size", () => value.ToString(), clamp)),
+			});
+			_nav.Take();
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.right");
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void EnterOnADisabledDropdownSaysUnavailable() {
+			bool opened = false;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("d"), GraphNodes.Dropdown(() => "Mode", () => "Fast", () => opened = true, () => false)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.False(opened);
+			Assert.Equal(new[] { "KeyAnswer: unavailable" }, _nav.Take());
+		}
+
+		[Fact]
+		public void WhatAPressChangesOnItsLineLaterIsSpokenAsTheGamesChange() {
+			string label = "Save";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("save"), GraphNodes.Button(() => label, () => { })),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick(1f);
+			Assert.Empty(_nav.Take());
+			label = "Saved"; // the game's work finished after the moment of the press
+			_nav.Tick(0.2f);
+			Assert.Equal(new[] { "LiveChange: Saved" }, _nav.Take());
+			label = "Save";
+			_nav.Tick(0.2f);
+			Assert.Empty(_nav.Take()); // only the first change answers the press
+		}
+
+		[Fact]
+		public void TheOtherPartsAPressChangesAreSaidWithItsAnswer() {
+			bool on = false;
+			int count = 0;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("t"), GraphNodes.Toggle(() => "Auto", () => on, () => { on = !on; count++; })
+					.WithValue(() => count + " uses")),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			var said = _nav.Take();
+			Assert.Equal(1, said.Length);
+			Assert.Contains("1 uses", said[0]);
+		}
+
+		[Fact]
+		public void EnterOnAPickerGoesToTheNextOptionAndEnterOnASliderReadsItAgain() {
+			int at = 0;
+			string[] options = { "Above", "Below" };
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("p"), GraphNodes.Picker(() => "Activate if", () => options[at], sign => at = (at + sign + 2) % 2));
+					b.AddItem(Id("s"), GraphNodes.Slider(() => "Threshold", () => "50%", (sign, step) => { }));
+				},
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(1, at);
+			Assert.Equal(new[] { "KeyAnswer: Below" }, _nav.Take());
+			_nav.Press("ui.down");
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: 50%" }, _nav.Take());
 		}
 
 		[Fact]
@@ -599,6 +751,52 @@ namespace OniAccess.Tests.UI {
 			} finally {
 				GraphAnnouncer.SpokenForm = null;
 			}
+		}
+
+		[Fact]
+		public void FocusComingBackToALineThePlayerHasJustHeardIsQuiet() {
+			// A cancelled text edit: "Cancelled, Higbo" was the answer; the field's line is not
+			// read again when the edit's screen goes.
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("name"), Line("Rename, Higbo")); b.AddItem(Id("b"), Line("beta")); } };
+			var edit = new TestScreen { Name = "", Content = b => { } };
+			_nav = new NavKit(parent);
+			_nav.Take();
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("name"), quiet: true, on: parent);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+			Assert.Equal("name", _nav.At);
+			// Without the request (a confirmed edit) the line is read once, with its new text.
+			_nav.Open(edit);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Equal(new[] { "ScreenChange: Rename, Higbo" }, _nav.Take());
+		}
+
+		[Fact]
+		public void AQuietRequestOutlivesTheMomentNoScreenHasTheFocus() {
+			// The screen manager holds focus for a moment as a screen closes, with no screen
+			// attached; the cancelled edit's request for the line under it waits through that.
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("name"), Line("Rename, Higbo")); b.AddItem(Id("b"), Line("beta")); } };
+			var edit = new TestScreen { Name = "", Content = b => { } };
+			_nav = new NavKit(parent);
+			_nav.Take();
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("name"), quiet: true, on: parent);
+			Navigation.Attach(null);
+			_nav.Tick();
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+			Assert.Equal("name", _nav.At);
+			// A request for a screen that closes goes with it.
+			_nav.Open(edit);
+			Navigation.FocusNode(Id("b"), on: parent);
+			_nav.Nav.ScreenClosed(parent);
+			_nav.Open(parent);
+			_nav.Tick();
+			Assert.Equal("name", _nav.At);
 		}
 
 		[Fact]

@@ -41,7 +41,9 @@ namespace OniAccess.Screens.Details {
 				() => screen.targetLogicCounter.maxCount.ToString(),
 				Adjust.OneSize(sign => {
 					typed = false;
+					int before = screen.targetLogicCounter.maxCount;
 					Press.Click(sign > 0 ? screen.incrementMaxButton : screen.decrementMaxButton);
+					return screen.targetLogicCounter.maxCount != before; // the game goes round at the ends
 				}),
 				() => Press.Enabled(screen.incrementMaxButton));
 			var afterStep = node.StateText;

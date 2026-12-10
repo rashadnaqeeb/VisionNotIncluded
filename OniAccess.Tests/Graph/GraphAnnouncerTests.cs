@@ -225,6 +225,17 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void AHintWhoseWordsOnlyAppearInsideTheLineIsSpoken() {
+			var section = new GraphNode {
+				Id = ControlId.Structural("ctx:Vents"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Vents", AnnouncementKinds.Label), Part("Gas", AnnouncementKinds.Hint) } },
+				Focusable = false,
+			};
+			var node = Node("Gas vent", section);
+			Assert.Equal("Vents, Gas vent, Gas", GraphAnnouncer.Compose(null, node));
+		}
+
+		[Fact]
 		public void ATooltipThatRepeatsTheLineIsDropped() {
 			GraphNode With(string tooltip) => new GraphNode {
 				Id = ControlId.Structural("n"),
@@ -253,7 +264,7 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void TabOntoALineInAnOpenGroupReadsTheLineAlone() {
+		public void TabOntoALineInAnOpenGroupSaysTheGroupItIsIn() {
 			var group = Node("Storage");
 			group.Expandable = true;
 			group.Expanded = true;
@@ -263,8 +274,8 @@ namespace OniAccess.Tests.Graph {
 			var elsewhere = Node("Close");
 			elsewhere.StopKey = "buttons";
 
-			Assert.Equal("Sand", GraphAnnouncer.Compose(elsewhere, line));
-			// From nothing, the group it is in is still said.
+			// From another part of the screen, as from nothing: the player hears where they are.
+			Assert.Equal("Storage, Sand", GraphAnnouncer.Compose(elsewhere, line));
 			Assert.Equal("Storage, Sand", GraphAnnouncer.Compose(null, line));
 		}
 
@@ -303,6 +314,39 @@ namespace OniAccess.Tests.Graph {
 			try {
 				Assert.Equal("Entry, 2 of 5", GraphAnnouncer.LeafText(Stamped(false)));
 				Assert.Equal("Entry", GraphAnnouncer.LeafText(Stamped(true)));
+			} finally {
+				GraphAnnouncer.PositionText = null;
+			}
+		}
+
+		[Fact]
+		public void TextsAScreenJoinsItselfFollowTheSameRule() {
+			Assert.Equal("Tile, 1x1, Increases Duplicant runspeed. Missing resources: Raw Mineral",
+				GraphAnnouncer.Join(new[] { "Tile", "1x1", null, "Increases Duplicant runspeed.", "Missing resources: Raw Mineral" }));
+		}
+
+		[Fact]
+		public void AfterASentenceEndTheNextPartFollowsWithASpaceAlone() {
+			// A message's text, then its link count: parts joined to parts.
+			var message = new GraphNode {
+				Id = ControlId.Structural("m"),
+				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static("Duplicants are mopping."), NodeAnnouncement.Static("2 links") } },
+			};
+			Assert.Equal("Duplicants are mopping. 2 links", GraphAnnouncer.LeafText(message));
+			// A line ending in a question mark or an exclamation mark, then the stamped position.
+			GraphNode Stamped(string label) => new GraphNode {
+				Id = ControlId.Structural("n"),
+				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(label) } },
+				PositionIndex = 1,
+				PositionCount = 7,
+			};
+			GraphAnnouncer.PositionText = (index, count) => index + " of " + count;
+			try {
+				Assert.Equal("Plant domestication. 1 of 7", GraphAnnouncer.LeafText(Stamped("Plant domestication.")));
+				Assert.Equal("Ready? 1 of 7", GraphAnnouncer.LeafText(Stamped("Ready?")));
+				Assert.Equal("Go! 1 of 7", GraphAnnouncer.LeafText(Stamped("Go!")));
+				// Anything else still takes the comma.
+				Assert.Equal("Planting, 1 of 7", GraphAnnouncer.LeafText(Stamped("Planting")));
 			} finally {
 				GraphAnnouncer.PositionText = null;
 			}

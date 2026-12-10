@@ -34,10 +34,8 @@ namespace OniAccess.Tests.ModMenu {
 		}
 
 		private readonly OtherModScreen _other = new OtherModScreen();
-		private readonly System.Action<string> _sound = MenuSound.Play;
 
 		public SettingsKeyTests() {
-			MenuSound.Play = name => { };
 			ScreenManager.Reset();
 			ScreenManager.GameScreens = () => null;
 			Navigation.Active = new SilentNavigator();
@@ -55,7 +53,6 @@ namespace OniAccess.Tests.ModMenu {
 			InputManager.Reset();
 			ScreenManager.Reset();
 			Navigation.Active = new GraphNavigator();
-			MenuSound.Play = _sound;
 		}
 
 		// A few frames: the screen under one that left gets the focus only once

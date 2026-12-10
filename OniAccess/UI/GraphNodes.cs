@@ -179,8 +179,24 @@ namespace OniAccess.UI {
 		/// navigation, so a slider is never a table cell. The value is spoken after each step. A
 		/// value with fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/> or
 		/// <see cref="Adjust.TwoSizes"/>.</summary>
+		/// <remarks>For a step that cannot tell whether it moved the value: a step after which
+		/// the value reads as before counts as one at the end. It plays no boundary sound of its
+		/// own; prefer the overload below. Kept for the sandbox brush sliders until they step
+		/// through <c>Set.SliderStep</c>.</remarks>
 		public static NodeVtable Slider(Func<string> label, Func<string> value, Action<int, AdjustStep> adjust,
+			Func<bool> enabled = null, Func<string> disabledReason = null) =>
+			Slider(label, value, (sign, step) => {
+				string before = value?.Invoke();
+				adjust?.Invoke(sign, step);
+				return value?.Invoke() != before;
+			}, enabled, disabledReason);
+
+		/// <summary>A slider whose step says whether it moved the value: <paramref name="adjust"/>
+		/// answers false for a step that changed nothing (the slider at its end, where the game's
+		/// boundary sound has said so), and then nothing is spoken.</summary>
+		public static NodeVtable Slider(Func<string> label, Func<string> value, Func<int, AdjustStep, bool> adjust,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			bool moved = true; // whether the last step changed the value
 			return new NodeVtable {
 				ControlType = ControlTypes.Slider,
 				Announcements = new List<NodeAnnouncement> {
@@ -189,18 +205,20 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
-				// Spoken after each step, so a held key reads the value as it goes, and a step
-				// that changed nothing (an end of the range, a value the game refused) says so
-				// by saying the same value again.
-				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
+				// Spoken after each step, so a held key reads the value as it goes. A step at the
+				// end of the range says nothing: the game's boundary sound is the answer.
+				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : moved ? value?.Invoke() : null,
 				// A disabled control gets the step too: its handler refuses it with the game's sound.
-				OnAdjust = (sign, step) => adjust?.Invoke(sign, step),
+				OnAdjust = (sign, step) => moved = adjust == null || adjust(sign, step),
+				// Enter reads the value again, as 1.8.2 (its state line is the value).
+				OnActivate = () => moved = true,
 			};
 		}
 
 		/// <summary>A choice among a few options, stepped through in place ("label, option[,
 		/// unavailable][, picker]"): Right and Left call <paramref name="step"/> with +1 or -1,
-		/// which picks the next or the previous option, and the option is spoken.</summary>
+		/// which picks the next or the previous option, and the option is spoken. Enter is
+		/// Right.</summary>
 		public static NodeVtable Picker(Func<string> label, Func<string> value, Action<int> step,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
 			return new NodeVtable {
@@ -213,6 +231,8 @@ namespace OniAccess.UI {
 				SearchText = label,
 				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
 				OnAdjust = Adjust.OneSize(sign => step?.Invoke(sign)),
+				// Enter goes to the next option, as 1.8.2.
+				OnActivate = () => step?.Invoke(1),
 			};
 		}
 
@@ -252,10 +272,11 @@ namespace OniAccess.UI {
 		}
 
 		/// <summary>A dropdown ("label, current option[, unavailable][, picker]"): Enter opens the list
-		/// of options. The value part is
+		/// of options, or says "unavailable" while the dropdown is disabled. The value part is
 		/// live, so coming back from the list with a new pick says it.</summary>
 		public static NodeVtable Dropdown(Func<string> label, Func<string> value, System.Action openList,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			bool refused = false;
 			return new NodeVtable {
 				ControlType = ControlTypes.ComboBox,
 				Announcements = new List<NodeAnnouncement> {
@@ -264,8 +285,10 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
+				StateText = () => refused ? Unavailable(disabledReason) : null,
 				OnActivate = () => {
-					if (enabled != null && !enabled()) return;
+					refused = enabled != null && !enabled();
+					if (refused) return;
 					openList?.Invoke();
 				},
 			};

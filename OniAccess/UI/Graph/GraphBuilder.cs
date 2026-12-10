@@ -100,11 +100,6 @@ namespace OniAccess.UI.Graph {
 			return this;
 		}
 
-		/// <summary>Build what type-ahead searches: the groups marked <see cref="NodeVtable.SearchInside"/>
-		/// count as expanded.</summary>
-		public bool ForSearch;
-		private readonly HashSet<ControlId> _searchOpen = new HashSet<ControlId>();
-
 		/// <summary>Build every group open, to see what is on a level of submenus.</summary>
 		public bool OpenAll;
 
@@ -158,8 +153,7 @@ namespace OniAccess.UI.Graph {
 			// is consulted with (the engine expands and collapses by the header's id).
 			GraphNode header = Suppressed ? null : MakeNode(id, vtable);
 			var key = header?.Id ?? id;
-			if (ForSearch && vtable.SearchInside) _searchOpen.Add(key);
-			bool isExpanded = OpenAll || _searchOpen.Contains(key) || (expanded ?? (_expansion != null ? _expansion.Contains(key) : defaultExpanded));
+			bool isExpanded = OpenAll || (expanded ?? (_expansion != null ? _expansion.Contains(key) : defaultExpanded));
 
 			if (header != null) {
 				header.Expandable = true;
@@ -183,7 +177,7 @@ namespace OniAccess.UI.Graph {
 		/// even BUILDING a collapsed group's children (a lazy hierarchy whose child VMs materialize on
 		/// first access). Groups with an explicit expanded: argument manage their own state instead.</summary>
 		public bool IsExpanded(ControlId id)
-			=> id != null && (OpenAll || _searchOpen.Contains(id) || (_expansion != null && _expansion.Contains(id)));
+			=> id != null && (OpenAll || (_expansion != null && _expansion.Contains(id)));
 
 		/// <summary>Expand a group as if the player had, for a screen that starts inside one. Call it
 		/// before the group is declared, and only once: the player may close it again.</summary>

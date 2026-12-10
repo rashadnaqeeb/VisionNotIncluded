@@ -39,6 +39,34 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void TheGroupThePlayerIsInLeadsEachKindOfMatch() {
+			// A storage filter: categories searched inside, the player on Granite in Raw Mineral.
+			var expanded = new System.Collections.Generic.HashSet<ControlId>();
+			Open(new TestScreen {
+				Scope = SearchScope.CurrentLevel,
+				Content = b => {
+					b.BeginGroup(Id("filtration"), GraphNodes.Group(() => "Filtration Medium", searchInside: true))
+						.AddItem(Id("sand"), Line("Sand")).EndGroup();
+					b.BeginGroup(Id("raw"), GraphNodes.Group(() => "Raw Mineral", searchInside: true))
+						.AddItem(Id("granite"), Line("Granite")).AddItem(Id("igneous"), Line("Igneous Rock"))
+						.AddItem(Id("sandstone"), Line("Sandstone")).EndGroup();
+				},
+			});
+			_nav.Type("g");
+			Assert.Equal("granite", _nav.At);
+			_nav.Press("ui.back"); // the search ends; focus stays on Granite
+			_nav.Take();
+			// "Sand" is the shorter match, but Sandstone is in the group the player is in.
+			_nav.Type("s");
+			Assert.Equal("sandstone", _nav.At);
+			// A better match elsewhere comes before a weaker one in the group.
+			_nav.Press("ui.down");
+			Assert.Equal("sand", _nav.At);
+			_nav.Press("ui.down");
+			Assert.Equal("igneous", _nav.At);
+		}
+
+		[Fact]
 		public void TheKeyThatOpenedAScreenIsNotSearchedOnItsFirstFrame() {
 			_nav = new NavKit();
 			_nav.Open(new TestScreen { Content = Goods }, typedThatFrame: "w");

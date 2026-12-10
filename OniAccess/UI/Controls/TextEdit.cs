@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OniAccess.Input;
 using OniAccess.Screens;
 using OniAccess.Speech;
+using OniAccess.UI.Graph;
 using OniAccess.Util;
 using UnityEngine;
 using Screen = OniAccess.Screens.Screen;
@@ -32,8 +33,12 @@ namespace OniAccess.UI.Controls {
 		public static readonly InputCategory Category = new InputCategory("text_edit", () => STRINGS.ONIACCESS.KEY_CATEGORIES.TEXT_EDIT, inMenus: true);
 
 		private static KInputTextField _field;
-		private static string _original;
+		private static string _original; // the text as the game showed it when the edit began
+		private static string _restore;  // what Escape puts back: the same, as the field can read it
 		private static System.Action<bool> _onEnd;
+		// Where focus was when the edit began (the field's line, on the screen under the edit).
+		private static ControlId _line;
+		private static Screen _lineScreen;
 
 		private static readonly TextChanges _changes = new TextChanges();
 		private static bool _hadFocus;
@@ -85,11 +90,23 @@ namespace OniAccess.UI.Controls {
 			}
 			_field = field;
 			_original = field.text;
+			// A number field the game writes its units into ("1000 g") cannot read its own
+			// text back: on any end of the edit, Enter, Escape or the game's own, it parses
+			// the text, fails, and applies its stale number (often 0) to the setting. So the
+			// edit starts from the bare number, which the field parses to the value it shows.
+			// The player hears the text as the game showed it.
+			if (field.GetComponentInParent<KNumberInputField>() is KNumberInputField number && number.field == field) {
+				string bare = BareNumber(field.text);
+				if (bare != null && bare != field.text) field.text = bare;
+			}
+			_restore = field.text;
 			_onEnd = onEnd;
+			_line = Navigation.FocusedIdentity as ControlId;
+			_lineScreen = ScreenManager.Current;
 			_hadFocus = false;
 			Active = true;
 			field.ActivateInputField();
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.EDITING, field.text), SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.EDITING, _original), SpeechKind.KeyAnswer);
 			Baseline();
 			return true;
 		}
@@ -99,9 +116,10 @@ namespace OniAccess.UI.Controls {
 		public static void Tick() {
 			if (!Active) return;
 			if (_field == null) {
-				// The game destroyed the field under the edit.
+				// The game destroyed the field under the edit: the game's doing, so queued.
 				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
-				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.LiveChange);
+				BackQuietly();
 				Finish(confirmed: false);
 				return;
 			}
@@ -121,7 +139,10 @@ namespace OniAccess.UI.Controls {
 				// The field let go by itself: its own Enter or Escape reached it
 				// before the mod's keys did, or the game deactivated it.
 				bool cancelled = _field.wasCanceled;
-				if (cancelled) Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _field.text), SpeechKind.KeyAnswer);
+				if (cancelled) {
+					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+					BackQuietly();
+				}
 				Finish(confirmed: !cancelled);
 				return;
 			}
@@ -151,6 +172,13 @@ namespace OniAccess.UI.Controls {
 			Finish(confirmed: false, deactivate: _field, tell: false);
 		}
 
+		// A cancelled edit has said the line's text with "Cancelled": focus goes back to the
+		// line without reading it again. A confirmed one says nothing of its own, and the line
+		// is read with its new text when focus comes back to it.
+		private static void BackQuietly() {
+			if (_line != null && _lineScreen != null) Navigation.FocusNode(_line, quiet: true, on: _lineScreen);
+		}
+
 		private static void Confirm() {
 			if (!Active || _field == null) return; // Tick ends an edit whose field is gone
 			var field = _field;
@@ -160,8 +188,11 @@ namespace OniAccess.UI.Controls {
 		private static void Cancel() {
 			if (!Active || _field == null) return;
 			var field = _field;
-			field.text = _original;
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, field.text), SpeechKind.KeyAnswer);
+			field.text = _restore;
+			// The text as the game showed it: a number field's units are back once the game
+			// takes the edit's end.
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+			BackQuietly();
 			Finish(confirmed: false, deactivate: field);
 		}
 
@@ -198,10 +229,13 @@ namespace OniAccess.UI.Controls {
 		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true) {
 			var onEnd = _onEnd;
 			var field = _field;
+			_line = null;
+			_lineScreen = null;
 			Active = false;
 			_field = null;
 			_onEnd = null;
 			_original = null;
+			_restore = null;
 			if (deactivate != null) deactivate.DeactivateInputField();
 			// However the edit ended (the mod's Enter or Escape, the field's own, the game).
 			if (field != null) Press.Unselect(field);
@@ -330,6 +364,26 @@ namespace OniAccess.UI.Controls {
 			int start = i;
 			while (i < text.Length && char.IsLetterOrDigit(text[i])) i++;
 			return text.Substring(start, i - start);
+		}
+
+		/// <summary>
+		/// The number a number field's text starts with, as the field writes it ("1000" of
+		/// "1000 g", "-5.5" of "-5.5 °C"), or null when the text does not start with one.
+		/// Grouping commas and the decimal point are kept, as the field's parse takes them.
+		/// </summary>
+		internal static string BareNumber(string text) {
+			if (string.IsNullOrEmpty(text)) return null;
+			int start = 0;
+			while (start < text.Length && char.IsWhiteSpace(text[start])) start++;
+			int i = start;
+			if (i < text.Length && (text[i] == '-' || text[i] == '+')) i++;
+			int digits = 0;
+			while (i < text.Length && (char.IsDigit(text[i]) || text[i] == '.' || text[i] == ',')) {
+				if (char.IsDigit(text[i])) digits++;
+				i++;
+			}
+			if (digits == 0) return null;
+			return text.Substring(start, i - start).TrimEnd('.', ',');
 		}
 
 		/// <summary>A word about the edit and the field's text after it ("Editing, abc"). With

@@ -35,11 +35,7 @@ namespace OniAccess.UI.Graph {
 				var text = LeafText(to);
 				if (!string.IsNullOrEmpty(text)) parts.Add(text);
 			} else {
-				// Coming from another stop onto a line inside an open group: the line alone. The
-				// player opened that group, and did not step onto it now.
-				bool otherStop = from != null && !Equals(from.StopKey, to.StopKey);
 				for (int j = i; j < toPath.Count; j++) {
-					if (otherStop && j + 1 < toPath.Count && toPath[j].Expandable) continue;
 					// A submenu gone into by stepping on from the one before it: its name.
 					var text = SubmenuText != null && j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
@@ -167,7 +163,7 @@ namespace OniAccess.UI.Graph {
 				if (string.IsNullOrEmpty(t)) continue;
 				if (anns[i].Kind == AnnouncementKinds.Tooltip) {
 					// Only what the tooltip adds to the line.
-					t = NovelTooltip(own.ToString(), t, ", ");
+					t = NovelTooltip(own.ToString(), t);
 					if (string.IsNullOrEmpty(t)) continue;
 				} else if (IsOwnText(anns[i].Kind)) {
 					if (own.Length > 0) own.Append(", ");
@@ -181,7 +177,7 @@ namespace OniAccess.UI.Graph {
 				var state = SubmenuText == null ? ExpandedStateText(node.Expanded)
 					: PartFilter == null || PartFilter(node.Vtable.ControlType, RoleProbe) ? SubmenuText() : null;
 				if (!string.IsNullOrEmpty(state)) {
-					if (sb.Length > 0) sb.Append(", ");
+					if (sb.Length > 0) sb.Append(Joint(sb));
 					sb.Append(state);
 				}
 			}
@@ -193,7 +189,7 @@ namespace OniAccess.UI.Graph {
 				&& (PartFilter == null || PartFilter(node.Vtable.ControlType, AutoPositionProbe))) {
 				var pos = PositionText(node.PositionIndex, node.PositionCount);
 				if (!string.IsNullOrEmpty(pos)) {
-					if (sb.Length > 0) sb.Append(", ");
+					if (sb.Length > 0) sb.Append(Joint(sb));
 					sb.Append(pos);
 				}
 			}
@@ -212,16 +208,35 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>
 		/// What goes between a line's text so far and its next part: a comma and a space, or only
-		/// a space after text that ends in a colon, which leads into what follows by itself
-		/// ("Threshold: 1000 g", not "Threshold:, 1000 g"). Many of the game's labels end in one.
-		/// The text is judged as it will be spoken, so a colon inside closing markup counts.
+		/// a space after text that ends in punctuation that pauses by itself. A colon leads into
+		/// what follows ("Threshold: 1000 g", not "Threshold:, 1000 g"); many of the game's
+		/// labels end in one. A full stop, a question mark or an exclamation mark ends a sentence
+		/// ("Plant domestication. 1 of 7", not "Plant domestication., 1 of 7"). The text is
+		/// judged as it will be spoken, so punctuation inside closing markup counts.
 		/// </summary>
 		public static string Joint(StringBuilder soFar) {
-			// Only the tail matters; a tag after the colon is short.
+			// Only the tail matters; a tag after the punctuation is short.
 			int from = Math.Max(0, soFar.Length - 64);
 			string tail = Spoken(soFar.ToString(from, soFar.Length - from)).TrimEnd();
-			return tail.Length > 0 && (tail[tail.Length - 1] == ':' || tail[tail.Length - 1] == '\uFF1A') ? " " : ", ";
+			return tail.Length > 0 && PausesItself(tail[tail.Length - 1]) ? " " : ", ";
 		}
+
+		/// <summary>Texts joined into one line as the announcer joins a line's parts (see
+		/// <see cref="Joint"/>): for a screen that writes a line of several texts itself, so a
+		/// text ending in a full stop is not followed by a comma. Blank texts are left out.</summary>
+		public static string Join(IEnumerable<string> parts) {
+			var line = new StringBuilder();
+			foreach (string part in parts) {
+				if (string.IsNullOrEmpty(part)) continue;
+				if (line.Length > 0) line.Append(Joint(line));
+				line.Append(part);
+			}
+			return line.ToString();
+		}
+
+		private static bool PausesItself(char c) =>
+			c == ':' || c == '.' || c == '!' || c == '?'
+			|| c == '\uFF1A' || c == '\u3002' || c == '\uFF01' || c == '\uFF1F';
 
 		/// <summary>Whether a part of this kind is the control's own text (its label, its value,
 		/// its state), which a tooltip may only repeat. A role word and a position are not: a
@@ -237,24 +252,41 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>
 		/// A tooltip as far as it adds to the control's own text. The tooltip is taken sentence by
-		/// sentence (a line of its own is a sentence); a sentence that is the whole of <paramref name="own"/>, or one of its
-		/// comma-separated parts, is left out (a storage row's tooltip starts with the item's
-		/// name, which the row has just said). What is left is joined with
-		/// <paramref name="separator"/>: a comma for speech, a full stop where each sentence is
-		/// to be a line of its own. Null when nothing is left.
+		/// sentence (a line of its own is a sentence); a sentence that is the whole of
+		/// <paramref name="own"/>, or one of its comma-separated parts, is left out (a storage
+		/// row's tooltip starts with the item's name, which the row has just said). What is left
+		/// is the game's own text, each sentence still ending where it ended: after a full stop a
+		/// full stop and a space, after a line break a line break, which the speech filter makes
+		/// a pause, or reads on through before a lower-case letter as it does anywhere. The last
+		/// sentence loses its full stop. Null when nothing is left.
 		///
 		/// Texts are compared as they will be spoken (<see cref="SpokenForm"/>), without regard to
-		/// case and without the pauses the speech filter makes of line breaks; what is returned is the game's own text, less the full stop that ended each
-		/// sentence.
+		/// case and without the pauses the speech filter makes of line breaks.
 		/// </summary>
-		public static string NovelTooltip(string own, string tooltip, string separator) {
+		public static string NovelTooltip(string own, string tooltip) {
 			if (string.IsNullOrEmpty(tooltip)) return null;
 			string ownSpoken = Comparable(own ?? "");
 			// The tooltip as a whole says what the control says.
 			if (ownSpoken.Length > 0 && string.Equals(Comparable(tooltip), ownSpoken, StringComparison.OrdinalIgnoreCase)) return null;
 			var said = Spoken(own ?? "").Split(SegmentBreak, StringSplitOptions.None);
 			StringBuilder novel = null;
-			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
+			int at = 0;
+			string endedBy = null; // the break that ended the sentence before this one
+			while (at <= tooltip.Length) {
+				int end = tooltip.Length;
+				string breakHere = null;
+				foreach (string mark in SentenceBreak) {
+					int i = tooltip.IndexOf(mark, at, StringComparison.Ordinal);
+					if (i >= 0 && i < end) {
+						end = i;
+						breakHere = mark;
+					}
+				}
+				string sentence = tooltip.Substring(at, end - at);
+				string before = endedBy;
+				endedBy = breakHere;
+				at = breakHere == null ? tooltip.Length + 1 : end + breakHere.Length;
+
 				string kept = (LineForm != null ? LineForm(sentence) : sentence).Trim().TrimEnd('.', ' ');
 				string spoken = Comparable(kept);
 				if (spoken.Length == 0) continue;
@@ -264,7 +296,7 @@ namespace OniAccess.UI.Graph {
 					if (string.Equals(spoken, Comparable(part), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
 				if (repeats) continue;
 				if (novel == null) novel = new StringBuilder();
-				else novel.Append(separator);
+				else novel.Append(before == ". " ? ". " : "\n");
 				novel.Append(kept);
 			}
 			return novel?.ToString();
@@ -278,9 +310,18 @@ namespace OniAccess.UI.Graph {
 		// Compared as spoken: a text may still have the game's markup.
 		private static string Spoken(string text) => SpokenForm != null ? SpokenForm(text) : text;
 
-		// Whether a line already says a text (a hint the control has just said is not repeated).
-		private static bool Says(string line, string text) =>
-			Spoken(line).IndexOf(Spoken(text), StringComparison.OrdinalIgnoreCase) >= 0;
+		// Whether a part of the line already says a text whole: the part itself, or one of its
+		// sentences or comma-separated pieces (a hint that is the control's own tooltip would
+		// otherwise be said twice in a row). A text that only appears inside other words is not
+		// said by it.
+		internal static bool Says(string part, string text) {
+			string said = Comparable(text);
+			if (string.Equals(Comparable(part), said, StringComparison.OrdinalIgnoreCase)) return true;
+			foreach (string sentence in part.Split(SentenceBreak, StringSplitOptions.None))
+				foreach (string piece in sentence.Split(SegmentBreak, StringSplitOptions.None))
+					if (string.Equals(Comparable(piece), said, StringComparison.OrdinalIgnoreCase)) return true;
+			return false;
+		}
 
 		/// <summary>Pluggable "n of m" wording (localized by the module); null = no auto positions.</summary>
 		public static Func<int, int, string> PositionText;
