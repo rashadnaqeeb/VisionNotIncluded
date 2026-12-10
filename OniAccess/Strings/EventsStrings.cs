@@ -69,7 +69,6 @@ namespace STRINGS {
 			public static LocString WORLD_STATUS_LINE = "{0}: {1}, {2}";
 			// The event history (a list of what was announced)
 			public static LocString HISTORY = "Event history";
-			public static LocString HISTORY_HELP = "Open event history";
 			public static LocString HISTORY_EMPTY = "no events";
 			// Enter on a history line whose event has no place on the map
 			public static LocString NO_PLACE = "no location";

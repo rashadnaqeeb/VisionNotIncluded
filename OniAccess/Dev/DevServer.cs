@@ -84,7 +84,6 @@ namespace OniAccess.Dev {
 		private int _port;
 		private long _frame;
 		private long _lastPumpTicks;
-		private bool _focused;
 		private volatile bool _quit;
 		private volatile bool _driverQuiet = true;
 		private readonly DevAudioMute _audio = new DevAudioMute();
@@ -195,7 +194,6 @@ namespace OniAccess.Dev {
 			UnityEngine.Application.runInBackground = true; // cheap insurance against a reset
 			_frame++;
 			Interlocked.Exchange(ref _lastPumpTicks, System.DateTime.UtcNow.Ticks);
-			_focused = UnityEngine.Application.isFocused;
 			// Key injection patches GetKeyDown and GetKey only, so anyKeyDown is the hardware.
 			if (_driverQuiet && UnityEngine.Input.anyKeyDown) _driverQuiet = false;
 			HoldAudio();
@@ -377,11 +375,11 @@ namespace OniAccess.Dev {
 				+ "mod folder: " + Mod.ModDir + "\n"
 				+ "frame: " + _frame + "\n"
 				+ "last frame ms ago: " + (ago < 0 ? "never" : ago.ToString("0")) + "\n"
-				+ "window focused: " + (_focused ? "yes" : "no") + "\n"
 				+ "module: " + (ModuleLoader.CurrentAssembly != null ? "gen " + ModuleLoader.Generation + " " + ModuleLoader.CurrentAssembly.GetName().Name : "none") + "\n"
 				+ "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n"
 				+ "audio muted: " + _audioMuted + "\n"
-				+ "crash guard: " + (CrashGuard.Installed ? "on, errors do not end the session" : "off") + "\n"
+				+ "crash dialog: " + (Mod.CrashDialogUp ? "up" : "not up") + ", host speech: " + CrashDialog.HostSpeech.Describe() + "\n"
+				+ "crash guard: "+ (CrashGuard.Installed ? "on, errors do not end the session" : "off") + "\n"
 				+ "errors logged: " + _errors.Next + " (GET /log?level=error)\n"
 				+ "eval assemblies: " + _evaluator.Compiles + " (never unloaded; restart the game when this reaches tens of thousands)\n"
 				+ "evals interrupted: " + _evaluator.Aborts + "\n"

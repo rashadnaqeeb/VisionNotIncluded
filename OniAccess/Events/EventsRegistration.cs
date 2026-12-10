@@ -1,12 +1,11 @@
-using OniAccess.Events.History;
 using OniAccess.Events.Notifications;
 
 namespace OniAccess.Events {
 	/// <summary>
 	/// The events area: the notification system (announcements, the menu on
-	/// Shift+N, opening and dismissing), the event history on Shift+L, the
-	/// events with no other home (<see cref="GameEvents"/>), and the game fixes
-	/// no other area owns.
+	/// Shift+N, opening and dismissing, with the event history as its second
+	/// part), the events with no other home (<see cref="GameEvents"/>), and the
+	/// game fixes no other area owns.
 	///
 	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
 	/// module's load, frame and unload. The dispatcher itself is not started or
@@ -17,20 +16,14 @@ namespace OniAccess.Events {
 	/// module reload doubles it.
 	/// </summary>
 	internal static class EventsRegistration {
-		/// <summary>The area's keys: the notification menu and the history, both map keys.</summary>
-		public static void RegisterInput() {
-			NotificationMenu.RegisterInput();
-			EventHistoryMenu.RegisterInput();
-		}
+		/// <summary>The area's keys: the notification menu's.</summary>
+		public static void RegisterInput() => NotificationMenu.RegisterInput();
 
 		/// <summary>The area's events and settings, before the saved settings load.</summary>
 		public static void RegisterSettings() => GameEvents.Register();
 
 		/// <summary>The area's screens.</summary>
-		public static void RegisterScreens() {
-			NotificationMenu.RegisterScreens();
-			EventHistoryMenu.RegisterScreens();
-		}
+		public static void RegisterScreens() => NotificationMenu.RegisterScreens();
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() => NotificationTracker.Start();
@@ -43,7 +36,6 @@ namespace OniAccess.Events {
 			NotificationTracker.Dispose();
 			Colony.TrappedDuplicantDiagnostic_CheckTrapped_Patch.Reset();
 			NotificationMenu.Closed();
-			EventHistoryMenu.Closed();
 			GameEvents.Reset();
 		}
 	}

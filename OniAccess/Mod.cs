@@ -30,6 +30,12 @@ namespace OniAccess {
 		/// picks its speech backend from this.</summary>
 		public static bool UseTolk { get; private set; }
 
+		/// <summary>True while the game's crash dialog is up. The host reads that
+		/// dialog itself (<see cref="CrashDialog.CrashDialogReader"/>), so that it is
+		/// read even when the module has failed; a live module stands aside: it
+		/// reads no screen and takes no key until the dialog is gone.</summary>
+		public static bool CrashDialogUp { get; internal set; }
+
 		/// <summary>Whether the Prism library was loaded into the process. The
 		/// module's direct Prism backend can only work when it was.</summary>
 		public static bool PrismLoaded { get; private set; }
@@ -69,6 +75,9 @@ namespace OniAccess {
 			// The host carries no patches; the module applies its own with a
 			// per-generation Harmony id so a reload can strip them.
 			base.OnLoad(harmony);
+
+			// Before the module: an error while it loads brings the dialog up.
+			CrashDialog.CrashDialogReader.Install(harmony);
 
 			var ticker = new GameObject("OniAccess_Host");
 			UnityEngine.Object.DontDestroyOnLoad(ticker);
@@ -177,6 +186,12 @@ namespace OniAccess {
 					Log.Warn("[dev pump] " + e);
 				}
 #endif
+				// Apart from the module's tick: this must work when the module has failed.
+				try {
+					CrashDialog.CrashDialogReader.Tick();
+				} catch (Exception e) {
+					Log.Warn("[crash dialog] " + e);
+				}
 				ModuleLoader.Tick();
 			}
 		}

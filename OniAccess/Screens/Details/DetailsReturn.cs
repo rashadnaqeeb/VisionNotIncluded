@@ -25,6 +25,26 @@ namespace OniAccess.Screens.Details {
 		/// the kept place.</summary>
 		public static void Quietly() => _quiet = true;
 
+		/// <summary>
+		/// Keep the details screen's place (its tab and the focused line) for the
+		/// thing it shows now, through whatever else the game shows meanwhile,
+		/// until that same thing is shown again: then the screen continues there,
+		/// without its name, reading the focused line (or nothing, after
+		/// <see cref="Quietly"/>). For a game action that shows other things on
+		/// the way and selects this one again at the end (the destination pick
+		/// from a rocket module's side screen: module, its craft, nothing, the
+		/// module).
+		///
+		/// <paramref name="whileTrue"/> says while the action is going on, from
+		/// the game's own state (the cluster map in destination mode). Another
+		/// thing shown while it holds keeps the place; another thing shown once
+		/// it no longer holds is the player's own doing, and drops the place.
+		/// Call it while the details screen shows the thing, before the game
+		/// moves on. Nothing happens when the screen is not showing.
+		/// </summary>
+		public static void KeepPlace(System.Func<bool> whileTrue) =>
+			EntityDetailsScreen.Instance?.KeepPlace(whileTrue);
+
 		internal static bool TakeQuiet() {
 			bool quiet = _quiet;
 			_quiet = false;
