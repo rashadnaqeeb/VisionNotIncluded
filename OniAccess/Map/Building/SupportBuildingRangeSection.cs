@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
+using OniAccess.Screens.Details;
 using OniAccess.UI;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -17,9 +18,9 @@ namespace OniAccess.Map.Building {
 	/// every one while it is inactive.
 	/// </summary>
 	public static class SupportBuildingRangeSection {
-		/// <summary>Declare the section for a selected object, under the caller's
-		/// Tab stop. Nothing for an object that is not a built support building.</summary>
-		public static void Declare(GraphBuilder b, GameObject target) {
+		/// <summary>Declare the section for the selected object. Nothing for an
+		/// object that is not a built support building.</summary>
+		public static void Declare(TabWriter w, GameObject target) {
 			var support = target.GetComponent<SupportBuilding>();
 			if (support == null || target.GetComponent<Constructable>() != null) return;
 
@@ -31,16 +32,16 @@ namespace OniAccess.Map.Building {
 				return byDistance != 0 ? byDistance : Grid.PosToCell(a).CompareTo(Grid.PosToCell(c));
 			});
 
-			b.PushContext(STRINGS.ONIACCESS.DETAILS.IN_RANGE);
+			w.Section(ControlId.Structural("supportRange"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
 			foreach (var receptor in receptors) {
 				var go = receptor.gameObject;
 				var node = GraphNodes.Button(() => Line(receptor, support), () => Select(go));
 				node.SearchText = () => receptor.GetComponent<KSelectable>().GetName();
-				b.AddItem(ControlId.ForObject(go), node);
+				w.Line(DetailsIds.For(go, "supportRange"), node);
 			}
 			if (receptors.Count == 0)
-				b.AddItem(ControlId.Structural("supportRangeEmpty"), GraphNodes.Text(() => STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE));
-			b.PopContext();
+				w.Text(ControlId.Structural("supportRangeEmpty"), () => STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE);
+			w.EndSection();
 		}
 
 		private static string Line(SupportBuildingReceptor receptor, SupportBuilding support) =>

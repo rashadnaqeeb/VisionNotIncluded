@@ -24,11 +24,8 @@ namespace OniAccess.Map.Building {
 		public static void RegisterScreens() {
 			ScreenManager.Register(new ActionMenuScreen());
 			PlacementScreen.RegisterScreens();
-			// The details screen's Properties tab lists what a support building
-			// reaches through SupportBuildingRangeSection.Declare. The details
-			// thread's registration point for Properties sections does not exist
-			// yet; this is the one call to make when it does:
-			// TODO(K2): register SupportBuildingRangeSection.Declare with the Properties tab.
+			// The details screen's Properties tab: what a support building reaches.
+			Screens.Details.PropertiesSections.Register(SupportBuildingRangeSection.Declare);
 		}
 
 		/// <summary>The readout while a building tool is active, and what follows the cursor.</summary>
