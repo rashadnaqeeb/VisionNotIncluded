@@ -97,6 +97,18 @@ namespace OniAccess.Tests.Controls {
 		}
 
 		[Theory]
+		[InlineData("1000 g", "1000")]
+		[InlineData("1,000.5 kg", "1,000.5")]
+		[InlineData("-5.5 \u00B0C", "-5.5")]
+		[InlineData("42", "42")]
+		[InlineData("50%", "50")]
+		[InlineData("Every 2 cycles", null)]
+		[InlineData("", null)]
+		public void ANumberFieldsEditStartsFromTheNumberItShows(string shown, string bare) {
+			Assert.Equal(bare, TextEdit.BareNumber(shown));
+		}
+
+		[Theory]
 		[InlineData("abc", "Editing, abc")]
 		[InlineData("", "Editing")]
 		[InlineData(null, "Editing")]
