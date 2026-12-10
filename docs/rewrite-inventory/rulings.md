@@ -127,18 +127,19 @@ Changed by the owner's answer:
   - Starting or ending the Harvest or Priority tool says nothing about the view; "default view" is said only when an overlay is turned off. (K3; narrows R3 10.)
   - Map arrow keys match their chord exactly; no loose modifiers.
   - The tester's fixture saves, their colony records and cloud copies are deleted when testing ends.
+  - A slider step at its limit plays the boundary sound and says nothing. (K1.)
+  - A group and the control inside it with the same name are said once.
+  - The rocket crew screen stays one flat list with "Available" and "Offworld" as headings.
 
 ## Provisional, not yet asked
 
 Built as written here until the owner says otherwise.
 
-- A slider step that changes nothing (at its limit) repeats the value, with 1.8.2's boundary sound.
 - Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
 - On the details screen a condition line reads "text, met", and folded lines are joined with commas.
 - A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
-- The rocket crew screen uses headings ("Available", "Offworld") where 1.8.2 had two drill-in groups.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
 - Audio: a cursor landing made from a screen or by the scanner skips the fog test, as 1.8.2, so earcons can play on a fogged cell.
 - Audio: a move onto another world sounds once, when the camera settles; a follow's first step is silent; Vitals Enter plays the landing earcons.
