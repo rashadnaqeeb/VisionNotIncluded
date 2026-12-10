@@ -19,7 +19,7 @@ namespace OniAccess.Map.Tools {
 	/// the mouse is locked; what is said is read from the game after it acted.
 	/// </summary>
 	internal sealed class ArmedToolMode: ToolMode {
-		public static readonly InputCategory Keys = new InputCategory("armed_tool");
+		public static readonly InputCategory Keys = new InputCategory("armed_tool", () => STRINGS.ONIACCESS.KEY_CATEGORIES.ARMED_TOOL, inMenus: false);
 		private static readonly InputCategory[] KeysOnly = { Keys };
 
 		public ArmedToolMode(InterfaceTool tool) : base(tool) { }

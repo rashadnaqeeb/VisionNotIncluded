@@ -16,7 +16,7 @@ namespace OniAccess.Tests.Input {
 	/// the player types into.
 	/// </summary>
 	public class LiveKeysTests: IDisposable {
-		private static readonly InputCategory TextEdit = new InputCategory("test.text_edit");
+		private static readonly InputCategory TextEdit = new InputCategory("test.text_edit", () => "test.text_edit", inMenus: true);
 
 		private sealed class SilentNavigator: Navigator {
 			public override bool HasFocus => false;

@@ -75,7 +75,7 @@ namespace OniAccess.Tests.ModMenu {
 		[Fact]
 		public void EveryKeyCategoryHasAName() {
 			var unnamed = InputManager.Actions.Select(a => a.Category).Distinct()
-				.Where(c => c != KeyCaptureScreen.Category && !KeyCategories.Known(c)).Select(c => c.Id).ToList();
+				.Where(c => string.IsNullOrWhiteSpace(c.Name)).Select(c => c.Id).ToList();
 			Assert.True(unnamed.Count == 0, string.Join(", ", unnamed));
 		}
 

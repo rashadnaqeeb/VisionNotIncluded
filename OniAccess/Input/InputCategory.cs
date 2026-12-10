@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace OniAccess.Input {
@@ -17,22 +18,35 @@ namespace OniAccess.Input {
 	/// </summary>
 	public sealed class InputCategory {
 		/// <summary>Live even while the mod is switched off: the on and off key.</summary>
-		public static readonly InputCategory Always = new InputCategory("always");
+		public static readonly InputCategory Always = new InputCategory("always", () => STRINGS.ONIACCESS.KEY_CATEGORIES.EVERYWHERE, inMenus: true);
 
 		/// <summary>Live on every screen while the mod is on.</summary>
-		public static readonly InputCategory Global = new InputCategory("global");
+		public static readonly InputCategory Global = new InputCategory("global", () => STRINGS.ONIACCESS.KEY_CATEGORIES.EVERYWHERE, inMenus: true);
 
 		/// <summary>Menu navigation: arrows, Tab, Enter, Escape, Home and End.
 		/// Dispatched into the navigator first.</summary>
-		public static readonly InputCategory UI = new InputCategory("ui");
+		public static readonly InputCategory UI = new InputCategory("ui", () => STRINGS.ONIACCESS.KEY_CATEGORIES.MENUS, inMenus: true);
 
 		private readonly List<InputCategory> _liveWith = new List<InputCategory>();
+
+		private readonly Func<string> _name;
 
 		/// <summary>A stable name: it groups the key list and the rebinding rows.</summary>
 		public string Id { get; }
 
-		public InputCategory(string id) {
+		/// <summary>What the key list calls this category, in the current language.</summary>
+		public string Name => _name();
+
+		/// <summary>Whether this category's keys act while a menu has the keyboard, so a
+		/// bare letter given to one of them would be the type-ahead search's.</summary>
+		public bool InMenus { get; }
+
+		/// <param name="name">Read when it is spoken: a translation replaces the game's
+		/// string objects when it loads.</param>
+		public InputCategory(string id, Func<string> name, bool inMenus) {
 			Id = id;
+			_name = name ?? throw new ArgumentNullException(nameof(name), "input category " + id + " has no name");
+			InMenus = inMenus;
 		}
 
 		/// <summary>Declare that this category is live whenever any of

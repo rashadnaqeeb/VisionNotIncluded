@@ -40,7 +40,7 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	public sealed class RecipeQueueScreen: SecondaryScreen<SelectedRecipeQueueScreen> {
 		/// <summary>The queue's own keys, live while it is focused, ahead of the menu keys.</summary>
-		public static readonly InputCategory Keys = new InputCategory("recipe_queue");
+		public static readonly InputCategory Keys = new InputCategory("recipe_queue", () => STRINGS.ONIACCESS.KEY_CATEGORIES.RECIPE_QUEUE, inMenus: true);
 
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 

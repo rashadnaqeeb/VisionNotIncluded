@@ -22,6 +22,14 @@ namespace OniAccess.Screens.ModMenu {
 		/// new key is Escape there, and cannot be rebound from inside the capture.</summary>
 		private static readonly HashSet<string> Unlisted = new HashSet<string> { KeyCaptureScreen.CancelKey };
 
+		/// <summary>The categories in the order the key list shows them: the keys
+		/// that act everywhere, then the menus', then the rest as registered.</summary>
+		private static int Order(InputCategory category) {
+			if (category == InputCategory.Always || category == InputCategory.Global) return 0;
+			if (category == InputCategory.UI) return 1;
+			return 2;
+		}
+
 		public static void Declare(GraphBuilder b, SettingsScreen screen) {
 			var settings = KeyRebinding.All().Where(s => !Unlisted.Contains(s.Action.Key)).ToList();
 			if (settings.Count == 0) return;
@@ -33,16 +41,16 @@ namespace OniAccess.Screens.ModMenu {
 				return;
 			}
 			var categories = settings.Select(s => s.Action.Category).Distinct()
-				.OrderBy(KeyCategories.Order).ToList(); // a stable sort: registration order within an order
+				.OrderBy(Order).ToList(); // a stable sort: registration order within an order
 			var named = new HashSet<string>();
 			foreach (var category in categories) {
 				// Always and Global share one name ("Everywhere") and one group.
-				string name = KeyCategories.Name(category);
+				string name = category.Name;
 				if (!named.Add(name)) continue;
 				var groupId = ControlId.Structural("keys:" + category.Id);
-				b.BeginGroup(groupId, GraphNodes.Group(() => KeyCategories.Name(category), searchInside: true));
+				b.BeginGroup(groupId, GraphNodes.Group(() => category.Name, searchInside: true));
 				if (b.IsExpanded(groupId)) {
-					foreach (var setting in settings.Where(s => KeyCategories.Name(s.Action.Category) == name)) {
+					foreach (var setting in settings.Where(s => s.Action.Category.Name == name)) {
 						var s = setting;
 						b.AddItem(ControlId.Structural("key:" + s.Action.Key),
 							GraphNodes.Button(() => s.Action.Label, () => screen.PushChild(new KeyOptionsScreen(screen, s)))
@@ -138,7 +146,7 @@ namespace OniAccess.Screens.ModMenu {
 		/// here, so the game never sees the Escape.</summary>
 		public const string CancelKey = "mod.capture_cancel";
 
-		public static readonly InputCategory Category = new InputCategory("mod_capture");
+		public static readonly InputCategory Category = new InputCategory("mod_capture", () => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS, inMenus: true);
 		private static readonly InputCategory[] Categories = { Category };
 
 		private readonly SettingsScreen _host;

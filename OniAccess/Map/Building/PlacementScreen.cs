@@ -14,7 +14,7 @@ namespace OniAccess.Map.Building {
 	/// take (Escape among them) is the game's.
 	/// </summary>
 	internal sealed class PlacementScreen: Screen {
-		public static readonly InputCategory Category = new InputCategory("build");
+		public static readonly InputCategory Category = new InputCategory("build", () => STRINGS.ONIACCESS.KEY_CATEGORIES.BUILD, inMenus: false);
 		private static readonly InputCategory[] Categories = { Category };
 
 		public override string Key => "Placement";
