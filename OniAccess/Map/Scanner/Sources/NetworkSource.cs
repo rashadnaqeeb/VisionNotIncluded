@@ -1,109 +1,114 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Scanner.Core;
+using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Backends {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Backend for wire/conduit segment clusters and bridge instances.
-	/// Segments are clustered; bridges are individual instances.
-	/// Both coexist within the same scanner subcategory.
+	/// The scanner's place for each utility network of the one table
+	/// (<see cref="UtilityNetworks"/>), and the walk over a network's line pieces.
 	/// </summary>
-	public class NetworkSegmentBackend: IScannerBackend, IGridConsumerBackend {
-		private List<NetworkSegmentCluster> _segments;
-		private List<BridgeInstance> _bridges;
+	internal static class ScannerNetworks {
+		public readonly struct Row {
+			public readonly UtilityType Type;
+			public readonly string Category;
+			public readonly string Subcategory;
 
-		public void SetGridData(GridScanResult grid) {
-			_segments = grid.NetworkSegments;
-			_bridges = grid.Bridges;
-		}
-
-		public IEnumerable<ScanEntry> Scan(int worldId) {
-			if (_segments != null) {
-				foreach (var cluster in _segments) {
-					string segmentName = GetSegmentName(cluster);
-					yield return new ScanEntry {
-						Cell = cluster.Cells[0],
-						Backend = this,
-						BackendData = cluster,
-						Category = cluster.ScannerCategory,
-						Subcategory = cluster.ScannerSubcategory,
-						ItemName = segmentName,
-					};
-				}
-			}
-
-			if (_bridges != null) {
-				foreach (var bridge in _bridges) {
-					string bridgeName = bridge.Go.GetComponent<KSelectable>()?.GetName()
-						?? bridge.Go.name;
-					yield return new ScanEntry {
-						Cell = bridge.Cell,
-						Backend = this,
-						BackendData = bridge,
-						Category = bridge.ScannerCategory,
-						Subcategory = bridge.ScannerSubcategory,
-						ItemName = bridgeName,
-					};
-				}
+			public Row(UtilityType type, string category, string subcategory) {
+				Type = type;
+				Category = category;
+				Subcategory = subcategory;
 			}
 		}
 
-		public bool ValidateEntry(ScanEntry entry, int cursorCell) {
-			if (entry.BackendData is BridgeInstance bridge)
-				return bridge.Go != null && !bridge.Go.IsNullOrDestroyed();
+		public static readonly Row[] Rows = {
+			new Row(UtilityNetworks.Power, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power),
+			new Row(UtilityNetworks.Liquid, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid),
+			new Row(UtilityNetworks.Gas, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas),
+			new Row(UtilityNetworks.Conveyor, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor),
+			new Row(UtilityNetworks.TravelTube, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Transport),
+			new Row(UtilityNetworks.Automation, ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Wires),
+		};
 
-			var cluster = (NetworkSegmentCluster)entry.BackendData;
-			return GridUtil.ValidateCluster(cluster.Cells, cursorCell, entry,
-				cell => IsSegmentStillPresent(cell, cluster));
-		}
-
-		public string FormatName(ScanEntry entry) {
-			if (entry.BackendData is NetworkSegmentCluster cluster) {
-				if (cluster.Cells.Count == 1) return entry.ItemName;
-				return string.Format(
-					(string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL,
-					cluster.Cells.Count, entry.ItemName);
+		/// <summary>
+		/// Every seen line piece of a network on the active world, from the game's
+		/// map of the line layer, with the id of the network it is on. Only
+		/// utility buildings count: the game also registers buildings at their
+		/// power ports on the wire layer.
+		/// </summary>
+		public static void Pieces(UtilityType type, int worldId, System.Action<int, GameObject, int> each) {
+			var manager = type.Manager;
+			foreach (var pair in Grid.ObjectLayers[(int)type.LineLayer]) {
+				int cell = pair.Key;
+				if (!TileScan.Seen(cell, worldId)) continue;
+				var building = pair.Value.GetComponent<global::Building>();
+				if (building == null || !building.Def.isUtility) continue;
+				var network = manager.GetNetworkForCell(cell);
+				if (network == null) continue;
+				each(cell, pair.Value, network.id);
 			}
-			return entry.ItemName;
+		}
+	}
+
+	/// <summary>
+	/// Networks > Power, Liquid, Gas, Conveyor and Transport, and Automation >
+	/// Wires: the runs of line pieces. All the pieces of one kind on one network
+	/// are one instance (plain wire and insulated wire on one circuit are two),
+	/// so a run joined by a bridge is one. Bridges and the other buildings of a
+	/// network are buildings, each its own entry.
+	/// </summary>
+	internal sealed class NetworkSource: SourceBase {
+		private sealed class Run {
+			public int Id;
+			public int Count;
+			public NearestCells Nearest;
+			public GameObject First;
+			public string Key;
+			public ScannerNetworks.Row Row;
 		}
 
-		private static string GetSegmentName(NetworkSegmentCluster cluster) {
-			int layer = FindSegmentLayer(cluster);
-			if (layer < 0) return cluster.PrefabId;
+		private readonly Dictionary<(int, int, string), Run> _runs = new Dictionary<(int, int, string), Run>();
+		private readonly Dictionary<int, int> _runOfCell = new Dictionary<int, int>();
 
-			foreach (int cell in cluster.Cells) {
-				var go = Grid.Objects[cell, layer];
-				if (go == null) continue;
-				var selectable = go.GetComponent<KSelectable>();
-				if (selectable != null) return selectable.GetName();
+		public override string Name => "networks";
+
+		public override bool Produces(string category) =>
+			category == ScannerTaxonomy.Categories.Networks || category == ScannerTaxonomy.Categories.Automation;
+
+		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+			int worldId = TileScan.WorldId;
+			_runs.Clear();
+			_runOfCell.Clear();
+			for (int r = 0; r < ScannerNetworks.Rows.Length; r++) {
+				var row = ScannerNetworks.Rows[r];
+				if (!request.Wants(row.Category, row.Subcategory)) continue;
+				int rowIndex = r;
+				ScannerNetworks.Pieces(row.Type, worldId, (cell, go, networkId) => {
+					string prefab = go.GetComponent<global::Building>().Def.PrefabID;
+					var key = (rowIndex, networkId, prefab);
+					if (!_runs.TryGetValue(key, out var run)) {
+						var of = ScannerNetworks.Rows[rowIndex];
+						run = new Run {
+							Id = _runs.Count + 1, Nearest = new NearestCells(request), First = go, Row = of,
+							Key = "net:" + of.Type.Key + ":" + networkId + ":" + prefab,
+						};
+						_runs[key] = run;
+					}
+					run.Count++;
+					run.Nearest.Offer(cell);
+					_runOfCell[cell] = run.Id;
+				});
 			}
-			return cluster.PrefabId;
-		}
-
-		private static int FindSegmentLayer(NetworkSegmentCluster cluster) {
-			for (int i = 0; i < Routing.NetworkLayerConfig.Types.Length; i++) {
-				var net = Routing.NetworkLayerConfig.Types[i];
-				if (net.ScannerCategory == cluster.ScannerCategory
-					&& net.ScannerSubcategory == cluster.ScannerSubcategory)
-					return (int)net.SegmentLayer;
+			foreach (var run in _runs.Values) {
+				var entry = Entry(run.Row.Category, run.Row.Subcategory, run.First.GetComponent<KSelectable>().GetName(), run.Key);
+				entry.Count = run.Count;
+				entry.Tag = run.Id;
+				run.Nearest.Apply(entry);
+				into.Add(entry);
 			}
-			return -1;
 		}
 
-		private static bool IsSegmentStillPresent(
-				int cell, NetworkSegmentCluster cluster) {
-			// Check all network segment layers for a building matching the prefab
-			for (int i = 0; i < Routing.NetworkLayerConfig.Types.Length; i++) {
-				var net = Routing.NetworkLayerConfig.Types[i];
-				if (net.ScannerCategory != cluster.ScannerCategory
-					|| net.ScannerSubcategory != cluster.ScannerSubcategory)
-					continue;
-				var go = Grid.Objects[cell, (int)net.SegmentLayer];
-				if (go == null) continue;
-				var building = go.GetComponent<Building>();
-				if (building != null && building.Def.PrefabID == cluster.PrefabId)
-					return true;
-			}
-			return false;
-		}
-
+		public override bool Covers(ScanEntry entry, ScanPos position) =>
+			_runOfCell.TryGetValue(TileScan.Cell(position), out int id) && id == entry.Tag;
 	}
 }

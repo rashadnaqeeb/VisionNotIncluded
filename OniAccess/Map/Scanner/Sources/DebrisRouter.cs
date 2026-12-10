@@ -1,4 +1,4 @@
-namespace OniAccess.Handlers.Tiles.Scanner.Routing {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
 	/// Routes pickupable items to Debris subcategories by tag priority.
 	/// Also handles exclusions (geysers, still-planted uprootables).

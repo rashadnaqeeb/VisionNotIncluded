@@ -1,103 +1,65 @@
 using System.Collections.Generic;
-using OniAccess.ConduitTracking;
-using OniAccess.Handlers.Tiles.Scanner.Routing;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.ConduitTracking;
+using OniAccess.Map.Scanner.Core;
 using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Backends {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Backend for the Warnings category: problems a sighted player spots
-	/// by their red icons. Most are the game's own status items, read off
-	/// buildings, critters and plants. The rest are network faults the
-	/// game shows no status for (Flow Conflict, overloaded circuits, mixed
-	/// wire ratings, dead batteries, pipe networks nothing drains).
-	/// A status on a pipe or wire is grouped per network so a long run
-	/// reads as one entry, and network faults are one entry per network.
+	/// Warnings: problems a sighted player spots by their red icons. Most are the
+	/// game's own status items on buildings, critters and plants. The rest are
+	/// faults of a whole network the game shows no status for (Flow Conflict, an
+	/// overloaded circuit, mixed wire ratings, a dead battery, a pipe network
+	/// nothing drains).
+	///
+	/// A status on a wire, pipe or rail piece is grouped per network, so a long
+	/// run reads as one entry; a network fault is one entry per network. Every
+	/// warning is tested on each key, and its words are read when spoken: the
+	/// game's own words for this instance, with its details filled in.
 	/// </summary>
-	public class WarningBackend: IScannerBackend, IGridConsumerBackend {
-		/// <summary>
-		/// One warning. Either on a GameObject (a building, critter or
-		/// plant) or across a set of cells (a stretch of one network).
-		/// </summary>
+	internal sealed class WarningSource: SourceBase {
 		private sealed class Warning {
-			// Groups instances into one item; free of status placeholders
-			public string Name;
-			// The warning as the game words it on this instance, with its
-			// details filled in; null to speak Name
-			public System.Func<int, string> SpokenName;
-			public GameObject Go;
-			public List<int> Cells;
-			// True while the warning still holds at the cell. For a
-			// network fault it only says the line is still there; Holds
-			// then tests the network once at the chosen cell.
-			public System.Func<int, bool> HoldsAt;
-			public System.Func<int, bool> Holds;
-			// What carries the warning, read at speech time from the cell
-			// pointed to and the number of cells the warning covers
+			/// <summary>The status's name, or the mod's: what the warning is called on the instance.</summary>
+			public System.Func<int, string> Name;
+			/// <summary>What carries it, from the cell pointed to and how many cells it covers.</summary>
 			public System.Func<int, int, string> Describe;
+			public List<int> Cells;
 		}
 
-		private static Dictionary<StatusItem, string> _buildingStatuses;
-		private static Dictionary<StatusItem, string> _lifeStatuses;
-		private Dictionary<int, List<int>>[] _networkCells;
+		private readonly List<BuildingComplete> _buildings = new List<BuildingComplete>();
+		private readonly List<Brain> _brains = new List<Brain>();
+		private readonly List<Uprootable> _plants = new List<Uprootable>();
+		private readonly List<Battery> _batteries = new List<Battery>();
+		private readonly List<StatusItem> _found = new List<StatusItem>();
+		// Per row of ScannerNetworks: the seen cells of each network, by network id.
+		private readonly Dictionary<int, List<int>>[] _networkCells = new Dictionary<int, List<int>>[ScannerNetworks.Rows.Length];
 
-		public void SetGridData(GridScanResult grid) {
-			_networkCells = grid.NetworkCells;
+		public override string Name => "warnings";
+
+		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Warnings;
+
+		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+			const string warnings = ScannerTaxonomy.Categories.Warnings;
+			if (!request.Wants(warnings)) return;
+			int worldId = TileScan.WorldId;
+			// Built on each scan: a table kept in a static outlives the game it was read from.
+			var buildingStatuses = BuildingStatuses();
+			var lifeStatuses = LifeStatuses();
+			CollectNetworkCells(worldId);
+			ScanBuildingStatuses(request, worldId, buildingStatuses, into);
+			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Living))
+				ScanLifeStatuses(request, worldId, lifeStatuses, into);
+			ScanCircuits(request, into);
+			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Power))
+				ScanBatteries(worldId, into);
+			ScanFlowNetworks(request, into);
 		}
 
-		public IEnumerable<ScanEntry> Scan(int worldId) {
-			EnsureStatusTables();
-			var warnings = new List<(Warning, string)>();
-			ScanBuildingStatuses(worldId, warnings);
-			ScanLifeStatuses(worldId, warnings);
-			ScanCircuits(warnings);
-			ScanBatteries(worldId, warnings);
-			ScanFlowNetworks(warnings);
-			foreach (var (warning, subcategory) in warnings) {
-				yield return new ScanEntry {
-					Cell = warning.Go != null
-						? Grid.PosToCell(warning.Go.transform.GetPosition())
-						: warning.Cells[0],
-					Backend = this,
-					BackendData = warning,
-					Category = ScannerTaxonomy.Categories.Warnings,
-					Subcategory = subcategory,
-					ItemName = warning.Name,
-				};
-			}
-		}
+		// ---- status items ----
 
-		public bool ValidateEntry(ScanEntry entry, int cursorCell) {
-			var warning = (Warning)entry.BackendData;
-			if (warning.Go != null) {
-				if (warning.Go.IsNullOrDestroyed()) return false;
-				int cell = Grid.PosToCell(warning.Go.transform.GetPosition());
-				if (!Grid.IsVisible(cell) || !warning.HoldsAt(cell)) return false;
-				entry.Cell = cell;
-				return true;
-			}
-			if (!GridUtil.ValidateCluster(warning.Cells, cursorCell, entry,
-					cell => Grid.IsVisible(cell) && warning.HoldsAt(cell)))
-				return false;
-			return warning.Holds == null || warning.Holds(entry.Cell);
-		}
-
-		public string FormatName(ScanEntry entry) {
-			var warning = (Warning)entry.BackendData;
-			int count = warning.Cells != null ? warning.Cells.Count : 1;
-			string name = warning.SpokenName?.Invoke(entry.Cell);
-			if (string.IsNullOrEmpty(name)) name = warning.Name;
-			return string.Format((string)STRINGS.ONIACCESS.SCANNER.WARNINGS.LABEL,
-				name, warning.Describe(entry.Cell, count));
-		}
-
-		// -------------------------------------------------------------------
-		// Status items
-		// -------------------------------------------------------------------
-
-		private static void EnsureStatusTables() {
-			if (_buildingStatuses != null) return;
+		private static Dictionary<StatusItem, string> BuildingStatuses() {
 			var b = Db.Get().BuildingStatusItems;
-			_buildingStatuses = new Dictionary<StatusItem, string> {
+			return new Dictionary<StatusItem, string> {
 				{ b.Overheated, ScannerTaxonomy.Subcategories.Damage },
 				{ b.Broken, ScannerTaxonomy.Subcategories.Damage },
 				{ b.Entombed, ScannerTaxonomy.Subcategories.Damage },
@@ -128,8 +90,11 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 				// A planter set to a seed the colony has none of
 				{ b.NoAvailableSeed, ScannerTaxonomy.Subcategories.Unconfigured },
 			};
+		}
+
+		private static Dictionary<StatusItem, string> LifeStatuses() {
 			var c = Db.Get().CreatureStatusItems;
-			_lifeStatuses = new Dictionary<StatusItem, string> {
+			return new Dictionary<StatusItem, string> {
 				{ c.WiltingDomestic, ScannerTaxonomy.Subcategories.Living },
 				{ c.Entombed, ScannerTaxonomy.Subcategories.Living },
 				{ c.Drowning, ScannerTaxonomy.Subcategories.Living },
@@ -137,127 +102,123 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 			};
 		}
 
-		private static void ScanBuildingStatuses(int worldId,
-				List<(Warning, string)> warnings) {
-			// A status on a line piece is grouped with the same status on
-			// the rest of its network, keyed by status, layer and network
+		private void ScanBuildingStatuses(ScanRequest request, int worldId, Dictionary<StatusItem, string> table, List<ScanEntry> into) {
+			// A status on a line piece joins the same status on the rest of its
+			// network: by status, layer and network.
 			var lineGroups = new Dictionary<(StatusItem, int, int), Warning>();
-			foreach (var building in Components.BuildingCompletes.GetWorldItems(worldId)) {
+			var lineEntries = new Dictionary<Warning, ScanEntry>();
+			_buildings.Clear();
+			Components.BuildingCompletes.GetWorldItems(_buildings, worldId);
+			foreach (var building in _buildings) {
 				var go = building.gameObject;
-				int cell = Grid.PosToCell(go.transform.GetPosition());
-				if (!Grid.IsVisible(cell)) continue;
-				foreach (var status in StatusesOf(go, _buildingStatuses)) {
-					string subcategory = _buildingStatuses[status];
-					if (building.Def.isUtility
-							&& TryLineNetwork(building, cell, out int layer, out int networkId)) {
+				if (!StatusesOf(go, table)) continue;
+				int cell = TileScan.CellOf(go);
+				if (!TileScan.Seen(cell, worldId)) continue;
+				foreach (var status in _found) {
+					string subcategory = table[status];
+					if (!request.Wants(ScannerTaxonomy.Categories.Warnings, subcategory)) continue;
+					if (building.Def.isUtility && TryLineNetwork(building, cell, out int layer, out int networkId)) {
 						var key = (status, layer, networkId);
 						if (!lineGroups.TryGetValue(key, out var group)) {
-							group = LineStatusWarning(status, layer);
+							var s = status;
+							int l = layer;
+							group = new Warning {
+								Name = at => ResolvedName(Grid.Objects[at, l], s),
+								Describe = (at, count) => DescribeLine(at, l, count),
+								Cells = new List<int>(),
+							};
 							lineGroups[key] = group;
-							warnings.Add((group, subcategory));
+							var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
+								"warn:" + status.Id + ":" + layer + ":" + networkId);
+							entry.Data = group;
+							lineEntries[group] = entry;
 						}
 						group.Cells.Add(cell);
 						continue;
 					}
-					warnings.Add((ObjectStatusWarning(go, status), subcategory));
+					into.Add(ObjectWarning(go, cell, status, subcategory));
 				}
 			}
+			foreach (var pair in lineEntries) into.Add(Placed(pair.Value, pair.Key.Cells, request));
 		}
 
-		private static void ScanLifeStatuses(int worldId,
-				List<(Warning, string)> warnings) {
-			foreach (var brain in Components.Brains.GetWorldItems(worldId)) {
-				if (brain.GetComponent<CreatureBrain>() == null) continue;
-				AddObjectStatuses(brain.gameObject, warnings);
-			}
-			foreach (var plant in Components.Uprootables.GetWorldItems(worldId))
-				AddObjectStatuses(plant.gameObject, warnings);
+		private void ScanLifeStatuses(ScanRequest request, int worldId, Dictionary<StatusItem, string> table, List<ScanEntry> into) {
+			_brains.Clear();
+			Components.Brains.GetWorldItems(_brains, worldId);
+			foreach (var brain in _brains)
+				if (brain.GetComponent<CreatureBrain>() != null) AddObjectStatuses(brain.gameObject, worldId, table, into);
+			_plants.Clear();
+			Components.Uprootables.GetWorldItems(_plants, worldId);
+			foreach (var plant in _plants) AddObjectStatuses(plant.gameObject, worldId, table, into);
 		}
 
-		private static void AddObjectStatuses(GameObject go,
-				List<(Warning, string)> warnings) {
-			if (!Grid.IsVisible(Grid.PosToCell(go.transform.GetPosition()))) return;
-			foreach (var status in StatusesOf(go, _lifeStatuses))
-				warnings.Add((ObjectStatusWarning(go, status), _lifeStatuses[status]));
+		private void AddObjectStatuses(GameObject go, int worldId, Dictionary<StatusItem, string> table, List<ScanEntry> into) {
+			if (!StatusesOf(go, table)) return;
+			int cell = TileScan.CellOf(go);
+			if (!TileScan.Seen(cell, worldId)) return;
+			foreach (var status in _found) into.Add(ObjectWarning(go, cell, status, table[status]));
 		}
 
-		private static List<StatusItem> StatusesOf(GameObject go,
-				Dictionary<StatusItem, string> table) {
-			var found = new List<StatusItem>();
+		// The statuses of the table an object shows, into _found. False for none.
+		private bool StatusesOf(GameObject go, Dictionary<StatusItem, string> table) {
+			_found.Clear();
 			var group = go.GetComponent<KSelectable>()?.GetStatusItemGroup();
-			if (group == null) return found;
+			if (group == null) return false;
 			var enumerator = group.GetEnumerator();
 			try {
 				while (enumerator.MoveNext()) {
 					var item = enumerator.Current.item;
-					if (table.ContainsKey(item) && !found.Contains(item))
-						found.Add(item);
+					if (table.ContainsKey(item) && !_found.Contains(item)) _found.Add(item);
 				}
 			} finally {
 				enumerator.Dispose();
 			}
-			return found;
+			return _found.Count > 0;
 		}
 
-		private static Warning ObjectStatusWarning(GameObject go, StatusItem status) {
-			return new Warning {
-				Name = PlainName(status),
-				SpokenName = _ => ResolvedName(go, status),
-				Go = go,
-				HoldsAt = _ => go.GetComponent<KSelectable>().HasStatusItem(status),
+		private ScanEntry ObjectWarning(GameObject go, int cell, StatusItem status, string subcategory) {
+			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
+				"warn:" + status.Id + ":" + go.GetInstanceID()).At(TileScan.Pos(cell));
+			entry.Data = new Warning {
+				Name = _ => ResolvedName(go, status),
 				Describe = (_, __) => go.GetComponent<KSelectable>().GetName(),
 			};
-		}
-
-		private static Warning LineStatusWarning(StatusItem status, int layer) {
-			return new Warning {
-				Name = PlainName(status),
-				SpokenName = cell => ResolvedName(Grid.Objects[cell, layer], status),
-				Cells = new List<int>(),
-				HoldsAt = cell => {
-					var piece = Grid.Objects[cell, layer];
-					return piece != null
-						&& piece.GetComponent<KSelectable>().HasStatusItem(status);
-				},
-				Describe = (cell, count) => DescribeLine(cell, layer, count),
-			};
+			return entry;
 		}
 
 		private static readonly System.Text.RegularExpressions.Regex Placeholder =
 			new System.Text.RegularExpressions.Regex(@"\{[^}]*\}");
 
 		/// <summary>
-		/// The status's name without the placeholders the game fills per
-		/// instance, such as "Growth Halted{Reasons}".
+		/// What instances of a status are grouped by: its name without the
+		/// placeholders the game fills per instance ("Growth Halted{Reasons}").
+		/// Only for grouping; what is spoken is the game's filled-in name.
 		/// </summary>
-		private static string PlainName(StatusItem status) {
-			return Placeholder.Replace(status.Name, "").Trim();
-		}
+		private static string PlainName(StatusItem status) => Placeholder.Replace(status.Name, "").Trim();
 
+		// The status as the game words it on this object, with its details filled in.
 		private static string ResolvedName(GameObject go, StatusItem status) {
+			if (go == null) return null;
 			var group = go.GetComponent<KSelectable>().GetStatusItemGroup();
 			var enumerator = group.GetEnumerator();
 			try {
 				while (enumerator.MoveNext())
-					if (enumerator.Current.item == status)
-						return enumerator.Current.GetName();
+					if (enumerator.Current.item == status) return enumerator.Current.GetName();
 			} finally {
 				enumerator.Dispose();
 			}
 			return null;
 		}
 
-		/// <summary>
-		/// The layer and network of a wire, pipe or rail piece. False for
-		/// utility buildings that are not line pieces, such as bridges.
-		/// </summary>
-		private static bool TryLineNetwork(BuildingComplete building, int cell,
-				out int layer, out int networkId) {
+		// The line layer and network of a wire, pipe or rail piece. False for
+		// utility buildings that are not on a line layer (a tube is on the
+		// Building layer).
+		private static bool TryLineNetwork(BuildingComplete building, int cell, out int layer, out int networkId) {
 			layer = (int)building.Def.ObjectLayer;
 			networkId = -1;
-			foreach (var net in NetworkLayerConfig.Types) {
-				if ((int)net.SegmentLayer != layer) continue;
-				var network = net.GetManager().GetNetworkForCell(cell);
+			foreach (var row in ScannerNetworks.Rows) {
+				if ((int)row.Type.LineLayer != layer) continue;
+				var network = row.Type.Manager.GetNetworkForCell(cell);
 				if (network == null) return false;
 				networkId = network.id;
 				return true;
@@ -265,43 +226,50 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 			return false;
 		}
 
-		// -------------------------------------------------------------------
-		// Power networks
-		// -------------------------------------------------------------------
+		// ---- networks ----
 
-		/// <summary>
-		/// The visible cells of each network on a line layer, from the
-		/// grid scan. The game keeps no cell list for a pipe network.
-		/// </summary>
-		private IEnumerable<List<int>> NetworksOn(ObjectLayer layer) {
-			for (int i = 0; i < NetworkLayerConfig.Types.Length; i++) {
-				if (NetworkLayerConfig.Types[i].SegmentLayer != layer) continue;
-				foreach (var cells in _networkCells[i].Values)
-					yield return cells;
+		// The game keeps no list of a pipe network's cells: they are gathered from
+		// its line layer, for the networks the faults are tested on.
+		private void CollectNetworkCells(int worldId) {
+			for (int r = 0; r < ScannerNetworks.Rows.Length; r++) {
+				var type = ScannerNetworks.Rows[r].Type;
+				if (type != UtilityNetworks.Power && !type.HasFlow) {
+					_networkCells[r] = null;
+					continue;
+				}
+				var byNetwork = new Dictionary<int, List<int>>();
+				ScannerNetworks.Pieces(type, worldId, (cell, go, networkId) => {
+					if (!byNetwork.TryGetValue(networkId, out var cells)) {
+						cells = new List<int>();
+						byNetwork[networkId] = cells;
+					}
+					cells.Add(cell);
+				});
+				_networkCells[r] = byNetwork;
 			}
 		}
 
-		private void ScanCircuits(List<(Warning, string)> warnings) {
+		private IEnumerable<KeyValuePair<int, List<int>>> NetworksOf(UtilityType type) {
+			for (int r = 0; r < ScannerNetworks.Rows.Length; r++)
+				if (ScannerNetworks.Rows[r].Type == type && _networkCells[r] != null)
+					return _networkCells[r];
+			return new Dictionary<int, List<int>>();
+		}
+
+		private void ScanCircuits(ScanRequest request, List<ScanEntry> into) {
+			const string warnings = ScannerTaxonomy.Categories.Warnings;
 			int layer = (int)ObjectLayer.Wire;
-			foreach (var cells in NetworksOn(ObjectLayer.Wire)) {
-
-				if (IsOverloaded(cells[0]))
-					warnings.Add((NetworkWarning(
-						(string)STRINGS.MISC.NOTIFICATIONS.CIRCUIT_OVERLOADED.NAME,
-						new List<int>(cells), layer, IsOverloaded,
-						(cell, count) => string.Format(
-							(string)STRINGS.ONIACCESS.GLANCE.WIRE_LOAD_PERCENT,
-							LoadPercent(cell))
-							+ ", " + DescribeLine(cell, layer, count)),
-						ScannerTaxonomy.Subcategories.Damage));
-
-				if (WireTypesOf(cells[0]).Count > 1)
-					warnings.Add((NetworkWarning(
-						(string)STRINGS.ONIACCESS.SCANNER.WARNINGS.MIXED_WIRES,
-						new List<int>(cells), layer,
-						cell => WireTypesOf(cell).Count > 1,
-						(cell, _) => string.Join(", ", WireTypesOf(cell))),
-						ScannerTaxonomy.Subcategories.Power));
+			foreach (var pair in NetworksOf(UtilityNetworks.Power)) {
+				var cells = pair.Value;
+				if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Damage) && IsOverloaded(cells[0]))
+					into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Damage,
+						STRINGS.MISC.NOTIFICATIONS.CIRCUIT_OVERLOADED.NAME, "overloaded:" + pair.Key, cells,
+						(cell, count) => string.Format((string)STRINGS.ONIACCESS.GLANCE.WIRE_LOAD_PERCENT, LoadPercent(cell))
+							+ ", " + DescribeLine(cell, layer, count)));
+				if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Power) && WireTypesOf(cells[0]).Count > 1)
+					into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Power,
+						STRINGS.ONIACCESS.SCANNER.WARNINGS.MIXED_WIRES, "mixed:" + pair.Key, cells,
+						(cell, _) => string.Join(", ", WireTypesOf(cell))));
 			}
 		}
 
@@ -310,27 +278,26 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 			ushort circuitId = manager.GetCircuitID(cell);
 			if (circuitId == ushort.MaxValue) return false;
 			float max = manager.GetMaxSafeWattageForCircuit(circuitId);
-			return max > 0f && manager.GetWattsUsedByCircuit(circuitId)
-				> max + TUNING.POWER.FLOAT_FUDGE_FACTOR;
+			return max > 0f && manager.GetWattsUsedByCircuit(circuitId) > max + TUNING.POWER.FLOAT_FUDGE_FACTOR;
 		}
 
 		private static int LoadPercent(int cell) {
 			var manager = Game.Instance.circuitManager;
 			ushort circuitId = manager.GetCircuitID(cell);
+			if (circuitId == ushort.MaxValue) return 0;
 			float max = manager.GetMaxSafeWattageForCircuit(circuitId);
 			if (max <= 0f) return 0;
 			return (int)(manager.GetWattsUsedByCircuit(circuitId) / max * 100f);
 		}
 
 		/// <summary>
-		/// Names of the wire and wire bridge types on the circuit at cell,
-		/// one per wattage rating, weakest first. Bridges are found where
-		/// they land on the circuit's wires.
+		/// The names of the wire and wire bridge types on the circuit at a cell,
+		/// one per wattage rating, weakest first. Bridges are found where they
+		/// land on the circuit's wires.
 		/// </summary>
 		private static List<string> WireTypesOf(int cell) {
 			var names = new List<string>();
-			if (!(Game.Instance.electricalConduitSystem.GetNetworkForCell(cell)
-					is ElectricalUtilityNetwork circuit))
+			if (!(Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) is ElectricalUtilityNetwork circuit))
 				return names;
 			var byRating = new SortedDictionary<Wire.WattageRating, string>();
 			foreach (var wire in circuit.allWires) {
@@ -339,8 +306,7 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 					byRating[wire.MaxWattageRating] = wire.GetComponent<KSelectable>().GetName();
 				int wireCell = Grid.PosToCell(wire.transform.GetPosition());
 				var bridgeGo = Grid.Objects[wireCell, (int)ObjectLayer.WireConnectors];
-				var bridge = bridgeGo != null
-					? bridgeGo.GetComponent<WireUtilityNetworkLink>() : null;
+				var bridge = bridgeGo != null ? bridgeGo.GetComponent<WireUtilityNetworkLink>() : null;
 				if (bridge != null && !byRating.ContainsKey(bridge.GetMaxWattageRating()))
 					byRating[bridge.GetMaxWattageRating()] = bridge.GetComponent<KSelectable>().GetName();
 			}
@@ -348,137 +314,99 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 			return names;
 		}
 
-		private static void ScanBatteries(int worldId, List<(Warning, string)> warnings) {
-			foreach (var battery in Components.Batteries.GetWorldItems(worldId)) {
+		private void ScanBatteries(int worldId, List<ScanEntry> into) {
+			_batteries.Clear();
+			Components.Batteries.GetWorldItems(_batteries, worldId);
+			foreach (var battery in _batteries) {
 				// Transformers carry a Battery for their input side
 				if (battery.GetComponent<PowerTransformer>() != null) continue;
+				if (battery.JoulesAvailable >= 1f) continue;
 				var go = battery.gameObject;
-				if (!Grid.IsVisible(Grid.PosToCell(go.transform.GetPosition()))) continue;
-				if (!IsDead(battery)) continue;
-				warnings.Add((new Warning {
-					Name = (string)STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY,
-					Go = go,
-					HoldsAt = _ => IsDead(battery),
+				int cell = TileScan.CellOf(go);
+				if (!TileScan.Seen(cell, worldId)) continue;
+				var entry = Entry(ScannerTaxonomy.Categories.Warnings, ScannerTaxonomy.Subcategories.Power,
+					STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY, "dead:" + go.GetInstanceID()).At(TileScan.Pos(cell));
+				entry.Data = new Warning {
+					Name = _ => STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY,
 					Describe = (_, __) => go.GetComponent<KSelectable>().GetName(),
-				}, ScannerTaxonomy.Subcategories.Power));
+				};
+				into.Add(entry);
 			}
 		}
 
-		private static bool IsDead(Battery battery) {
-			return battery.JoulesAvailable < 1f;
-		}
-
-		// -------------------------------------------------------------------
-		// Pipe and rail networks
-		// -------------------------------------------------------------------
-
-		private struct FlowNetworkType {
-			public System.Func<IUtilityNetworkMgr> GetManager;
-			public ObjectLayer Layer;
-			// Null for rails, which the game never marks with Flow Conflict
-			public System.Func<ConduitFlow> GetFlow;
-			public System.Func<string> NoIntakeName;
-		}
-
-		private static readonly FlowNetworkType[] FlowNetworks = {
-			new FlowNetworkType {
-				GetManager = () => Game.Instance.liquidConduitSystem,
-				Layer = ObjectLayer.LiquidConduit,
-				GetFlow = () => Game.Instance.liquidConduitFlow,
-				NoIntakeName = () => Db.Get().BuildingStatusItems.LiquidPipeNetworkNoSink.Name,
-			},
-			new FlowNetworkType {
-				GetManager = () => Game.Instance.gasConduitSystem,
-				Layer = ObjectLayer.GasConduit,
-				GetFlow = () => Game.Instance.gasConduitFlow,
-				NoIntakeName = () => Db.Get().BuildingStatusItems.GasPipeNetworkNoSink.Name,
-			},
-			new FlowNetworkType {
-				GetManager = () => Game.Instance.solidConduitSystem,
-				Layer = ObjectLayer.SolidConduit,
-				GetFlow = null,
-				NoIntakeName = () => (string)STRINGS.ONIACCESS.SCANNER.WARNINGS.CONVEYOR_NO_INTAKE,
-			},
-		};
-
-		private void ScanFlowNetworks(List<(Warning, string)> warnings) {
-			foreach (var type in FlowNetworks) {
-				var manager = type.GetManager();
-				int layer = (int)type.Layer;
-				foreach (var cells in NetworksOn(type.Layer)) {
-
-					if (IsIsolated(manager, cells[0]))
-						warnings.Add((NetworkWarning(
-							(string)STRINGS.ONIACCESS.SCANNER.WARNINGS.NO_INPUT_OR_OUTPUT,
-							new List<int>(cells), layer,
-							cell => IsIsolated(manager, cell),
-							(cell, count) => DescribeLine(cell, layer, count)),
-							ScannerTaxonomy.Subcategories.Plumbing));
-					else if (HasNoIntake(manager, cells[0]))
-						warnings.Add((NetworkWarning(
-							type.NoIntakeName(),
-							new List<int>(cells), layer,
-							cell => HasNoIntake(manager, cell),
-							(cell, count) => DescribeLine(cell, layer, count)),
-							ScannerTaxonomy.Subcategories.Plumbing));
-
-					if (type.GetFlow == null) continue;
-					var flow = type.GetFlow();
-					var conflicts = cells.FindAll(c => FlowRouting.IsFlowConflict(flow, c));
+		private void ScanFlowNetworks(ScanRequest request, List<ScanEntry> into) {
+			const string warnings = ScannerTaxonomy.Categories.Warnings;
+			bool plumbing = request.Wants(warnings, ScannerTaxonomy.Subcategories.Plumbing);
+			bool damage = request.Wants(warnings, ScannerTaxonomy.Subcategories.Damage);
+			foreach (var type in UtilityNetworks.Conduits) {
+				var manager = type.Manager;
+				int layer = (int)type.LineLayer;
+				foreach (var pair in NetworksOf(type)) {
+					var cells = pair.Value;
+					var network = manager.GetNetworkForCell(cells[0]) as FlowUtilityNetwork;
+					if (plumbing && network != null) {
+						if (network.sinks.Count == 0 && network.sources.Count == 0)
+							into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Plumbing,
+								STRINGS.ONIACCESS.SCANNER.WARNINGS.NO_INPUT_OR_OUTPUT, "isolated:" + type.Key + ":" + pair.Key, cells,
+								(cell, count) => DescribeLine(cell, layer, count)));
+						else if (network.sinks.Count == 0)
+							into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Plumbing,
+								NoIntakeName(type), "nointake:" + type.Key + ":" + pair.Key, cells,
+								(cell, count) => DescribeLine(cell, layer, count)));
+					}
+					// Rails are never marked with Flow Conflict.
+					if (!damage || type.FluidFlow == null) continue;
+					var conflicts = cells.FindAll(c => FlowRouting.IsFlowConflict(type, c));
 					if (conflicts.Count > 0)
-						warnings.Add((new Warning {
-							Name = (string)STRINGS.UI.OVERLAYS.CONDUITFLOW.CONFLICTED,
-							Cells = conflicts,
-							HoldsAt = c => FlowRouting.IsFlowConflict(flow, c),
-							Describe = (cell, count) => DescribeLine(cell, layer, count),
-						}, ScannerTaxonomy.Subcategories.Damage));
+						into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Damage,
+							STRINGS.UI.OVERLAYS.CONDUITFLOW.CONFLICTED, "conflict:" + type.Key + ":" + pair.Key, conflicts,
+							(cell, count) => DescribeLine(cell, layer, count)));
 				}
 			}
 		}
 
-		private static FlowUtilityNetwork FlowNetworkAt(IUtilityNetworkMgr manager, int cell) {
-			return manager.GetNetworkForCell(cell) as FlowUtilityNetwork;
+		private static string NoIntakeName(UtilityType type) {
+			if (type == UtilityNetworks.Liquid) return Db.Get().BuildingStatusItems.LiquidPipeNetworkNoSink.Name;
+			if (type == UtilityNetworks.Gas) return Db.Get().BuildingStatusItems.GasPipeNetworkNoSink.Name;
+			return STRINGS.ONIACCESS.SCANNER.WARNINGS.CONVEYOR_NO_INTAKE;
 		}
 
-		private static bool IsIsolated(IUtilityNetworkMgr manager, int cell) {
-			var network = FlowNetworkAt(manager, cell);
-			return network != null && network.sinks.Count == 0 && network.sources.Count == 0;
+		// ---- shared ----
+
+		private ScanEntry NetworkWarning(ScanRequest request, string subcategory, string name, string key, List<int> cells,
+				System.Func<int, int, string> describe) {
+			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, name, "warn:" + key);
+			entry.Data = new Warning { Name = _ => name, Describe = describe, Cells = cells };
+			return Placed(entry, cells, request);
 		}
 
-		private static bool HasNoIntake(IUtilityNetworkMgr manager, int cell) {
-			var network = FlowNetworkAt(manager, cell);
-			return network != null && network.sinks.Count == 0 && network.sources.Count > 0;
-		}
-
-		// -------------------------------------------------------------------
-		// Shared helpers
-		// -------------------------------------------------------------------
-
-		/// <summary>
-		/// A fault of a whole network. Its cells only need the line to
-		/// still be there; the fault is tested once on the network at the
-		/// cell the scanner points to.
-		/// </summary>
-		private static Warning NetworkWarning(string name, List<int> cells, int layer,
-				System.Func<int, bool> holds, System.Func<int, int, string> describe) {
-			return new Warning {
-				Name = name,
-				Cells = cells,
-				HoldsAt = cell => Grid.Objects[cell, layer] != null,
-				Holds = holds,
-				Describe = describe,
-			};
+		// A warning over several cells, at the ones nearest the reference and the origin.
+		private static ScanEntry Placed(ScanEntry entry, List<int> cells, ScanRequest request) {
+			var nearest = new NearestCells(request);
+			foreach (int cell in cells) nearest.Offer(cell);
+			nearest.Apply(entry);
+			entry.Count = cells.Count;
+			return entry;
 		}
 
 		/// <summary>"Liquid Pipe" for one cell, "12 Liquid Pipe" for more.</summary>
 		private static string DescribeLine(int cell, int layer, int count) {
 			var piece = Grid.Objects[cell, layer];
-			string name = piece != null
-				? piece.GetComponent<KSelectable>().GetName()
-				: "";
-			if (count == 1) return name;
-			return string.Format((string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL,
-				count, name);
+			string name = piece != null ? piece.GetComponent<KSelectable>().GetName() : "";
+			return AnnouncementFormatter.WithCount(count, name);
+		}
+
+		public override string FormatName(ScanEntry entry) {
+			var warning = (Warning)entry.Data;
+			int cell = TileScan.Cell(entry.Position);
+			string name = warning.Name(cell);
+			if (string.IsNullOrEmpty(name)) name = entry.ItemName;
+			return string.Format((string)STRINGS.ONIACCESS.SCANNER.WARNINGS.LABEL, name, warning.Describe(cell, entry.Count));
+		}
+
+		public override bool Covers(ScanEntry entry, ScanPos position) {
+			var cells = ((Warning)entry.Data).Cells;
+			return cells != null && cells.Contains(TileScan.Cell(position));
 		}
 	}
 }

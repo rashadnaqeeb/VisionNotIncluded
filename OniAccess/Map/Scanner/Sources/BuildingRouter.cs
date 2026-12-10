@@ -1,16 +1,16 @@
 using System.Collections.Generic;
 using OniAccess.Util;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Routing {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Routes non-tile, non-utility buildings to scanner category/subcategory.
-	/// Built once from TUNING.BUILDINGS.PLANORDER at construction time.
+	/// Where a building (not a plain tile, not a line piece) is listed. Built
+	/// once from the game's build menu (<c>TUNING.BUILDINGS.PLANORDER</c>):
 	///
-	/// Two-layer mapping:
-	///   Layer 1: prefab ID → (game category, game subcategory)
-	///   Layer 2: (game category, game subcategory) → (scanner category, scanner subcategory)
+	///   prefab id → (game category, game subcategory) → (scanner category, subcategory)
 	///
-	/// Prefab override table applied first for known routing exceptions.
+	/// The overrides come first; buildings the build menu hides (Gravitas
+	/// furniture, the printing pod) are absent from it and need them. A
+	/// building nothing routes is the caller's to place in the catch-all group.
 	/// </summary>
 	public class BuildingRouter {
 		private readonly Dictionary<string, (string category, string subcategory)> _prefabToScanner;
@@ -179,10 +179,8 @@ namespace OniAccess.Handlers.Tiles.Scanner.Routing {
 			BuildMap();
 		}
 
-		/// <summary>
-		/// Returns (category, subcategory) for the given building prefab ID.
-		/// Returns null values if the building is unmapped.
-		/// </summary>
+		/// <summary>(category, subcategory) for a building's prefab id, or nulls when
+		/// the tables do not know it.</summary>
 		public (string category, string subcategory) Route(string prefabId) {
 			if (_prefabToScanner.TryGetValue(prefabId, out var dest))
 				return dest;
@@ -216,7 +214,7 @@ namespace OniAccess.Handlers.Tiles.Scanner.Routing {
 					}
 
 					Log.Warn($"BuildingRouter: unmapped building '{buildingPrefabId}' " +
-						$"in game category '{gameCategoryStr}' > '{gameSubcategory}'");
+						$"in game category '{gameCategoryStr}' > '{gameSubcategory}': listed under Buildings > Other");
 				}
 			}
 

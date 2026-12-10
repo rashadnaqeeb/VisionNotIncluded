@@ -1,65 +1,69 @@
 using System.Collections.Generic;
+using OniAccess.Map.Scanner.Core;
+using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Backends {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Backend for constructed tiles (Solids > Tiles, plus routed exceptions
-	/// like FarmTile → Buildings > Farming). Receives pre-clustered data
-	/// from GridScanner.
+	/// Solids > Tiles: contiguous built tiles of one kind, named by the tile's
+	/// own name. Read from the game's map of the FoundationTile and LadderTile
+	/// layers. Only plain tiles (<c>isKAnimTile</c>, not a utility) are here:
+	/// doors, farm tiles, ladders and the other functional tiles share the layer
+	/// and are listed as buildings.
 	/// </summary>
-	public class TileClusterBackend: IScannerBackend, IGridConsumerBackend {
-		private List<TileCluster> _clusters;
+	internal sealed class TileSource: SourceBase {
+		private static readonly int[] Layers = { (int)ObjectLayer.FoundationTile, (int)ObjectLayer.LadderTile };
 
-		public void SetGridData(GridScanResult grid) {
-			_clusters = grid.Tiles;
-		}
+		private readonly CellSetFlood _flood = new CellSetFlood();
+		private readonly Dictionary<int, int> _keys = new Dictionary<int, int>();
+		private readonly Dictionary<int, GameObject> _objects = new Dictionary<int, GameObject>();
+		private readonly Dictionary<GameObject, string> _prefabOf = new Dictionary<GameObject, string>();
+		private readonly Dictionary<string, int> _prefabKeys = new Dictionary<string, int>();
+		private readonly List<string> _prefabs = new List<string>();
 
-		public IEnumerable<ScanEntry> Scan(int worldId) {
-			if (_clusters == null) yield break;
-			foreach (var cluster in _clusters) {
-				string tileName = GetTileName(cluster);
-				yield return new ScanEntry {
-					Cell = cluster.Cells[0],
-					Backend = this,
-					BackendData = cluster,
-					Category = cluster.Category,
-					Subcategory = cluster.Subcategory,
-					ItemName = tileName,
-				};
+		public override string Name => "tiles";
+
+		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Solids;
+
+		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+			if (!request.Wants(ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles)) return;
+			int worldId = TileScan.WorldId;
+			_keys.Clear();
+			_objects.Clear();
+			_prefabOf.Clear();
+			_prefabKeys.Clear();
+			_prefabs.Clear();
+			foreach (int layer in Layers) {
+				foreach (var pair in Grid.ObjectLayers[layer]) {
+					int cell = pair.Key;
+					if (_keys.ContainsKey(cell) || !TileScan.Seen(cell, worldId)) continue;
+					string prefab = PlainTile(pair.Value);
+					if (prefab == null) continue;
+					if (!_prefabKeys.TryGetValue(prefab, out int key)) {
+						_prefabs.Add(prefab);
+						key = _prefabs.Count;
+						_prefabKeys[prefab] = key;
+					}
+					_keys[cell] = key;
+					_objects[cell] = pair.Value;
+				}
 			}
+			_flood.Run(request, _keys, (run, cells) => {
+				string name = _objects[run.Start].GetComponent<KSelectable>().GetName();
+				var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles,
+					name, "tile:" + _prefabs[run.Key - 1] + ":" + run.Start);
+				into.Add(entry);
+			});
 		}
 
-		public bool ValidateEntry(ScanEntry entry, int cursorCell) {
-			var cluster = (TileCluster)entry.BackendData;
-			return GridUtil.ValidateCluster(cluster.Cells, cursorCell, entry,
-				cell => IsTileStillPresent(cell, cluster.PrefabId));
+		// The prefab of a plain tile, or null for anything else on the layer.
+		private string PlainTile(GameObject go) {
+			if (_prefabOf.TryGetValue(go, out string prefab)) return prefab;
+			var building = go.GetComponent<global::Building>();
+			prefab = building != null && building.Def.isKAnimTile && !building.Def.isUtility ? building.Def.PrefabID : null;
+			_prefabOf[go] = prefab;
+			return prefab;
 		}
 
-		public string FormatName(ScanEntry entry) {
-			var cluster = (TileCluster)entry.BackendData;
-			if (cluster.Cells.Count == 1) return entry.ItemName;
-			return string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL,
-				cluster.Cells.Count, entry.ItemName);
-		}
-
-		private static string GetTileName(TileCluster cluster) {
-			foreach (int cell in cluster.Cells) {
-				var go = Grid.Objects[cell, (int)ObjectLayer.FoundationTile]
-					?? Grid.Objects[cell, (int)ObjectLayer.LadderTile];
-				if (go == null) continue;
-				var selectable = go.GetComponent<KSelectable>();
-				if (selectable != null) return selectable.GetName();
-			}
-			return cluster.PrefabId;
-		}
-
-		private static bool IsTileStillPresent(int cell, string expectedPrefabId) {
-			var go = Grid.Objects[cell, (int)ObjectLayer.FoundationTile]
-				?? Grid.Objects[cell, (int)ObjectLayer.LadderTile];
-			if (go == null) return false;
-			var building = go.GetComponent<Building>();
-			return building != null && building.Def.PrefabID == expectedPrefabId;
-		}
-
+		public override bool Covers(ScanEntry entry, ScanPos position) => _flood.ClusterAt(TileScan.Cell(position)) == entry.Tag;
 	}
 }

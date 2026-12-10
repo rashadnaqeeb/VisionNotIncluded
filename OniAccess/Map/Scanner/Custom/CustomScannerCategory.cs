@@ -6,15 +6,14 @@ namespace OniAccess.Map.Scanner {
 	/// category/subcategory filters that sorts ahead of the built-in
 	/// categories in the scan cycle. Persisted with the mod's settings (the key
 	/// <c>scanner.custom_categories</c>, which the import of the 1.8.2 settings
-	/// file fills; see <c>LegacyImport</c>)
-	/// , so a player's preferred scan scopes follow
-	/// them to every colony. Public get and set properties, named as 1.8.2 saved them.
+	/// file fills; see <c>LegacyImport</c>), so a player's preferred scan scopes
+	/// follow them to every colony. Public get and set properties, named as
+	/// 1.8.2 saved them.
 	/// </summary>
 	public class CustomScannerCategory {
 		/// <summary>
-		/// Stable identifier (GUID). Survives renames and serves as the
-		/// snapshot category's Name key so cycle position is preserved across
-		/// rebuilds and two categories never collide.
+		/// Stable identifier (GUID). Survives renames and is the category's key
+		/// in the scan cycle, so two categories never collide.
 		/// </summary>
 		public string Id { get; set; }
 

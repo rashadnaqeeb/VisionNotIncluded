@@ -1,45 +1,43 @@
 using System.Collections.Generic;
+using OniAccess.Map.Scanner.Core;
 using UnityEngine;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Backends {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Backend for the Geysers category. Iterates Components.Geysers and
-	/// Components.GeothermalVents, subcategorized by geyser shape.
+	/// Geysers by what they give, and geothermal vents. A geyser or vent still
+	/// buried (an <c>Uncoverable</c> not yet dug out) is not listed. Oil
+	/// reservoirs, Thermal Gas Fissures and Tidal Springs are entities, not
+	/// geysers: each is found by the attach point its tamer building uses.
+	/// The name is the one the player gave, else the game's.
 	/// </summary>
-	public class GeyserBackend: IScannerBackend {
+	internal sealed class GeyserSource: SourceBase {
+		private readonly List<BuildingAttachPoint> _points = new List<BuildingAttachPoint>();
 
-		public IEnumerable<ScanEntry> Scan(int worldId) {
-			foreach (var geyser in Components.Geysers.GetItems(worldId)) {
-				var go = geyser.gameObject;
-				int cell = Grid.PosToCell(go.transform.GetPosition());
-				if (!Grid.IsVisible(cell)) continue;
-				var uncoverable = go.GetComponent<Uncoverable>();
-				if (uncoverable != null && !uncoverable.IsUncovered) continue;
-				yield return MakeEntry(go, cell, ShapeSubcategory(geyser));
-			}
+		public override string Name => "geysers";
 
-			foreach (var vent in Components.GeothermalVents.GetItems(worldId)) {
-				var go = vent.gameObject;
-				int cell = Grid.PosToCell(go.transform.GetPosition());
-				if (!Grid.IsVisible(cell)) continue;
-				var uncoverable = go.GetComponent<Uncoverable>();
-				if (uncoverable != null && !uncoverable.IsUncovered) continue;
-				yield return MakeEntry(go, cell, ScannerTaxonomy.Subcategories.Geothermal);
-			}
+		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Geysers;
 
-			// Oil reservoirs, Thermal Gas Fissures, and Tidal Springs are
-			// IEntityConfig, not IBuildingConfig, so they aren't in
-			// Components.Geysers or Components.BuildingCompletes. Each
-			// registers a BuildingAttachPoint for its tamer building, which
-			// is how we find them.
-			foreach (var attachPoint in Components.BuildingAttachPoints.GetWorldItems(worldId)) {
-				string subcategory = HardpointSubcategory(attachPoint);
-				if (subcategory == null) continue;
-				var go = attachPoint.gameObject;
-				int cell = Grid.PosToCell(go.transform.GetPosition());
-				if (!Grid.IsVisible(cell)) continue;
-				yield return MakeEntry(go, cell, subcategory);
+		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+			int worldId = TileScan.WorldId;
+			foreach (var geyser in Components.Geysers.GetItems(worldId))
+				Add(geyser.gameObject, ShapeSubcategory(geyser), worldId, request, into);
+			foreach (var vent in Components.GeothermalVents.GetItems(worldId))
+				Add(vent.gameObject, ScannerTaxonomy.Subcategories.Geothermal, worldId, request, into);
+			_points.Clear();
+			Components.BuildingAttachPoints.GetWorldItems(_points, worldId);
+			foreach (var point in _points) {
+				string subcategory = HardpointSubcategory(point);
+				if (subcategory != null) Add(point.gameObject, subcategory, worldId, request, into);
 			}
+		}
+
+		private void Add(GameObject go, string subcategory, int worldId, ScanRequest request, List<ScanEntry> into) {
+			if (!request.Wants(ScannerTaxonomy.Categories.Geysers, subcategory)) return;
+			int cell = TileScan.CellOf(go);
+			if (!TileScan.Seen(cell, worldId)) return;
+			var uncoverable = go.GetComponent<Uncoverable>();
+			if (uncoverable != null && !uncoverable.IsUncovered) return;
+			into.Add(ObjectEntry(go, cell, ScannerTaxonomy.Categories.Geysers, subcategory, NameOf(go)));
 		}
 
 		private static string HardpointSubcategory(BuildingAttachPoint attachPoint) {
@@ -48,55 +46,29 @@ namespace OniAccess.Handlers.Tiles.Scanner.Backends {
 				var type = points[i].attachableType;
 				if (type == GameTags.OilWell)
 					return ScannerTaxonomy.Subcategories.Liquid;
-				// Thermal Gas Fissure (emits natural gas, Marine Drill attaches)
+				// Thermal Gas Fissure: natural gas; the Marine Drill attaches
 				if (type == GameTags.UnderwaterVentDrill)
 					return ScannerTaxonomy.Subcategories.Gas;
-				// Tidal Spring (breathes liquid, Tidal Turbine attaches)
+				// Tidal Spring: the Tidal Turbine attaches
 				if (type == GameTags.ReefGenerator)
 					return ScannerTaxonomy.Subcategories.Liquid;
 			}
 			return null;
 		}
 
-		public bool ValidateEntry(ScanEntry entry, int cursorCell) {
-			var go = (GameObject)entry.BackendData;
-			if (go == null || go.IsNullOrDestroyed()) return false;
-			var uncoverable = go.GetComponent<Uncoverable>();
-			if (uncoverable != null && !uncoverable.IsUncovered) return false;
-			return Grid.IsVisible(entry.Cell);
-		}
-
-		public string FormatName(ScanEntry entry) {
-			var go = (GameObject)entry.BackendData;
-			return GetGeyserName(go) ?? entry.ItemName;
-		}
-
-		private ScanEntry MakeEntry(GameObject go, int cell, string subcategory) {
-			string name = GetGeyserName(go) ?? go.name;
-			return new ScanEntry {
-				Cell = cell,
-				Backend = this,
-				BackendData = go,
-				Category = ScannerTaxonomy.Categories.Geysers,
-				Subcategory = subcategory,
-				ItemName = name,
-			};
-		}
-
 		private static string ShapeSubcategory(Geyser geyser) {
 			switch (geyser.configuration.geyserType.shape) {
-				case GeyserConfigurator.GeyserShape.Gas: return ScannerTaxonomy.Subcategories.Gas;
 				case GeyserConfigurator.GeyserShape.Liquid: return ScannerTaxonomy.Subcategories.Liquid;
 				case GeyserConfigurator.GeyserShape.Molten: return ScannerTaxonomy.Subcategories.Molten;
 				default: return ScannerTaxonomy.Subcategories.Gas;
 			}
 		}
 
-		private static string GetGeyserName(GameObject go) {
+		private static string NameOf(GameObject go) {
 			var userNameable = go.GetComponent<UserNameable>();
 			if (userNameable != null && !string.IsNullOrEmpty(userNameable.savedName))
 				return userNameable.savedName;
-			return go.GetComponent<KSelectable>()?.GetName();
+			return go.GetComponent<KSelectable>().GetName();
 		}
 	}
 }

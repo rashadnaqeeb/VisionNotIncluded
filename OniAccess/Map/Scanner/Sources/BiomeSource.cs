@@ -1,48 +1,37 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Scanner.Core;
 using ProcGen;
 
-namespace OniAccess.Handlers.Tiles.Scanner.Backends {
+namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
-	/// Backend for Zones > Biomes. Receives pre-clustered biome zones
-	/// from GridScanner. Each contiguous same-ZoneType region is one instance.
+	/// Zones > Biomes: contiguous seen cells of one biome, spoken with the game's
+	/// own name for it ("Sandstone Biome", or "12 Sandstone Biome"). A zone the
+	/// game has no name for (Crystal Caverns, a rocket's interior) reads as its
+	/// zone type with the mod's "{0} Biome".
 	/// </summary>
-	public class BiomeBackend: IScannerBackend, IGridConsumerBackend {
-		private List<BiomeCluster> _clusters;
+	internal sealed class BiomeSource: SourceBase {
+		private readonly GridFlood _flood = new GridFlood();
 
-		public void SetGridData(GridScanResult grid) {
-			_clusters = grid.Biomes;
+		public override string Name => "biomes";
+
+		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
+
+		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes)) return;
+			var zones = World.Instance.zoneRenderData;
+			_flood.Run(request, cell => (int)zones.GetSubWorldZoneType(cell) + 1, null, run => {
+				var zone = (SubWorld.ZoneType)(run.Key - 1);
+				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes,
+					NameOf(zone), "biome:" + zone + ":" + run.Start);
+				into.Add(entry);
+			});
 		}
 
-		public IEnumerable<ScanEntry> Scan(int worldId) {
-			if (_clusters == null) yield break;
-			foreach (var cluster in _clusters) {
-				yield return new ScanEntry {
-					Cell = cluster.Cells[0],
-					Backend = this,
-					BackendData = cluster,
-					Category = ScannerTaxonomy.Categories.Zones,
-					Subcategory = ScannerTaxonomy.Subcategories.Biomes,
-					ItemName = cluster.DisplayName,
-				};
-			}
-		}
+		private static string NameOf(SubWorld.ZoneType zone) =>
+			BiomeNameResolver.GetGameName(zone)
+			?? string.Format((string)STRINGS.ONIACCESS.SCANNER.BIOME_NAME, BiomeNameResolver.GetName(zone));
 
-		public bool ValidateEntry(ScanEntry entry, int cursorCell) {
-			var cluster = (BiomeCluster)entry.BackendData;
-			return GridUtil.ValidateCluster(cluster.Cells, cursorCell, entry,
-				cell => World.Instance.zoneRenderData.GetSubWorldZoneType(cell)
-					== cluster.ZoneType);
-		}
-
-		public string FormatName(ScanEntry entry) {
-			var cluster = (BiomeCluster)entry.BackendData;
-			string name = string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.BIOME_NAME, cluster.DisplayName);
-			if (cluster.Cells.Count == 1) return name;
-			return string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL,
-				cluster.Cells.Count, name);
-		}
-
+		public override bool Covers(ScanEntry entry, ScanPos position) => _flood.ClusterAt(TileScan.Cell(position)) == entry.Tag;
 	}
 }

@@ -1,206 +1,179 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OniAccess.Map.Scanner.Core;
 using OniAccess.Util;
 
-namespace OniAccess.Handlers.Tiles.Scanner {
+namespace OniAccess.Map.Scanner.Custom {
 	/// <summary>
-	/// CRUD and selector logic for user-defined custom scanner categories,
-	/// backed by the global mod config. The selector-mutation rules
-	/// (Apply*/IsSelected) are pure functions over a single category so they
-	/// can be tested without the config layer; the id-keyed wrappers find the
-	/// category, apply the rule, and persist.
+	/// The player's own scanner categories: reading, changing and saving them,
+	/// and the rules of their selectors. They are the player's settings, not the
+	/// game's state, and are kept in the mod's settings (one setting holding the
+	/// list, in the shape 1.8.2 saved it). Every change is saved at once and
+	/// counts from the next scanner key.
 	///
-	/// Selectors are user configuration, not live game state, so persisting
-	/// them is correct: the never-cache rule covers game data, which the
-	/// scanner still re-queries through its backends on every rebuild.
+	/// The rules (<see cref="ApplyAll"/>, <see cref="ApplySub"/>, the keyword rules)
+	/// are pure functions over one category.
 	/// </summary>
 	public static class CustomCategoryStore {
-		private static List<CustomScannerCategory> All {
-			get {
-				// A YAML load that bypasses field initializers can leave this
-				// null; heal it so every caller sees a list.
-				if (ConfigManager.Config.CustomScannerCategories == null)
-					ConfigManager.Config.CustomScannerCategories =
-						new List<CustomScannerCategory>();
-				return ConfigManager.Config.CustomScannerCategories;
+		/// <summary>Where the list is kept: read and write the whole list.</summary>
+		public interface IBacking {
+			List<CustomScannerCategory> Load();
+			void Save(List<CustomScannerCategory> categories);
+		}
+
+		internal static IBacking Backing;
+
+		private static List<CustomScannerCategory> Load() {
+			var list = Backing.Load() ?? new List<CustomScannerCategory>();
+			foreach (var c in list) {
+				if (c.Selectors == null) c.Selectors = new List<CustomSelector>();
+				if (c.Keywords == null) c.Keywords = new List<string>();
 			}
+			return list;
 		}
 
 		// ===== Queries =====
 
-		/// <summary>All categories, sorted alphabetically by name. A copy, so
-		/// the live list's creation order is left undisturbed.</summary>
+		/// <summary>Every category, by name without regard to case: the order of the
+		/// category cycle and the manager's list.</summary>
 		public static List<CustomScannerCategory> GetAll() =>
-			All.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
+			Load().OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToList();
 
-		public static CustomScannerCategory Find(string id) =>
-			All.FirstOrDefault(c => c.Id == id);
+		public static CustomScannerCategory Find(string id) => Load().FirstOrDefault(c => c.Id == id);
 
-		// ===== Category mutation =====
+		/// <summary>The categories as the scanner's core takes them, in cycle order.</summary>
+		public static List<ScanCustomDef> Definitions() {
+			var defs = new List<ScanCustomDef>();
+			foreach (var c in GetAll()) {
+				var def = new ScanCustomDef { Key = KeyOf(c.Id), Name = c.Name ?? "" };
+				foreach (var s in c.Selectors) def.Selectors.Add(new ScanSelector { Category = s.Category, Subcategory = s.Subcategory });
+				def.Keywords.AddRange(c.Keywords);
+				defs.Add(def);
+			}
+			return defs;
+		}
+
+		/// <summary>A custom category's key in the category cycle.</summary>
+		public static string KeyOf(string id) => "custom:" + id;
+
+		/// <summary>"Custom category N" with the lowest N no category is named.</summary>
+		public static string NextDefaultName() {
+			var names = new HashSet<string>(Load().Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
+			for (int n = 1; ; n++) {
+				string name = string.Format((string)STRINGS.ONIACCESS.CUSTOM_CATEGORY.DEFAULT_NAME, n);
+				if (!names.Contains(name)) return name;
+			}
+		}
+
+		// ===== Changing one category =====
+
+		private static bool Change(string id, string what, Action<CustomScannerCategory> change) {
+			var list = Load();
+			var category = list.FirstOrDefault(c => c.Id == id);
+			if (category == null) {
+				Log.Warn("CustomCategoryStore." + what + ": unknown id " + id);
+				return false;
+			}
+			change(category);
+			Backing.Save(list);
+			return true;
+		}
 
 		public static CustomScannerCategory Add(string name) {
-			var category = new CustomScannerCategory {
-				Id = Guid.NewGuid().ToString("N"),
-				Name = name,
-			};
-			All.Add(category);
-			ConfigManager.Save();
+			var list = Load();
+			var category = new CustomScannerCategory { Id = Guid.NewGuid().ToString("N"), Name = name };
+			list.Add(category);
+			Backing.Save(list);
 			return category;
 		}
 
-		/// <summary>Returns false (no-op) when the id is unknown, so the editor
-		/// never announces a rename that didn't happen.</summary>
-		public static bool Rename(string id, string newName) {
-			var category = Find(id);
-			if (category == null) {
-				Log.Warn($"CustomCategoryStore.Rename: unknown id {id}");
-				return false;
-			}
-			category.Name = newName;
-			ConfigManager.Save();
-			return true;
-		}
+		/// <summary>False, and nothing changes, for an id that is gone: the editor
+		/// never says a rename happened that did not.</summary>
+		public static bool Rename(string id, string newName) => Change(id, "Rename", c => c.Name = newName);
 
-		/// <summary>Returns false (no-op) when the id is unknown, so the editor
-		/// never announces a delete that didn't happen.</summary>
+		/// <summary>False for an id that is gone.</summary>
 		public static bool Delete(string id) {
-			int removed = All.RemoveAll(c => c.Id == id);
-			if (removed == 0) {
-				Log.Warn($"CustomCategoryStore.Delete: unknown id {id}");
+			var list = Load();
+			if (list.RemoveAll(c => c.Id == id) == 0) {
+				Log.Warn("CustomCategoryStore.Delete: unknown id " + id);
 				return false;
 			}
-			ConfigManager.Save();
+			Backing.Save(list);
 			return true;
 		}
 
-		// ===== Keyword mutation =====
+		public enum KeywordResult { Added, Blank, Duplicate, Gone }
 
-		/// <summary>This category's search keywords, never null.</summary>
-		public static IReadOnlyList<string> GetKeywords(string id) {
-			var c = Find(id);
-			if (c == null) return new string[0];
-			if (c.Keywords == null) c.Keywords = new List<string>();
-			return c.Keywords;
+		/// <summary>Add a keyword, trimmed. A blank one, or one already there without
+		/// regard to case, is refused.</summary>
+		public static KeywordResult AddKeyword(string id, string keyword) {
+			var result = KeywordResult.Gone;
+			Change(id, "AddKeyword", c => result = ApplyAddKeyword(c, keyword));
+			return result;
 		}
 
-		/// <summary>Add a keyword, trimmed. Returns false (no-op) for a blank
-		/// keyword or one already present (case-insensitive), so the editor never
-		/// grows duplicate subcategories and can avoid a false "added"
-		/// confirmation.</summary>
-		public static bool AddKeyword(string id, string keyword) {
-			var c = Find(id);
-			if (c == null) {
-				Log.Warn($"CustomCategoryStore.AddKeyword: unknown id {id}");
-				return false;
-			}
-			if (c.Keywords == null) c.Keywords = new List<string>();
+		public static KeywordResult ApplyAddKeyword(CustomScannerCategory c, string keyword) {
 			keyword = keyword.Trim();
-			if (keyword.Length == 0) return false;
+			if (keyword.Length == 0) return KeywordResult.Blank;
 			if (c.Keywords.Any(k => string.Equals(k, keyword, StringComparison.OrdinalIgnoreCase)))
-				return false;
+				return KeywordResult.Duplicate;
 			c.Keywords.Add(keyword);
-			ConfigManager.Save();
-			return true;
+			return KeywordResult.Added;
 		}
 
-		public static void RemoveKeyword(string id, string keyword) {
-			var c = Find(id);
-			if (c == null) {
-				Log.Warn($"CustomCategoryStore.RemoveKeyword: unknown id {id}");
-				return;
-			}
-			if (c.Keywords == null) return;
-			int removed = c.Keywords.RemoveAll(
-				k => string.Equals(k, keyword, StringComparison.OrdinalIgnoreCase));
-			if (removed > 0) ConfigManager.Save();
-		}
+		/// <summary>Remove a keyword, without regard to case.</summary>
+		public static void RemoveKeyword(string id, string keyword) =>
+			Change(id, "RemoveKeyword", c => c.Keywords.RemoveAll(k => string.Equals(k, keyword, StringComparison.OrdinalIgnoreCase)));
 
-		// ===== Selector mutation (id-keyed wrappers) =====
+		public static void SetAll(string id, string category, bool on) => Change(id, "SetAll", c => ApplyAll(c, category, on));
 
-		public static bool IsAll(string id, string category) {
-			var c = Find(id);
-			return c != null && IsAllSelected(c, category);
-		}
+		public static void SetSub(string id, string category, string subcategory, bool on) =>
+			Change(id, "SetSub", c => ApplySub(c, category, subcategory, on));
 
-		public static bool IsSub(string id, string category, string subcategory) {
-			var c = Find(id);
-			return c != null && IsSubSelected(c, category, subcategory);
-		}
+		// ===== The selector rules =====
 
-		public static void SetAll(string id, string category, bool on) {
-			var c = Find(id);
-			if (c == null) {
-				Log.Warn($"CustomCategoryStore.SetAll: unknown id {id}");
-				return;
-			}
-			ApplyAll(c, category, on);
-			ConfigManager.Save();
-		}
+		/// <summary>Whether the whole category ("all") is selected.</summary>
+		public static bool IsAllSelected(CustomScannerCategory c, string category) =>
+			c.Selectors.Any(s => s.Category == category && s.Subcategory == ScanTaxonomy.All);
 
-		public static void SetSub(string id, string category, string subcategory, bool on) {
-			var c = Find(id);
-			if (c == null) {
-				Log.Warn($"CustomCategoryStore.SetSub: unknown id {id}");
-				return;
-			}
-			ApplySub(c, category, subcategory, on);
-			ConfigManager.Save();
-		}
-
-		// ===== Pure selector logic (testable without the config layer) =====
-
-		/// <summary>True when the category's whole-category ("all") selector
-		/// is set.</summary>
-		public static bool IsAllSelected(CustomScannerCategory c, string category) {
-			return c.Selectors.Any(s =>
-				s.Category == category && s.Subcategory == ScannerTaxonomy.Subcategories.All);
-		}
-
-		/// <summary>A named sub reads checked when its own selector is set OR
-		/// when the whole-category selector supersedes it.</summary>
+		/// <summary>A named subcategory reads on when its own selector is set, or the
+		/// whole category's.</summary>
 		public static bool IsSubSelected(CustomScannerCategory c, string category, string subcategory) {
 			if (IsAllSelected(c, category)) return true;
 			return c.Selectors.Any(s => s.Category == category && s.Subcategory == subcategory);
 		}
 
-		/// <summary>Setting "all" drops every named selector for the category
-		/// (the whole category supersedes them); clearing it removes the
-		/// "all" selector, leaving the category with nothing selected.</summary>
+		/// <summary>The whole category on replaces its named selectors; off clears the
+		/// category.</summary>
 		public static void ApplyAll(CustomScannerCategory c, string category, bool on) {
 			c.Selectors.RemoveAll(s => s.Category == category);
-			if (on)
-				c.Selectors.Add(new CustomSelector {
-					Category = category,
-					Subcategory = ScannerTaxonomy.Subcategories.All,
-				});
+			if (on) c.Selectors.Add(new CustomSelector { Category = category, Subcategory = ScanTaxonomy.All });
 		}
 
 		/// <summary>
-		/// Toggling a named sub while "all" is on first expands the whole
-		/// category into its explicit named subs (each implicitly on), then
-		/// applies this one toggle, so the visual stays truthful: the user has
-		/// dropped from "the whole category" to "these named subs". Otherwise
-		/// it just adds or removes this sub's selector.
+		/// One named subcategory on or off. While the whole category is on, it is
+		/// first spelled out as every named subcategory, then the one toggle
+		/// applies, so what reads on stays true: the player has gone from "the
+		/// whole category" to "these subcategories".
 		/// </summary>
 		public static void ApplySub(CustomScannerCategory c, string category, string subcategory, bool on) {
 			if (IsAllSelected(c, category)) {
-				var named = ScannerTaxonomy.NamedSubcategories(category);
-				// The expansion below can only reproduce subs the taxonomy
-				// knows; an unknown sub (hand-edited or post-update config)
-				// would be dropped without trace, so surface it.
-				if (System.Array.IndexOf(named, subcategory) < 0)
-					Log.Warn($"CustomCategoryStore.ApplySub: subcategory '{subcategory}' "
-						+ $"not in taxonomy for '{category}', toggle dropped");
+				var def = ScannerSources.Taxonomy.Find(category);
+				var named = new List<string>();
+				if (def != null) foreach (var sub in def.Subcategories) named.Add(sub.Key);
+				// The spelling out can only reproduce subcategories the taxonomy
+				// knows; one it does not would be dropped without a trace.
+				if (!named.Contains(subcategory))
+					Log.Warn("CustomCategoryStore.ApplySub: subcategory '" + subcategory
+						+ "' is not in the taxonomy for '" + category + "', toggle dropped");
 				c.Selectors.RemoveAll(s => s.Category == category);
 				foreach (var sub in named) {
 					bool keep = sub == subcategory ? on : true;
-					if (keep)
-						c.Selectors.Add(new CustomSelector { Category = category, Subcategory = sub });
+					if (keep) c.Selectors.Add(new CustomSelector { Category = category, Subcategory = sub });
 				}
 				return;
 			}
-
 			bool present = c.Selectors.Any(s => s.Category == category && s.Subcategory == subcategory);
 			if (on && !present)
 				c.Selectors.Add(new CustomSelector { Category = category, Subcategory = subcategory });

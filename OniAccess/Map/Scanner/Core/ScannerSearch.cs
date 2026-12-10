@@ -1,81 +1,46 @@
 using System;
-using System.Collections.Generic;
 using OniAccess.Util;
 
-namespace OniAccess.Handlers.Tiles.Scanner {
+namespace OniAccess.Map.Scanner.Core {
+	/// <summary>
+	/// How a typed word is matched against names: by the scanner's search, by
+	/// the keywords of the player's own categories, and by the cluster map's
+	/// search, so all three agree on what matches and how well.
+	///
+	/// Case and diacritics do not count, and link markup is stripped from the
+	/// name. A name matches when it starts with the word (rank 0), when the word
+	/// is a whole word later in it (rank 1), or when a later word starts with it
+	/// (rank 2). Lower ranks come first.
+	/// </summary>
 	public static class ScannerSearch {
-		/// <summary>
-		/// A reusable name matcher for a single query. Normalizes the query once
-		/// (lowercase + diacritic strip) at construction, then ranks item names
-		/// against it. Shared by the tile scanner search, the cluster map search,
-		/// and custom-category keyword subcategories so all three agree on what
-		/// counts as a match, how it ranks, and that link formatting is stripped.
-		/// </summary>
-		internal readonly struct NameMatcher {
+		/// <summary>One word, normalized once, ranked against many names.</summary>
+		public readonly struct NameMatcher {
 			private readonly string _query;
 
 			public NameMatcher(string query) {
 				_query = NormalizeForMatch(query);
 			}
 
-			/// <summary>Rank a raw item name: strips link formatting and
-			/// normalizes the name before matching.</summary>
+			/// <summary>The rank of a raw name, or -1 for no match.</summary>
 			public int Match(string itemName) => MatchPlain(PlainForMatch(itemName));
 
-			/// <summary>Rank a name already passed through <see cref="PlainForMatch"/>,
-			/// so a caller matching many names against one query can strip and
-			/// normalize each distinct name just once.</summary>
+			/// <summary>The rank of a name already passed through <see cref="PlainForMatch"/>.</summary>
 			public int MatchPlain(string plainName) => MatchNormalized(plainName, _query);
 		}
 
-		/// <summary>
-		/// Filter scanner entries by query, remapping each match into a synthetic
-		/// "Search" category whose subcategory is the entry's original category.
-		/// </summary>
-		public static List<ScanEntry> Filter(List<ScanEntry> allEntries, string query) {
-			var results = new List<ScanEntry>();
-			var matcher = new NameMatcher(query);
-
-			foreach (var entry in allEntries) {
-				int sortKey = matcher.Match(entry.ItemName);
-				if (sortKey < 0) continue;
-
-				results.Add(new ScanEntry {
-					Cell = entry.Cell,
-					Backend = entry.Backend,
-					BackendData = entry.BackendData,
-					ItemName = entry.ItemName,
-					Category = (string)STRINGS.ONIACCESS.SCANNER.CATEGORIES.SEARCH,
-					Subcategory = entry.Category,
-					SortKey = sortKey,
-				});
-			}
-
-			return results;
-		}
-
-		/// <summary>Strip link formatting then normalize an item name for matching
-		/// (lowercase + diacritic strip).</summary>
-		internal static string PlainForMatch(string itemName) =>
-			NormalizeForMatch(STRINGS.UI.StripLinkFormatting(itemName));
+		/// <summary>A name with its link markup stripped, lowercased and without diacritics.</summary>
+		public static string PlainForMatch(string itemName) =>
+			NormalizeForMatch(STRINGS.UI.StripLinkFormatting(itemName ?? ""));
 
 		private static string NormalizeForMatch(string s) =>
 			StringUtil.RemoveDiacritics(s.ToLowerInvariant());
 
-		/// <summary>
-		/// Rank a raw item name against a raw query, normalizing both. The simple
-		/// primitive for matching a single name (and the test seam); the per-entry
-		/// loops use <see cref="NameMatcher"/> so the query normalizes only once.
-		/// Does not strip link formatting.
-		/// </summary>
+		/// <summary>The rank of a raw name against a raw word, both normalized here.
+		/// Link markup is not stripped.</summary>
 		internal static int MatchSortKey(string itemName, string query) =>
 			MatchNormalized(NormalizeForMatch(itemName), NormalizeForMatch(query));
 
-		/// <summary>
-		/// Returns sort key (0=string prefix, 1=whole word at word boundary,
-		/// 2=word-start at word boundary) or -1 for no match. Both arguments must
-		/// already be normalized. Scans all positions to find the best (lowest) key.
-		/// </summary>
+		// Both arguments already normalized. Every position is tried for the best rank.
 		private static int MatchNormalized(string name, string query) {
 			if (name.StartsWith(query, StringComparison.Ordinal))
 				return 0;
@@ -88,9 +53,8 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 
 				if (pos > 0 && name[pos - 1] == ' ') {
 					int end = pos + query.Length;
-					if (end >= name.Length || name[end] == ' ') {
-						return 1; // whole word — can't improve past prefix
-					}
+					if (end >= name.Length || name[end] == ' ')
+						return 1; // a whole word: only a prefix ranks better
 					if (best < 0) best = 2;
 				}
 

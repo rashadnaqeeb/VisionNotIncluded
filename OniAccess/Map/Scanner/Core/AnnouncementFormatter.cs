@@ -1,58 +1,25 @@
-namespace OniAccess.Handlers.Tiles.Scanner {
+namespace OniAccess.Map.Scanner.Core {
 	/// <summary>
-	/// Static methods for building scanner speech strings.
-	/// Distance is exact tile offset from cursor, vertical first then horizontal.
+	/// The scanner's lines: "{name}, {distance}, {i} of {n}", with the detail
+	/// (an element's mass) after the distance, and no distance on the reference
+	/// place itself. The count is always spoken: it says how many there are.
 	/// </summary>
 	public static class AnnouncementFormatter {
-		public static string FormatEntityInstance(
-			string name, int cursorCell, int targetCell, int index, int count,
-			string massInfo = null) {
-			string distance = FormatDistance(cursorCell, targetCell);
-			string position = string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.INSTANCE_OF, index, count);
-			if (massInfo != null) {
-				if (distance.Length > 0)
-					return string.Format(
-						(string)STRINGS.ONIACCESS.SCANNER.INSTANCE_WITH_DISTANCE_MASS,
-						name, distance, massInfo, position);
-				return string.Format(
-					(string)STRINGS.ONIACCESS.SCANNER.INSTANCE_NO_DISTANCE_MASS,
-					name, massInfo, position);
+		public static string FormatInstance(string name, string distance, string detail, int index, int count) {
+			string position = string.Format((string)STRINGS.ONIACCESS.SCANNER.INSTANCE_OF, index, count);
+			bool hasDistance = !string.IsNullOrEmpty(distance);
+			if (!string.IsNullOrEmpty(detail)) {
+				return hasDistance
+					? string.Format((string)STRINGS.ONIACCESS.SCANNER.INSTANCE_WITH_DISTANCE_MASS, name, distance, detail, position)
+					: string.Format((string)STRINGS.ONIACCESS.SCANNER.INSTANCE_NO_DISTANCE_MASS, name, detail, position);
 			}
-			if (distance.Length > 0)
-				return string.Format(
-					(string)STRINGS.ONIACCESS.SCANNER.INSTANCE_WITH_DISTANCE,
-					name, distance, position);
-			return string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.INSTANCE_NO_DISTANCE,
-				name, position);
+			return hasDistance
+				? string.Format((string)STRINGS.ONIACCESS.SCANNER.INSTANCE_WITH_DISTANCE, name, distance, position)
+				: string.Format((string)STRINGS.ONIACCESS.SCANNER.INSTANCE_NO_DISTANCE, name, position);
 		}
 
-		public static string FormatClusterInstance(
-			int tileCount, string name, int cursorCell, int targetCell,
-			int index, int count) {
-			if (tileCount == 1)
-				return FormatEntityInstance(name, cursorCell, targetCell, index, count);
-			string label = string.Format(
-				(string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL, tileCount, name);
-			return FormatEntityInstance(label, cursorCell, targetCell, index, count);
-		}
-
-		public static string FormatOrderClusterInstance(
-			int tileCount, string orderType, string targetName,
-			int cursorCell, int targetCell, int index, int count) {
-			string label;
-			if (tileCount == 1)
-				label = string.Format(
-					(string)STRINGS.ONIACCESS.SCANNER.ORDER_LABEL,
-					orderType, targetName);
-			else
-				label = string.Format(
-					(string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_LABEL,
-					tileCount, orderType, targetName);
-			return FormatEntityInstance(label, cursorCell, targetCell, index, count);
-		}
-
-		// FormatDistance is in OniAccess/Game/GridDistance.cs.
+		/// <summary>A name with its count where it covers more than one place: "12 Sandstone".</summary>
+		public static string WithCount(int count, string name) =>
+			count > 1 ? string.Format((string)STRINGS.ONIACCESS.SCANNER.CLUSTER_LABEL, count, name) : name;
 	}
 }
