@@ -95,7 +95,10 @@ namespace OniAccess.Map.Tools {
 
 		private static void Start(ToolMode mode) {
 			Current = mode;
-			mode.FromToolbar = ToolMenu.Instance.currentlySelectedTool != null;
+			// The tool menu can keep a selection after its tool has gone, so the
+			// selection must be this tool.
+			var chosen = ToolMenu.Instance.currentlySelectedTool;
+			mode.FromToolbar = chosen != null && chosen.toolName == mode.Tool.name;
 			mode.Started();
 			if (_pickModeFirst != null && _pickModeFirst == mode.Tool.GetType()) {
 				_pickModeFirst = null;
