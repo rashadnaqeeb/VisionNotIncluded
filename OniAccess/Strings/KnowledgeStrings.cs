@@ -40,6 +40,16 @@ namespace STRINGS {
 			public static LocString CANCEL_HELP = "Cancel selected research";
 			// {0} = current points (float), {1} = required points (float), {2} = research type name
 			public static LocString PROGRESS_ENTRY = "{0} of {1} {2}";
+			// Tree grid. {0} = tier number (int); techs of tier 1 need no other tech
+			public static LocString TIER_FMT = "Tier {0}";
+			// {0} = comma-joined names of the techs or skills this one leads to
+			public static LocString LEADS_TO_FMT = "leads to {0}";
+			// Title of the list of prerequisites to go to, when there are several
+			public static LocString PREREQUISITES = "Prerequisites";
+			// Title of the list of techs or skills this one leads to, when there are several
+			public static LocString LEADS_TO = "Leads to";
+			public static LocString HELP_PREREQUISITES = "Go to a prerequisite";
+			public static LocString HELP_LEADS_TO = "Go to what this leads to";
 		}
 
 		// Skills screen (duplicant skills, hats, boosters)
