@@ -359,6 +359,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - For D1, unused: `SKILLS.BOOSTER_HINT`, `BOOSTER_HELP`.
 - F1's `rewrite-f1-s4items` (text filter key names, world generation's "complete" before the load, the dispatcher cleared on a scene load) is held until T1 confirms it.
 - Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S4, S5, S6. In progress S7, X1. Held: F1's crash dialog reader, background launch and S4 items. Follow-ups awaiting T1: M1, M3, M4, E1.
+- Merged since (rewrite 9ac5677c, 1142 tests): K1's `DropDown` without a selected label, `GraphNodes.Group(label, foundByName: true)` and `Press.Enabled` counting a switched-off component as disabled (4d0c1f6f); E1's follow-up, passed by T1: the event history is the Shift+N menu's second part (Shift+L and its screen are gone, Shift+N opens with nothing standing), standing notifications are said again after the mod is switched on, a whole-world history line clicks the world selector's row, arrivals are counted from the game's panel (that last one awaits T1).
+  - For R1: the world selector click lives in E1's file and in K3's W list; one `WorldList` method both call would be cleaner.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
