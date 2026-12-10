@@ -168,15 +168,19 @@ namespace OniAccess.UI {
 		/// the sort now is, read from <paramref name="sort"/>, is spoken: "column, sorted high to
 		/// low", "sorted low to high" or "sort cleared".
 		/// </summary>
-		public static NodeVtable SortHeader(Func<string> column, Func<SheetSort> sort, System.Action press) => new NodeVtable {
+		/// <param name="alphabetical">The column holds names, not amounts: the order is said as
+		/// "A to Z" and "Z to A".</param>
+		public static NodeVtable SortHeader(Func<string> column, Func<SheetSort> sort, System.Action press, bool alphabetical = false) => new NodeVtable {
 			ControlType = ControlTypes.SortHeader,
 			Announcements = new[] { GraphNodes.LabelPart(column) },
 			SearchText = column,
 			OnActivate = press,
 			StateText = () => {
 				switch (sort()) {
-					case SheetSort.Descending: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_DESC_FMT, column());
-					case SheetSort.Ascending: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_ASC_FMT, column());
+					case SheetSort.Descending:
+						return string.Format(alphabetical ? STRINGS.ONIACCESS.TABLE.SORT_ZA_FMT : STRINGS.ONIACCESS.TABLE.SORT_DESC_FMT, column());
+					case SheetSort.Ascending:
+						return string.Format(alphabetical ? STRINGS.ONIACCESS.TABLE.SORT_AZ_FMT : STRINGS.ONIACCESS.TABLE.SORT_ASC_FMT, column());
 					default: return string.Format(STRINGS.ONIACCESS.TABLE.SORT_CLEARED_FMT, column());
 				}
 			},
@@ -341,6 +345,20 @@ namespace OniAccess.UI {
 		private string Header(int col)
 			=> _columns != null && col - 1 >= 0 && col - 1 < _columns.Length ? _columns[col - 1] : null;
 
+		/// <summary>
+		/// The identity of a cell of a row declared with an object: for
+		/// <see cref="GraphBuilder.SetStart"/> and <see cref="Navigation.FocusNode"/>, where a
+		/// screen wants focus on one row's cell. <paramref name="keyPrefix"/> is the sheet's own
+		/// (its constructor's), <paramref name="column"/> 0 for the row's primary cell. To follow
+		/// a row without knowing the sheet or the column, use <see cref="Navigation.FocusRow"/>.
+		/// </summary>
+		public static ControlId CellId(string keyPrefix, object rowRef, int column) =>
+			ControlId.Structural(new RowCellKey(keyPrefix, rowRef, column));
+
+		/// <summary>The object of the row a node is a cell of, or null for a node that is no
+		/// cell of a row declared with one.</summary>
+		public static object RowObject(GraphNode node) => (node?.Vtable.RowKey as RowCellKey)?.Row;
+
 		// A cell of a row keyed by its object: the sheet's prefix, the object, and the column.
 		// The object compares by reference (see Row), except strings and structs, which compare by value.
 		private sealed class RowCellKey: IEquatable<RowCellKey> {
@@ -348,6 +366,8 @@ namespace OniAccess.UI {
 			private readonly object _row;
 			private readonly int _col;
 			private readonly bool _byValue;
+
+			public object Row => _row;
 
 			public RowCellKey(string prefix, object row, int col) {
 				_prefix = prefix;

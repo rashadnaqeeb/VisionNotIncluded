@@ -94,6 +94,13 @@ namespace OniAccess.Tests.Controls {
 		}
 
 		[Fact]
+		public void ATooltipThatBeginsWithTheLabelOnALineOfItsOwnKeepsOnlyTheRest() {
+			// As the game wrote it, line breaks and all: the button's name in bold, then what it does.
+			Assert.Equal("Returns all priorities to their defaults",
+				GraphAnnouncer.NovelTooltip("Reset Priorities", "<b>Reset Priorities</b>\n\nReturns all priorities to their defaults.", ", "));
+		}
+
+		[Fact]
 		public void ForLineReviewEachSentenceIsItsOwn() {
 			Assert.Equal("b. c", GraphAnnouncer.NovelTooltip("a", "a. b. c.", ". "));
 		}

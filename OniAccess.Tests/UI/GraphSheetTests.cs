@@ -158,6 +158,61 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AScreenCanFocusARowByItsObjectKeepingTheColumn() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Bubbles", Job = "9" }, new Dupe { Name = "Camille", Job = "2" } };
+			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes) });
+			_nav.Press("ui.right");
+			_nav.Press("ui.right");
+			_nav.Take();
+			Navigation.FocusRow(dupes[2], byKey: true); // the column focus is in
+			_nav.Tick();
+			Assert.Equal(new[] { "KeyAnswer: Camille, 3" }, _nav.Take());
+			Navigation.FocusRow(dupes[0], column: 1);
+			_nav.Tick();
+			Assert.Equal(new[] { "LiveChange: Ada, Digging, 5" }, _nav.Take());
+			// A row that is not there leaves focus where it is.
+			Navigation.FocusRow(new Dupe { Name = "Nobody" });
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void ATableCanStartOnARowsCell() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Bubbles", Job = "9" } };
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					Jobs(b, dupes);
+					b.SetStart(GraphSheet.CellId("jobs", dupes[1], 2));
+				},
+			});
+			Assert.Equal(new[] { "ScreenChange: Priorities, Bubbles, Cooking, 3" }, _nav.Take());
+		}
+
+		[Fact]
+		public void AKeyThatChangesWhatTheLineIsAboutReadsItAgainInFull() {
+			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" } };
+			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes) });
+			_nav.Press("ui.right");
+			_nav.Take();
+			dupes[0].Job = "8";
+			Assert.True(Navigation.ReadFocused("Terra"));
+			Assert.Equal(new[] { "KeyAnswer: Terra, Ada, Digging, 8" }, _nav.Take());
+			_nav.Tick(0.6f);
+			Assert.Empty(_nav.Take()); // the change was just read
+		}
+
+		[Fact]
+		public void AColumnOfNamesSaysItsSortInLetters() {
+			var sort = SheetSort.Ascending;
+			var header = GraphSheet.SortHeader(() => "Name", () => sort, () => { }, alphabetical: true);
+			Assert.Equal("Name, sorted A to Z", header.StateText());
+			sort = SheetSort.Descending;
+			Assert.Equal("Name, sorted Z to A", header.StateText());
+			sort = SheetSort.None;
+			Assert.Equal("Name, sort cleared", header.StateText());
+		}
+
+		[Fact]
 		public void ATableSearchedByRowsKeepsTheColumn() {
 			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Farah", Job = "9" } };
 			_nav = new NavKit(new TestScreen { Content = b => Jobs(b, dupes) });
