@@ -14,6 +14,7 @@ What `release.sh <version>` does, in order: preflight checks; builds the Loadsto
 - On `main`, working tree clean, `main` equal to `origin/main`, `gh auth status` succeeds. release.sh checks all of these and stops otherwise; do not stash or discard the user's changes to get past it.
 - The Loadstone checkout is `../loadstone` beside this repo unless `LOADSTONE_DIR` points elsewhere. It should be on `master` and up to date (`git -C ../loadstone fetch` then `git -C ../loadstone status`). The CLI built from it writes the release manifest, so a feature branch could produce a manifest that released Loadstone clients refuse. If it is behind or on another branch, ask the user before pulling or switching it: it is their checkout.
 - `./test.sh` should pass.
+- `sync-translations.py --check`, which release.sh runs, compares the repo's template with the one the game generated on its last launch. If the game last ran another build (an older checkout, the published release), the check fails although the repo is in sync: launch the game once with this checkout's build (`scripts/run-game.sh`, then close it) before releasing.
 - `minimumSupportedBuild` in `OniAccess/mod_info.yaml` should be the game build the release compiles against, the number in `~/oni-rig/GAME-BUILD.txt` (`U60-766861` is `766861`). If they differ, tell the user before releasing.
 
 ## Phase 1 - changelog
