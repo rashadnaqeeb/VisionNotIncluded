@@ -34,8 +34,9 @@ namespace OniAccess.Dev {
 	///
 	/// The driver's actions stay silent for the player: any request other than
 	/// the read-only ones sets <see cref="DriverQuiet"/>, which mutes the mod's
-	/// speech output (the /speech ring still gets every line), and a physical key
-	/// press clears it. It starts set, since the driver launched the game.
+	/// speech output (the /speech ring still gets every line) and everything the
+	/// game plays (<see cref="DevAudioMute"/>), and a physical key press or click
+	/// clears it. It starts set, since the driver launched the game.
 	///
 	/// While the server is enabled the game survives errors: <see cref="CrashGuard"/>
 	/// keeps the crash reporter's dialog away, and the errors are read with /log.
@@ -86,6 +87,10 @@ namespace OniAccess.Dev {
 		private bool _focused;
 		private volatile bool _quit;
 		private volatile bool _driverQuiet = true;
+		private readonly DevAudioMute _audio = new DevAudioMute();
+		// The mute flags as the last frame left them, for /health, which must
+		// answer when the main thread does not.
+		private volatile string _audioMuted = "no";
 
 		/// <summary>True once the server is listening. Module code uses it to skip
 		/// dev-only hooks in a normal Debug run.</summary>
@@ -166,6 +171,7 @@ namespace OniAccess.Dev {
 				_http = new DevHttpServer(_port, HandleRequest);
 				_http.Start();
 				Enabled = true;
+				HoldAudio(); // before the first frame, if FMOD is already up
 				Log.Info($"Dev server on http://127.0.0.1:{_port} (gate: {how})");
 			} catch (Exception e) {
 				// Dev-only infrastructure: the player's session is unaffected, the
@@ -192,6 +198,7 @@ namespace OniAccess.Dev {
 			_focused = UnityEngine.Application.isFocused;
 			// Key injection patches GetKeyDown and GetKey only, so anyKeyDown is the hardware.
 			if (_driverQuiet && UnityEngine.Input.anyKeyDown) _driverQuiet = false;
+			HoldAudio();
 
 			// Only the jobs queued before this frame run now; one queued during the
 			// pump waits for the next frame, which lets a route let one frame pass
@@ -304,7 +311,12 @@ namespace OniAccess.Dev {
 				if (b == "on") _driverQuiet = true;
 				else if (b == "off") _driverQuiet = false;
 				else if (b != "") return "[bad request] body: on | off (empty reports)\n";
-				return "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n";
+				// On the main thread, so that the reply is what the audio flags say after the change.
+				return OnMain(() => {
+					HoldAudio();
+					return "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n"
+						+ "audio muted: " + _audioMuted + "\n";
+				});
 			}
 
 			if (route == "/quit" && method == "POST") {
@@ -350,6 +362,13 @@ namespace OniAccess.Dev {
 			return job.Result;
 		}
 
+		// The game's audio follows the speech mute: silent while the driver has
+		// the game, back the frame the player presses a key or clicks.
+		private void HoldAudio() {
+			_audio.Tick(_driverQuiet);
+			_audioMuted = _audio.Describe();
+		}
+
 		private string Health() {
 			long last = Interlocked.Read(ref _lastPumpTicks);
 			double ago = last == 0 ? -1 : (System.DateTime.UtcNow.Ticks - last) / 10000.0;
@@ -361,6 +380,7 @@ namespace OniAccess.Dev {
 				+ "window focused: " + (_focused ? "yes" : "no") + "\n"
 				+ "module: " + (ModuleLoader.CurrentAssembly != null ? "gen " + ModuleLoader.Generation + " " + ModuleLoader.CurrentAssembly.GetName().Name : "none") + "\n"
 				+ "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n"
+				+ "audio muted: " + _audioMuted + "\n"
 				+ "crash guard: " + (CrashGuard.Installed ? "on, errors do not end the session" : "off") + "\n"
 				+ "errors logged: " + _errors.Next + " (GET /log?level=error)\n"
 				+ "eval assemblies: " + _evaluator.Compiles + " (never unloaded; restart the game when this reaches tens of thousands)\n"
