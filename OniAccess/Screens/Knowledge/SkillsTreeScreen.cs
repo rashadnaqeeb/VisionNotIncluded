@@ -246,14 +246,24 @@ namespace OniAccess.Screens.Knowledge {
 			return null;
 		}
 
-		// AssignableSlotInstance.Unassign on the slot the game's decrement button means to empty,
-		// called directly: that button tests its condition the wrong way round and does nothing
-		// (an allowed call, see the rulings). Then the game's own refresh of its booster panel,
-		// as its slot icons do after the same call.
+		// Empty the slot the game's decrement button means to (that button tests its condition
+		// the wrong way round and does nothing). The game's own control for one slot is the
+		// slot's icon on its booster bar, which unassigns that slot and refreshes the panel:
+		// it is pressed. Where the bar does not show the slot's icon, what the icon does is
+		// called directly: AssignableSlotInstance.Unassign and the panel's refresh (an allowed
+		// call, see the rulings).
 		private static void Unassign(SkillsScreen view, MinionIdentity minion, Tag tag) {
 			int slot = SkillsHelper.SlotToUnassign(minion, tag);
 			if (slot < 0) return;
-			minion.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots[slot].GetAssignableSlotInstance().Unassign();
+			var icon = slot < view.boosterSlotIcons.Count
+				? view.boosterSlotIcons[slot].transform.GetChild(0).GetComponent<MultiToggle>() : null;
+			var slots = minion.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots;
+			if (icon != null && Press.Shown(icon) && Press.Enabled(icon)) {
+				Press.Click(icon);
+				if (slots[slot].assignedUpgradeComponent == null) return;
+				Util.Log.Warn("Skills: the booster bar's slot icon did not unassign slot " + slot + "; unassigning directly");
+			}
+			slots[slot].GetAssignableSlotInstance().Unassign();
 			view.RefreshBoosters();
 		}
 

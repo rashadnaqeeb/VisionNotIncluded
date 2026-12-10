@@ -370,18 +370,21 @@ namespace OniAccess.Screens.Knowledge {
 			public HashSet<string> SuppressedRows;
 		}
 
+		// The game's building definitions by their codex entry id, which is the prefab id in
+		// upper case. The definitions are made once when the game loads and never change.
+		private static Dictionary<string, BuildingDef> s_buildingsByEntryId;
+
+		private static Dictionary<string, BuildingDef> BuildingsByEntryId() {
+			if (s_buildingsByEntryId != null) return s_buildingsByEntryId;
+			var map = new Dictionary<string, BuildingDef>();
+			foreach (var def in Assets.BuildingDefs) map[def.PrefabID.ToUpperInvariant()] = def;
+			return s_buildingsByEntryId = map;
+		}
+
 		/// <summary>The conversion summary for a building article, or null when the
 		/// article is not a building or the building has no element converter.</summary>
 		internal static ConverterSummary GetConverterSummary(string entryId) {
-			// Codex entry ids are upper case; prefab ids are not.
-			BuildingDef buildingDef = null;
-			foreach (var def in Assets.BuildingDefs) {
-				if (def.PrefabID.ToUpperInvariant() == entryId) {
-					buildingDef = def;
-					break;
-				}
-			}
-			if (buildingDef == null) return null;
+			if (entryId == null || !BuildingsByEntryId().TryGetValue(entryId, out var buildingDef)) return null;
 
 			var converters = buildingDef.BuildingComplete.GetComponents<ElementConverter>();
 			if (converters == null || converters.Length == 0) return null;

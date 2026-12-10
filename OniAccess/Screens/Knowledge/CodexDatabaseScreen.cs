@@ -72,7 +72,23 @@ namespace OniAccess.Screens.Knowledge {
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
 		public override object InitialFocusStop => CategoriesStop;
 
+		// The codex's layout for this opening of the screen (see CodexTree).
+		private CodexTree _tree;
+
+		// The layout, with what shows read afresh. Kept only once the game has made its
+		// navigator, which it does the first time the codex shows an article.
+		private CodexTree Tree() {
+			if (_tree == null) {
+				var tree = new CodexTree(View);
+				if (View.entryButtons.Count == 0) return tree;
+				_tree = tree;
+			}
+			_tree.Refresh();
+			return _tree;
+		}
+
 		public override void OnPush() {
+			_tree = null;
 			base.OnPush();
 			// Opened to an article (the game opens the codex and then the article in one
 			// frame): start on it. Opened by its hotkey: start on the categories. The game
@@ -195,7 +211,7 @@ namespace OniAccess.Screens.Knowledge {
 		private void BuildCategories(GraphBuilder b) {
 			b.BeginStop(CategoriesStop);
 			b.PushContext(STRINGS.ONIACCESS.CODEX.CATEGORIES_TAB);
-			var tree = new CodexTree();
+			var tree = Tree();
 			foreach (var category in tree.TopCategories()) {
 				var top = category;
 				var id = CategoryId(top);
@@ -285,7 +301,7 @@ namespace OniAccess.Screens.Knowledge {
 		/// groups it is in; the top of the list when the article is not in it (HOME).</summary>
 		private void RevealArticle() {
 			string target = View.activeEntryID;
-			var tree = new CodexTree();
+			var tree = Tree();
 			var path = new List<ControlId>();
 			foreach (var top in tree.TopCategories()) {
 				var id = CategoryId(top);
@@ -363,7 +379,8 @@ namespace OniAccess.Screens.Knowledge {
 				return;
 			}
 			Press.Sound("HUD_Click_Open");
-			PushChild(new CodexLinkMenu(this, links));
+			LinkList.Open(this, () => string.Format(STRINGS.ONIACCESS.CODEX.LINK_MENU, links.Count), links,
+				link => string.IsNullOrEmpty(link.Text) ? link.Id : link.Text, link => "codex.link:" + link.Id, link => Follow(link.Id));
 		}
 
 		/// <summary>
