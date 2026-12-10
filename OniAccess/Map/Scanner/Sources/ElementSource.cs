@@ -39,18 +39,18 @@ namespace OniAccess.Map.Scanner.Sources {
 			|| category == ScannerTaxonomy.Categories.Gases;
 
 		public override void Scan(ScanRequest request, List<ScanEntry> into) {
-			bool solids = request.Wants(ScannerTaxonomy.Categories.Solids);
 			bool liquids = request.Wants(ScannerTaxonomy.Categories.Liquids);
 			bool gases = request.Wants(ScannerTaxonomy.Categories.Gases);
 			// Tiles are not element clusters: a request for Solids > Tiles alone reads no cell.
-			bool solidElements = solids && WantsAnySolidElement(request);
+			bool solidElements = WantsAnySolidElement(request);
 			if (!solidElements && !liquids && !gases) return;
 
 			var elements = ElementLoader.elements;
 			if (_wanted.Length != elements.Count) _wanted = new bool[elements.Count];
+			// Only the elements of the subcategories asked for are read.
 			for (int i = 0; i < elements.Count; i++) {
-				var e = elements[i];
-				_wanted[i] = e.IsSolid ? solidElements : e.IsLiquid ? liquids : gases;
+				Route(elements[i], out string category, out string subcategory);
+				_wanted[i] = request.Wants(category, subcategory);
 			}
 			MarkFoundation();
 
@@ -67,7 +67,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					var cluster = Finish(run.Id, element, false);
 					Route(element, out string category, out string subcategory);
 					if (!request.Wants(category, subcategory)) return;
-					var entry = RunEntry(run, category, subcategory, element.name, "element:" + element.id + ":" + run.Start);
+					var entry = RunEntry(run, category, subcategory, element.name, "element:" + run.Key + ":" + run.Start);
 					entry.Data = cluster;
 					into.Add(entry);
 				});
@@ -86,7 +86,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					string subcategory = ElementRouter.GetSolidSubcategory(element);
 					if (!request.Wants(ScannerTaxonomy.Categories.Solids, subcategory)) return;
 					var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory,
-						ElementFormat.FormatBackwallName(element), "backwall:" + element.id + ":" + run.Start);
+						ElementFormat.FormatBackwallName(element), "backwall:" + run.Key + ":" + run.Start);
 					entry.Data = cluster;
 					into.Add(entry);
 				});

@@ -91,7 +91,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					string target = BoxTarget(type, cells);
 					var order = new Order { Type = type, Target = target };
 					var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-						ItemName(type, target), "order:" + type.Kind + ":" + run.Start);
+						ItemName(type, target), "order:" + (int)type.Kind + ":" + run.Start);
 					entry.Data = order;
 					into.Add(entry);
 				});
@@ -138,7 +138,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				foreach (int cell in cells) _distinct.Add(_sameObjects[cell]);
 				string target = _sameObjects[run.Start].GetComponent<KSelectable>().GetName();
 				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-					ItemName(type, target), "order:" + type.Kind + ":" + kind.Prefab + ":" + run.Start);
+					ItemName(type, target), "order:" + (int)type.Kind + ":" + kind.Prefab + ":" + run.Start);
 				entry.Count = _distinct.Count;
 				entry.Data = new Order { Type = type, Target = target };
 				into.Add(entry);
@@ -190,7 +190,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!TileScan.Seen(cell, worldId)) return;
 			string target = go.GetComponent<KSelectable>().GetName();
 			var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-				ItemName(type, target), "order:" + type.Kind + ":" + go.GetInstanceID()).At(TileScan.Pos(cell));
+				ItemName(type, target), "order:" + (int)type.Kind + ":" + go.GetInstanceID()).At(TileScan.Pos(cell));
 			entry.Data = new Order { Type = type, Target = target };
 			into.Add(entry);
 		}
