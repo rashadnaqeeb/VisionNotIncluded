@@ -23,7 +23,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			_flood.Run(request, cell => (int)zones.GetSubWorldZoneType(cell) + 1, null, run => {
 				var zone = (SubWorld.ZoneType)(run.Key - 1);
 				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes,
-					NameOf(zone), "biome:" + run.Key + ":" + run.Start);
+					NameOf(zone), new ScanKey("biome", run.Key, run.Start));
 				into.Add(entry);
 			});
 		}

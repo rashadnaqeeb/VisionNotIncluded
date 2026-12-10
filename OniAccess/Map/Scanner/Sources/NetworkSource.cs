@@ -55,6 +55,10 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// are one instance (plain wire and insulated wire on one circuit are two),
 	/// so a run joined by a bridge is one. Bridges and the other buildings of a
 	/// network are buildings, each its own entry.
+	///
+	/// A run is known again by its row, its kind of piece and its lowest cell,
+	/// not by the network's id: the game numbers its networks afresh whenever
+	/// any line of that type changes.
 	/// </summary>
 	internal sealed class NetworkSource: SourceBase {
 		private sealed class Run {
@@ -62,12 +66,14 @@ namespace OniAccess.Map.Scanner.Sources {
 			public int Count;
 			public NearestCells Nearest;
 			public GameObject First;
-			public string Key;
-			public ScannerNetworks.Row Row;
+			public string Prefab;
+			public int RowIndex;
+			public int Lowest = int.MaxValue;
 		}
 
 		private readonly Dictionary<(int, int, string), Run> _runs = new Dictionary<(int, int, string), Run>();
-		private readonly Dictionary<int, int> _runOfCell = new Dictionary<int, int>();
+		// A cell can hold a piece of each row (a wire crossing a pipe): by row and cell.
+		private readonly Dictionary<(int, int), int> _runOfCell = new Dictionary<(int, int), int>();
 
 		public override string Name => "networks";
 
@@ -86,28 +92,28 @@ namespace OniAccess.Map.Scanner.Sources {
 					string prefab = go.GetComponent<global::Building>().Def.PrefabID;
 					var key = (rowIndex, networkId, prefab);
 					if (!_runs.TryGetValue(key, out var run)) {
-						var of = ScannerNetworks.Rows[rowIndex];
-						run = new Run {
-							Id = _runs.Count + 1, Nearest = new NearestCells(request), First = go, Row = of,
-							Key = "net:" + of.Type.Key + ":" + networkId + ":" + prefab,
-						};
+						run = new Run { Id = _runs.Count + 1, Nearest = new NearestCells(request), First = go, Prefab = prefab, RowIndex = rowIndex };
 						_runs[key] = run;
 					}
 					run.Count++;
 					run.Nearest.Offer(cell);
-					_runOfCell[cell] = run.Id;
+					if (cell < run.Lowest) run.Lowest = cell;
+					_runOfCell[(rowIndex, cell)] = run.Id;
 				});
 			}
 			foreach (var run in _runs.Values) {
-				var entry = Entry(run.Row.Category, run.Row.Subcategory, run.First.GetComponent<KSelectable>().GetName(), run.Key);
+				var row = ScannerNetworks.Rows[run.RowIndex];
+				var entry = Entry(row.Category, row.Subcategory, run.First.GetComponent<KSelectable>().GetName(),
+					new ScanKey("net", run.RowIndex, run.Lowest, run.Prefab));
 				entry.Count = run.Count;
 				entry.Tag = run.Id;
+				entry.Data = run;
 				run.Nearest.Apply(entry);
 				into.Add(entry);
 			}
 		}
 
 		public override bool Covers(ScanEntry entry, ScanPos position) =>
-			_runOfCell.TryGetValue(TileScan.Cell(position), out int id) && id == entry.Tag;
+			_runOfCell.TryGetValue((((Run)entry.Data).RowIndex, TileScan.Cell(position)), out int id) && id == entry.Tag;
 	}
 }
