@@ -77,6 +77,8 @@ namespace OniAccess.Tests.Speech {
 		// A key hint after a label or a tooltip's first line is still dropped
 		[InlineData("<b>Dig</b> <b><color=#F44A4A>[G]</b></color>\n\nDig out tiles", "Dig. Dig out tiles")]
 		[InlineData("Cancel [ESCAPE]", "Cancel")]
+		// The game's Dig tutorial: a key before a comma is part of the sentence
+		[InlineData("I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to select", "I can access the Dig Tool with G, which allows me to select")]
 		// A key that is the whole line is not a hint on anything
 		[InlineData("[TAB]", "TAB")]
 		// Bracketed words that are not a key are the game's text
@@ -88,6 +90,20 @@ namespace OniAccess.Tests.Speech {
 		private static (string, bool, string) TextFilterTellsKeyNamesFromOtherBrackets(string text, string want) {
 			string result = TextFilter.FilterForSpeech(text);
 			return Assert("TextFilterTellsKeyNamesFromOtherBrackets", result == want, $"\"{text}\" gave \"{result}\"");
+		}
+
+		// A tooltip's lines joined with commas before they are spoken: the hint that ended
+		// the first line must go before the join, markup and all, and a key in a sentence stays.
+		[Theory]
+		[InlineData("Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>", "Halt the use of this building <b><color=#F44A4A></b></color>")]
+		[InlineData("<b>Dig</b> [G]", "<b>Dig</b>")]
+		[InlineData("I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to dig", "I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to dig")]
+		[InlineData("<b><color=#F44A4A>[TAB]</b></color>", "<b><color=#F44A4A>[TAB]</b></color>")]
+		[InlineData("The file was [REDACTED]", "The file was [REDACTED]")]
+		[InlineData("Disabled buildings consume no energy or resources", "Disabled buildings consume no energy or resources")]
+		private static (string, bool, string) TextFilterDropsTheKeyHintOfOneLine(string line, string want) {
+			string result = TextFilter.WithoutKeyHint(line);
+			return Assert("TextFilterDropsTheKeyHintOfOneLine", result == want, $"\"{line}\" gave \"{result}\"");
 		}
 
 		[Fact]

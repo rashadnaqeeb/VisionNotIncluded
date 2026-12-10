@@ -219,19 +219,52 @@ namespace OniAccess.Speech {
 			});
 		}
 
+		/// <summary>
+		/// One line of the game's text without the key hint that ends it, seen past the
+		/// markup around it, which is left for the speech filter ("Halt the use of this
+		/// building [ENTER]" in bold and colour is spoken "Halt the use of this
+		/// building"). For a caller that joins a text's lines
+		/// before it is spoken, which hides where each line ended: the hint is dropped
+		/// line by line first. A key name in the middle of the line stays.
+		/// </summary>
+		public static string WithoutKeyHint(string line) {
+			if (string.IsNullOrEmpty(line) || line.IndexOf('[') < 0) return line;
+			var match = BracketRegex.Match(line);
+			Match last = null;
+			for (; match.Success; match = match.NextMatch()) last = match;
+			if (last == null || !IsKeyName(last.Groups[1].Value)) return line;
+			int end = last.Index + last.Length;
+			if (!EndsItsLine(line, end) || !HasWordsBefore(line, last.Index)) return line;
+			return (line.Substring(0, last.Index) + line.Substring(end)).TrimEnd();
+		}
+
+		// Whether only white space and markup tags follow until the line ends.
 		private static bool EndsItsLine(string text, int from) {
 			for (int i = from; i < text.Length; i++) {
 				char c = text[i];
 				if (c == '\n' || c == '\r') return true;
+				if (c == '<') {
+					int close = text.IndexOf('>', i);
+					if (close < 0) return false;
+					i = close;
+					continue;
+				}
 				if (c != ' ' && c != '\t') return false;
 			}
 			return true;
 		}
 
+		// Whether the line has words before this point, markup tags aside.
 		private static bool HasWordsBefore(string text, int before) {
 			for (int i = before - 1; i >= 0; i--) {
 				char c = text[i];
 				if (c == '\n' || c == '\r') return false;
+				if (c == '>') {
+					int open = text.LastIndexOf('<', i);
+					if (open < 0) return true;
+					i = open;
+					continue;
+				}
 				if (!char.IsWhiteSpace(c) && c != '\u2022') return true;
 			}
 			return false;
