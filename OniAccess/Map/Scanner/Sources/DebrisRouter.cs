@@ -91,7 +91,11 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// are the same kind. The set is known by the hash the game keeps of it and
 		/// brings up to date whenever a tag is added or removed (the same hash by
 		/// which the game takes two things to carry the same tags when it matches
-		/// them to errands). Emptied at the start of every scan.
+		/// them to errands): every tag's own hash, combined by exclusive or, but
+		/// for the Preserved tag, which is in no row of the table here. A wrong
+		/// answer would need two things of one prefab on one scan whose different
+		/// sets of tags combine to the same 32 bits. Emptied at the start of every
+		/// scan, so nothing is carried from one key to the next.
 		/// </summary>
 		public sealed class Memo {
 			private const int Size = 1024;

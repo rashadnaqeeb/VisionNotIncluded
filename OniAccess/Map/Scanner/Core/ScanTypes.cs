@@ -122,6 +122,10 @@ namespace OniAccess.Map.Scanner.Core {
 	/// packed map makes hundreds of thousands of entries, and making them anew
 	/// on every key is what made the game's garbage collector run. Nothing an
 	/// entry said is kept: <see cref="Take"/> hands each one out blank.
+	///
+	/// The pool is a buffer, not a memory of the game: it stays as large as the
+	/// largest scan so far and is let go with its source, when the navigator is
+	/// (a module unload, the cluster map closing).
 	/// </summary>
 	public sealed class ScanEntryPool {
 		private readonly List<ScanEntry> _entries = new List<ScanEntry>();

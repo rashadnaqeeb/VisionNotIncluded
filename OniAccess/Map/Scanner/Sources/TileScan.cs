@@ -24,12 +24,27 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		/// <summary>
 		/// The cell a loose thing is at: the one the game keeps for it, which is
-		/// where the cursor finds it. The game keeps it only while it listens for
-		/// the thing's moves; a thing it does not listen to (one riding a rail, one
-		/// in storage) is asked where it is.
+		/// where the cursor finds it. The thing itself is asked where it is
+		/// whenever the kept cell may not be where it is now:
+		/// - the game is not listening for its moves (one riding a rail, one in storage);
+		/// - it may have left the grid, where the game stops moving the kept cell
+		///   along and the thing must not be listed at all. That is a thing the
+		///   game lets live off the grid (an artifact in space, the cargo of a
+		///   payload or a lander), and any thing whose kept cell is at the grid's
+		///   edge, which it must cross to leave.
 		/// </summary>
-		public static int CellOf(Pickupable pickupable) =>
-			pickupable.cellChangedHandlerID != -1 ? pickupable.cachedCell : CellOf(pickupable.gameObject);
+		public static int CellOf(Pickupable pickupable) {
+			if (pickupable.cellChangedHandlerID == -1 || !pickupable.deleteOffGrid) return CellOf(pickupable.gameObject);
+			int cell = pickupable.cachedCell;
+			return AtGridEdge(cell) ? CellOf(pickupable.gameObject) : cell;
+		}
+
+		// Within two cells of the grid's edge, or no cell at all.
+		private static bool AtGridEdge(int cell) {
+			if (!Grid.IsValidCell(cell)) return true;
+			int x = Grid.CellColumn(cell), y = Grid.CellRow(cell);
+			return x < 2 || y < 2 || x >= Grid.WidthInCells - 2 || y >= Grid.HeightInCells - 2;
+		}
 
 		/// <summary>A game object's key: the same for the same object on every scan.</summary>
 		public static ScanKey KeyOf(GameObject go) => new ScanKey("go", go.GetInstanceID());
@@ -299,6 +314,12 @@ namespace OniAccess.Map.Scanner.Sources {
 		// By cell, while a flood runs: its key and the run that has taken it. All 0 between floods.
 		private static int[] _gridKey = new int[0];
 		private static int[] _gridRun = new int[0];
+
+		/// <summary>Let the shared arrays go, when the module is unloaded.</summary>
+		internal static void Release() {
+			_gridKey = new int[0];
+			_gridRun = new int[0];
+		}
 
 		// The last scan's cells in rising order, and beside each the run it belonged to.
 		private int[] _cells = new int[0];
