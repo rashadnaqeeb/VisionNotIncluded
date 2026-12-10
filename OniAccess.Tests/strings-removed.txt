@@ -12,3 +12,4 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT	the game's disinfect tool takes no priority, so its line ended in "at priority" with nothing after; replaced by CONFIRM_DISINFECT_NO_PRIORITY

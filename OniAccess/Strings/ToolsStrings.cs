@@ -32,7 +32,8 @@ namespace STRINGS {
 			public static LocString CONFIRM_DIG_UPROOT_ONE = "1 plant to uproot";
 			public static LocString CONFIRM_DIG_UPROOT_MANY = "{0} plants to uproot";
 			public static LocString CONFIRM_MOP = "marked {0} for mopping at priority {1}";
-			public static LocString CONFIRM_DISINFECT = "marked {0} for disinfection at priority {1}";
+			// The disinfect tool takes no priority. {0} = count (int)
+			public static LocString CONFIRM_DISINFECT_NO_PRIORITY = "marked {0} for disinfection";
 			public static LocString CONFIRM_SWEEP = "marked {0} for sweeping at priority {1}";
 			public static LocString CONFIRM_DECONSTRUCT = "marked {0} for deconstruction at priority {1}";
 			// {0} = count (int), {2} = item type word (singular or plural). No {1} used.
@@ -122,7 +123,6 @@ namespace STRINGS {
 			// A key of the tool mode that has nothing to act on
 			public static LocString NOT_SELECTED = "not selected";
 			public static LocString NO_PRIORITY = "no priority";
-			public static LocString NO_FILTER = "no filter";
 			public static LocString CANCEL_ALL_ONLY = "cancel tool only";
 		}
 
@@ -138,6 +138,10 @@ namespace STRINGS {
 			public static LocString TOOLS_CATEGORY = "Sandbox Tools";
 			public static LocString PARAM_MENU = "sandbox parameters";
 			public static LocString SAMPLE = "sampled";
+			// Sampling with a sandbox tool the game does not sample in
+			public static LocString NO_SAMPLE = "no sampling";
+			// A sandbox slider's value and its unit. {0} = number, {1} = unit
+			public static LocString SLIDER_VALUE = "{0} {1}";
 			public static LocString TOOL_FALLBACK = "sandbox tool";
 			// {0} = cell count (int)
 			public static LocString APPLIED = "applied to {0} cells";

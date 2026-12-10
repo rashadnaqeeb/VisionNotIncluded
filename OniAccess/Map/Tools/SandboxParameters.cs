@@ -94,29 +94,20 @@ namespace OniAccess.Map.Tools {
 			b.AddItem(ControlId.ForObject(value.row), node);
 		}
 
-		/// <summary>"12.5 kg": the value as the game rounds it, and its unit.</summary>
+		/// <summary>"12.5 kg": the number the game's field beside the slider
+		/// shows, and its unit.</summary>
 		private static string SliderText(SliderValue value) {
-			float pow = Mathf.Pow(10f, value.roundToDecimalPlaces);
-			float rounded = Mathf.Round(value.slider.value * pow) / pow;
-			string number = value.roundToDecimalPlaces == 0
-				? ((int)rounded).ToString()
-				: rounded.ToString("F" + value.roundToDecimalPlaces);
-			return string.IsNullOrEmpty(value.unitString) ? number : number + " " + value.unitString;
+			string number = value.inputField.field.text;
+			return string.IsNullOrEmpty(value.unitString)
+				? number
+				: string.Format(STRINGS.ONIACCESS.SANDBOX.SLIDER_VALUE, number, value.unitString);
 		}
 
-		// Through SliderValue.SetValue, which sets the slider and its number field
-		// and runs the setting's own onValueChanged: setting the slider's value
-		// alone runs none of it, and the brush would keep its old setting.
-		private static void Step(SliderValue value, int sign, AdjustStep step) {
-			var slider = value.slider;
-			float pow = Mathf.Pow(10f, value.roundToDecimalPlaces);
-			float target = Mathf.Clamp(slider.value + sign * Set.StepSize(slider, step), slider.minValue, slider.maxValue);
-			target = Mathf.Round(target * pow) / pow;
-			if (target != slider.value) value.SetValue(target);
-			if (slider.value <= slider.minValue && sign < 0) MapInput.PlaySound("Slider_Boundary_Low");
-			else if (slider.value >= slider.maxValue && sign > 0) MapInput.PlaySound("Slider_Boundary_High");
-			else MapInput.PlaySound("Slider_Move");
-		}
+		// The game's menu applies a slider's value from its onMove (SetVal in
+		// SandboxToolParameterMenu.SpawnSlider: rounded, stored, shown in the
+		// field), which the move event Set sends fires, with the slider's own sounds.
+		private static void Step(SliderValue value, int sign, AdjustStep step) =>
+			Set.SliderStep(value.slider, sign, step);
 
 		// ---- the target layer ----
 

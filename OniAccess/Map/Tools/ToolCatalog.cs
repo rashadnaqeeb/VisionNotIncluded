@@ -54,7 +54,9 @@ namespace OniAccess.Map.Tools {
 			new ModToolInfo(typeof(PrioritizeTool), () => STRINGS.UI.TOOLS.PRIORITIZE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_PRIORITIZE, ToolCounts.Prioritize),
 			new ModToolInfo(typeof(DisinfectTool), () => STRINGS.UI.TOOLS.DISINFECT.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT, ToolCounts.Disinfect),
+				// The game makes disinfect errands at priority 5 and shows no
+				// priority for the tool, so the line has none.
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT_NO_PRIORITY, ToolCounts.Disinfect),
 			new ModToolInfo(typeof(ClearTool), () => STRINGS.UI.TOOLS.MARKFORSTORAGE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_SWEEP, ToolCounts.Sweep),
 			new ModToolInfo(typeof(AttackTool), () => STRINGS.UI.TOOLS.ATTACK.TOOLNAME,

@@ -209,8 +209,17 @@ namespace OniAccess.Map.Tools {
 			Tts.Speak(Applied(count), SpeechKind.KeyAnswer);
 		}
 
-		/// <summary>Ctrl+Space: sample the cursor cell into the tool's parameters.</summary>
+		/// <summary>
+		/// Ctrl+Space: sample the cursor cell into the tool's parameters. Stands in
+		/// for the game's SandboxCopyElement key (Ctrl and a left click), which only
+		/// the brush, sprinkle and fill tools answer, with
+		/// <c>SandboxSampleTool.Sample</c> on the mouse cell.
+		/// </summary>
 		public void Sample() {
+			if (!(Tool is SandboxBrushTool || Tool is SandboxSprinkleTool || Tool is SandboxFloodTool)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.SANDBOX.NO_SAMPLE);
+				return;
+			}
 			int cell = TileCursor.Cell;
 			if (!Fog.IsRevealed(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
@@ -223,7 +232,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>F: the parameter menu.</summary>
 		public void OpenParameters() {
 			if (SandboxToolParameterMenu.instance == null || !SandboxToolParameterMenu.instance.gameObject.activeInHierarchy) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_FILTER);
+				MapInput.Refuse(STRINGS.ONIACCESS.GLANCE.SETTING_FILTER_NONE);
 				return;
 			}
 			SandboxParameters.Open();

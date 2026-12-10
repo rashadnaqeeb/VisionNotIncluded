@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
 using UnityEngine;
 
@@ -23,7 +24,7 @@ namespace OniAccess.Map.Tools.Sections {
 			var disinfectable = go.GetComponent<Disinfectable>();
 			if (disinfectable == null) return false;
 			var sel = go.GetComponent<KSelectable>();
-			if (sel != null && sel.HasStatusItem(Db.Get().MiscStatusItems.MarkedForDisinfection)) {
+			if (Orders.IsMarkedForDisinfect(go)) {
 				into.Add(STRINGS.ONIACCESS.TOOLS.MARKED_DISINFECT);
 				return true;
 			}

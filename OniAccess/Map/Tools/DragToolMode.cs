@@ -272,12 +272,7 @@ namespace OniAccess.Map.Tools {
 			total = count + plants;
 
 			string priority = "";
-			if (TakesPriority) {
-				var p = PriorityScreen.GetLastSelectedPriority();
-				priority = p.priority_class == PriorityScreen.PriorityClass.topPriority
-					? (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY
-					: p.priority_value.ToString();
-			}
+			if (TakesPriority) priority = PriorityFormat.FormatLevel(PriorityScreen.GetLastSelectedPriority());
 			if (count == 0 && plants > 0) return UprootCount(plants);
 			string format = _info != null ? _info.ConfirmFormat() : (string)STRINGS.ONIACCESS.TOOLS.CONFIRM_DIG;
 			// The singular line where the plural reads wrong for one, as Counted.Of
@@ -333,7 +328,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>F: the tool's filter menu.</summary>
 		public void OpenFilters() {
 			if (!HasFilters) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_FILTER);
+				MapInput.Refuse(STRINGS.ONIACCESS.GLANCE.SETTING_FILTER_NONE);
 				return;
 			}
 			FilterMenu.Open();

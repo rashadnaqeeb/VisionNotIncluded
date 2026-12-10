@@ -215,7 +215,7 @@ namespace OniAccess.Map.Tools {
 		public static void Drag(string sound, int tileCount) {
 			string path = GlobalAssets.GetSound(sound);
 			if (path == null) {
-				Log.Warn("ToolSounds: no sound named " + sound);
+				Log.Error("ToolSounds: no sound named " + sound);
 				return;
 			}
 			var ev = KFMOD.BeginOneShot(path, Grid.CellToPosCCC(TileCursor.Cell, Grid.SceneLayer.Move));
