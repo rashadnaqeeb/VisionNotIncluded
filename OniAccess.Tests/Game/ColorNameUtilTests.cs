@@ -62,6 +62,9 @@ namespace OniAccess.Tests.GameHelpers {
 			new Color(0.972549f, 72f / 85f, 0.47058824f),
 			new Color(72f / 85f, 0.972549f, 0.47058824f),
 			new Color(0.72156864f, 0.972549f, 0.72156864f),
+			new Color(184f / 255f, 248f / 255f, 216f / 255f),
+			new Color(0f, 252f / 255f, 252f / 255f),
+			new Color(216f / 255f, 216f / 255f, 216f / 255f),
 		};
 
 		[Fact]
@@ -88,6 +91,13 @@ namespace OniAccess.Tests.GameHelpers {
 		[Fact]
 		public void AColourOutsideThePaletteHasNoName() {
 			Assert.Null(ColorNameUtil.GetColorName(new Color(0.123f, 0.456f, 0.789f)));
+		}
+
+		// A swatch a game update adds is still told apart: by its code.
+		[Fact]
+		public void AColourWithoutANameIsSpokenAsItsCode() {
+			Assert.Equal("#FF0000", ColorNameUtil.Name(new Color(1f, 0f, 0f)));
+			Assert.Equal(ColorNameUtil.GetColorName(PaletteColors[0]), ColorNameUtil.Name(PaletteColors[0]));
 		}
 	}
 }

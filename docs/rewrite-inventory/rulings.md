@@ -16,6 +16,7 @@ The owner's standing decision is "today's keys and today's behaviour, on the new
 - Side screen interfaces nothing in the game implements (`IIntSliderControl`, `IDualSliderControl`, `INToggleSideScreenControl`, `IMultiSliderControl` outside debug, the deprecated Thermo Switch): a minimal section with offline tests only. The tester cannot place these.
 - Allowed direct calls added to the end state's list, each naming the game method it stands in for: unassigning a booster (`AssignableSlotInstance.Unassign`, because the game's decrement button is broken); following a codex text link (`CodexScreen.ChangeArticle`, because the game's link handler needs the mouse position); the numbered bookmark slots (`UserNavigation.SetHotkeyNavPoint`); selecting an entity from a mod list (`SelectTool.Select`); following, by pressing the Follow Cam button when the entity is selected and `CameraController.SetFollowTarget` otherwise. The slider `onMove` bypass applies only where the screen listens to `onMove`. The cluster map pick through `SelectHex` is not a bypass; the list's entry covers only the base game starmap.
 - Also allowed: closing the rocket module picker with `DetailsScreen.ClearSecondarySideScreen`, because the game has no control that closes it.
+- Also allowed: quick cancel of a planned building by triggering `GameHashes.Cancel` on the construction, which is what the game's cancel tool does.
 - Not allowed, press the control: red alert (`MeterScreen`'s button), game speed (the three speed toggles), and the old direct calls on the front end that F2 lists under S4.
 - Controls that are `IPointerClickHandler`s, not buttons (skill widgets, skill duplicant rows): K1 provides a synthetic left click. That counts as pressing the control.
 - The build menu lists buildings from the game's own data (`TUNING.BUILDINGS.PLANORDER` and the plan screen's state methods), which is reading live. Choosing a building presses the plan screen's controls.
@@ -93,6 +94,7 @@ Built as written here until the owner says otherwise.
 - Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
 - The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
 - The ruler's and bookmark sounds get no setting.
+- Copy building from the details screen is new: Ctrl+B there presses the build menu's Copy button, and the Actions tab has a "Copy" line. 1.8.2 could only copy with the game's key after leaving the details screen, which still works. Bare B cannot be a key on that screen because letters are its search.
 - A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. 1.8.2 listed both as separate lines.
 - On the details screen: a condition line reads "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" is offered only during a name edit, as the game shows it.
 - A slider step that changes nothing (at its limit) repeats the value. 1.8.2 was silent.

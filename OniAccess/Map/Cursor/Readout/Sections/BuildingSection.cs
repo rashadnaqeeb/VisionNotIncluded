@@ -621,12 +621,7 @@ namespace OniAccess.Map.Cursor.Readout {
 				string state = active
 					? (string)STRINGS.ONIACCESS.PIXEL_PACK.ACTIVE
 					: (string)STRINGS.ONIACCESS.PIXEL_PACK.STANDBY;
-				// Null when the colour has no name
-				string colorName = ColorNameUtil.GetColorName(color);
-				if (colorName != null)
-					tokens.Add($"{state}, {colorName}");
-				else
-					tokens.Add(state);
+				tokens.Add($"{state}, {ColorNameUtil.Name(color)}");
 				return;
 			}
 		}
