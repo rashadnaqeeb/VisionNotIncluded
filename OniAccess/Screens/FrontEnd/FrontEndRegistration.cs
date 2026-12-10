@@ -19,6 +19,9 @@ namespace OniAccess.Screens.FrontEnd {
 		public static void RegisterScreens() {
 			ScreenManager.RegisterGame<MainMenu>(view => new MainMenuScreen(view));
 			ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
+			// Duplicant selection and the Printing Pod: not on the game's screen stack.
+			ScreenManager.Register(new DuplicantSelectionScreen());
+			ScreenManager.Register(new PrintingPodScreen());
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
