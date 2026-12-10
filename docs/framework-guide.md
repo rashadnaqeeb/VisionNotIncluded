@@ -292,7 +292,7 @@ A key of one screen, and a menu key with another meaning on one screen:
 - `SpeechKind.LiveChange`: a value that changed under the focus. Queued.
 - `SpeechKind.Event`: something the game did. Queued. Use the event dispatcher, not this, for anything that should have a setting and a place in the history.
 
-Everything said in one frame goes out as one utterance. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup, and turns the line breaks and bullets inside one label into pauses (a line the game wrapped in mid-sentence reads on), so pass a multi-line label through as it is. A screen rarely calls `Tts.Speak` at all.
+Everything said in one frame goes out as one utterance. The frame's first answer to a key cuts what was said before it; every answer after it in the same frame is kept, so a key may answer in several lines (a name, then its details) and all are heard, in order. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup, and turns the line breaks and bullets inside one label into pauses (a line the game wrapped in mid-sentence reads on), so pass a multi-line label through as it is. A screen rarely calls `Tts.Speak` at all.
 
 ## An event
 
@@ -580,6 +580,6 @@ Area threads do not launch the game. Ask the orchestrator for a test; the tester
 - `GET /gui`: the game's screen stack and whether a mod screen covers each; `/gui?path=NAME` dumps the live UI under a name, for screens the mod does not cover yet.
 - `POST /input` with `key DownArrow`, `key Return`, `key F+ctrl` or `action Escape`: a physical key, seen by the mod and by the game. The reply ends with the lines spoken.
 - `POST /type`: letters for type-ahead. `GET /keys`: the keys live right now.
-- `GET /speech?since=N` and `GET /log?level=error`.
+- `GET /speech?since=N` (one line per frame, the utterance exactly as it was sent to speech) and `GET /log?level=error`.
 
 Check every time: the screen's name is spoken when it opens; a screen the game opens by itself does not cut off speech; Escape closes it and focus returns where it was; a disabled control says so; nothing is read twice; no error in the log.
