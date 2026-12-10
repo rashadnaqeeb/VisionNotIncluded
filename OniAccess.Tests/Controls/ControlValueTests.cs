@@ -62,6 +62,36 @@ namespace OniAccess.Tests.Controls {
 		}
 
 		[Theory]
+		// "27" selected and 7 typed over it: a replacement, though the texts alone look like the 2 deleted.
+		[InlineData("27", "7", 0, 2, null)]
+		// The selection deleted: what it held.
+		[InlineData("27", "", 0, 2, "27")]
+		[InlineData("hello world", "hello", 11, 5, " world")]
+		// No selection: the texts are compared.
+		[InlineData("27", "2", 2, 2, "7")]
+		[InlineData("27", "277", 2, 2, null)]
+		public void TypingOverASelectionIsSilentAndDeletingItSaysIt(string before, string after, int anchor, int caret, string said) {
+			Assert.Equal(said, TextEdit.Changed(before, after, anchor, caret));
+		}
+
+		[Theory]
+		[InlineData(0, 1, 3, 1)]
+		[InlineData(2, 1, 3, 0)]
+		[InlineData(0, -1, 3, 2)]
+		// Nothing chosen: Right is the first, Left the last.
+		[InlineData(-1, 1, 3, 0)]
+		[InlineData(-1, -1, 3, 2)]
+		public void APickerStepsToTheNeighbourAndGoesRound(int current, int sign, int count, int lands) {
+			Assert.Equal(lands, ControlNodes.PickerStep(current, sign, count));
+		}
+
+		[Fact]
+		public void ASliderSettingIsWrittenWithItsDecimalsAndUnits() {
+			Assert.Equal("5.0 s", ControlNodes.SliderText(5f, 1, " s"));
+			Assert.Equal("40%", ControlNodes.SliderText(40.4f, -1, "%"));
+		}
+
+		[Theory]
 		// Growing to the right from an anchor at 0.
 		[InlineData(0, 2, 0, 5, "llo")]
 		// Shrinking: the part given up.
