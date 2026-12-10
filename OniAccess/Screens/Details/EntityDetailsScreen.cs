@@ -114,9 +114,16 @@ namespace OniAccess.Screens.Details {
 		// on that frame: focus waits for the new tab instead of falling into another.
 		private int _tabPressedFrame = -1;
 
+		// The subject this visit is for. The game turns the screen to a new
+		// subject a frame before the screen starts afresh for it: until then
+		// nothing is declared, or the old focus would settle on, and read, a
+		// line of the new subject ahead of its name.
+		private GameObject _visitFor;
+
 		protected override void Build(GraphBuilder b, DetailsScreen view) {
 			if (Time.frameCount <= _tabPressedFrame) return;
 			var target = view.target;
+			if (!ReferenceEquals(target, _visitFor)) return;
 			foreach (var tab in Tabs) {
 				if (!tab.Available(view) || !tab.Showing(view)) continue;
 				b.BeginStop(tab.Key);
@@ -318,6 +325,7 @@ namespace OniAccess.Screens.Details {
 			_landing = false;
 			_landIn = null;
 			var target = View.target;
+			_visitFor = target;
 			_resumed = _leftFor != null && ReferenceEquals(_leftFor, target);
 			_quiet = _resumed && DetailsReturn.TakeQuiet();
 			bool kept = _leftFor != null;
