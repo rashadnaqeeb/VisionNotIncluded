@@ -266,8 +266,9 @@ namespace OniAccess.Screens.Details {
 			_landing = false;
 			_landIn = null;
 			_landAt = null;
-			if (wanted != null) Navigation.FocusNode(wanted.Id);
-			else Navigation.FocusNode(first.Id, quiet: SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
+			if (wanted != null) Navigation.FocusNode(wanted.Id, quiet: _quiet);
+			else Navigation.FocusNode(first.Id, quiet: _quiet || SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
+			_quiet = false;
 		}
 
 		private static bool SameSpoken(string a, string b) {
@@ -345,6 +346,22 @@ namespace OniAccess.Screens.Details {
 			var target = View.target;
 			_visitFor = target;
 			_resumed = _leftFor != null && ReferenceEquals(_leftFor, target);
+			_restored = false;
+			if (_kept != null) {
+				switch (_kept.On(target)) {
+					case KeptPlace.Visit.Restore:
+						// Back for the thing a game action showed others in between:
+						// the place it was in, and no name, as after a tool.
+						_landIn = (DetailsTab)_kept.Tab;
+						_landAt = (ControlId)_kept.Line;
+						_restored = true;
+						_kept = null;
+						break;
+					case KeptPlace.Visit.Drop:
+						_kept = null;
+						break;
+				}
+			}
 			// The game turned to this subject while a secondary screen was up (the
 			// module picker's Build selects the new module): the screen starts
 			// afresh for it, and focus lands on the control the player left, which
@@ -356,10 +373,18 @@ namespace OniAccess.Screens.Details {
 			_carryFor = null;
 			_carryTab = null;
 			_carryAt = null;
-			_quiet = _resumed && DetailsReturn.TakeQuiet();
+			_quiet = (_resumed || _restored) && DetailsReturn.TakeQuiet();
 			bool kept = _leftFor != null;
 			_leftFor = null;
 			if (_resumed) return;
+			if (_restored) {
+				if (kept) Navigation.ScreenClosed(this);
+				_startedFor = target;
+				var tab = _landIn;
+				if (tab != null && tab.Available(View) && !tab.Showing(View) && tab.Select(View))
+					_tabPressedFrame = Time.frameCount;
+				return;
+			}
 			if (kept) Navigation.ScreenClosed(this); // back for another thing: the kept place is void
 			// A new subject starts on the Status tab, whichever tab the game kept.
 			// Coming back to the same thing from under a dialog leaves the tabs
@@ -378,8 +403,23 @@ namespace OniAccess.Screens.Details {
 
 		public override void OnFocus() {
 			// Back after a tool: the player never left, so the name is not said again.
-			if (_resumed) return;
+			if (_resumed || _restored) return;
 			base.OnFocus();
+		}
+
+		// A place kept for one subject through others (DetailsReturn.KeepPlace),
+		// and whether this visit restored it.
+		private KeptPlace _kept;
+		private bool _restored;
+
+		internal void KeepPlace(System.Func<bool> whileTrue) {
+			var nav = Navigation.Active as GraphNavigator;
+			if (!IsActive() || nav == null || nav.FocusedNodeId == null || ScreenManager.Focused != this) return;
+			DetailsTab tab = null;
+			foreach (var t in Tabs)
+				if (Equals(t.Key, nav.FocusedStop)) tab = t;
+			if (tab == null) return;
+			_kept = new KeptPlace(View.target, tab, nav.FocusedNodeId, whileTrue);
 		}
 
 		// Where focus was, and in which tab, when a secondary screen took the
@@ -435,10 +475,10 @@ namespace OniAccess.Screens.Details {
 			var nav = Navigation.Active as GraphNavigator;
 			if (nav == null) return;
 			if (_asked != null && Equals(nav.FocusedStop, _asked.Key)) _asked = null;
-			if (_quiet) {
+			if (_quiet && nav.CursorId != null) {
 				// The control focus comes back to was heard before the tool: not again.
 				_quiet = false;
-				if (nav.CursorId != null) Navigation.FocusNode(nav.CursorId, quiet: true);
+				Navigation.FocusNode(nav.CursorId, quiet: true);
 			}
 			// Nothing is focused: the screen has just opened, or started afresh for
 			// a new subject. (A screen that comes back with its place kept has a
