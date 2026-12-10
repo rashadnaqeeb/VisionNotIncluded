@@ -25,10 +25,7 @@ namespace OniAccess.Screens.Common.Options {
 				b.AddItem(ControlId.ForObject(heading), GraphNodes.Text(() => TeamLine(heading)));
 			}
 			// The button may be a picture only: then it is named by the game's word for closing.
-			b.Button(view.CloseButton, () => {
-				string text = Spoken.Texts(view.CloseButton);
-				return Spoken.IsBlank(text) ? (string)STRINGS.UI.TOOLTIPS.CLOSETOOLTIP : text;
-			});
+			b.Button(view.CloseButton, () => ControlNodes.NameOf(view.CloseButton, () => STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
 		}
 
 		private static string TeamLine(GameObject heading) {
