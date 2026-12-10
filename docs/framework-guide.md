@@ -327,8 +327,8 @@ Conventions:
 
 `OniAccess/Events/` (E1) holds, besides the core:
 
-- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
-- The event history (`History/`): Shift+L on the map lists what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the list.
+- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu. Its first part is read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
+- The event history (`History/`), the notification menu's second part (Tab): what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the menu.
 - The events with no other home (`GameEvents`): saved, resource discovered, diagnostic worsened, duplicant trapped and freed, world switched, world discovered, another world's diagnostic, Demolior and the Minnow quest.
 - The pause muffling fix (`GameFixes/`).
 

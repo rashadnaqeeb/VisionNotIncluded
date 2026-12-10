@@ -1,75 +1,30 @@
-using System.Collections.Generic;
 using OniAccess.GameHelpers;
-using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Screens;
 using OniAccess.UI;
 using OniAccess.UI.Graph;
 using OniAccess.Util;
-using KeyCode = UnityEngine.KeyCode;
-using Screen = OniAccess.Screens.Screen;
 
 namespace OniAccess.Events.History {
 	/// <summary>
-	/// The event history: Shift+L on the map, and its open state.
-	/// </summary>
-	internal static class EventHistoryMenu {
-		internal static bool IsOpen { get; private set; }
-
-		internal static void RegisterInput() {
-			// No game hotkey on Shift+L.
-			InputManager.Register("map.event_history", () => STRINGS.ONIACCESS.EVENTS.HISTORY_HELP, MapInput.Category, Open)
-				.AddBinding(KeyCode.L, shift: true);
-		}
-
-		internal static void RegisterScreens() => ScreenManager.Register(new EventHistoryScreen());
-
-		private static void Open() {
-			IsOpen = true;
-			MapInput.PlaySound("HUD_Click_Open");
-		}
-
-		internal static void Close() {
-			IsOpen = false;
-			MapInput.PlaySound("HUD_Click_Close");
-		}
-
-		internal static void Closed() => IsOpen = false;
-
-		/// <summary>Leave the history for the map, the cursor going to the line's place.</summary>
-		internal static void CloseForJump() => IsOpen = false;
-	}
-
-	/// <summary>
-	/// Every event spoken since the colony was loaded, newest first, as it was
+	/// The history of spoken events, the second part of the notification menu:
+	/// every event spoken since the colony was loaded, newest first, as it was
 	/// said. A line whose event happened somewhere says where; Enter takes the
-	/// cursor there and closes the history, and Backspace on the map comes back.
+	/// cursor there and closes the menu, and Backspace on the map comes back.
 	/// </summary>
-	internal sealed class EventHistoryScreen: Screen {
-		public override string Key => "EventHistory";
-		public override string ScreenName => STRINGS.ONIACCESS.EVENTS.HISTORY;
-		public override int Layer => Layers.Mod;
-		public override bool IsPlayerWindow => true;
-
-		public override bool IsActive() => EventHistoryMenu.IsOpen && TileCursor.GameReady;
-
-		public override void OnPop() => EventHistoryMenu.Closed();
-
-		public override IEnumerable<ElementAction> GetActions() {
-			yield return new ElementAction(ActionIds.Back, EventHistoryMenu.Close);
-		}
-
-		public override void Build(GraphBuilder b) {
+	internal static class EventHistoryPart {
+		/// <summary>Declare the lines into the current Tab stop.</summary>
+		public static void Build(GraphBuilder b, System.Action closeMenu) {
 			var lines = EventDispatcher.History.Lines;
 			if (lines.Count == 0) {
-				b.AddItem(ControlId.Structural("empty"), GraphNodes.Text(() => STRINGS.ONIACCESS.EVENTS.HISTORY_EMPTY));
+				b.AddItem(ControlId.Structural("history:empty"), GraphNodes.Text(() => STRINGS.ONIACCESS.EVENTS.HISTORY_EMPTY));
 				return;
 			}
 			for (int i = lines.Count - 1; i >= 0; i--) {
 				var line = lines[i];
 				// A line is the same line for as long as it is kept: its time and text.
 				var id = ControlId.Structural(line.Time.ToString("R") + "\n" + line.Text);
-				var node = GraphNodes.Button(() => line.Text, () => Jump(line.Place));
+				var node = GraphNodes.Button(() => line.Text, () => Jump(line.Place, closeMenu));
 				if (line.Place.HasValue) {
 					var place = line.Place.Value;
 					node.WithValue(() => Where(place), live: false);
@@ -86,7 +41,7 @@ namespace OniAccess.Events.History {
 			return world != null ? world.GetComponent<ClusterGridEntity>().Name : null;
 		}
 
-		private static void Jump(EventPlace? where) {
+		private static void Jump(EventPlace? where, System.Action closeMenu) {
 			if (!where.HasValue) {
 				MapInput.Refuse(STRINGS.ONIACCESS.EVENTS.NO_PLACE);
 				return;
@@ -100,7 +55,7 @@ namespace OniAccess.Events.History {
 			}
 			bool here = place.WorldId == ClusterManager.Instance.activeWorldId;
 			int cell = wholeWorld && here ? GridCoordinates.OriginCell() : place.Cell;
-			EventHistoryMenu.CloseForJump();
+			closeMenu();
 			if (here) {
 				ReturnPoint.Arm(TileCursor.Cell);
 				if (!TileCursor.JumpTo(cell, MoveCause.FromScreen))
