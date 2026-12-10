@@ -96,10 +96,29 @@ namespace OniAccess.UI {
 		public static void ScreenClosed(Screen screen) => Active.ScreenClosed(screen);
 
 		/// <summary>Move focus to a node by id (see <see cref="Navigator.FocusNode"/>).</summary>
-		public static void FocusNode(ControlId id, bool quiet = false, bool byKey = false) => Active.FocusNode(id, quiet, byKey);
+		public static void FocusNode(ControlId id, bool quiet = false, bool byKey = false, Screen on = null) => Active.FocusNode(id, quiet, byKey, on);
 
 		/// <summary>Move focus into a Tab stop (see <see cref="Navigator.FocusStop"/>).</summary>
-		public static void FocusStop(object stopKey, bool byKey = false) => Active.FocusStop(stopKey, byKey);
+		public static void FocusStop(object stopKey, bool byKey = false, Screen on = null) => Active.FocusStop(stopKey, byKey, on);
+
+		/// <summary>Move focus to a table row by the object it stands for (see <see cref="Navigator.FocusRow"/>).</summary>
+		public static void FocusRow(object rowRef, int column = -1, bool quiet = false, bool byKey = false, Screen on = null) =>
+			Active.FocusRow(rowRef, column, quiet, byKey, on);
+
+		/// <summary>
+		/// Read the focused line again, in full, as the answer to a key: for a key that leaves
+		/// focus where it is and changes what the line is about (a filter, the day a report
+		/// shows). <paramref name="prefix"/> is said first (the new filter's name). False when
+		/// nothing is focused; the caller then speaks the prefix itself.
+		/// </summary>
+		public static bool ReadFocused(string prefix = null) {
+			try {
+				return Active is GraphNavigator nav && nav.ReadFocused(prefix);
+			} catch (Exception e) {
+				GraphErrors.Report("reading the focused line threw", e);
+				return true;
+			}
+		}
 
 		/// <summary>
 		/// Run what one of a screen's own keys does on the focused control. A screen that gives a

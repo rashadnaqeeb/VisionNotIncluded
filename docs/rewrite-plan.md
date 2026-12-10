@@ -263,6 +263,49 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - T1's smoke test of the merged foundation passed. Two faults went back to F1: the pause menu reopens with focus on its last item, and a screen that regains focus for a moment between two game screens says its name ("Main menu" between every new-game step).
 - Probe answers for S4 and S7: `MinionSelectScreen` is not on the game's stack (its three `CharacterContainer`s are); `LoadScreen` is not on the stack until opened; `LockerMenuScreen` and `LockerNavigator` are on the stack from launch, inactive; `OutfitBrowserScreen` is not a `KScreen` and is shown by `SetActive` only; nothing is spoken during a colony load.
 - To tell the owner: the game moved the base-game fixture saves into Steam Cloud (`cloud_save_files`), so `fixture-*` saves show in the owner's load list, and Steam Cloud restored two stray colony-creation saves T1 had moved out ("Brigade", "The Septic Dump"). They can be deleted when the rewrite is over.
+- K1 stages 1 and 2 merged (controls, text entry, dialogs, options, key bindings, text filter fixes); its final report is pending a last T1 round. K1's thread owns `UI/` and `Screens/Common/`.
+- F1 fixes merged since its report: closed screens start at their top; a three-frame gap before a screen that regains focus is named; `Screen.BlocksGlobalKeys`; the events core is ready before any area registers; key answers speak while the game settles after a load (`heldAtLoad` for events to hold); `/type` reaches game text fields.
+- K3 merged (2026-12-10, `rewrite` 4f617b61, 755 tests): the map core. K3's thread owns `Map/Cursor/` and `Game/`.
+  - Keys K3 left unregistered, for their owners: Enter, Tab, backtick, Q, Shift+Q, S, Ctrl+R, Shift+G, Shift+V, the bracket and backslash keys, the Ctrl+B keys, H, Alt+H, the digit bookmarks (M1, M2, M4); D, Shift+D, Shift+P, Shift+I (S5); Shift+N (E1); Ctrl+F, Home, End, the Page keys (M3).
+  - Changed from 1.8.2 on purpose: an arrow at the world edge, Backspace with nowhere to go and the size keys at their limits now say so; the unarmed trap status shows in the Farming overlay too; the Pixel Pack's leftmost cell is read; the harvest and priority tool views no longer say "default view"; A reads the game's biome name. Six new strings.
+  - Not tested: two duplicants in one cell, I in the same frame as an arrow, the flow readout setting (no settings menu yet), fog-edge neighbour reads.
+  - For X1: the help must list `MapInput.GameKeys`.
+  - Open: 1.8.2 may have cut a status name at a line break ("Growth Halted"), the rewrite speaks the rest; vacuum skips as the coldest temperature band, as 1.8.2's code does, though the parity file says otherwise; "Colony View" is said on each return to the map.
+- K2 is built and through T1 once; final report pending retests. Its section files for S1 to S3 are `OniAccess/Screens/Details/SideScreens/SideScreensOne.cs`, `Two`, `Three`, `Space`; it wrote ProgressBar, SingleCheckbox and ButtonMenu as proofs.
+- Wave 3 started (2026-12-10): M3, M1, M2, E1 and S5 (S5 pilots the priorities table first). Next as slots free: S1 pilot when K2 merges, then M4, A1, S2, S3, S4, S6; S7 after M3.
+- K1 merged in full (2026-12-10, `rewrite` 238dcce0, 760 tests). Not tested in the game: its last two commits, `GraphSheet` sort headers and column search, the side-screen `DropDown`, text links (no host screen yet: S5, S1 to S3 and S6 are the first users), the game over and victory readers, the two-material panel. A label made under an inactive parent still reads blank.
+  - For X1: recheck that the settings and help keys stay silent during a text edit. For D1: `HANDLERS.GRAPHICS_OPTIONS`, `DATA_OPTIONS`, `FEEDBACK` are unused.
+  - Sent to K3: the map cursor must not re-take the mouse lock while `FocusPointer.Holding`.
+- M2 defined the action menu's registration point (`ActionMenu.RegisterGroup`); M1 codes against it. E1 adds one read-only accessor to `EventHistory`.
+- K2 merged (2026-12-10, `rewrite` a0e6c36e, 790 tests): the details framework. Wave 2 is complete. K2's thread owns `Screens/Details/` (the framework; S1 to S3 own their sections).
+  - 80 side screen classes are pending in `SideScreensOne.cs`, `Two`, `Three`, `Space`. Interfaces: `PropertiesSections`, `DetailsReturn.Quietly()`, `AppearanceDescriptions`.
+  - Not tested: secondary screens and the destination pick from the base map (no S2 or S3 screen yet).
+  - Changed from 1.8.2 on purpose: condition lines read "text, met"; folded lines are joined with commas; reopening a thing starts on Status; "Shuffle name" shows only during a name edit, as in the game; five robots and the hive have no appearance description (none existed).
+  - For D1: `sync-translations.py`'s unused-key check must know `DUPE_DESCRIPTIONS` and `CRITTER_DESCRIPTIONS` are read through aliases in `AppearanceDescriptions.cs`.
+  - Sent to K1: three text filter faults (a bullet after a heading, a status name before a line break, a compound unit with a degree sign).
+- Started: S1 (pilots thresholds and sliders first; S2 and S3 start from its pilot report) and M4.
+- Still to start: A1, S2, S3, S4, S6, then S7 after M3, then X1.
+- K1 and K3 follow-ups merged (`rewrite` 0dd955a8, 797 tests): compound units keep the degree letter; the cursor leaves the mouse lock to a focused menu control. K2's last check passed in full.
+- Cleanup owed to the owner at the end, with the owner's word: T1's `fixture-*` and `wip-*` saves, their records under `RetiredColonies/` (they show in the owner's Colony Summary), and the cloud copies. T1 keeps the list in the rig notes.
+- T1's queue is the bottleneck (15 requests waiting at 01:30 on 2026-12-10). T1 was told to keep the game running between requests and skip the restore until the orchestrator says the queue is empty; the orchestrator then tells it to close and restore. No new threads until the queue drains: A1, S2, S3, S4, S6 wait.
+- To tell the owner: the main menu's Resume Game now points at a test save (`SaveFilenameKey` in `kplayerprefs.yaml`); the owner's own value was lost before the baseline copy was taken. At cleanup it is set to one of the owner's saves (The Lunar League or The Galactic Trainwreck), on the owner's word.
+- S1's pilot passed (thresholds, sliders, smart ranges on nine buildings): the section registry works as designed. Its gaps went to K1 (the announcer's join after a colon, a `TextEdit` typing fault, three helpers into `UI/Controls`, one line for a slider and its number field) and K3 (slider units, merged). S2 and S3 started from its report.
+- Merged since: F1's rule that a regained screen drops its name after a key answer, and settings order; K3's readout claims and slider units (`rewrite` 804 tests).
+- S5's pilot passed (the priorities table on `GraphSheet`); its eight gaps went into `UI/` through K1 and are merged (`rewrite` 503658ee, 822 tests).
+- S2 (16 sections) and S3 (34 sections, two secondary screens, the Workshop reader) are written, with no pending lines left, and wait on T1.
+- For S7, from S3: Select Destination and the flight utility's Select Target call `ClusterMapScreen.ShowInSelectDestinationMode` (focus must return to the pressing line after the pick); the Command Capsule and Telescope starmap buttons toggle the base game starmap; the asteroid view button switches world and closes menus; Rover and Trailblazer Deploy start `PlaceTool` for the lander (M1 too).
+- After S3 merges: K3 folds three Pixel Pack colours into `ColorNameUtil` and S3's `Sections/PixelPackColors.cs` goes.
+- For S4, from E1's run: `MessageDialogFrame` opened from a notification has no reader, and the map keys stay live under it, so Escape opens the pause menu.
+- M2 merged (2026-12-10, `rewrite` a1dd12dc, 835 tests): the action menu on Tab, the pickers, placement that reports what the game did, rectangles, utility lines, ports, the support range section. Not tested: copying a selected building (the game's copy key does nothing under the exclusive details screen; sent to K2), sandbox instant-build tile replacement.
+  - After M1 merges: fold M2's `BuildRectangles` with M1's rectangle selection. For D1: now unused `MATERIAL_SLOT(_INSUFFICIENT)`, `FACADE_FMT`, `FACADE_DEFAULT`.
+  - Sent on: type-ahead dropping hyphens (K1). The bridge middle cell's wording is 1.8.2's own; left.
+- Merged since: K1's control identities; F1's `ScreenManager.PromiseAnswer` and K3's use of it on the world list.
+- Started: S4 (front end) and A1 (audio). Still to start: S6, then S7 after M3, then X1.
+- A1's wiring, to add when M3 and M4 are in `rewrite` (tell A1 at each merge): `TileScanner.Landed += ScannerDirectionEarcon.Play;` and `Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;` in `AudioRegistration.Start`. The follow earcon needs no hook.
+- Held: K1's 321104ba (digits and punctuation join a running type-ahead search) until F1 adds the rule that a live bare-key mod action wins and stays out of the search.
+- Merged since M2: K2's copy-building key (Ctrl+B on the details screen), F1's rule that a bound bare key acts and stays out of type-ahead, K1's type-ahead taking digits and punctuation (`rewrite` bcb5cfec, 852 tests).
+- S3's first T1 pass: most sections pass. Sent on: a press that changes the focused line's label speaks nothing (K1); the return after Build in the module picker, an extra "INFORMATION", Up wrapping inside an open category (K2).
+- More for S7, from S3: Escape in the cluster map's destination mode also closed the details screen and said "Colony View" with the map still open; the base game starmap opened from Show Starmap and the telescope has no mod screen yet.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -270,5 +313,16 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - K1 controls: `mcp:launch:6063949222b5744645374365e1cc6148b6c089751362412935e8159a3f0be339` (branch `rewrite-k1`)
   - K2 details framework: `mcp:launch:9e57c30d4b65058f558c44cda9a17c8e54a5d1e23df23f2ee48d8745e79f08ea` (branch `rewrite-k2`)
   - K3 map core: `mcp:launch:96bb74b127b9eb9c5819c6e0542138797ed345b5bd55c9b997e5e1a27e9e654b` (branch `rewrite-k3`)
+  - M3 scanner: `mcp:launch:1fa4aec39335ab2f5920db17e3af080ebadb6d0fbd9485f7b63c050f72a70cdb` (branch `rewrite-m3`)
+  - M1 tools: `mcp:launch:253e62fa1e94a6e712e9209478b7278765012b4ba774461243686c6b3801502e` (branch `rewrite-m1`)
+  - M2 building: `mcp:launch:82d0a77989bb063a9c409c1658b26366ac2c0ce1d5d008ecc2ac779f8a4e716f` (branch `rewrite-m2`)
+  - E1 events: `mcp:launch:37977d989df2ec4596b36e8ea8bceda174d282f83e391fad4cd9f4fa699b42d9` (branch `rewrite-e1`)
+  - S5 management: `mcp:launch:5f5a7a605180bab3f2090e3304df4d22067184ea5d630f4cd6f595c5e43a4e7b` (branch `rewrite-s5`)
+  - S1 side screens one: `mcp:launch:be761e36e77d44c54666608fe042ff53514ab7153435b6d70b5793e8dd348ccd` (branch `rewrite-s1`)
+  - M4 map extras: `mcp:launch:78ee06c6bfa96334d4a35aebd1d4a59ed8d79469c37cb6da842b3f4f474a9c2f` (branch `rewrite-m4`)
+  - S2 side screens two: `mcp:launch:f772c1f35908113302b03853624eb479f63f6a9b536178453ec1909063846c71` (branch `rewrite-s2`)
+  - S3 side screens three: `mcp:launch:4c13fcff01f37f5e9746ec0b182c177bf12cdb749a88c4436c0b0b358bbb8d8b` (branch `rewrite-s3`)
+  - S4 front end: `mcp:launch:6c5d4636bd1303067d3d7d29f2e33175264a50e1d3944db97b52563d22162843` (branch `rewrite-s4`)
+  - A1 audio: `mcp:launch:d09163d7ac1a7cdf2c8919a103c69e2a851ae038c3d5c6334684455eb3d55352` (branch `rewrite-a1`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.

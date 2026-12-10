@@ -76,14 +76,16 @@ namespace OniAccess.UI {
 				_returnPressed = null;
 				_returnHoldUntil = -1;
 				_pressedHere = null;
+				_pressedLine = null;
 				_acted = null;
 				if (screen != null) {
 					_spokenOn.TryGetValue(screen, out _returnKey);
 					_pressedOn.TryGetValue(screen, out _returnPressed);
 				}
-				_pendingFocus = null;
-				_pendingStop = null;
-				_quietLanding = null;
+				// A request made for this screen before it had the focus (by a screen above it
+				// as it closed, or by the screen's own OnFocus) is kept; any other is dropped.
+				if (!ReferenceEquals(_pendingOn, screen) || screen == null) ClearPending();
+				_pendingOn = null;
 				_live.Rebaseline();
 				Navigation.SetIme(screen != null);
 			}
@@ -140,16 +142,61 @@ namespace OniAccess.UI {
 		private bool AwaitingScreen => _acted != null && _acted.Equals(_lastSpokenKey)
 			&& Navigation.Now() - _actedAt < ScreenWait && !_graph.Current.Nodes.ContainsKey(_acted);
 
-		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false) {
+		public override void FocusNode(ControlId id, bool quiet = false, bool byKey = false, Screens.Screen on = null) {
 			if (id == null) return;
+			ClearPending();
 			_pendingFocus = id;
 			_quietLanding = quiet ? id : null;
 			_pendingByKey = byKey;
+			_pendingOn = on;
 		}
 
-		public override void FocusStop(object stopKey, bool byKey = false) {
+		public override void FocusStop(object stopKey, bool byKey = false, Screens.Screen on = null) {
+			ClearPending();
 			_pendingStop = stopKey;
 			_pendingByKey = byKey;
+			_pendingOn = on;
+		}
+
+		public override void FocusRow(object rowRef, int column = -1, bool quiet = false, bool byKey = false, Screens.Screen on = null) {
+			if (rowRef == null) return;
+			ClearPending();
+			_pendingRow = rowRef;
+			_pendingRowColumn = column;
+			_pendingRowQuiet = quiet;
+			_pendingByKey = byKey;
+			_pendingOn = on;
+		}
+
+		// A FocusRow request: the row's object, and the column wanted (-1 = the one focus is in).
+		private object _pendingRow;
+		private int _pendingRowColumn;
+		private bool _pendingRowQuiet;
+
+		// The screen a pending request is for, when that is not the one attached now.
+		private Screens.Screen _pendingOn;
+
+		private void ClearPending() {
+			_pendingFocus = null;
+			_pendingStop = null;
+			_pendingRow = null;
+			_quietLanding = null;
+			_pendingByKey = false;
+			_pendingOn = null;
+		}
+
+		// The cell of a table row to land on: the row whose object this is, in the column asked
+		// for, or the column focus is in, or the row's first cell where it has no such column.
+		private GraphNode RowCell(object rowRef, int column) {
+			if (column < 0) column = _graph.CurrentNode?.Vtable.Column ?? 0;
+			GraphNode first = null;
+			foreach (var node in _graph.Current.Order) {
+				object row = GraphSheet.RowObject(node);
+				if (row == null || !(row is string || row is ValueType ? Equals(row, rowRef) : ReferenceEquals(row, rowRef))) continue;
+				if (node.Vtable.Column == column) return node;
+				if (first == null || node.Vtable.Column == 0) first = node;
+			}
+			return first;
 		}
 
 		// Whether the pending focus request answers a key the player just pressed: its landing
@@ -236,9 +283,7 @@ namespace OniAccess.UI {
 			_state.Forget();
 			_lastSpokenKey = null;
 			_lastSpokenNode = null;
-			_pendingFocus = null;
-			_pendingStop = null;
-			_quietLanding = null;
+			ClearPending();
 			ClearSearch(announce: false);
 			_live.Rebaseline();
 		}
@@ -265,9 +310,11 @@ namespace OniAccess.UI {
 			// of which needs every frame. On the frames between, the focused node's live parts
 			// are still watched against the kept render (their functions read the live game), so
 			// a value that changes is spoken at once; only structure is late.
-			bool asked = _pendingFocus != null || _pendingStop != null;
+			// A request for a screen that is not attached yet waits for it.
+			bool asked = (_pendingFocus != null || _pendingStop != null || _pendingRow != null)
+				&& (_pendingOn == null || ReferenceEquals(_pendingOn, Screen));
 			bool byKey = asked && _pendingByKey;
-			_pendingByKey = false;
+			if (asked) _pendingByKey = false;
 			float now = Navigation.Now();
 			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
 			if (lookAgain) _lookAgainAt = -1f;
@@ -275,6 +322,7 @@ namespace OniAccess.UI {
 			_renderDue = false;
 			if (!mustRender && now - _lastIdleRender < IdleRenderEvery) {
 				var kept = _graph.CurrentNode;
+				AnswerPress();
 				if (kept != null) WatchLive(kept);
 				return;
 			}
@@ -301,6 +349,14 @@ namespace OniAccess.UI {
 					if (_graph.Current.Nodes.ContainsKey(_pendingFocus))
 						landed |= _graph.Focus(_pendingFocus);
 					_pendingFocus = null;
+				}
+				if (_pendingRow != null) {
+					var cell = RowCell(_pendingRow, _pendingRowColumn);
+					if (cell != null) {
+						if (_pendingRowQuiet) _quietLanding = cell.Id;
+						landed |= _graph.Focus(cell.Id);
+					}
+					_pendingRow = null;
 				}
 				if (_pendingStop != null) {
 					var land = Enter(_pendingStop);
@@ -363,6 +419,7 @@ namespace OniAccess.UI {
 				_lastSpokenNode = node;
 			}
 
+			AnswerPress();
 			WatchLive(node);
 		}
 
@@ -655,11 +712,16 @@ namespace OniAccess.UI {
 			else Navigation.MoveSound(wrapped);
 		}
 
-		// Speak a press's answer, and tell the live watch it was answered: the change was just said.
-		private void Answered(GraphNode node, string text) {
+		// Speak a press's answer, and tell the live watch it was answered: the change was just
+		// said. A press with nothing to say leaves the live watch alone and is watched for what
+		// it changes on its line (see AnswerPress). False when there was nothing to say.
+		private bool Answered(GraphNode node, string text) {
+			if (string.IsNullOrEmpty(text)) return false;
 			Speak(text, SpeechKind.KeyAnswer);
 			_live.Rebaseline();
-			if (node != null && !string.IsNullOrEmpty(text)) _live.Answered(node.Id, Navigation.Now());
+			if (node != null) _live.Answered(node.Id, Navigation.Now());
+			_pressedLine = null;
+			return true;
 		}
 
 		// Run the focused node's activation, then speak its state line at once when it has one.
@@ -670,10 +732,95 @@ namespace OniAccess.UI {
 			_pressedHere = node.Id;
 			Acted(node.Id);
 			Pressed();
+			var before = OwnParts(node);
 			_graph.Activate();
-			node = _graph.CurrentNode;
-			var state = node?.Vtable.StateText;
-			if (state != null) Answered(node, state());
+			AfterPress(node.Id, before, _graph.CurrentNode?.Vtable.StateText);
+			return true;
+		}
+
+		// ---- what a press changed on its own line ----
+
+		// A press is answered by the node's state line where it has one. Where it has none, the
+		// press may still have changed what the line says: a button the game relabels when it is
+		// pressed ("Enable Building" becomes "Disable Building"), a value the click handler
+		// sets. The game does that in the click itself or within a few frames. So the line's own
+		// text from before the press is kept for a moment, and the parts that change in that
+		// time are spoken once, as the answer to the key. A label is not otherwise watched (a
+		// line of text may change all the time); a value is, and what is said here is not said
+		// again by the live watch.
+		private const float PressAnswerWindow = 0.5f;
+		private ControlId _pressedLine;
+		private List<string> _pressedText;
+		private float _pressedUntil;
+
+		private void AfterPress(ControlId pressed, List<string> before, Func<string> state) {
+			var node = _graph.CurrentNode;
+			if (state != null && Answered(node, state())) return;
+			_pressedLine = pressed;
+			_pressedText = before;
+			_pressedUntil = Navigation.Now() + PressAnswerWindow;
+			AnswerPress();
+		}
+
+		// Say what the last press changed on its line, once it has. Asked every frame while the
+		// moment lasts.
+		private void AnswerPress() {
+			if (_pressedLine == null) return;
+			var node = _graph?.CurrentNode;
+			if (node == null || !_pressedLine.Equals(node.Id) || Navigation.Now() > _pressedUntil) {
+				_pressedLine = null;
+				return;
+			}
+			var now = OwnParts(node);
+			string changed = Changed(_pressedText, now);
+			if (changed == null) return;
+			Answered(node, changed);
+		}
+
+		// The texts of a line's own parts (label, value, state), in spoken order. Not whether
+		// it is enabled: a control that goes disabled by its own press says nothing.
+		private static List<string> OwnParts(GraphNode node) {
+			var texts = new List<string>();
+			foreach (var part in GraphAnnouncer.EffectiveAnnouncements(node)) {
+				if (!GraphAnnouncer.IsOwnText(part.Kind) || part.Kind == AnnouncementKinds.Enabled) continue;
+				texts.Add(GraphAnnouncer.PartText(part) ?? "");
+			}
+			return texts;
+		}
+
+		// The parts that differ, joined as a line is; the whole line where its parts are not
+		// the same ones any more. Null when nothing changed, or everything went blank.
+		private static string Changed(List<string> before, List<string> now) {
+			bool sameShape = before.Count == now.Count;
+			var sb = new StringBuilder();
+			bool any = false;
+			for (int i = 0; i < now.Count; i++) {
+				bool differs = !sameShape || before[i] != now[i];
+				any |= differs;
+				if (sameShape && !differs) continue;
+				if (now[i].Length == 0) continue;
+				if (sb.Length > 0) sb.Append(GraphAnnouncer.Joint(sb));
+				sb.Append(now[i]);
+			}
+			if (!sameShape && string.Join("\n", before) == string.Join("\n", now)) return null;
+			return any && sb.Length > 0 ? sb.ToString() : null;
+		}
+
+		/// <summary>Read the focused line again, in full, as the answer to a key (see
+		/// <see cref="Navigation.ReadFocused"/>). False when nothing is focused.</summary>
+		public bool ReadFocused(string prefix) {
+			if (_graph == null || !_graph.Rerender()) return false;
+			var node = _graph.CurrentNode;
+			if (node == null) return false;
+			string line = GraphAnnouncer.LeafText(node);
+			if (!string.IsNullOrEmpty(prefix)) {
+				var sb = new StringBuilder(prefix);
+				line = string.IsNullOrEmpty(line) ? prefix : sb.Append(GraphAnnouncer.Joint(sb)).Append(line).ToString();
+			}
+			Speak(line, SpeechKind.KeyAnswer);
+			Spoke(node);
+			_cameFrom = null;
+			_live.Rebaseline();
 			return true;
 		}
 
@@ -688,10 +835,11 @@ namespace OniAccess.UI {
 			ClearSearch(announce: false);
 			_live.Activated(node.Id, Navigation.Now());
 			Pressed();
+			var before = OwnParts(node);
 			run();
 			Func<string> state = null;
 			node.Vtable.KeyStates?.TryGetValue(actionKey, out state);
-			if (state != null) Answered(node, state());
+			AfterPress(node.Id, before, state);
 			return true;
 		}
 
@@ -745,7 +893,7 @@ namespace OniAccess.UI {
 				bool ownLine = part.Kind == AnnouncementKinds.Tooltip || part.Kind == AnnouncementKinds.Position
 					|| part.Kind == AnnouncementKinds.Hint;
 				var into = ownLine ? tail : body;
-				if (into.Length > 0) into.Append(ownLine ? ". " : ", ");
+				if (into.Length > 0) into.Append(ownLine ? ". " : GraphAnnouncer.Joint(into));
 				into.Append(text);
 			}
 			if (!ownPosition && node.PositionCount > 1 && !node.Vtable.SpeaksOwnPosition
@@ -807,10 +955,19 @@ namespace OniAccess.UI {
 
 			foreach (char c in typed) {
 				if (char.IsLetter(c)) TypeChar(c);
-				else if (c == ' ' && _search.IsSearchActive) TypeChar(c);
+				else if (_search.IsSearchActive && JoinsSearch(c)) TypeChar(c);
 				else if ((c == '\b' || c == (char)127) && _search.HasBuffer) SearchBackspace();
 			}
 		}
+
+		/// <summary>
+		/// Whether a typed character that is not a letter joins a search under way. Only a letter
+		/// starts a search; once one runs, everything a name is written with is part of it: a
+		/// space, a digit, and the marks in the game's names ("Mini-Pod", "Russell's Teapot",
+		/// "Sweep &amp; Mop"). Never a control character.
+		/// </summary>
+		internal static bool JoinsSearch(char c) =>
+			c == ' ' || char.IsDigit(c) || char.IsPunctuation(c) || char.IsSymbol(c);
 
 		private void TypeChar(char c) {
 			if (_search.HasBuffer && SearchStale) ClearSearch(announce: false);

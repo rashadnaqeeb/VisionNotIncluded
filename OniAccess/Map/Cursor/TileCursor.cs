@@ -2,6 +2,7 @@ using System;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
 using OniAccess.Speech;
+using OniAccess.UI.Controls;
 using OniAccess.Util;
 using UnityEngine;
 
@@ -193,6 +194,9 @@ namespace OniAccess.Map.Cursor {
 			_pendingWorldId = worldId;
 			_pendingCell = cell;
 			_pendingCause = cause;
+			// The readout comes when the world has arrived. If the caller is
+			// closing a screen to get there, the map does not say its name first.
+			Screens.ScreenManager.PromiseAnswer();
 		}
 
 		// The one writer of the cell.
@@ -242,7 +246,12 @@ namespace OniAccess.Map.Cursor {
 
 		// The game's tools and its hover card read the mouse position: locked
 		// to the cursor cell, they act on it and describe it.
+		//
+		// A menu's focused control holds the same lock for as long as it is
+		// focused (FocusPointer), also over the live map: the cursor leaves the
+		// lock alone then and takes it back on the first frame after.
 		private static void LockMouse() {
+			if (FocusPointer.Holding) return;
 			var camera = Camera.main;
 			if (camera == null) return; // between scenes
 			KInputManager.lockedMousePos = camera.WorldToScreenPoint(Grid.CellToPosCCC(_cell, Grid.SceneLayer.Move));
@@ -284,7 +293,14 @@ namespace OniAccess.Map.Cursor {
 
 		/// <summary>The map has gone (a menu scene, a load): give the mouse back.</summary>
 		internal static void Leave() {
-			KInputManager.isMousePosLocked = false;
+			if (!FocusPointer.Holding) KInputManager.isMousePosLocked = false;
+		}
+
+		/// <summary>Every frame the map is up but its keys are not live (a menu
+		/// owns the keyboard): only the mouse lock, left alone while a menu's
+		/// focused control holds it.</summary>
+		internal static void HoldLock() {
+			if (Active && !Timelapsing) LockMouse();
 		}
 
 		/// <summary>Every frame the map's keys are live.</summary>
@@ -362,7 +378,7 @@ namespace OniAccess.Map.Cursor {
 		}
 
 		internal static void Reset() {
-			if (Active) KInputManager.isMousePosLocked = false;
+			if (Active && !FocusPointer.Holding) KInputManager.isMousePosLocked = false;
 			_cell = Grid.InvalidCell;
 			_game = null;
 			_worldId = -1;

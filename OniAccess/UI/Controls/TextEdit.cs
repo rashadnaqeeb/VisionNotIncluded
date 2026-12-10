@@ -229,7 +229,7 @@ namespace OniAccess.UI.Controls {
 
 			string say = null;
 			if (text != _lastText) {
-				say = Removed(_lastText, text); // typing and replacing are silent
+				say = Changed(_lastText, text, _lastAnchor, _lastCaret); // typing and replacing are silent
 			} else if (anchor != caret) {
 				say = SelectionChange(_lastAnchor, _lastCaret, anchor, caret, text);
 			} else if (_lastAnchor != _lastCaret) {
@@ -247,6 +247,21 @@ namespace OniAccess.UI.Controls {
 		}
 
 		// ---- what a change says; no game or Unity type below, so the offline tests cover it ----
+
+		/// <summary>
+		/// What a change of the text says: what was deleted, or null for typing
+		/// and for a replacement. With a selection before the change
+		/// (<paramref name="anchor"/> differs from <paramref name="caret"/>) the
+		/// change happened to the selection: deleted, it is what is said; typed
+		/// over, nothing is. Comparing the texts alone cannot tell those apart:
+		/// "27" selected and 7 typed leaves "7", which looks like the 2 deleted.
+		/// </summary>
+		internal static string Changed(string before, string after, int anchor, int caret) {
+			int start = System.Math.Min(anchor, caret);
+			int length = System.Math.Abs(caret - anchor);
+			if (length == 0 || start + length > before.Length) return Removed(before, after);
+			return after.Length == before.Length - length ? Run(before.Substring(start, length)) : null;
+		}
 
 		/// <summary>What was deleted between two texts, or null when the change
 		/// was not a plain deletion (typing, a replacement).</summary>

@@ -158,7 +158,29 @@ namespace OniAccess.Tests.Speech {
 		[InlineData("Done.\nNext", "Done. Next")]
 		[InlineData("\u2022 dig here\n\u2022 mop there", "dig here. mop there")]
 		[InlineData("Line\r\n\r\nOther\n", "Line. Other")]
+		// A key hint in brackets at the end of a line does not take the break with it.
+		[InlineData("Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>\n\nDisabled buildings consume no energy", "Halt the use of this building. Disabled buildings consume no energy")]
 		public static void LineBreaksAndBulletsArePauses(string text, string spoken) {
+			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
+		}
+
+		// A status name with what it lacks on the next line, and a heading with its
+		// list: the heading's colon is the pause, as it always was.
+		[Theory]
+		[InlineData("No Liquid Intake\nWater", "No Liquid Intake. Water")]
+		[InlineData("No Liquid Intake\n\u2022 Water", "No Liquid Intake. Water")]
+		[InlineData("\n<b>Category</b>:\n    \u2022 Toilet\n    \u2022 Plumbing", "Category: Toilet. Plumbing")]
+		public static void AHeadingAndTheLinesUnderIt(string text, string spoken) {
+			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
+		}
+
+		// The unit letter goes from a temperature, not from a unit the degree divides.
+		[Theory]
+		[InlineData("1.000 (DTU/g)/\u00B0C", "1.000 (DTU/g)/\u00B0C")]
+		[InlineData("0.600 (DTU/(m*s))/\u00B0F", "0.600 (DTU/(m*s))/\u00B0F")]
+		[InlineData("required to heat 1 g by 1 \u00B0C", "required to heat 1 g by 1 \u00B0")]
+		[InlineData("25 \u00BAC, 1.000 (DTU/g)/\u00BAC", "25 \u00B0, 1.000 (DTU/g)/\u00B0C")]
+		public static void ACompoundUnitKeepsItsTemperatureUnit(string text, string spoken) {
 			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
 		}
 

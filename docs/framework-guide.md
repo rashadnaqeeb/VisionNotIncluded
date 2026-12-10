@@ -75,6 +75,7 @@ How a game screen comes and goes:
 
 - A screen that closed and opens again starts at its top and says its name, unless it says `KeepStateOnPop`.
 - Some game screens hide themselves while a dialog of their own is up (the pause menu behind its "quit?" question). That is covered, not closed: while another game screen is over its place the screen keeps its focus, and when it comes back the line the player left is read, without the screen's name.
+- A screen that says its name when focus comes back to it (the map, which has nothing focused to read) does not say it when the key that closed the screen over it was answered in words in the meantime: after a jump from a menu the player hears the cursor's readout, not the map's name after it. With nothing else spoken the name is said as before. When the answer comes later than the key (picking a world closes the list now, and the cursor's readout comes once the game has switched), the handler that closes the screen calls `ScreenManager.PromiseAnswer()`, and the name is not said in the wait.
 - When a screen leaves, the screen under it does not get the focus at once. The game's flows close one screen and open the next a frame or two later; the screen underneath is given the focus, its name and its focused line only if nothing new has opened after three frames. A screen that opens new takes the focus the frame it counts.
 
 A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
@@ -122,7 +123,13 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.Dropdown(unityDropdown, label)`: a picker. Left and Right pick the previous and next option and go round.
 - `b.DropDown(gameDropDown, label)`: the game's own `DropDown` (side screens). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
 - `b.TextField(field, label)`: a `KInputTextField`, `KInputField` or `KNumberInputField`. Enter starts typing (see "Text entry").
+- `b.NumberField(numberField, label, units)`: a number field with the units text the game shows after it: "Capacity, 500 kg". `units` reads the label beside the field, for a field whose own text has none.
+- `b.SliderWithField(slider, numberField, label, units)`: one line for a slider and the number field beside it, which are two views of one value. Left and Right step the slider with the four sizes; Enter types in the field; the value is the field's text with its units. Pass `value` where the field's text is not the setting. Declare this, not a slider line and a field line that read alike.
+- `b.SliderSet(set, () => fallbackName)`: one of the game's `SliderSet`s (the slider side screens) as that one line, named by the game's title over the slider. `ControlNodes.SliderText(value, decimals, units)` writes a setting as the game writes its minimum and maximum.
+- `b.Picker(label, toggles, () => chosenIndex)`: two or more of the game's toggles of which one is chosen (Above and Below), as one picker: "Send Green Signal if: Below". Left and Right click the neighbour, going round. `chosenIndex` reads the game's own state; pass `value` where the game names the choice somewhere other than on the toggle.
 - `b.Line(locText)`, `b.Line(rowObject)`, `b.Line("key", () => text)`: a line of text: one of the game's texts, every text under an object, or text the screen composes. Left out while blank.
+
+Each takes an optional `id:` for a control the game makes anew while what it stands for stays (a panel the game rebuilds on every change): `b.DropDown(dropdown, label, id: ControlId.Referenced(module, "crew"))`. Without it the identity is the control's own object, and a rebuilt control is a new line.
 
 Each returns the node, to adjust in the same line:
 
@@ -142,10 +149,15 @@ Rules the nodes follow, so a screen does not have to:
 - A disabled control says "unavailable". The game's reason is nearly always its tooltip, which is spoken anyway; pass `disabledReason` only for a reason the game shows somewhere else.
 - A press on a disabled control is still sent. The control refuses it with the game's own sound, and "unavailable" is said again.
 - A value that changes while focused is spoken by itself: the value part of a node is live.
+- A label that ends in a colon, as many of the game's do, leads into its value with a space, not a comma: "Threshold: 1000 g". Pass the game's label as it is.
 - After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
+- A press that changes its own line (a button the game relabels when pressed, a value the click sets) is answered with the changed part, once, when the game changes it in the click or within half a second. Nothing for the screen to write: do not give such a button a state line of its own. A label that changes with no press is not spoken; make it a value (`.WithValue`) if the player should hear it change.
 - Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 
-Moving focus from a handler: `Navigation.FocusNode(id)` or `Navigation.FocusStop(stopKey)`; it is applied and read on the next frame.
+Moving focus from a handler: `Navigation.FocusNode(id)`, `Navigation.FocusStop(stopKey)` or `Navigation.FocusRow(rowObject)`; it is applied and read on the next frame. With `byKey: true` the landing is spoken as the answer to the key that asked for it.
+
+- A request is for the focused screen. To say where another screen should land when it gets the focus (a child screen closing, or a screen's own `OnFocus`, which runs before the navigator turns to it), name the screen: `Navigation.FocusNode(id, on: parentScreen)`.
+- A key that leaves focus where it is and changes what the line is about (a world filter, the day a report shows): `Navigation.ReadFocused(prefix)` reads the focused line again in full, after the prefix, as the key's answer.
 
 The full surface is in `docs/f1-notes/graph.md` (the builder, identity and focus recovery), `docs/f1-notes/navigator.md` (the keys, the screen members the navigator reads, a longer worked example) and `docs/f1-notes/typeahead.md` (search scopes).
 
@@ -169,6 +181,8 @@ sheet.Finish();
 - Enter on any cell does what it does on the row's primary, unless the cell has its own.
 - `HeaderRow(primary, cells)`: a row of column names the player can land on. `GraphSheet.SortHeader(() => column, () => sort, press)` is a header that sorts on Enter: `press` presses the game's own sort control for the column, `sort` reads the game's sort state as a `SheetSort`, and "column, sorted high to low" (or "low to high", "sort cleared") is spoken. For a table the screen orders itself, `GraphSheet.NextSort` gives the three-step cycle.
 - Type-ahead finds rows by their names and keeps the column. With `SearchColumns = true` it finds the columns of the focused row by their names and moves across the row: for a table of few rows and many columns.
+- For a column of names pass `alphabetical: true` to `SortHeader`: "Name, sorted A to Z".
+- Focus on a row from a handler: `Navigation.FocusRow(rowObject)` keeps the column focus is in; `Navigation.FocusRow(rowObject, column)` names one (0 is the row's own name). To start on a cell, `b.SetStart(GraphSheet.CellId(sheetKey, rowObject, column))`.
 - With the verbose interface on a cell adds "row 2 of 9" and "column 3 of 12", each only when it changed; a table's heading adds "table".
 - A value changed with Left and Right cannot be a cell (those keys move between columns). Give it a key of its own (`.On(...)`, see "A key of your own") or a line of its own.
 
@@ -179,6 +193,8 @@ The nodes above do this for you. For a node built by hand:
 `OniAccess/UI/Controls/Press.cs`:
 
 - `Press.Click(control)`: a real left click through Unity's event system on the live control: pointer down, up and click, so the game's listeners, sounds and refusals come along. It works for anything that handles a pointer click. A disabled control gets the click too and refuses it itself.
+- `Press.ClickKeepingSelection(control)`: the same click, leaving the control selected as the mouse does. Only for a control that opens a panel which closes when the control loses the selection (the priority table's header list): Unity sends Enter and the arrows to a selected control.
+- `Press.DoubleClick(control)`: a click and then a second one counted as a double click, for a control whose double-click listener does something of its own (the vitals table's select and focus).
 - `Press.Shown(control)`: whether the game shows the control. Do not declare controls the game hides.
 - `Press.Enabled(control)`: whether a click would do the control's job: its own flag and every canvas group above it.
 - `Press.ScrollIntoView(control)`: scroll the lists the control is in until it is inside their windows.
@@ -230,6 +246,7 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
+- A screen may bind a mod action to a bare key that types a character (0 to 5 on the priorities table, Backslash on the details screen). While that action is live the key is its own: it acts, and its character never reaches the search. Any other such key joins a search that is under way, and the game does not get it. Letters always belong to the search.
 
 Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
 
@@ -261,7 +278,7 @@ public static void RegisterInput() {
 A key of one screen, and a menu key with another meaning on one screen:
 
 - Give the screen a category of its own and list it before the menu's: `InputCategories => new[] { MyScreenKeys, InputCategory.UI }`. A chord bound in both goes to the earlier one, so Tab registered in `MyScreenKeys` is the screen's while that screen is focused and the menu's everywhere else.
-- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. A screen may bind Space; it acts whenever no search is running.
+- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. So are digits and the marks names are written with (a hyphen, an apostrophe): they join a search that is running and never start one. A screen may bind Space; it acts whenever no search is running.
 - A key that acts on the focused line (pin this row, set this cell): register it once with a handler that calls `Navigation.RunKey("my.key")`, and declare on each node what it does there with `.On("my.key", () => Press.Click(row.pinButton), () => stateText)`. The state text is spoken at once as the key's answer. `RunKey` answers false when the focused line has nothing for the key, and the handler then says so.
 - `Navigation.FocusedReference` is the game object behind the focused line, for a handler that needs it.
 
@@ -328,6 +345,7 @@ ModSettings.Root.Add(category);
 
 - Keep the setting in a static field and read `.Value` when you need it; set the field to null in `Dispose`.
 - The saved name is the path of keys (`map.lock_zoom`): do not rename a key once released. Only values that differ from the default are saved.
+- A category keeps its children in the order they are shown: by `SortPriority`, lower first, then in the order added. Set it before adding. An event group's number is its category's priority.
 - Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), the nullable ones (follow another setting until changed), and `CategorySetting` for a group.
 - The settings live in `settings.json` in the mod's data folder. The released mod's `oni-access-config.yml` is read once, on the first run, for the speech choices and the custom scanner categories, and is never written.
 
@@ -343,12 +361,91 @@ ModSettings.Root.Add(category);
 
 ## A details section
 
-The details screen is one screen; each of its tabs is a Tab stop, and its configuration tab is built from one typed section per side screen class of the game. The details thread (K2) owns the screen, the tabs and the section registry, and documents how a section is written and registered. The rule the foundation fixes for it:
+`OniAccess/Screens/Details/`. The details screen is one screen over the game's `DetailsScreen` (`EntityDetailsScreen.cs`). The game shows three parts at once: the main panel, the side screen panel and the user menu. Each tab the game is showing is a Tab stop, so at most three are declared at a time.
 
-- A section is typed on the game's side screen class, names that class's own fields, and presses that class's own controls.
-- An offline test lists every side screen class in the game and fails on any without a section, so a game update that adds one breaks the build, not the player's session.
+- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four, Backslash (copy settings) and Ctrl+B (copy building) are the screen's own keys, in the `details` category. The last two press the game's own buttons for those shortcuts. None is a bare letter: letters are the screen's type-ahead search.
+- A tab is a `DetailsTab` (`DetailsTab.cs`): whether the game offers it, whether the game shows it, how to press its tab button, and what it contains. It declares through a `TabWriter`: `w.Section(id, header)`, then `w.Line(id, node)`. In the main panel's tabs a section is a line the player goes into; in the others it is a heading.
+- A new subject starts on the Status tab, and a tab is entered at its top. The tab's name has just been spoken, so a first line that only repeats it (the Status tab's own "STATUS" header) is landed on without being read.
 
-Until K2 lands, `OniAccess/Screens/Details/EntityDetailsScreen.cs` is the proof: the screen over the game's `DetailsScreen`, its tab buttons as real controls, and `Subject` restarting it when another thing is selected.
+### A side screen section
+
+The configuration tab is built from one typed section per side screen class of the game. To write one:
+
+1. Read the class in `~/oni-rig/game-source` and its entry in `docs/rewrite-inventory/side-screens.md`.
+2. Add `OniAccess/Screens/Details/SideScreens/Sections/<Class>Section.cs`:
+
+```csharp
+internal sealed class SingleCheckboxSection: SideScreenSection<SingleCheckboxSideScreen> {
+	protected override void Build(GraphBuilder b, SingleCheckboxSideScreen screen, GameObject target) {
+		b.Toggle(screen.toggle, () => screen.target.GetCheckboxValue(), label: () => Spoken.Text(screen.label))
+			.WithTooltip(() => screen.target.CheckboxTooltip);
+	}
+}
+```
+
+3. In your family's file (`SideScreensOne.cs`, `SideScreensTwo.cs`, `SideScreensThree.cs`, `SideScreensSpace.cs`), replace the class's `SideScreens.Pending<...>` line with `SideScreens.Register(new SingleCheckboxSection());`. A class may have only one line: registering one that is still pending throws.
+
+What a section is:
+
+- It is typed on the game's class, names that class's own fields and presses that class's own controls. A member the game renames is a build error.
+- It holds no state. `Build` is called on every render with the live side screen, only while the game shows that screen, and declares what it shows now. `target` is the selected thing.
+- It declares straight into the `GraphBuilder`, with the control lines of "Declaring content". The heading over its lines is the game's title for the side screen (`GetTitle()`); override `Title` where the game's title key has no string (`ProgressBarSection`).
+- A section that declares nothing gets no heading (a side screen that shows nothing for this target, such as the sealed door screen on an ordinary door).
+- The game makes a side screen the first time it is valid for a target and keeps it, hidden when it is not. The tab reads only instances the game is showing. Never make, show or activate one.
+- Rows inside a collapsed category are inactive, and some are not wired until their category has been opened. Declare the category as a group whose state is the game's: `b.BeginGroup(id, node, expanded: gameSaysOpen)` with `OnExpand` and `OnCollapse` on the node pressing the category's own toggle, and declare its rows only while it is open.
+- Lists the game rebuilds under the player take their identity from what a row stands for (a tag, a recipe id, a duplicant), not from the row object or its position.
+- Sections are run twice per render: once into a builder of their own, to see whether they declare anything and to keep a section that throws from taking the screen down, then for real. So `Build` must have no effect on the game.
+
+Other entries in a family file:
+
+- `SideScreens.ReadByBase<T>()`: the class adds nothing the player meets to the side screen class it derives from, so that class's section reads it.
+- `SideScreens.ReadByTab<T>("Errands")`: the class is read by another tab of the details screen.
+- `SideScreens.NeverShown<T>("reason")`: the game never shows the class. No fake section. If the game shows it after all, that is an error in the log.
+- `SideScreens.Pending<T>("S2")`: not written yet. In the game such a screen shows as its title alone, with a warning in the log.
+- `SideScreens.Unknown = section`: the reader for side screens no entry covers (Workshop mods). A Workshop class that derives from a game class uses that class's section: lookup is by exact type, then the nearest base class with an entry.
+
+The registration test (`OniAccess.Tests/Details/SideScreenRegistrationTests.cs`) takes the list of side screen classes from the game's assembly and fails for a concrete class with no line of its own, also where it derives from a registered class. Abstract classes have none: a line on one would be inherited by every class under it.
+
+### A secondary screen
+
+The panels the game opens beside the details screen with `DetailsScreen.SetSecondarySideScreen` (the recipe queue, the ownables list, the crew assignment, the module picker).
+
+1. Derive from `SecondaryScreen<T>` (`Secondary/SecondaryScreen.cs`) with the game's class. Declare its content in `Build(GraphBuilder b, T view)` as for any screen over a game screen.
+2. Implement `Close(view)`: press the control the game closes it with. The game has no Escape for these.
+3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot).
+4. In your family's file, replace `SecondaryScreens.Pending<T>(...)` with `SecondaryScreens.Register<T>(view => new MyScreen(view));`.
+
+What the base class does:
+
+- Opening is the section's business: a line presses the game's control that opens the secondary screen. Nothing else is called.
+- The screen is active only while it is the secondary screen the details screen shows, and sits on top of the details screen. Its name is the title the game shows over it.
+- The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place and says its name again.
+- When the game hides it, focus is back on the control of the details screen that opened it, and that control alone is read. No thread sets anything on the details screen for this.
+- If the game selected another thing while it was up (Build in the module picker selects the new module), the details screen starts afresh for the new subject: it says the new name with the tab, and lands on the same control (the side screen object is the same one, so its Add Module button is too), or at the top of that tab when the control is not there.
+- The instance keeps its rows from the last time it was shown, and its labels may be filled after it opens. Declare from the game's data for the current subject.
+
+### A section in the Properties tab
+
+For a list the mod composes for the selected thing, which no panel of the game holds. From the owning area's `RegisterScreens`:
+
+```csharp
+PropertiesSections.Register((w, target) => {
+	var arm = target.GetComponent<SolidTransferArm>();
+	if (arm == null) return;
+	w.Section(ControlId.Structural("sweeper.range"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
+	foreach (var building in ...) w.Line(DetailsIds.For(building), ...);
+});
+```
+
+It is called on every render, declares nothing for a thing it does not apply to, and keeps nothing. Registered sections come last in the tab.
+
+### Leaving for a tool and coming back
+
+When a tool takes over from the select tool (copy settings and move to from the user menu, the cluster map's destination pick from a side screen), the game deselects and hides the details screen. The screen keeps the player's place by itself; if the game selects the same thing again when the tool ends, the screen continues where it was, without its name, and reads the control focus returns to. A tool mode that has already told the player what happened calls `DetailsReturn.Quietly()` as its tool ends: then nothing is read on the return. If the game does not bring the screen back within a few frames, the kept place is dropped.
+
+### Appearance descriptions
+
+`AppearanceDescriptions` (`OniAccess/Screens/Details/AppearanceDescriptions.cs`) is the one table of the mod-written descriptions of duplicants and critters, keyed by the game's own ids (`Personality.nameStringKey`, a critter config's `ID`). Screens that show a duplicant or a critter ask it: `ForPersonality(personality)` (also takes a `MinionIdentity`, a `MinionStartingStats` or the key) and `ForCritter(gameObject)` or `ForCritter(tag)`, where a young critter gets its adult's. Null means there is none; the line is then left out. Nobody builds a string key at run time. An offline test checks that every personality and critter of the game has an entry, and lists the few robots and the hive that have no description.
 
 ## The map
 
