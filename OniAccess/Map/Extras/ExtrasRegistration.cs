@@ -1,5 +1,6 @@
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Extras.AreaScan;
+using OniAccess.Map.Extras.Sweeper;
 using OniAccess.Screens;
 
 namespace OniAccess.Map.Extras {

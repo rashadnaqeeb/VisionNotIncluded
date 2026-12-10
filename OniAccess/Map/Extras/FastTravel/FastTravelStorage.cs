@@ -106,12 +106,7 @@ namespace OniAccess.Map.Extras {
 			string path = Path.Combine(dir, FileName);
 			if (!File.Exists(path)) return;
 			try {
-				var loaded = new DeserializerBuilder().IgnoreUnmatchedProperties().Build()
-					.Deserialize<Data>(File.ReadAllText(path));
-				if (loaded != null) {
-					if (loaded.Points == null) loaded.Points = new List<FastTravelPoint>();
-					_data = loaded;
-				}
+				_data = Parse(File.ReadAllText(path));
 			} catch (Exception ex) {
 				// The player has lost the colony's fast travel points.
 				Log.Error("FastTravelStorage: could not read " + path + ": " + ex);
@@ -125,13 +120,23 @@ namespace OniAccess.Map.Extras {
 			string path = Path.Combine(_loadedDir, FileName);
 			try {
 				Directory.CreateDirectory(_loadedDir);
-				using (var writer = new StreamWriter(path))
-					new SerializerBuilder().EmitDefaults().Build().Serialize(writer, _data);
+				File.WriteAllText(path, Write(_data));
 			} catch (Exception ex) {
 				// The change is lost with the next load.
 				Log.Error("FastTravelStorage: could not write " + path + ": " + ex);
 			}
 		}
+
+		/// <summary>The file's text: unknown properties are passed over, so a
+		/// file written by a later version still reads.</summary>
+		internal static Data Parse(string yaml) {
+			var data = new DeserializerBuilder().IgnoreUnmatchedProperties().Build().Deserialize<Data>(yaml) ?? new Data();
+			if (data.Points == null) data.Points = new List<FastTravelPoint>();
+			return data;
+		}
+
+		/// <summary>The file's text, every property written even at its default.</summary>
+		internal static string Write(Data data) => new SerializerBuilder().EmitDefaults().Build().Serialize(data);
 
 		internal static void Reset() {
 			_data = new Data();

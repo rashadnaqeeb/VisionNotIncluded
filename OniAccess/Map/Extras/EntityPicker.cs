@@ -178,7 +178,7 @@ namespace OniAccess.Map.Extras {
 
 		// Backwalls sit behind everything, as in the game's hover card.
 		private static int SortKey(KSelectable selectable) {
-			var building = selectable.GetComponent<Building>();
+			var building = selectable.GetComponent<global::Building>();
 			if (building != null) {
 				if (building.Def.ObjectLayer == ObjectLayer.Building) return 0;
 				if (building.Def.ObjectLayer == ObjectLayer.Backwall) return 3;
