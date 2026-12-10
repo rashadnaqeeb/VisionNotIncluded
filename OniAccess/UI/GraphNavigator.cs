@@ -326,7 +326,10 @@ namespace OniAccess.UI {
 			float now = Navigation.Now();
 			bool lookAgain = _lookAgainAt >= 0f && now >= _lookAgainAt;
 			if (lookAgain) _lookAgainAt = -1f;
-			bool mustRender = _renderDue || lookAgain || (!BuildFailing && (_state.CurKey == null || asked));
+			// The game destroyed the focused control (a panel it rebuilds): what it says can only
+			// be read from the next render, which declares what stands there now.
+			bool mustRender = _renderDue || lookAgain || (!BuildFailing && (_state.CurKey == null || asked))
+				|| Gone(_graph.CurrentNode);
 			_renderDue = false;
 			if (!mustRender && now - _lastIdleRender < IdleRenderEvery) {
 				var kept = _graph.CurrentNode;
@@ -885,6 +888,7 @@ namespace OniAccess.UI {
 
 		/// <summary>What the focused control says, for line review (see <see cref="Navigation.FocusedText"/>).</summary>
 		public string FocusedText() {
+			if (_graph != null && Gone(_graph.CurrentNode) && !_graph.Rerender()) return null;
 			var node = _graph?.CurrentNode;
 			if (node == null) return null;
 			var body = new StringBuilder();
@@ -917,6 +921,19 @@ namespace OniAccess.UI {
 			if (tail.Length == 0) return body.Length > 0 ? body.ToString() : null;
 			return body.Length > 0 ? body + ". " + tail : tail.ToString();
 		}
+
+		// ---- controls the game destroys ----
+
+		/// <summary>Whether the game has destroyed what a node reads since the render that declared
+		/// it: the control it stands over (its target, which every control node sets) or the
+		/// object of its identity. Between renders a control the game rebuilds (a panel made again
+		/// around a save) is a destroyed Unity object, and its parts would throw when read.</summary>
+		internal static bool Gone(GraphNode node) => node != null
+			&& (node.Vtable.Target != null && Destroyed(node.Vtable.Target) || node.Id.Reference != null && Destroyed(node.Id.Reference));
+
+		/// <summary>Whether an object is a Unity object the game has destroyed. Replaced in the
+		/// offline tests, where Unity's check would call into native code.</summary>
+		internal static Func<object, bool> Destroyed = o => o is UnityEngine.Object unity && unity == null;
 
 		// ---- type-ahead search (the keys and the speech are here, the matching in TypeAheadSearch) ----
 

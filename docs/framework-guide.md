@@ -111,7 +111,7 @@ Identity, which is what makes focus follow the thing:
 
 The nodes (what a line says and does). Every text is a function read at the moment of speaking, and game text is passed through as it is: the speech layer strips rich text and names icons.
 
-Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderControls.cs`. The identity is the control's own object. A control that is null or hidden is left out; a disabled one is declared. The label is the text the game shows inside the control (for a control that is only a picture, its tooltip); pass `label` where the game shows the name elsewhere. The tooltip is the control's own.
+Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderControls.cs`. The identity is the control's own object. A control that is null or hidden is left out; a disabled one is declared. The label is the text the game shows inside the control (for a control that is only a picture, its tooltip); pass `label` where the game shows the name elsewhere. The tooltip is the control's own. A control the game destroys under focus is not read again until the next render declares what stands there now: the navigator checks the node's target (the control) and its identity's object before it reads the kept node.
 
 - `b.Button(control)`: anything a left click presses: a `KButton`, a `MultiToggle` used as a button, a Unity button, or a control that only handles pointer clicks (a skill widget, a row). `b.Button(control, () => enabled)` where the game keeps the enabled state somewhere else.
 - `b.Toggle(ktoggle)`: "label, on" or "off", from what the game shows (the toggle's picture where it has one, not `isOn`).

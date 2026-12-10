@@ -495,6 +495,42 @@ namespace OniAccess.Tests.UI {
 			Assert.Equal(answer, GraphNavigator.Changed(new List<string>(before.Split('|')), new List<string>(now.Split('|'))));
 		}
 
+		// A stand-in for a Unity object the game can destroy.
+		private sealed class Destroyable {
+			public bool Destroyed;
+		}
+
+		[Fact]
+		public void AControlTheGameDestroysUnderFocusIsNotReadBeforeTheNextRender() {
+			var old = new Destroyable();
+			var rebuilt = new Destroyable();
+			var prev = GraphNavigator.Destroyed;
+			GraphNavigator.Destroyed = o => o is Destroyable d && d.Destroyed;
+			try {
+				Func<Destroyable, NodeVtable> slider = d => {
+					var node = GraphNodes.Text(() => "Flow")
+						.WithValue(() => d.Destroyed ? throw new NullReferenceException("destroyed slider") : "5 kg");
+					node.Target = d; // as every control node's target is its control
+					return node;
+				};
+				// The identity is the panel's, which the game keeps: only the control is made anew.
+				var panel = new Destroyable();
+				_nav = new NavKit(new TestScreen {
+					Content = b => b.AddItem(ControlId.Referenced(panel, "flow"), slider(old.Destroyed ? rebuilt : old)),
+				});
+				_nav.Take();
+				_nav.Tick(0.6f); // past an idle render: the frames after it read the kept render
+				old.Destroyed = true; // the game makes the panel again, between two renders
+				_nav.Tick();
+				_nav.Tick();
+				Assert.Empty(_nav.Errors);
+				Assert.Equal("Flow, 5 kg", _nav.Nav.FocusedText());
+				Assert.Empty(_nav.Errors);
+			} finally {
+				GraphNavigator.Destroyed = prev;
+			}
+		}
+
 		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;
