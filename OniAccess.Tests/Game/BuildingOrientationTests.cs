@@ -151,5 +151,15 @@ namespace OniAccess.Tests.GameHelpers {
 			gate.PlacementOffsets = new[] { new CellOffset(1, 0), new CellOffset(0, 0), new CellOffset(-1, 0) };
 			Assert.Equal(new CellOffset(-1, 0), BuildingOrientation.FlowInputOffset(gate));
 		}
+
+		// Every bridge and joint plate runs left to right unrotated; one test says
+		// when it runs up and down, for the readout, the skips and placement alike.
+		[Fact]
+		public void ABridgeTurnedAQuarterRunsVertically() {
+			Assert.False(BuildingOrientation.IsTurnedVertical(Orientation.Neutral));
+			Assert.True(BuildingOrientation.IsTurnedVertical(Orientation.R90));
+			Assert.False(BuildingOrientation.IsTurnedVertical(Orientation.R180));
+			Assert.True(BuildingOrientation.IsTurnedVertical(Orientation.R270));
+		}
 	}
 }

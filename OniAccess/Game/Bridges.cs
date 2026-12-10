@@ -124,8 +124,7 @@ namespace OniAccess.GameHelpers {
 				case BuildLocationRule.LogicBridge:
 				case BuildLocationRule.HighWattBridgeTile:
 					// Unrotated, all of these link the cells left and right
-					orientation = building.Orientation == Orientation.R90
-						|| building.Orientation == Orientation.R270
+					orientation = BuildingOrientation.IsTurnedVertical(building.Orientation)
 						? (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_VERTICAL
 						: (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_HORIZONTAL;
 					break;

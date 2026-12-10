@@ -108,6 +108,13 @@ namespace OniAccess.Map.Cursor {
 			return Grid.XYToCell(targetX, targetY);
 		}
 
+		/// <summary>Back to the plain cursor without a word: a new colony.</summary>
+		internal static void ToPlain() {
+			if (_step == 0) return;
+			_step = 0;
+			Changed?.Invoke();
+		}
+
 		internal static void Reset() {
 			_step = 0;
 			Changed = null;

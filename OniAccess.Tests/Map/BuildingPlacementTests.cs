@@ -54,8 +54,8 @@ namespace OniAccess.Tests.Map {
 		public void APortIsSaidFromTheCursorsCell() {
 			var anchor = new CellOffset(-1, 0);
 			Assert.Equal("here", Footprint.OffsetText(new CellOffset(-1, 0), anchor));
-			Assert.Equal("2 right 1 up", Footprint.OffsetText(new CellOffset(1, 1), anchor));
-			Assert.Equal("1 left 2 down", Footprint.OffsetText(new CellOffset(-2, -2), anchor));
+			Assert.Equal("1 up 2 right", Footprint.OffsetText(new CellOffset(1, 1), anchor));
+			Assert.Equal("2 down 1 left", Footprint.OffsetText(new CellOffset(-2, -2), anchor));
 		}
 
 		[Fact]
