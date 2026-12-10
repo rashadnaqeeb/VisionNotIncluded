@@ -138,5 +138,58 @@ namespace OniAccess.Tests {
 			bool ok = result.StartsWith("[compile] ") && result.Contains("CS0029");
 			return Check("EvaluatorReportsCompileErrors", ok, $"result={result.Trim()}");
 		}
+
+		// A fake of the audio system's mute flag, with the calls that set it.
+		private sealed class FakeAudio {
+			public bool Ready, Muted;
+			public readonly List<bool> Sets = new List<bool>();
+			public DevAudioMute Hold() => new DevAudioMute(() => Ready, () => Muted, on => {
+				Sets.Add(on);
+				Muted = on;
+				return null;
+			});
+		}
+
+		// The game's audio must come back muted within a frame of anything that
+		// clears the flag (a new audio device, a reload of the banks), and the
+		// hold must not start before FMOD is up.
+		[Fact]
+		public static (string, bool, string) AudioMuteHoldsAndComesBackAfterAReset() {
+			var audio = new FakeAudio();
+			var hold = audio.Hold();
+			hold.Tick(true);
+			bool waited = audio.Sets.Count == 0 && hold.Describe() == "no, FMOD is not up yet";
+			audio.Ready = true;
+			hold.Tick(true);
+			hold.Tick(true);
+			bool heldOnce = audio.Muted && audio.Sets.Count == 1 && hold.Describe() == "yes";
+			audio.Muted = false; // the game reset it
+			hold.Tick(true);
+			bool back = audio.Muted && audio.Sets.Count == 2;
+			return Check("AudioMuteHoldsAndComesBackAfterAReset", waited && heldOnce && back,
+				$"waited={waited} heldOnce={heldOnce} back={back} sets={string.Join(",", audio.Sets)}");
+		}
+
+		// The player's key press gives the audio back once. A game that was
+		// never muted by the hold is never unmuted by it either.
+		[Fact]
+		public static (string, bool, string) AudioMuteLiftsOnceAndOnlyWhatItHeld() {
+			var never = new FakeAudio { Ready = true };
+			var neverHold = never.Hold();
+			neverHold.Tick(false);
+			neverHold.Tick(false);
+			bool untouched = never.Sets.Count == 0;
+
+			var audio = new FakeAudio { Ready = true };
+			var hold = audio.Hold();
+			hold.Tick(true);
+			hold.Tick(false);
+			hold.Tick(false);
+			bool lifted = !audio.Muted && audio.Sets.Count == 2 && !audio.Sets[1] && hold.Describe() == "no";
+			hold.Tick(true);
+			bool again = audio.Muted && audio.Sets.Count == 3;
+			return Check("AudioMuteLiftsOnceAndOnlyWhatItHeld", untouched && lifted && again,
+				$"untouched={untouched} lifted={lifted} again={again} sets={string.Join(",", audio.Sets)}");
+		}
 	}
 }
