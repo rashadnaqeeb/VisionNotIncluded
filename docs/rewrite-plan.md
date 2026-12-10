@@ -407,6 +407,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 5 is closed (2026-12-10, `rewrite` 37cf9977, 1360 tests, no build warnings): R4's findings are fixed and merged, each passed by T1 where the game could show it. Not staged in the game: a press that blanks its own line (offline test only); Shuffle name (no button in this build).
 - The owner's decisions of the day are in `rulings.md`: nothing withheld from speech (no repeat window exists any more), the event history removed, tool views transparent, cell sounds on a key that does not move, slider limits silent, type-ahead prefers the open group, punctuation keys keep the game's names.
 - Wave 6 started: L1 (unused strings out, then translations) and D1 (documents and packaging; `legacy/` and the rewrite documents stay until the owner has played). P1 (scanner performance, Fable) is still running and changes no strings.
+- Wave 6 threads (cut from ff3e3d1b, Opus 5.5): L1 `mcp:31a6727f-1c07-42a3-b312-ac74f001067e` (branch `rewrite-l1`), D1 `mcp:16308361-c0cb-490e-a983-05b1a37aadd6` (branch `rewrite-d1`). D1 writes the sentences it changed in the owner's documents to `docs/d1-changed-sentences.md` for the owner to read.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
