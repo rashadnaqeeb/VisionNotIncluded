@@ -121,6 +121,8 @@ Built as written here until the owner says otherwise. The owner was told of the 
 - Threshold sensors keep the four step sizes that set the slider, and do not use the game's two step buttons.
 - Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
+- The event history is new, on Shift+L on the map: spoken events newest first, with Enter jumping to the place.
+- The scanner has no rescan key; End is unbound. Ctrl+PageUp and PageDown leave a scanner search.
 - On the details screen a condition line reads "text, met", and folded lines are joined with commas.
 - A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
