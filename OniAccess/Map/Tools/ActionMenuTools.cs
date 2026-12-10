@@ -25,22 +25,15 @@ namespace OniAccess.Map.Tools {
 		}
 
 		internal static void Register() {
-#if ACTION_MENU
-			// The action menu is the building area's (M2), not yet merged. These two
-			// calls are this area's whole use of it; define ACTION_MENU, or drop the
-			// #if, once Map/Building/ActionMenu.cs is in the build.
 			Building.ActionMenu.RegisterGroup("tools", () => STRINGS.ONIACCESS.BUILD_MENU.TOOLS_CATEGORY,
 				() => Convert(ToolbarItems()));
 			Building.ActionMenu.RegisterGroup("sandbox", () => STRINGS.ONIACCESS.SANDBOX.TOOLS_CATEGORY,
 				() => Convert(SandboxItems()));
-#endif
 		}
 
-#if ACTION_MENU
 		private static IEnumerable<Building.ActionMenuItem> Convert(IEnumerable<Item> items) {
 			foreach (var item in items) yield return new Building.ActionMenuItem(item.Key, item.Label, item.Choose);
 		}
-#endif
 
 		/// <summary>The toolbar's twelve tools, in its order.</summary>
 		internal static IEnumerable<Item> ToolbarItems() {
