@@ -41,7 +41,6 @@ namespace STRINGS {
 			public static LocString HANDLER_NAME = "Vitals table";
 			// Announced when camera focuses on a duplicant
 			public static LocString FOCUSED = "focused";
-			public static LocString FOCUS_DUPLICANT = "Focus camera on duplicant";
 			// {0} = formatted rate of change per time slice (e.g. "-500 kcal/cycle")
 			public static LocString CHANGE = "change: {0}";
 			// {0} = formatted calories eaten today (e.g. "1,200 kcal")
@@ -65,9 +64,6 @@ namespace STRINGS {
 			public static LocString ALL_FORBIDDEN = "all forbidden";
 			// {0} = game's diet restriction explanation text
 			public static LocString DIET_RESTRICTED = "restricted, {0}";
-			// Help entries
-			public static LocString TOGGLE_ALL = "Toggle all duplicants for this consumable";
-			public static LocString TOGGLE_PERMISSION = "Toggle permission";
 		}
 
 		// Schedule screen (timetable management)
@@ -101,11 +97,9 @@ namespace STRINGS {
 			// {0} = row number (1-indexed int)
 			public static LocString ROW_LABEL = "row {0}";
 			// {0} = schedule name, {1} = row number (1-indexed int)
-			public static LocString SCHEDULE_ROW = "{0}, row {1}";
 			public static LocString MOVED_UP = "moved up";
 			public static LocString MOVED_DOWN = "moved down";
 			// Help entries
-			public static LocString HELP_NAVIGATE_BLOCKS = "Navigate blocks";
 			public static LocString HELP_JUMP_BLOCK = "Jump to first or last block";
 			public static LocString HELP_SELECT_BRUSH = "Select brush";
 			public static LocString HELP_PAINT = "Paint current block";
@@ -114,8 +108,6 @@ namespace STRINGS {
 			public static LocString HELP_REORDER_SCHEDULE = "Move schedule up or down";
 			public static LocString HELP_ROTATE = "Rotate blocks left or right";
 			public static LocString HELP_MOVE_ROW = "Move timetable row up or down";
-			public static LocString HELP_OPTIONS = "Open schedule options";
-			public static LocString HELP_CHANGE_SCHEDULE = "Change schedule assignment";
 		}
 
 		// Daily report screen
@@ -155,7 +147,6 @@ namespace STRINGS {
 			public static LocString HELP_READ = "Read diagnostic alerts";
 			public static LocString HELP_OPEN_BROWSER = "Open diagnostics browser";
 			public static LocString HELP_TOGGLE_PIN = "Cycle pin state";
-			public static LocString HELP_TOGGLE_CRITERION = "Toggle criterion";
 		}
 
 		// Resource browser and pinned resource readout
@@ -184,7 +175,6 @@ namespace STRINGS {
 			// Help entries
 			public static LocString HELP_PIN = "Pin or unpin resource";
 			public static LocString HELP_CLEAR_PINS = "Unpin all resources";
-			public static LocString HELP_JUMP = "Jump to instance location";
 			public static LocString HELP_OPEN = "Open resource browser";
 			public static LocString HELP_READ_PINNED = "Read pinned resources";
 		}

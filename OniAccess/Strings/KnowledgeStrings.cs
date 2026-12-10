@@ -35,10 +35,6 @@ namespace STRINGS {
 			public static LocString BUCKET_AVAILABLE = "Available";
 			public static LocString BUCKET_LOCKED = "Locked";
 			public static LocString BUCKET_COMPLETED = "Completed";
-			// Help entries
-			public static LocString JUMP_TO_TREE_HELP = "Jump to tech in tree view";
-			public static LocString QUEUE_CANCEL_HELP = "Select or cancel research";
-			public static LocString CANCEL_HELP = "Cancel selected research";
 			// {0} = current points (float), {1} = required points (float), {2} = research type name
 			public static LocString PROGRESS_ENTRY = "{0} of {1} {2}";
 			// {0} = research points (whole number), {1} = research type name: "15 Novice Research"
@@ -74,8 +70,6 @@ namespace STRINGS {
 			public static LocString NO_INTERESTS = "no interests";
 			// {0} = current XP toward next point (float), {1} = XP needed for next point (float)
 			public static LocString XP_PROGRESS = "{0} of {1} experience to next point";
-			// {0} = hat/role name
-			public static LocString HAT_QUEUED = "{0} queued";
 
 			// Browse tab section headers
 			public static LocString BUCKET_DUPE_INFO = "Dupe Info";
@@ -120,20 +114,12 @@ namespace STRINGS {
 			public static LocString ASSIGNED = "{0} assigned";
 			// {0} = number of unassigned boosters available (int)
 			public static LocString BOOSTER_AVAILABLE = "{0} available";
-			public static LocString BOOSTER_HINT = "use plus to assign, minus to unassign";
 			public static LocString BOOSTER_ASSIGNED = "booster assigned";
 			public static LocString BOOSTER_UNASSIGNED = "booster unassigned";
 			public static LocString NO_BOOSTERS_AVAILABLE = "no boosters available";
 			public static LocString NONE_ASSIGNED = "none assigned";
 			public static LocString NO_EMPTY_SLOTS = "no empty slots";
 
-			// {0} = hat/role name
-			public static LocString HAT_SELECTED = "{0} selected";
-
-			// Help entries
-			public static LocString JUMP_TO_TREE_HELP = "Jump to skill in tree view";
-			public static LocString LEARN_HELP = "Learn skill or select hat";
-			public static LocString BOOSTER_HELP = "Assign or unassign boosters with +/-";
 			// The two buttons on a booster row
 			public static LocString BOOSTER_ASSIGN = "Assign";
 			public static LocString BOOSTER_UNASSIGN = "Unassign";
@@ -156,8 +142,6 @@ namespace STRINGS {
 			public static LocString MADE_IN_TIME_FMT = "made in {0}, time: {1}";
 			// {0} = number of hyperlinks in the article (int)
 			public static LocString LINK_MENU = "{0} links";
-			// Help entries
-			public static LocString FOLLOW_LINK_HELP = "Follow link";
 			public static LocString NO_BACK = "nothing to go back to";
 			public static LocString NO_FORWARD = "nothing to go forward to";
 			public static LocString HISTORY_FORWARD_HELP = "Go forward";

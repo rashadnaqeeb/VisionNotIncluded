@@ -48,3 +48,85 @@ STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT	the material slots are read by the sh
 STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT	the material slots are read by the shared material picker
 STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT	the blueprint is read by the shared blueprint picker
 STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT	the blueprint is read by the shared blueprint picker
+STRINGS.ONIACCESS.SPEECH.HANDLER_FAILED	the handler stack is gone; a screen that fails is logged as an error, not announced by name
+STRINGS.ONIACCESS.HANDLERS.PAUSE_MENU	the pause menu speaks the game's own title
+STRINGS.ONIACCESS.HANDLERS.GRAPHICS_OPTIONS	the graphics options screen speaks the game's own title
+STRINGS.ONIACCESS.HANDLERS.DATA_OPTIONS	the data options screen speaks the game's own title
+STRINGS.ONIACCESS.HANDLERS.FEEDBACK	the feedback screen speaks the game's own title
+STRINGS.ONIACCESS.HANDLERS.ENTITY_PICKER	the object picker is named by TILE_CURSOR.SELECT_OBJECT
+STRINGS.ONIACCESS.HANDLERS.PRINTING_POD	the printing pod screen speaks the game's own title
+STRINGS.ONIACCESS.HANDLERS.ERROR_SCREEN	the crash dialog is read by the host and names no screen
+STRINGS.ONIACCESS.HELP.NAVIGATE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.SWITCH_DUPE_SLOT	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.SWITCH_OPTION	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.CYCLE_COORD_MODE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.OPEN_GROUP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TOGGLE_OPTION	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.OPEN_FILTER	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TREE_UP_DOWN	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TREE_LEFT_RIGHT	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TOOLS_HELP.SELECT_CELL	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TOOLS_HELP.APPLY_AND_EXIT	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TOOLS_HELP.CANCEL_TOOL	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.STATES.INPUT_FIELD	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.STATES.SLIDER	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.STATES.AVAILABLE	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.BUTTONS.ACCEPT	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.BUTTONS.TOGGLE_ALL	the mods screen reads the game's own label
+STRINGS.ONIACCESS.TOOLTIP.CANNOT_CONTINUE	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.TOOLTIP.CONTINUING	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.TABLE.NAVIGATE_TABLE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.TABLE.JUMP_FIRST_LAST	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.TABLE.SORT_COLUMN	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.DETAILS.PARENT_ITEM	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.DETAILS.HEADER_ITEM	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.INFO.STORY_TRAITS	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.INFO.TRAIT	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.RESEARCH.JUMP_TO_TREE_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.RESEARCH.QUEUE_CANCEL_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.RESEARCH.CANCEL_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SKILLS.HAT_QUEUED	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.SKILLS.BOOSTER_HINT	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.SKILLS.HAT_SELECTED	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.SKILLS.JUMP_TO_TREE_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SKILLS.LEARN_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SKILLS.BOOSTER_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.CODEX.FOLLOW_LINK_HELP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.VITALS_SCREEN.FOCUS_DUPLICANT	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_ALL	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_PERMISSION	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_ROW	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.SCHEDULE.HELP_NAVIGATE_BLOCKS	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SCHEDULE.HELP_OPTIONS	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SCHEDULE.HELP_CHANGE_SCHEDULE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.DIAGNOSTICS.HELP_TOGGLE_CRITERION	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.RESOURCES.HELP_JUMP	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.TILE_CURSOR.KEY_PERIOD	named a key by hand; key names come from the player's bindings
+STRINGS.ONIACCESS.DUPES.KEY_BRACKETS	named keys by hand; key names come from the player's bindings
+STRINGS.ONIACCESS.BOTS.KEY_SHIFT_BRACKETS	named keys by hand; key names come from the player's bindings
+STRINGS.ONIACCESS.FAST_TRAVEL.EMPTY	nothing in the rebuilt mod speaks it
+STRINGS.ONIACCESS.CONFIG.HELP_KEEP_VOICE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SCANNER.REFRESHED	the scanner refreshes on its own; End now speaks distance and name
+STRINGS.ONIACCESS.SCANNER.CATEGORIES.SEARCH	the scanner has no search category
+STRINGS.ONIACCESS.SCANNER.HELP.REFRESH	the scanner refreshes on its own; End now speaks distance and name
+STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_EDIT	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_TOGGLE	a help line no key in the rebuilt mod uses
+STRINGS.ONIACCESS.SUPPLY_CLOSET.NO_ITEMS	the supply closet reads the game's own text
+STRINGS.ONIACCESS.INVENTORY.GALLERY_TAB	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.DETAIL_TAB	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE_YET	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.TOO_EXPENSIVE	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.ALREADY_OWNED	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.BUY	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.SELL	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.SELL_NONE	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.FACADE_FOR	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.CONFIRM_BUY	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.CONFIRM_SELL	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.INVENTORY.TRANSACTION_LOADING	the blueprint screens read the game's own labels, buttons and dialogs
+STRINGS.ONIACCESS.WARDROBE.GALLERY_TAB	the wardrobe reads the game's own tabs and labels
+STRINGS.ONIACCESS.WARDROBE.DETAIL_TAB	the wardrobe reads the game's own tabs and labels
+STRINGS.ONIACCESS.WARDROBE.NO_OUTFITS	the wardrobe reads the game's own tabs and labels
+STRINGS.ONIACCESS.TOOLS.PICKER_NAME	nothing in the rebuilt mod speaks it
