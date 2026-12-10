@@ -17,6 +17,8 @@ namespace OniAccess.Map.Extras {
 	/// </summary>
 	internal sealed class DisinfectPanel: Screen {
 		private static bool _open;
+		// The legend's live diagram, found again when the game makes it anew.
+		private static DisinfectThresholdDiagram _diagram;
 
 		internal static void RegisterInput() {
 			// Shift+G: no game hotkey (bare G, the Dig tool, stays the game's).
@@ -24,8 +26,16 @@ namespace OniAccess.Map.Extras {
 				.AddBinding(KeyCode.G, shift: true);
 		}
 
-		private static DisinfectThresholdDiagram Diagram() =>
-			OverlayLegend.Instance == null ? null : OverlayLegend.Instance.GetComponentInChildren<DisinfectThresholdDiagram>();
+		private static DisinfectThresholdDiagram Diagram() {
+			if (_diagram == null && OverlayLegend.Instance != null)
+				_diagram = OverlayLegend.Instance.GetComponentInChildren<DisinfectThresholdDiagram>();
+			return _diagram;
+		}
+
+		// Every save takes a timelapse screenshot, which turns the overlay off
+		// for a frame and makes the diagram anew. The panel waits it out.
+		private static bool Timelapsing =>
+			Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot;
 
 		private static bool InGermOverlay => OverlayScreen.Instance.mode == OverlayModes.Disease.ID;
 
@@ -49,27 +59,32 @@ namespace OniAccess.Map.Extras {
 		public override bool IsPlayerWindow => true;
 
 		// The panel goes with the overlay: another overlay closes it.
-		public override bool IsActive() => _open && TileCursor.GameReady && InGermOverlay && Diagram() != null;
+		public override bool IsActive() =>
+			_open && TileCursor.GameReady && (Timelapsing || (InGermOverlay && Diagram() != null));
 
-		public override void OnPop() => _open = false;
+		public override void OnPop() {
+			_open = false;
+			_diagram = null;
+		}
 
 		public override IEnumerable<ElementAction> GetActions() {
 			yield return new ElementAction(ActionIds.Back, Close);
 		}
 
 		public override void Build(GraphBuilder b) {
-			// A timelapse screenshot turns the overlay off and on, which makes the
-			// diagram anew: it is found on every render.
 			var diagram = Diagram();
-			if (diagram == null) return;
-			b.Toggle(diagram.toggle, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.AUTO_DISINFECT);
+			if (diagram == null) return; // between the old diagram and the new one
+			// Keyed by what they are, not by the controls: a save makes the
+			// diagram anew, and focus stays on the line the player was on.
+			b.Toggle(diagram.toggle, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.AUTO_DISINFECT,
+				id: ControlId.Structural("disinfect.toggle"));
 			if (!SaveGame.Instance.enableAutoDisinfect) return;
-			b.Slider(diagram.slider, () => STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.THRESHOLD_PREFIX, Threshold);
-			b.TextField(diagram.inputField, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.THRESHOLD_INPUT);
+			// The slider and its number field are one line: "Disinfect At: 10000 Germs".
+			// The game shows the units as a label of their own beside the field.
+			b.SliderWithField(diagram.slider, diagram.inputField,
+				() => STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.THRESHOLD_PREFIX,
+				units: () => " " + STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.UNITS,
+				id: ControlId.Structural("disinfect.threshold"));
 		}
-
-		// "10000 Germs": the threshold as the game keeps it.
-		private static string Threshold() =>
-			SaveGame.Instance.minGermCountForDisinfect + " " + STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.UNITS;
 	}
 }

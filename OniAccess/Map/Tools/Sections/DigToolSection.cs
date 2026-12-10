@@ -13,13 +13,10 @@ namespace OniAccess.Map.Tools.Sections {
 				if (perk != null && !MinionResume.AnyMinionHasPerk(perk, Grid.WorldIdx[cell]))
 					into.Add(STRINGS.ONIACCESS.TOOLS.MISSING_DIG_SKILL);
 			}
-			var dig = Grid.Objects[cell, (int)ObjectLayer.DigPlacer];
-			if (dig == null || dig.GetComponent<Diggable>() == null) return;
+			var dig = Orders.Find(cell, OrderKind.Dig);
+			if (dig == null) return;
 			ctx.Claim(dig);
-			var pri = dig.GetComponent<Prioritizable>();
-			into.Add(pri != null
-				? string.Format(STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, PriorityFormat.FormatPriority(pri.GetMasterPriority()))
-				: (string)STRINGS.ONIACCESS.TOOLS.DIG_ORDER);
+			into.Add(ToolOrders.WithPriority(dig, STRINGS.ONIACCESS.TOOLS.DIG_ORDER_PRIORITY, STRINGS.ONIACCESS.TOOLS.DIG_ORDER));
 		}
 
 		// The hardness thresholds of the game's digging skills.

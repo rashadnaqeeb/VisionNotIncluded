@@ -88,13 +88,25 @@ namespace OniAccess.Map.Tools {
 			return 0;
 		}
 
-		public static int Harvest(int cell) {
+		/// <summary>The plants the harvest tool can set over the selected cells,
+		/// each once however many cells it covers.</summary>
+		public static int Harvest(HashSet<int> cells) {
+			var plants = new HashSet<HarvestDesignatable>();
 			foreach (var item in Components.HarvestDesignatables.Items) {
-				if (Grid.PosToCell(item) == cell) return 1;
+				int root = Grid.PosToCell(item);
+				if (cells.Contains(root)) {
+					plants.Add(item);
+					continue;
+				}
 				var area = item.area;
-				if (area != null && area.CheckIsOccupying(cell)) return 1;
+				if (area == null) continue;
+				foreach (var offset in area.OccupiedCellsOffsets)
+					if (cells.Contains(Grid.OffsetCell(root, offset))) {
+						plants.Add(item);
+						break;
+					}
 			}
-			return 0;
+			return plants.Count;
 		}
 
 		public static int Deconstruct(int cell) {
@@ -171,24 +183,48 @@ namespace OniAccess.Map.Tools {
 		}
 
 		/// <summary>Every faction member on the cell that the duplicants do not assist.</summary>
-		public static int Attack(int cell) {
-			int count = 0;
+		public static int Attack(int cell) => CellsOf(ref _attack, CountAttack).TryGetValue(cell, out int n) ? n : 0;
+
+		public static int Capture(int cell) => CellsOf(ref _capture, CountCapture).TryGetValue(cell, out int n) ? n : 0;
+
+		// ---- the counts that walk one of the game's component lists ----
+
+		// The attack and capture counts walk a whole component list.
+		// Each walk is done once per frame for every cell of every rectangle,
+		// into a count by cell.
+		private sealed class ByCell {
+			public int Frame = -1;
+			public readonly Dictionary<int, int> Counts = new Dictionary<int, int>();
+		}
+
+		private static ByCell _attack = new ByCell(), _capture = new ByCell();
+
+		private static Dictionary<int, int> CellsOf(ref ByCell cache, System.Action<Dictionary<int, int>> fill) {
+			if (cache.Frame != Time.frameCount) {
+				cache.Counts.Clear();
+				fill(cache.Counts);
+				cache.Frame = Time.frameCount;
+			}
+			return cache.Counts;
+		}
+
+		private static void Add(Dictionary<int, int> counts, int cell) {
+			counts.TryGetValue(cell, out int n);
+			counts[cell] = n + 1;
+		}
+
+		private static void CountAttack(Dictionary<int, int> counts) {
 			foreach (var item in Components.FactionAlignments.Items) {
 				if (item.IsNullOrDestroyed()) continue;
 				if (FactionManager.Instance.GetDisposition(FactionManager.FactionID.Duplicant, item.Alignment)
 					== FactionManager.Disposition.Assist) continue;
-				if (Grid.PosToCell(item.transform.GetPosition()) == cell) count++;
+				Add(counts, Grid.PosToCell(item.transform.GetPosition()));
 			}
-			return count;
 		}
 
-		public static int Capture(int cell) {
-			int count = 0;
-			foreach (var item in Components.Capturables.Items) {
-				if (!item.allowCapture) continue;
-				if (Grid.PosToCell(item.transform.GetPosition()) == cell) count++;
-			}
-			return count;
+		private static void CountCapture(Dictionary<int, int> counts) {
+			foreach (var item in Components.Capturables.Items)
+				if (item.allowCapture) Add(counts, Grid.PosToCell(item.transform.GetPosition()));
 		}
 
 		/// <summary>

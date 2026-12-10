@@ -19,18 +19,33 @@ namespace OniAccess.Tests.SpaceCosmetics {
 				StarmapHelper.ChecklistLine(ProcessCondition.Status.Failure, "Pilot boarded", ""));
 		}
 
-		[Fact]
-		public void ARefusalNamesEveryFailingConditionWithItsTooltip() {
-			var failing = new List<KeyValuePair<string, string>> {
-				new KeyValuePair<string, string>("Pilot boarded", "No pilot"),
-				new KeyValuePair<string, string>("Engine", null),
-			};
-			Assert.Equal("Pilot boarded: No pilot, Engine", StarmapHelper.RefusalText(failing));
-		}
+		private static StarmapHelper.LaunchProblem Fails(string message, string tooltip) =>
+			new StarmapHelper.LaunchProblem { Message = message, Tooltip = tooltip };
+
+		private static StarmapHelper.LaunchProblem Warns(string message, string tooltip) =>
+			new StarmapHelper.LaunchProblem { Warning = true, Message = message, Tooltip = tooltip };
 
 		[Fact]
-		public void NoFailingConditionIsNoRefusalText() {
-			Assert.Null(StarmapHelper.RefusalText(new List<KeyValuePair<string, string>>()));
+		public void ARefusalNamesEveryFailingConditionWithItsTooltip() {
+			var problems = new List<StarmapHelper.LaunchProblem> { Fails("Pilot boarded", "No pilot"), Fails("Engine", null) };
+			Assert.Equal("Pilot boarded: No pilot, Engine", StarmapHelper.RefusalText(problems));
+		}
+
+		// Nothing the game lists is left out: a condition it lists twice is said twice, and
+		// its warnings are said in their place.
+		[Fact]
+		public void ARefusalKeepsTheGamesListWithRepeatsAndWarnings() {
+			var problems = new List<StarmapHelper.LaunchProblem> {
+				Fails("Reachable", "Too far"), Warns("Fuel", "One way only"), Fails("Reachable", "Too far"),
+			};
+			Assert.Equal("Reachable: Too far, warning: One way only, Reachable: Too far", StarmapHelper.RefusalText(problems));
+		}
+
+		// Warnings do not block a launch: with nothing failing there is no refusal to explain.
+		[Fact]
+		public void WarningsAloneAreNoRefusalText() {
+			Assert.Null(StarmapHelper.RefusalText(new List<StarmapHelper.LaunchProblem>()));
+			Assert.Null(StarmapHelper.RefusalText(new List<StarmapHelper.LaunchProblem> { Warns("Fuel", "One way only") }));
 		}
 
 		[Fact]

@@ -37,14 +37,7 @@ namespace OniAccess.Map.Tools {
 				.AddBinding(KeyCode.G, ctrl: true);
 			InputManager.Register("tools.cancel_all", () => STRINGS.ONIACCESS.HELP.TOOLS_HELP.CANCEL_ALL, drag, () => DragToolMode.Active?.CancelEntireMap())
 				.AddBinding(KeyCode.Delete, ctrl: true);
-			// The digits: the game's build menu categories, which the mod blocks
-			// on the map, and its own priority keys, which the block also stops.
-			for (int digit = 0; digit <= 9; digit++) {
-				int d = digit;
-				InputManager.Register("tools.priority_" + d, () => PriorityLabel(d), drag, () => DragToolMode.Active?.SetPriority(d))
-					.AddBinding(KeyCode.Alpha0 + d).AddBinding(KeyCode.Keypad0 + d)
-					.Grouped("tools.priority");
-			}
+			PriorityKeys.Register("tools.priority", drag, d => DragToolMode.Active?.SetPriority(d));
 
 			var sandbox = SandboxMode.Keys;
 			InputManager.Register("sandbox.corner", () => STRINGS.ONIACCESS.SANDBOX.HELP.SET_CORNER, sandbox, () => SandboxMode.Active?.Corner())
@@ -65,10 +58,6 @@ namespace OniAccess.Map.Tools {
 			InputManager.Register("armed_tool.confirm", () => STRINGS.ONIACCESS.HELP.TOOLS_HELP.CONFIRM_TOOL, armed, () => ArmedToolMode.Active?.Confirm())
 				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter);
 		}
-
-		private static string PriorityLabel(int digit) => digit == 0
-			? (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY
-			: string.Format(STRINGS.ONIACCESS.TOOLS.PRIORITY_BASIC, digit);
 
 		/// <summary>The sandbox on and off line, as an event.</summary>
 		public static void RegisterSettings() => SandboxToggle.RegisterEvent();

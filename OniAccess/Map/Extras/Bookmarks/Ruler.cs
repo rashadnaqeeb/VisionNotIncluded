@@ -82,10 +82,10 @@ namespace OniAccess.Map.Extras {
 					KFMOD.PlayUISound(GlobalAssets.GetSound("HUD_Click"));
 					break;
 				case Zone.OnLine:
-					Pluck(12f);
+					Screens.Management.ScheduleHelper.PlayPaintSound(12);
 					break;
 				case Zone.Near:
-					Pluck(4f);
+					Screens.Management.ScheduleHelper.PlayPaintSound(4);
 					break;
 			}
 		}
@@ -101,13 +101,6 @@ namespace OniAccess.Map.Extras {
 			if (onRow || onColumn) return Zone.OnLine;
 			if (System.Math.Abs(row - rulerRow) <= 1 || System.Math.Abs(column - rulerColumn) <= 1) return Zone.Near;
 			return Zone.None;
-		}
-
-		// The schedule screen's paint sound; its drag count sets the pitch.
-		private static void Pluck(float dragCount) {
-			var instance = SoundEvent.BeginOneShot(GlobalAssets.GetSound("ScheduleMenu_Select"), SoundListenerController.Instance.transform.GetPosition());
-			instance.setParameterByName("Drag_Count", dragCount);
-			SoundEvent.EndOneShot(instance);
 		}
 
 		internal static void Reset() {

@@ -23,10 +23,11 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// </summary>
 	internal static class InventoryPage {
 		internal static void Build(GraphBuilder b, KleiInventoryScreen k) {
+			// Tab from the details goes on to the gallery they were chosen from.
 			Categories(b, k);
-			Gallery(b, k);
 			Filters(b, k);
 			Details(b, k);
+			Gallery(b, k);
 		}
 
 		private static void Categories(GraphBuilder b, KleiInventoryScreen k) {
@@ -90,7 +91,6 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.BeginStop("filters");
 			var ownership = k.doublesOnlyToggle;
 			b.Add(ownership, () => {
-				// The game's toggle only steps forward through its three states.
 				// The game's toggle only steps forward through its three states
 				// (KleiInventoryScreen.FILTER_SHOW_ALL to FILTER_SHOW_DOUBLES_ONLY).
 				var node = GraphNodes.Picker(() => null, () => InventoryHelper.OwnershipFilterLabel(k.showFilterState), sign => {

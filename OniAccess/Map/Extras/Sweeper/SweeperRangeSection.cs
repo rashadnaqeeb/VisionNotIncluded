@@ -129,7 +129,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 			w.Section(ControlId.Structural("sweeperRange"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
 			foreach (var pair in ordered) {
 				var go = pair.Key;
-				var node = GraphNodes.Button(() => FormatItem(go, target), () => SelectBuilding(go));
+				var node = GraphNodes.Button(() => FormatItem(go, target), () => Tracking.Select(go));
 				node.SearchText = () => go.GetComponent<KSelectable>().GetName();
 				w.Line(DetailsIds.For(go, "sweeperRange"), node);
 			}
@@ -205,10 +205,11 @@ namespace OniAccess.Map.Extras.Sweeper {
 			foreach (var chore in chores) {
 				if (chore == null || chore.destination == null) continue;
 				var go = chore.destination.gameObject;
-				if (go == target || found.ContainsKey(go)) continue;
-				if (go.GetComponent<MinionIdentity>() != null) continue;
+				// The cheap tests first: this walks every fetch chore of the world.
 				int cell = Grid.PosToCell(go);
 				if (!reachable.Contains(cell)) continue;
+				if (go == target || found.ContainsKey(go)) continue;
+				if (go.GetComponent<MinionIdentity>() != null) continue;
 				if (!IsArmCarryable(chore)) continue;
 				found[go] = ChebyshevDistance(cell, ax, ay);
 			}
@@ -476,13 +477,5 @@ namespace OniAccess.Map.Extras.Sweeper {
 			return null;
 		}
 
-		// Selecting from a list the mod shows: the allowed direct call
-		// (SelectTool.Select), as a click on the building would select it.
-		private static void SelectBuilding(GameObject go) {
-			var selectable = go.GetComponent<KSelectable>();
-			if (!(PlayerController.Instance.ActiveTool is SelectTool))
-				SelectTool.Instance.Activate();
-			SelectTool.Instance.Select(selectable);
-		}
 	}
 }

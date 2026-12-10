@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.Input;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
@@ -13,12 +14,36 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	///  - Details: the selected entry's name and description, the data banks the next print
 	///    costs and the ones stored, and the game's print button, which refuses with its own
 	///    sound and says why in its tooltip when the data banks fall short.
+	/// Tab on an entry presses it too and shows its details; Escape on the details goes back
+	/// to the entry, and Escape on the catalog closes the screen.
 	/// </summary>
 	public sealed class PrinterceptorChoiceScreen: GameScreen<PrinterceptorScreen> {
 		private const string CatalogStop = "catalog";
 		private const string DetailsStop = "details";
 
+		private const string TabKey = "printerceptor.next_part";
+		public static readonly InputCategory Keys =
+			new InputCategory("printerceptor", () => STRINGS.ONIACCESS.HANDLERS.PRINTERCEPTOR, inMenus: true);
+		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
+
 		public PrinterceptorChoiceScreen(PrinterceptorScreen view) : base(view) { }
+
+		/// <summary>Tab: on an entry, its details, as Enter; elsewhere the other part.
+		/// The screen has two parts, so Shift+Tab is the menus' own.</summary>
+		public static void RegisterInput() {
+			InputManager.Register(TabKey, () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, Keys, () => {
+				if (Navigation.RunKey(TabKey)) return;
+				Navigation.FocusStop(Equals(Navigation.FocusedStop, CatalogStop) ? DetailsStop : CatalogStop, byKey: true);
+			}).AddBinding(UnityEngine.KeyCode.Tab);
+		}
+
+		public override IReadOnlyList<InputCategory> InputCategories => Categories;
+
+		public override bool BackGoesToGame => base.BackGoesToGame && !Equals(Navigation.FocusedStop, DetailsStop);
+
+		public override IEnumerable<ElementAction> GetActions() {
+			yield return new ElementAction(ActionIds.Back, () => Navigation.FocusStop(CatalogStop, byKey: true));
+		}
 
 		public override string ScreenName => STRINGS.ONIACCESS.HANDLERS.PRINTERCEPTOR;
 
@@ -51,7 +76,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.BeginGroup(ControlId.Structural(key), GraphNodes.Group(name));
 			foreach (var entry in entries) {
 				var toggle = entry.Toggle;
-				var node = GraphNodes.Button(() => entry.Name, () => Choose(view, toggle));
+				var node = GraphNodes.Button(() => entry.Name, () => Choose(view, toggle))
+					.On(TabKey, () => Choose(view, toggle));
 				node.Target = toggle;
 				b.AddItem(ControlId.Referenced(toggle, "printable:" + entry.Tag.Name), node);
 			}

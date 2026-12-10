@@ -57,7 +57,7 @@ namespace OniAccess.Map.Tools {
 
 		public override IReadOnlyList<InputCategory> Categories => KeysOnly;
 
-		public override int PendingCorner => _rectangles ? _selection.PendingFirstCorner : Grid.InvalidCell;
+		public override int PendingCorner => _rectangles ? _selection.PendingCorner : Grid.InvalidCell;
 
 		// The reveal tool is the one tool that works in the fog.
 		private bool AllowsUnexplored => Tool is SandboxFOWTool;
@@ -84,11 +84,10 @@ namespace OniAccess.Map.Tools {
 		}
 
 		public override void CursorMoved(int cell) {
-			int corner = PendingCorner;
-			if (corner == Grid.InvalidCell || cell == _selection.LastDragCell) return;
-			_selection.LastDragCell = cell;
-			ToolSounds.Drag("Tile_Drag", RectangleGeometry.TileCountBetween(corner, cell));
+			if (_rectangles) _selection.DragTo(cell, PlayDrag);
 		}
+
+		private static void PlayDrag(int tileCount) => ToolSounds.Drag("Tile_Drag", tileCount);
 
 		/// <summary>Space: a corner of a rectangle, or the tool at the cursor.</summary>
 		public void Corner() {
@@ -108,22 +107,19 @@ namespace OniAccess.Map.Tools {
 			if (CursorSize.IsArea) {
 				var (c1, c2) = CursorSize.Corners();
 				_selection.AddRectangle(c1, c2);
-				ToolSounds.Drag("Tile_Drag", RectangleGeometry.ComputeArea(c1, c2));
+				PlayDrag(RectangleGeometry.ComputeArea(c1, c2));
 				Tts.Speak(RectangleGeometry.BuildRectSummary(c1, c2, null, AllowsUnexplored), SpeechKind.KeyAnswer);
 				return;
 			}
-			if (_selection.SetCorner(cell, out var rect) == RectangleSelection.SetCornerResult.FirstCornerSet) {
-				ToolSounds.Drag("Tile_Drag", 1);
-				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CORNER_SET, SpeechKind.KeyAnswer);
-				return;
-			}
-			ToolSounds.Drag("Tile_Drag", RectangleGeometry.ComputeArea(rect.Cell1, rect.Cell2));
-			Tts.Speak(RectangleGeometry.BuildRectSummary(rect.Cell1, rect.Cell2, null, AllowsUnexplored), SpeechKind.KeyAnswer);
+			var rect = _selection.Corner(cell, false, PlayDrag);
+			Tts.Speak(rect == null
+				? (string)STRINGS.ONIACCESS.TOOLS.CORNER_SET
+				: RectangleGeometry.BuildRectSummary(rect.Value.Cell1, rect.Value.Cell2, null, AllowsUnexplored), SpeechKind.KeyAnswer);
 		}
 
 		/// <summary>Shift+Space: remove the last rectangle the cursor is in.</summary>
 		public void ClearRectangle() {
-			if (_rectangles && _selection.ClearRectAtCursor(TileCursor.Cell))
+			if (_rectangles && _selection.ClearAt(TileCursor.Cell))
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.RECT_CLEARED, SpeechKind.KeyAnswer);
 			else
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NOT_SELECTED);
@@ -148,18 +144,10 @@ namespace OniAccess.Map.Tools {
 					var (c1, c2) = CursorSize.Corners();
 					_selection.AddRectangle(c1, c2);
 				} else {
-					_selection.AutoSelectSingle(cell);
+					_selection.AddRectangle(cell, cell);
 				}
 			}
-			var cells = new HashSet<int>();
-			foreach (var r in _selection.GetRectangles()) {
-				r.GetBounds(out int minX, out int maxX, out int minY, out int maxY);
-				for (int y = minY; y <= maxY; y++)
-					for (int x = minX; x <= maxX; x++) {
-						int c = Grid.XYToCell(x, y);
-						if (Grid.IsValidCell(c) && Usable(c)) cells.Add(c);
-					}
-			}
+			var cells = _selection.Cells(Usable);
 			if (cells.Count == 0) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS);
 				ToolModes.Leave();
@@ -178,7 +166,7 @@ namespace OniAccess.Map.Tools {
 		// and Paint gives each to OnPaintCell once, measured from currentCell.
 		// Paint skips cells on other worlds and, unless the tool affects
 		// foundations, foundation cells, so the count said can exceed what is painted.
-		private static void Paint(BrushTool brush, HashSet<int> cells) {
+		private static void Paint(BrushTool brush, List<int> cells) {
 			brush.visitedCells.Clear();
 			brush.cellsInRadius.Clear();
 			int first = Grid.InvalidCell;
@@ -209,8 +197,17 @@ namespace OniAccess.Map.Tools {
 			Tts.Speak(Applied(count), SpeechKind.KeyAnswer);
 		}
 
-		/// <summary>Ctrl+Space: sample the cursor cell into the tool's parameters.</summary>
+		/// <summary>
+		/// Ctrl+Space: sample the cursor cell into the tool's parameters. Stands in
+		/// for the game's SandboxCopyElement key (Ctrl and a left click), which only
+		/// the brush, sprinkle and fill tools answer, with
+		/// <c>SandboxSampleTool.Sample</c> on the mouse cell.
+		/// </summary>
 		public void Sample() {
+			if (!(Tool is SandboxBrushTool || Tool is SandboxSprinkleTool || Tool is SandboxFloodTool)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.SANDBOX.NO_SAMPLE);
+				return;
+			}
 			int cell = TileCursor.Cell;
 			if (!Fog.IsRevealed(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
@@ -223,7 +220,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>F: the parameter menu.</summary>
 		public void OpenParameters() {
 			if (SandboxToolParameterMenu.instance == null || !SandboxToolParameterMenu.instance.gameObject.activeInHierarchy) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_FILTER);
+				MapInput.Refuse(STRINGS.ONIACCESS.GLANCE.SETTING_FILTER_NONE);
 				return;
 			}
 			SandboxParameters.Open();

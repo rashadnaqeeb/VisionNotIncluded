@@ -121,18 +121,27 @@ Changed by the owner's answer:
 - The owner, 2026-12-10: following has no repeat limit on status lines; every status gained or lost and every new errand is spoken, as 1.8.2. M4 removes the 10-second limit.
 - The owner, 2026-12-10, in their words: "dedupes, random limits on what can be said, all are wrong. if someone moves 5 blocks of wood, I should know this", and "in general deduping is almost always the wrong choice unless there's a very good reason or it's misleading somehow". Now a rule in `CLAUDE.md`. R3 (`review-R3.md`) lists every place the rewrite withholds, merges or limits a line, against 1.8.2.
 - The owner, 2026-12-10: identical event lines arriving together are merged into one line with a count ("x5"); that is reasonable and stays. A count is not a dedupe: the player hears how many.
+- The owner, 2026-12-10: Escape closes the mod's settings at once from any depth (as built). A key that leaves the map cursor where it is replays the cell's sounds, as 1.8.2 (R1b 27; A1).
+- The owner, 2026-12-10, asked with the question tool:
+  - The event history is removed altogether. Shift+N is the game's notifications only, as 1.8.2. (E1.)
+  - Starting or ending the Harvest or Priority tool says nothing about the view; "default view" is said only when an overlay is turned off. (K3; narrows R3 10.)
+  - Map arrow keys match their chord exactly; no loose modifiers.
+  - The tester's fixture saves, their colony records and cloud copies are deleted when testing ends.
+  - A slider step at its limit plays the boundary sound and says nothing. (K1.)
+  - A group and the control inside it with the same name are said once.
+  - The rocket crew screen stays one flat list with "Available" and "Offworld" as headings.
+- Kept, differs from 1.8.2 (R1c 2): a destination picked with the cluster map already open leaves the map open, with the details screen on the pressed line. Forcing the map shut as 1.8.2 did drops the player in Colony View, because the game deselects the craft.
+- The owner, 2026-12-10: punctuation keys keep the game's own names, the symbol characters ("\\", "/", "-"), wherever the mod names a key. No word names.
 
 ## Provisional, not yet asked
 
 Built as written here until the owner says otherwise.
 
-- A slider step that changes nothing (at its limit) repeats the value, with 1.8.2's boundary sound.
 - Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
 - On the details screen a condition line reads "text, met", and folded lines are joined with commas.
 - A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
-- The rocket crew screen uses headings ("Available", "Offworld") where 1.8.2 had two drill-in groups.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
 - Audio: a cursor landing made from a screen or by the scanner skips the fog test, as 1.8.2, so earcons can play on a fogged cell.
 - Audio: a move onto another world sounds once, when the camera settles; a follow's first step is silent; Vitals Enter plays the landing earcons.

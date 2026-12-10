@@ -96,6 +96,20 @@ namespace OniAccess.Tests.ModMenu {
 			Assert.False(KeyRebinding.SettingOf(_mapPin).IsDefault);
 		}
 
+		// A saved key of the player's that a new default also has: the default gives
+		// way, and the player is told which key went where.
+		[Fact]
+		public void AtLoadADefaultGivesWayToThePlayersKeyAndSaysSo() {
+			var saved = new Newtonsoft.Json.Linq.JArray(new Newtonsoft.Json.Linq.JObject { ["type"] = "keyboard", ["binding"] = "K|shift" });
+			KeyRebinding.SettingOf(_mapPin).LoadValue(saved);
+			var lines = KeyRebinding.GiveWay();
+			Assert.Equal("", Keys(_mapRead));
+			Assert.Equal("K|shift", Keys(_mapPin));
+			var key = new KeyboardBinding(KeyCode.K, shift: true).DisplayName;
+			Assert.Equal(new[] { string.Format(STRINGS.ONIACCESS.MOD_MENU.KEY_GIVEN_WAY, key, "pin", "read") }, lines.ToArray());
+			Assert.Empty(KeyRebinding.GiveWay()); // once
+		}
+
 		[Fact]
 		public void ResetAllPutsEveryKeyBack() {
 			KeyRebinding.Apply(_mapPin, new KeyboardBinding(KeyCode.K, shift: true), add: false);

@@ -80,6 +80,10 @@ namespace STRINGS {
 			public static LocString KEY_TYPES_SEARCH = "{0} types a search in menus";
 			// {0} = key name, {1} = the other action, which would be left without a key
 			public static LocString LAST_KEY = "{0} is the only key for {1}";
+			// At load, a key the player gave to one action clashed with a new default
+			// of another: the player's choice stands. {0} = key name, {1} = the action
+			// that keeps it, {2} = the action that lost it
+			public static LocString KEY_GIVEN_WAY = "{0} kept for {1}, removed from {2}";
 		}
 
 		// Names of the groups of mod keys in the key list

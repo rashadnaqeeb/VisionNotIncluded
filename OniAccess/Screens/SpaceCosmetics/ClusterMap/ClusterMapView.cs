@@ -87,19 +87,16 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		// ---- the keys ----
 
 		internal static void RegisterInput() {
-			Bind("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U);
-			Bind("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O);
-			Bind("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J);
-			Bind("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L);
-			Bind("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N);
-			Bind("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period);
-			Bind("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow);
-			Bind("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow);
-			Bind("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow);
-			Bind("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow);
-			foreach (var id in new[] { "cluster_map.northwest", "cluster_map.northeast", "cluster_map.west", "cluster_map.east",
-					"cluster_map.southwest", "cluster_map.southeast", "cluster_map.up", "cluster_map.down", "cluster_map.left", "cluster_map.right" })
-				InputManager.Find(id).Repeating();
+			Bind("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U).Repeating();
+			Bind("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O).Repeating();
+			Bind("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J).Repeating();
+			Bind("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L).Repeating();
+			Bind("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N).Repeating();
+			Bind("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period).Repeating();
+			Bind("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow).Repeating();
+			Bind("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow).Repeating();
+			Bind("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow).Repeating();
+			Bind("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow).Repeating();
 
 			Bind("cluster_map.home", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.JUMP_HOME, JumpHome, KeyCode.H);
 			Bind("cluster_map.coordinates", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_COORDS, ReadCoordinates, KeyCode.K);
@@ -161,7 +158,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		private static void CalculatePath() {
 			if (_pathStart == null) {
-				MapInput.Refuse(STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST);
+				MapInput.Refuse(string.Format(STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST, InputManager.KeyOf("cluster_map.path_start")));
 				return;
 			}
 			var result = HexPathfinder.FindPath(_pathStart.Value, HexCursor.Location);
@@ -326,19 +323,13 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// details screen comes back on the line the player pressed.
 	/// </summary>
 	internal static class DestinationMode {
-		// The thing selected in the colony when the mode began with the map
-		// closed, to select again when the map closes. A reference to the live
-		// object, kept only to give the selection back.
-		private static KSelectable _returnTo;
 		private static bool _active, _announced, _picked;
 
 		/// <summary>From the patch: the mode is about to begin.</summary>
 		internal static void Starting(ClusterMapScreen map) {
-			_returnTo = map.IsScreenActive() ? null : SelectTool.Instance.selected;
 			// The details screen keeps its place through the craft the game selects
-			// for the pick, until the thing is given back.
-			if (_returnTo != null)
-				DetailsReturn.KeepPlace(() => map != null && map.IsScreenActive() && ClusterMapView.InDestinationMode(map));
+			// for the pick, and the thing is selected again when the map closes.
+			if (!map.IsScreenActive()) DetailsReturn.ReselectWhen(() => map != null && map.IsScreenActive());
 			_announced = false;
 			_picked = false;
 		}
@@ -375,32 +366,18 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		internal static void Tick(ClusterMapScreen map, bool showing) {
 			bool active = showing && ClusterMapView.InDestinationMode(map);
-			if (active == _active) {
-				if (!showing) GiveBack();
-				return;
-			}
+			if (active == _active) return;
 			_active = active;
 			if (active) return;
 			// The mode ended without a pick: the game's Escape, or the thing was deselected.
 			if (!_picked) Tts.Speak(STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_CANCELLED, SpeechKind.KeyAnswer);
 			_picked = false;
 			_announced = false;
-			if (!showing) GiveBack();
-			else _returnTo = null;
-		}
-
-		// The map has closed: select again what was selected before it opened.
-		private static void GiveBack() {
-			if (_returnTo == null) return;
-			var selectable = _returnTo;
-			_returnTo = null;
-			// Unity's null: the thing may have been destroyed meanwhile.
-			if (selectable == null || !selectable.IsSelectable) return;
-			SelectTool.Instance.Select(selectable, skipSound: true);
+			// The mode ended and the map stays: closing it later is the player's own doing.
+			if (showing) DetailsReturn.CancelReselect();
 		}
 
 		internal static void Reset() {
-			_returnTo = null;
 			_active = _announced = _picked = false;
 		}
 	}

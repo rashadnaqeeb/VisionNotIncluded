@@ -73,16 +73,16 @@ namespace OniAccess.CrashDialog {
 			return Current(lines);
 		}
 
-		/// <summary>The first line of <paramref name="lines"/> that was not there
-		/// at the last call, or null. The first call after a reset only notes
-		/// what is there: the dialog as it opened is not news.</summary>
-		public DialogLine Appeared(IReadOnlyList<DialogLine> lines) {
-			DialogLine fresh = null;
+		/// <summary>The lines of <paramref name="lines"/> that were not there at
+		/// the last call, in order; empty when none. The first call after a reset
+		/// only notes what is there: the dialog as it opened is not news.</summary>
+		public List<DialogLine> Appeared(IReadOnlyList<DialogLine> lines) {
+			var fresh = new List<DialogLine>();
 			if (_seen == null) {
 				_seen = new HashSet<object>();
 			} else {
-				for (int i = 0; i < lines.Count && fresh == null; i++)
-					if (!_seen.Contains(lines[i].Thing)) fresh = lines[i];
+				for (int i = 0; i < lines.Count; i++)
+					if (!_seen.Contains(lines[i].Thing)) fresh.Add(lines[i]);
 				_seen.Clear();
 			}
 			for (int i = 0; i < lines.Count; i++) _seen.Add(lines[i].Thing);

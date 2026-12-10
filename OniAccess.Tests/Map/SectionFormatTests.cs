@@ -22,14 +22,6 @@ namespace OniAccess.Tests.Map {
 			Assert.Equal(Decor("+", 30), DecorSection.Format(30.9f));
 		}
 
-		// The disinfect tool reads its target's germs itself and claims it. With
-		// that source left out, a cell with nothing else on it must not read "clean".
-		[Fact]
-		public void CleanIsSaidOnlyWhenEverySourceWasCounted() {
-			Assert.True(DiseaseSection.SaysClean(sourceLeftOut: false));
-			Assert.False(DiseaseSection.SaysClean(sourceLeftOut: true));
-		}
-
 		[Fact]
 		public void GermTallySumsByTypeInTheOrderMet() {
 			var tally = new GermTally();

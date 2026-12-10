@@ -10,7 +10,9 @@ namespace OniAccess.Map.Tools.Sections {
 			if (go == null) return;
 			var harvestable = go.GetComponent<HarvestDesignatable>();
 			if (harvestable == null) return;
-			into.Add(harvestable.MarkedForHarvest
+			// The plant's harvest setting, which the tool sets (MarkedForHarvest
+			// is the ripe plant's harvest errand, not the setting).
+			into.Add(harvestable.HarvestWhenReady
 				? (string)STRINGS.UI.TOOLS.FILTERLAYERS.HARVEST_WHEN_READY.NAME
 				: (string)STRINGS.UI.TOOLS.FILTERLAYERS.DO_NOT_HARVEST.NAME);
 		}

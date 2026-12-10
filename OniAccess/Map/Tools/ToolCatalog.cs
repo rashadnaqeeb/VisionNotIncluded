@@ -54,7 +54,9 @@ namespace OniAccess.Map.Tools {
 			new ModToolInfo(typeof(PrioritizeTool), () => STRINGS.UI.TOOLS.PRIORITIZE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_PRIORITIZE, ToolCounts.Prioritize),
 			new ModToolInfo(typeof(DisinfectTool), () => STRINGS.UI.TOOLS.DISINFECT.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT, ToolCounts.Disinfect),
+				// The game makes disinfect errands at priority 5 and shows no
+				// priority for the tool, so the line has none.
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT_NO_PRIORITY, ToolCounts.Disinfect),
 			new ModToolInfo(typeof(ClearTool), () => STRINGS.UI.TOOLS.MARKFORSTORAGE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_SWEEP, ToolCounts.Sweep),
 			new ModToolInfo(typeof(AttackTool), () => STRINGS.UI.TOOLS.ATTACK.TOOLNAME,
@@ -64,7 +66,7 @@ namespace OniAccess.Map.Tools {
 			new ModToolInfo(typeof(CaptureTool), () => STRINGS.UI.TOOLS.CAPTURE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_CAPTURE, ToolCounts.Capture),
 			new ModToolInfo(typeof(HarvestTool), () => STRINGS.UI.TOOLS.HARVEST.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, ToolCounts.Harvest, requiresModeFirst: true,
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, countTargetsInCells: ToolCounts.Harvest, requiresModeFirst: true,
 				confirmFormatOne: () => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST_ONE),
 			new ModToolInfo(typeof(EmptyPipeTool), () => STRINGS.UI.TOOLS.EMPTY_PIPE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE, ToolCounts.EmptyPipe,

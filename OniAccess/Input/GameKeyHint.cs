@@ -50,7 +50,8 @@ namespace OniAccess.Input {
 			foreach (var gameAction in ActionsOn(key.Value.key, key.Value.modifier)) {
 				foreach (var action in InputManager.Actions) {
 					if (action.GameAction != gameAction || action.Bindings.Count == 0) continue;
-					string shown = action.Bindings[0].DisplayName;
+					// The key as help and the key list name it.
+					string shown = InputManager.KeyOf(action.Key);
 					if (modKey == null) modKey = shown;
 					else if (modKey != shown) return null; // two stand-ins: which one is meant cannot be told
 				}

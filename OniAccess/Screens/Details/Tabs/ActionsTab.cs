@@ -147,15 +147,17 @@ namespace OniAccess.Screens.Details {
 
 		// "text[, unavailable], tooltip". Every part finds the live button by its
 		// key when it speaks. The text is watched, so a change the game makes
-		// later (a queued toggle a duplicant carries out) is spoken; a change the
-		// press itself makes is spoken at once as the answer to Enter.
+		// later (a queued toggle a duplicant carries out) is spoken. A press is
+		// answered with the whole line as it reads after the click, changed or
+		// not, as 1.8.2 read the item again after every press: "Empty Storage"
+		// changes nothing on its line and is still answered.
 		private static NodeVtable MenuButton(UserMenuScreen menu, DetailsScreen view, (string, int) key) {
 			var at = key;         // the button's key now: a press may move it (see OnActivate)
-			string before = null; // what the line read when it was pressed
 			bool refused = false; // the press found the button disabled
 			Func<KIconButtonMenu.ButtonInfo> info = () => Find(menu, view, at);
 			Func<string> label = () => Label(info(), view.target);
-			return new NodeVtable {
+			NodeVtable node = null;
+			return node = new NodeVtable {
 				ControlType = ControlTypes.Button,
 				Announcements = new List<NodeAnnouncement> {
 					new NodeAnnouncement(label, live: true, kind: AnnouncementKinds.Label),
@@ -166,25 +168,21 @@ namespace OniAccess.Screens.Details {
 					GraphNodes.TooltipPart(() => Tooltip(info())),
 				},
 				SearchText = label,
-				StateText = () => {
-					if (refused) return GraphNodes.Unavailable();
-					string now = label();
-					return now == before ? null : now;
-				},
+				StateText = () => refused ? GraphNodes.Unavailable() : GraphAnnouncer.LeafText(new GraphNode { Vtable = node }),
 				OnActivate = () => {
 					var button = ButtonOf(info());
 					refused = !Press.Enabled(button);
-					before = label();
+					string pressed = label();
 					var had = Keys(menu, view);
 					if (!Press.Click(button)) {
-						Log.Error("The user menu button \"" + before + "\" is not there to be pressed");
+						Log.Error("The user menu button \"" + pressed + "\" is not there to be pressed");
 						return;
 					}
 					// The click has made the menu rebuild itself. A button that
 					// changes its picture with its state (a direction button, a
 					// rocket's usage restriction) has another key now: this key is
 					// gone and the menu has exactly one it did not have. Focus
-					// goes with the button.
+					// goes with the button; the answer to the press reads it.
 					if (Find(menu, view, key) != null) return;
 					var moved = OnlyNew(Keys(menu, view), had);
 					if (moved == null) return;
