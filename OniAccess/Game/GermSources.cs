@@ -52,33 +52,20 @@ namespace OniAccess.GameHelpers {
 	public static class GermSources {
 		/// <summary>Add the germs of every source on a cell to
 		/// <paramref name="into"/>. The caller clears the tally.</summary>
-		public static void Collect(int cell, GermTally into) => Collect(cell, into, null);
-
-		/// <summary>
-		/// As <see cref="Collect(int, GermTally)"/>, leaving out the building,
-		/// tile and items for which <paramref name="leaveOut"/> answers true
-		/// (objects another reader has already spoken for). What a left-out
-		/// building stores is still counted. Answers whether anything was left out.
-		/// </summary>
-		public static bool Collect(int cell, GermTally into, System.Func<UnityEngine.GameObject, bool> leaveOut) {
-			bool leftOut = false;
+		public static void Collect(int cell, GermTally into) {
 			into.Add(Grid.DiseaseIdx[cell], Grid.DiseaseCount[cell]);
 
 			var building = Grid.Objects[cell, (int)ObjectLayer.Building];
 			var foundation = Grid.Objects[cell, (int)ObjectLayer.FoundationTile];
-			if (Skip(building, leaveOut)) leftOut = true;
-			else AddObject(building, into);
-			if (Skip(foundation, leaveOut)) leftOut = true;
-			else AddObject(foundation, into);
+			AddObject(building, into);
+			AddObject(foundation, into);
 			AddStored(building, into);
 			AddStored(foundation, into);
 
 			var head = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
 			if (head != null) {
-				for (var item = head.GetComponent<Pickupable>().objectLayerListItem; item != null; item = item.nextItem) {
-					if (Skip(item.gameObject, leaveOut)) leftOut = true;
-					else Add(item.pickupable.PrimaryElement, into);
-				}
+				for (var item = head.GetComponent<Pickupable>().objectLayerListItem; item != null; item = item.nextItem)
+					Add(item.pickupable.PrimaryElement, into);
 			}
 
 			AddPipe(UtilityNetworks.Liquid, cell, into);
@@ -89,11 +76,7 @@ namespace OniAccess.GameHelpers {
 			var rail = UtilityNetworks.Conveyor.SolidFlow;
 			var riding = rail.GetPickupable(rail.GetContents(cell).pickupableHandle);
 			if (riding != null) Add(riding.PrimaryElement, into);
-			return leftOut;
 		}
-
-		private static bool Skip(UnityEngine.GameObject go, System.Func<UnityEngine.GameObject, bool> leaveOut) =>
-			leaveOut != null && go != null && leaveOut(go);
 
 		// Not everything on the two layers has a primary element of its own.
 		private static void AddObject(UnityEngine.GameObject go, GermTally into) {

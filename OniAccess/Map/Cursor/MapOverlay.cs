@@ -58,12 +58,7 @@ namespace OniAccess.Map.Cursor {
 			// The game sets the overlay to None before it opens a management
 			// screen, whatever it was: a change to the same mode is no change.
 			if (mode == _last) return;
-			var before = OverlayProfiles.For(_last);
 			_last = mode;
-			// The harvest and priority tools switch to a view of their own, which
-			// reads as the default view does: between two overlays of one profile
-			// nothing has changed for the player.
-			if (ReferenceEquals(OverlayProfiles.For(mode), before)) return;
 			string name = Name(mode);
 			if (_queueFrames > 0) {
 				_queueFrames = 0;
