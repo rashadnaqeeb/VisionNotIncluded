@@ -39,6 +39,9 @@ namespace OniAccess.Screens.ModMenu {
 			{ "armed_tool", Map(() => STRINGS.ONIACCESS.KEY_CATEGORIES.ARMED_TOOL) },
 			{ "sandbox", Map(() => STRINGS.ONIACCESS.KEY_CATEGORIES.SANDBOX) },
 			{ "build", Map(() => STRINGS.ONIACCESS.KEY_CATEGORIES.BUILD) },
+			// The base game's starmap is a menu, Spaced Out's cluster map a map; a game has one of them.
+			{ "starmap", Menu(() => STRINGS.ONIACCESS.STARMAP.HANDLER_NAME) },
+			{ "cluster_map", Map(() => STRINGS.ONIACCESS.STARMAP.HANDLER_NAME) },
 		};
 
 		private static Entry Menu(Func<string> name) => new Entry { Name = name, InMenus = true };
