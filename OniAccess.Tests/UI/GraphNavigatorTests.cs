@@ -84,7 +84,7 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
-		public void TabGoesRoundTheStopsWithTheClickAndReReadsWithOneStop() {
+		public void TabGoesRoundTheStopsWithTheClickAndIsSilentWithOneStop() {
 			var screen = new TestScreen {
 				Content = b => {
 					b.BeginStop("left").AddItem(Id("a"), Line("alpha"));
@@ -104,11 +104,11 @@ namespace OniAccess.Tests.UI {
 			Assert.Equal(new[] { "wrap" }, _nav.TakeSounds());
 
 			_nav.Dispose();
-			// With one stop Tab comes round onto the line it left: read again, no sound.
+			// With one stop Tab has nowhere to go: the key is taken, and nothing is said or played.
 			_nav = new NavKit(List("alpha", "beta"));
 			_nav.Take();
 			Assert.True(_nav.Press("ui.next"));
-			Assert.Equal(new[] { "KeyAnswer: alpha" }, _nav.Take());
+			Assert.Empty(_nav.Take());
 			Assert.Empty(_nav.TakeSounds());
 		}
 
@@ -399,6 +399,22 @@ namespace OniAccess.Tests.UI {
 			Assert.False(Navigation.HasFocus);
 			Assert.Equal(new[] { "KeyAnswer: Map" }, _nav.Take());
 			Assert.Equal(0, map.BackCalls);
+		}
+
+		[Fact]
+		public void OpeningAGroupWithNothingInItSaysNothing() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("top"), Line("top"));
+					b.BeginGroup(Id("bare"), GraphNodes.Group(() => "bare")).EndGroup();
+				},
+			});
+			_nav.Press("ui.down");
+			_nav.Take();
+			Assert.True(_nav.Press("ui.activate"));
+			Assert.True(_nav.Press("ui.right"));
+			Assert.Empty(_nav.Take());
+			Assert.Equal("bare", _nav.At);
 		}
 
 		[Fact]
