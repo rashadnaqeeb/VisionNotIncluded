@@ -1,4 +1,3 @@
-using OniAccess.Speech;
 using System;
 using System.Collections.Generic;
 using OniAccess.UI;
@@ -158,12 +157,12 @@ namespace OniAccess.Screens.FrontEnd {
 
 		// The random name button: the game shows the new name and opens its name
 		// field again. The edit is ended as Enter ends it, keeping the new name,
-		// so the player stays on the line and hears the name.
+		// so the player stays on the line; the line's value is the name, which
+		// the navigator says as the answer to the press when it changes.
 		private static void ShuffleNow(CharacterContainer c) {
 			var bar = c.characterNameTitle;
 			Press.Click(bar.randomNameButton);
 			if (bar.inputField.gameObject.activeInHierarchy) Set.Text(bar.inputField, bar.inputField.text);
-			Tts.Speak(CharacterReader.Name(c), SpeechKind.KeyAnswer);
 		}
 
 		// What to do once the title bar has opened its name field: the edit

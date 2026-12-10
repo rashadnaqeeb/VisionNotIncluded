@@ -2,8 +2,9 @@ namespace STRINGS {
 	public partial class ONIACCESS {
 		// Colony setup / destination select screen
 		public partial class COLONY_SETUP {
-			// On the cluster line. {0} = how many world traits the cluster's worlds have
-			public static LocString TRAIT_COUNT = "{0} World Traits";
+			// On the cluster line. {0} = how many world traits the cluster's worlds have,
+			// {1} = the game's own "World Traits" (COLONYDESTINATIONSCREEN.TRAITS_HEADER)
+			public static LocString TRAIT_COUNT = "{0} {1}";
 			// On the cluster line. {0} = how many planetoids besides the start world
 			public static LocString PLANETOID_COUNT = "{0} Planetoids";
 		}
