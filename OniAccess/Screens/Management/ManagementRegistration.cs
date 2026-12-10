@@ -17,6 +17,7 @@ namespace OniAccess.Screens.Management {
 			DiagnosticsScreen.RegisterInput();
 			ResourcesScreen.RegisterInput();
 			ColonyMapKeys.RegisterInput();
+			SchedulesScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
@@ -31,6 +32,7 @@ namespace OniAccess.Screens.Management {
 			ScreenManager.RegisterGame<RetiredColonyInfoScreen>(view => new ColonySummaryScreen(view));
 			ScreenManager.RegisterGame<AllDiagnosticsScreen>(view => new DiagnosticsScreen(view));
 			ScreenManager.RegisterGame<AllResourcesScreen>(view => new ResourcesScreen(view));
+			ScreenManager.RegisterGame<ScheduleScreen>(view => new SchedulesScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>

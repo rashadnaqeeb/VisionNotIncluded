@@ -113,6 +113,7 @@ namespace STRINGS {
 			public static LocString HELP_PAINT_RANGE = "Paint range to start or end";
 			public static LocString HELP_REORDER_SCHEDULE = "Move schedule up or down";
 			public static LocString HELP_ROTATE = "Rotate blocks left or right";
+			public static LocString HELP_MOVE_ROW = "Move timetable row up or down";
 			public static LocString HELP_OPTIONS = "Open schedule options";
 			public static LocString HELP_CHANGE_SCHEDULE = "Change schedule assignment";
 		}

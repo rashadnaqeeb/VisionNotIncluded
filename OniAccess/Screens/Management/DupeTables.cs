@@ -209,24 +209,35 @@ namespace OniAccess.Screens.Management {
 
 		/// <summary>Move focus to a row of the focused table by the object it stands for,
 		/// keeping the column focus is in. The landing is read after anything said this frame.</summary>
-		public static void FocusRow(object rowRef) {
+		public static void FocusRow(object rowRef) => FocusRow(rowRef, -1, quiet: false);
+
+		/// <summary>Move focus to a cell of a row of the focused screen's table, found by the
+		/// row's object: at <paramref name="column"/>, or the column focus is in when it is -1.
+		/// <paramref name="quiet"/> for a cell the player has just been told about.
+		/// <c>GraphSheet</c> makes its cells' identities itself, so the cell is looked up in a
+		/// fresh render of the screen.</summary>
+		public static void FocusRow(object rowRef, int column, bool quiet) {
 			if (rowRef == null) return;
 			var nav = Navigation.Active as GraphNavigator;
 			var render = nav?.PeekRender();
 			if (render == null) return;
-			int column = -1;
 			var focused = nav.FocusedNodeId;
-			if (focused != null && nav.CurrentRender?.NodeAt(focused) is GraphNode at) column = at.Vtable.Column;
+			if (column < 0 && focused != null && nav.CurrentRender?.NodeAt(focused) is GraphNode at) column = at.Vtable.Column;
 			// The row's primary carries the object; its other cells share its row key.
 			GraphNode primary = null;
 			foreach (var node in render.Order)
-				if (node.Id.ReferenceMatches(rowRef) && node.Vtable.Column == 0) { primary = node; break; }
+				if (node.Vtable.Column == 0 && node.Vtable.RowKey != null && RowOf(node, rowRef)) { primary = node; break; }
 			if (primary == null) return;
 			var target = primary;
 			if (column > 0)
 				foreach (var node in render.Order)
 					if (node.Vtable.Column == column && Equals(node.Vtable.RowKey, primary.Vtable.RowKey)) { target = node; break; }
-			Navigation.FocusNode(target.Id);
+			Navigation.FocusNode(target.Id, quiet);
 		}
+
+		// Whether a row's primary cell stands for this object: by reference for a game object,
+		// by value for a key made of values (a schedule and a row number).
+		private static bool RowOf(GraphNode primary, object rowRef) =>
+			rowRef is System.ValueType ? Equals(primary.Id.Reference, rowRef) : primary.Id.ReferenceMatches(rowRef);
 	}
 }

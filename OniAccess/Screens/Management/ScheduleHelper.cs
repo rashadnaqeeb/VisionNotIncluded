@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 
-using Database;
+using OniAccess.Util;
 
-namespace OniAccess.Handlers.Screens.Schedule {
+namespace OniAccess.Screens.Management {
 	internal static class ScheduleHelper {
 		/// Game ScheduleGroup IDs in number-key order: 1=Worktime, 2=Hygene,
 		/// 3=Recreation, 4=Sleep. Differs from the game's allGroups insertion
@@ -15,25 +15,18 @@ namespace OniAccess.Handlers.Screens.Schedule {
 			string name = mi.GetProperName();
 			var traits = mi.GetComponent<Klei.AI.Traits>();
 			string traitTag = null;
-			if (traits != null) {
-				if (traits.HasTrait("NightOwl"))
-					traitTag = Db.Get().traits.Get("NightOwl").Name;
-				else if (traits.HasTrait("EarlyBird"))
-					traitTag = Db.Get().traits.Get("EarlyBird").Name;
-			}
-			var schedulable = mi.GetComponent<Schedulable>();
-			var schedule = ScheduleManager.Instance.GetSchedule(schedulable);
-			string scheduleName = schedule != null ? schedule.name : "?";
+			if (traits.HasTrait("NightOwl"))
+				traitTag = Db.Get().traits.Get("NightOwl").Name;
+			else if (traits.HasTrait("EarlyBird"))
+				traitTag = Db.Get().traits.Get("EarlyBird").Name;
+			string scheduleName = ScheduleManager.Instance.GetSchedule(mi.GetComponent<Schedulable>()).name;
 
 			if (traitTag != null)
 				return $"{name}, {traitTag}, {scheduleName}";
 			return $"{name}, {scheduleName}";
 		}
 
-		internal static string GetGroupName(string groupId) {
-			var group = Db.Get().ScheduleGroups.Get(groupId);
-			return group != null ? group.Name : groupId;
-		}
+		internal static string GetGroupName(string groupId) => Db.Get().ScheduleGroups.Get(groupId).Name;
 
 		internal static string BuildCellLabel(global::Schedule schedule, int timetableIdx, int col) {
 			int blockIdx = timetableIdx * 24 + col;
@@ -70,49 +63,19 @@ namespace OniAccess.Handlers.Screens.Schedule {
 			return schedule.GetBlocks().Count / 24;
 		}
 
-		internal static ScheduleScreenEntry GetScreenEntry(ScheduleScreen screen, int scheduleIndex) {
-			try {
-				var entries = HarmonyLib.Traverse.Create(screen)
-					.Field<List<ScheduleScreenEntry>>("scheduleEntries").Value;
-				if (entries != null && scheduleIndex >= 0 && scheduleIndex < entries.Count)
-					return entries[scheduleIndex];
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"ScheduleHelper.GetScreenEntry: {ex.Message}");
-			}
-			return null;
-		}
-
-		internal static KInputTextField GetEntryInputField(ScheduleScreen screen, int scheduleIndex) {
-			var entry = GetScreenEntry(screen, scheduleIndex);
-			if (entry == null) return null;
-			try {
-				var titleBar = HarmonyLib.Traverse.Create(entry)
-					.Field<EditableTitleBar>("title").Value;
-				return titleBar?.inputField;
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"ScheduleHelper.GetEntryInputField: {ex.Message}");
-				return null;
-			}
-		}
-
-		internal static void PlayClickSound() {
-			BaseScreenHandler.PlaySound("HUD_Click");
-		}
-
-		internal static void PlayHoverSound() => BaseScreenHandler.PlaySound("HUD_Mouseover");
-
-		internal static void PlayWrapSound() => BaseScreenHandler.PlaySound("HUD_Click");
-
 		internal static void PlayPaintSound(int dragCount) {
 			try {
 				var pos = SoundListenerController.Instance.transform.GetPosition();
 				string sound = GlobalAssets.GetSound("ScheduleMenu_Select");
-				if (sound == null) return;
+				if (sound == null) {
+					Log.Warn("The schedule paint sound is missing");
+					return;
+				}
 				var instance = SoundEvent.BeginOneShot(sound, pos);
 				instance.setParameterByName("Drag_Count", dragCount);
 				SoundEvent.EndOneShot(instance);
 			} catch (System.Exception ex) {
-				Util.Log.Warn($"PlayPaintSound failed: {ex.Message}");
+				Log.Warn($"PlayPaintSound failed: {ex.Message}");
 			}
 		}
 
@@ -120,30 +83,13 @@ namespace OniAccess.Handlers.Screens.Schedule {
 			try {
 				var pos = SoundListenerController.Instance.transform.GetPosition();
 				string sound = GlobalAssets.GetSound("ScheduleMenu_Select_none");
-				if (sound == null) return;
+				if (sound == null) {
+					Log.Warn("The schedule paint-nothing sound is missing");
+					return;
+				}
 				SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, pos));
 			} catch (System.Exception ex) {
-				Util.Log.Warn($"PlayPaintNoneSound failed: {ex.Message}");
-			}
-		}
-
-		private static bool _shiftUpToggle;
-		private static bool _shiftDownToggle;
-
-		internal static void PlayShiftSound(bool up) {
-			try {
-				ref bool toggle = ref (up ? ref _shiftUpToggle : ref _shiftDownToggle);
-				string dir = up ? "up" : "down";
-				string name = toggle
-					? $"ScheduleMenu_Shift_{dir}_reset"
-					: $"ScheduleMenu_Shift_{dir}";
-				toggle = !toggle;
-				var pos = SoundListenerController.Instance.transform.GetPosition();
-				string sound = GlobalAssets.GetSound(name);
-				if (sound == null) return;
-				SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, pos));
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"PlayShiftSound failed: {ex.Message}");
+				Log.Warn($"PlayPaintNoneSound failed: {ex.Message}");
 			}
 		}
 	}
