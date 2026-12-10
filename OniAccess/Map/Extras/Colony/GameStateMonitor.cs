@@ -89,8 +89,8 @@ namespace OniAccess.Map.Extras {
 			}
 			// Another world's alerts are not a change, but arriving on a world
 			// under alert says so: after the world's name, which the switch
-			// raised before it landed, and before the cell, which waits for the
-			// camera to settle.
+			// raised before it landed, and after the cell, as 1.8.2 said them
+			// (the cell, then the alert, on the frame the world landed).
 			if (world.id != _worldId) {
 				_worldId = world.id;
 				_red = red;
