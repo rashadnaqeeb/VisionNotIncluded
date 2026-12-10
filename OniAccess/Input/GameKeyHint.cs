@@ -7,7 +7,8 @@ namespace OniAccess.Input {
 	/// The key hint the game puts at the end of a control's tooltip
 	/// ("Halt the use of this building [ENTER]"), as the player is to hear it
 	/// under the mod. Decided at speech time from the live registrations:
-	/// - the game still receives that key now: the hint is spoken as the game wrote it;
+	/// - the game's key still works under the mod (no live mod key has it, the
+	///   router does not block it): the hint is spoken as the game wrote it;
 	/// - the mod has taken the key, and one of the mod's keys stands for a game
 	///   action bound to it (<see cref="InputAction.StandsFor"/>): the mod's key is
 	///   spoken instead;

@@ -154,10 +154,12 @@ namespace OniAccess.Input {
 		}
 
 		/// <summary>
-		/// Whether a press of this key, with these modifiers, would reach the game
-		/// now: the game binds it to something, the router does not block that
-		/// action, no live mod key has it, and no mod menu owns the keyboard.
-		/// Answered from the live registrations and the game's live binding table.
+		/// Whether this key, with these modifiers, still works for the game under
+		/// the mod: the game binds it to something, the router does not block that
+		/// action, and no live mod key has it. A mod menu that owns the keyboard
+		/// for the moment does not count: the game's key is the one that works
+		/// once the player is back in the game. Answered from the live
+		/// registrations and the game's live binding table.
 		/// </summary>
 		internal static bool GameReceives(KKeyCode key, Modifier modifier) {
 			var bindings = GameInputMapping.KeyBindings;
@@ -171,7 +173,7 @@ namespace OniAccess.Input {
 			if (key < KKeyCode.KleiKeys && InputManager.Claims((KeyCode)key,
 					(modifier & Modifier.Ctrl) != 0, (modifier & Modifier.Shift) != 0, (modifier & Modifier.Alt) != 0))
 				return false;
-			return key == KKeyCode.Escape || !InputManager.Exclusive;
+			return true;
 		}
 
 		private static bool IsGloballyBlocked(KButtonEvent e) {

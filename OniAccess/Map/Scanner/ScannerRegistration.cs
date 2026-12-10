@@ -44,7 +44,7 @@ namespace OniAccess.Map.Scanner {
 			// Ctrl+F (Command+F on a Mac): takes the game's Find, which opens its
 			// search of the map's things; the scanner's search does that job.
 			MapInput.Category.Register("map.scanner_search", () => STRINGS.ONIACCESS.SCANNER.HELP.SEARCH, TileScanner.OpenSearch)
-				.AddBinding(KeyCode.F, ctrl: true);
+				.AddBinding(KeyCode.F, ctrl: true).StandsFor(Action.Find);
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
