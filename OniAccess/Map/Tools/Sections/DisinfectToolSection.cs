@@ -16,7 +16,7 @@ namespace OniAccess.Map.Tools.Sections {
 			var pickupable = items == null ? null : items.GetComponent<Pickupable>();
 			if (pickupable == null) return;
 			for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem)
-				ReadDisinfectable(item.gameObject, into);
+				if (ReadDisinfectable(item.gameObject, into)) ctx.Claim(item.gameObject);
 		}
 
 		private static bool ReadDisinfectable(GameObject go, List<string> into) {

@@ -15,6 +15,7 @@ namespace OniAccess.Map.Tools.Sections {
 				if (capturable == null) continue;
 				var sel = item.gameObject.GetComponent<KSelectable>();
 				if (sel == null) continue;
+				ctx.Claim(item.gameObject);
 				if (capturable.IsMarkedForCapture)
 					into.Add(sel.GetName() + ", " + (string)STRINGS.ONIACCESS.TOOLS.MARKED_CAPTURE);
 				else if (!capturable.allowCapture)

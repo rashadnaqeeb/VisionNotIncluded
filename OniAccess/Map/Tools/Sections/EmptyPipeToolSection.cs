@@ -15,9 +15,18 @@ namespace OniAccess.Map.Tools.Sections {
 
 		private static void ReadConduit(int cell, ConduitType type, ObjectLayer layer, FilteredDragTool tool, List<string> into) {
 			if (tool != null && !tool.IsActiveLayer(layer)) return;
-			var flow = Conduit.GetFlowManager(type);
-			if (flow == null || !flow.HasConduit(cell)) return;
 			string typeName = DisconnectToolSection.ConduitName(type);
+			if (type == ConduitType.Solid) {
+				var rails = Game.Instance.solidConduitFlow;
+				if (!rails.HasConduit(cell)) return;
+				var item = rails.GetPickupable(rails.GetContents(cell).pickupableHandle);
+				if (item == null) into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.PIPE_EMPTY, typeName));
+				else into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.PIPE_CONTENTS, typeName, item.GetProperName(),
+					ElementFormat.FormatGlanceMass(item.PrimaryElement.Mass)));
+				return;
+			}
+			var flow = Conduit.GetFlowManager(type);
+			if (!flow.HasConduit(cell)) return;
 			var contents = flow.GetContents(cell);
 			if (contents.mass <= 0f) {
 				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.PIPE_EMPTY, typeName));

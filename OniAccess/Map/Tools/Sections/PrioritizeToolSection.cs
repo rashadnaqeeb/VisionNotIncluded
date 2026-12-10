@@ -25,7 +25,7 @@ namespace OniAccess.Map.Tools.Sections {
 				var go = Grid.Objects[cell, (int)layer];
 				if (go == null || !seen.Add(go)) continue;
 				if (layer != ObjectLayer.Pickupables) {
-					if (ReadErrand(go, tool, into) && IsBuildingLayer(layer)) ctx.Claim(go);
+					if (ReadErrand(go, tool, into) && Claimable(layer)) ctx.Claim(go);
 					continue;
 				}
 				var pickupable = go.GetComponent<Pickupable>();
@@ -33,7 +33,7 @@ namespace OniAccess.Map.Tools.Sections {
 				for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
 					var obj = item.gameObject;
 					if (obj == null || obj.GetComponent<MinionIdentity>() != null) continue;
-					ReadErrand(obj, tool, into);
+					if (ReadErrand(obj, tool, into)) ctx.Claim(obj);
 				}
 			}
 		}
@@ -65,9 +65,11 @@ namespace OniAccess.Map.Tools.Sections {
 			return true;
 		}
 
-		// A building, tile or backwall read here is not read again by the
-		// overlay's building section.
-		private static bool IsBuildingLayer(ObjectLayer layer) =>
-			layer == ObjectLayer.Building || layer == ObjectLayer.FoundationTile || layer == ObjectLayer.Backwall;
+		// A building, tile or backwall, or an order, read here is not read again
+		// by the overlay's sections. A pipe or wire is: its line sections say
+		// what the tool does not.
+		private static bool Claimable(ObjectLayer layer) =>
+			layer == ObjectLayer.Building || layer == ObjectLayer.FoundationTile || layer == ObjectLayer.Backwall
+			|| layer == ObjectLayer.DigPlacer || layer == ObjectLayer.MopPlacer;
 	}
 }

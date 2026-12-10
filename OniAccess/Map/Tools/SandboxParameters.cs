@@ -177,21 +177,28 @@ namespace OniAccess.Map.Tools {
 		public override void Build(GraphBuilder b) {
 			var filters = _selector.filters;
 			if (filters == null || filters.Length == 0) {
-				foreach (var option in _selector.options) Option(b, option, "all");
+				Options(b, null, "all");
 				return;
 			}
-			foreach (var filter in filters) {
-				var f = filter;
-				b.BeginGroup(ControlId.Referenced(f, "filter"), GraphNodes.Group(() => f.Name));
-				foreach (var option in _selector.options)
-					if (f.condition(option)) Option(b, option, f.Name);
+			// The game's filters and options are fixed for the selector's life, so
+			// their places in its lists are stable keys. A filter can appear twice,
+			// and an option twice in one filter.
+			for (int i = 0; i < filters.Length; i++) {
+				var f = filters[i];
+				string group = "filter" + i;
+				b.BeginGroup(ControlId.Structural(group), GraphNodes.Group(() => f.Name));
+				Options(b, f, group);
 				b.EndGroup();
 			}
 		}
 
-		private void Option(GraphBuilder b, object option, string group) {
-			var o = option;
-			b.AddItem(ControlId.Referenced(o, group), GraphNodes.Button(() => _selector.getOptionName(o), () => Pick(o)));
+		private void Options(GraphBuilder b, SelectorValue.SearchFilter filter, string group) {
+			var options = _selector.options;
+			for (int i = 0; i < options.Length; i++) {
+				var o = options[i];
+				if (filter != null && !filter.condition(o)) continue;
+				b.AddItem(ControlId.Referenced(o, group + ":" + i), GraphNodes.Button(() => _selector.getOptionName(o), () => Pick(o)));
+			}
 		}
 
 		// The game's option buttons are only active while its panel is open and

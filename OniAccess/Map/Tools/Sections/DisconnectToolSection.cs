@@ -16,8 +16,11 @@ namespace OniAccess.Map.Tools.Sections {
 
 		private static void ReadConduit(int cell, ConduitType type, ObjectLayer layer, FilteredDragTool tool, List<string> into) {
 			if (tool != null && !tool.IsActiveLayer(layer)) return;
-			var flow = Conduit.GetFlowManager(type);
-			if (flow != null && flow.HasConduit(cell)) into.Add(ConduitName(type));
+			// Conduit.GetFlowManager answers the liquid flow for rails.
+			bool has = type == ConduitType.Solid
+				? Game.Instance.solidConduitFlow.HasConduit(cell)
+				: Conduit.GetFlowManager(type).HasConduit(cell);
+			if (has) into.Add(ConduitName(type));
 		}
 
 		/// <summary>"liquid", "gas" or "solid".</summary>

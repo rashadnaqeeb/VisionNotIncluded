@@ -22,9 +22,12 @@ namespace OniAccess.Map.Tools.Sections {
 					into.Add(pri != null
 						? string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, PriorityFormat.FormatPriority(pri.GetMasterPriority()))
 						: (string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP);
+					ctx.Claim(obj);
 				} else {
 					var sel = obj.GetComponent<KSelectable>();
-					if (sel != null) into.Add(sel.GetName());
+					if (sel == null) continue;
+					into.Add(sel.GetName());
+					ctx.Claim(obj);
 				}
 			}
 		}

@@ -17,6 +17,7 @@ namespace OniAccess.Map.Tools.Sections {
 					== FactionManager.Disposition.Assist) continue;
 				var sel = item.gameObject.GetComponent<KSelectable>();
 				if (sel == null) continue;
+				ctx.Claim(item.gameObject);
 				into.Add(faction.IsPlayerTargeted()
 					? sel.GetName() + ", " + (string)STRINGS.ONIACCESS.TOOLS.MARKED_ATTACK
 					: sel.GetName());
