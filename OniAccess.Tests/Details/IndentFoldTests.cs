@@ -16,6 +16,12 @@ namespace OniAccess.Tests.Details {
 		}
 
 		[Fact]
+		public void ALineEndingInAColonLeadsIntoTheNext() {
+			Assert.Equal<System.Collections.Generic.IEnumerable<string>>(
+				new[] { "Inputs: Water: 1000 g/s, Dirt: 10 g/s" }, Fold("Inputs:", "    Water: 1000 g/s", "    Dirt: 10 g/s"));
+		}
+
+		[Fact]
 		public void AnIndentedFirstLineStandsAlone() {
 			Assert.Equal<System.Collections.Generic.IEnumerable<string>>(new[] { " orphan", "next" }, Fold(" orphan", "next"));
 		}
