@@ -11,7 +11,7 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<AccessControlSideScreen>("S2");
 			SideScreens.Pending<AssignableSideScreen>("S2");
 			SideScreens.Pending<BionicSideScreen>("S2");
-			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
+			SideScreens.Register(new ComplexFabricatorSection());
 			SideScreens.Pending<DispenserSideScreen>("S2");
 			SideScreens.Pending<FilterSideScreen>("S2");
 			SideScreens.Pending<FlatTagFilterSideScreen>("S2");
@@ -27,7 +27,7 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<TagFilterScreen>("S2");
 			SideScreens.Pending<TreeFilterableSideScreen>("S2");
 
-			SecondaryScreens.Pending<SelectedRecipeQueueScreen>("S2");
+			SecondaryScreens.Register<SelectedRecipeQueueScreen>(view => new RecipeQueueScreen(view));
 			SecondaryScreens.Pending<OwnablesSecondSideScreen>("S2");
 		}
 	}
