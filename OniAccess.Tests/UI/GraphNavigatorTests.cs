@@ -501,6 +501,24 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AFocusRequestMadeForAScreenBeforeItHasTheFocusIsKept() {
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("a"), Line("alpha")); b.AddItem(Id("b"), Line("beta")); } };
+			var child = new TestScreen { Name = "child", Content = b => b.AddItem(Id("c"), Line("gamma")) };
+			_nav = new NavKit(parent);
+			_nav.Open(child);
+			_nav.Take();
+			// The child, closing, says where its parent should land.
+			Navigation.FocusNode(Id("b"), on: parent);
+			_nav.Open(parent);
+			Assert.Equal("b", _nav.At);
+			// A request with no screen named does not outlive the screen it was made on.
+			Navigation.FocusNode(Id("a"));
+			_nav.Open(child);
+			_nav.Open(parent);
+			Assert.Equal("b", _nav.At);
+		}
+
+		[Fact]
 		public void ATooltipGivenToANodeReplacesTheOneItHad() {
 			_nav = new NavKit(new TestScreen {
 				Content = b => b.AddItem(Id("dig"), GraphNodes.Button(() => "Dig", () => { })

@@ -31,8 +31,15 @@ namespace OniAccess.UI.Controls {
 		/// game's own sound.</summary>
 		public static bool Click(Component control) => Click(control, PointerEventData.InputButton.Left);
 
-		/// <summary>Send a click of one mouse button.</summary>
-		public static bool Click(Component control, PointerEventData.InputButton button) {
+		/// <summary>
+		/// Send a click of one mouse button. With <paramref name="keepSelection"/>
+		/// the control stays selected afterwards, as it does under the mouse: for
+		/// a control that opens a panel which closes itself the moment the control
+		/// loses the selection (the priority table's header list). The price is
+		/// that Unity sends Enter and the arrow keys to a selected control, so use
+		/// it only where the game needs it.
+		/// </summary>
+		public static bool Click(Component control, PointerEventData.InputButton button, bool keepSelection = false) {
 			if (!Shown(control)) return false;
 			// A canvas group that takes no input keeps the mouse off everything
 			// under it, whatever the control's own flag says: the click is not sent.
@@ -41,16 +48,40 @@ namespace OniAccess.UI.Controls {
 				return true;
 			}
 			bool enabled = Enabled(control);
-			var eventSystem = UnityEngine.EventSystems.EventSystem.current;
+			Send(control, button, 1);
+			if (!keepSelection) ClearSelection(UnityEngine.EventSystems.EventSystem.current);
+			// A disabled KButton has just played its own refusal. Other controls refuse in silence.
+			if (!enabled && control.GetComponent<KButton>() == null) Refused();
+			return true;
+		}
+
+		/// <summary>A left click that leaves the control selected (see <see cref="Click(Component, PointerEventData.InputButton, bool)"/>).</summary>
+		public static bool ClickKeepingSelection(Component control) =>
+			Click(control, PointerEventData.InputButton.Left, keepSelection: true);
+
+		/// <summary>
+		/// A double click: a first click, then a second that counts as the second
+		/// of two, as the mouse sends them. A <c>KButton</c> and a <c>KToggle</c>
+		/// run their double-click listeners only on that second click (the vitals
+		/// table's select and focus). The first click acts as any single click does.
+		/// </summary>
+		public static bool DoubleClick(Component control) {
+			if (!Click(control)) return false;
+			// The first click may have taken the control away.
+			if (!Shown(control) || !GroupsAllow(control.transform)) return true;
+			Send(control, PointerEventData.InputButton.Left, 2);
+			ClearSelection(UnityEngine.EventSystems.EventSystem.current);
+			return true;
+		}
+
+		// Pointer down, up and click on the control, as one press of the mouse.
+		private static void Send(Component control, PointerEventData.InputButton button, int clickCount) {
 			var target = control.gameObject;
-			var data = Pointer(eventSystem, control, button);
+			var data = Pointer(UnityEngine.EventSystems.EventSystem.current, control, button);
+			data.clickCount = clickCount;
 			ExecuteEvents.Execute(target, data, ExecuteEvents.pointerDownHandler);
 			ExecuteEvents.Execute(target, data, ExecuteEvents.pointerUpHandler);
 			ExecuteEvents.Execute(target, data, ExecuteEvents.pointerClickHandler);
-			ClearSelection(eventSystem);
-			// A disabled KButton has just played its own refusal. Other controls refuse in silence.
-			if (!enabled && target.GetComponent<KButton>() == null) Refused();
-			return true;
 		}
 
 		/// <summary>Whether the game shows this control: it exists and is active in the hierarchy.</summary>

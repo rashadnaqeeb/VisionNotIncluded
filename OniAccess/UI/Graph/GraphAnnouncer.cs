@@ -225,12 +225,14 @@ namespace OniAccess.UI.Graph {
 			kind != AnnouncementKinds.Role && kind != AnnouncementKinds.Position
 			&& kind != AnnouncementKinds.Tooltip && kind != AnnouncementKinds.Hint;
 
-		private static readonly string[] SentenceBreak = { ". " };
+		// A tooltip handed over as the game wrote it still has its line breaks: each line is a
+		// sentence of its own, as it is once cleaned.
+		private static readonly string[] SentenceBreak = { ". ", "\r\n", "\n" };
 		private static readonly string[] SegmentBreak = { ", " };
 
 		/// <summary>
 		/// A tooltip as far as it adds to the control's own text. The tooltip is taken sentence by
-		/// sentence; a sentence that is the whole of <paramref name="own"/>, or one of its
+		/// sentence (a line of its own is a sentence); a sentence that is the whole of <paramref name="own"/>, or one of its
 		/// comma-separated parts, is left out (a storage row's tooltip starts with the item's
 		/// name, which the row has just said). What is left is joined with
 		/// <paramref name="separator"/>: a comma for speech, a full stop where each sentence is
@@ -248,7 +250,7 @@ namespace OniAccess.UI.Graph {
 			var said = Spoken(own ?? "").Split(SegmentBreak, StringSplitOptions.None);
 			StringBuilder novel = null;
 			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
-				string kept = sentence.TrimEnd('.', ' ');
+				string kept = sentence.Trim().TrimEnd('.', ' ');
 				string spoken = Comparable(kept);
 				if (spoken.Length == 0) continue;
 				if (string.Equals(spoken, ownSpoken, StringComparison.OrdinalIgnoreCase)) continue;

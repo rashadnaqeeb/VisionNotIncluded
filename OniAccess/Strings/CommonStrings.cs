@@ -232,6 +232,9 @@ namespace STRINGS {
 			public static LocString SORT_DESC_FMT = "{0}, sorted high to low";
 			public static LocString SORT_ASC_FMT = "{0}, sorted low to high";
 			public static LocString SORT_CLEARED_FMT = "{0}, sort cleared";
+			// The same for a column of names. {0} = column name
+			public static LocString SORT_AZ_FMT = "{0}, sorted A to Z";
+			public static LocString SORT_ZA_FMT = "{0}, sorted Z to A";
 			// Help entries for table navigation
 			public static LocString NAVIGATE_TABLE = "Navigate rows and columns";
 			public static LocString JUMP_FIRST_LAST = "Jump to first or last row";
