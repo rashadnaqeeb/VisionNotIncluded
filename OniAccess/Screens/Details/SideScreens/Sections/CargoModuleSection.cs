@@ -23,13 +23,16 @@ namespace OniAccess.Screens.Details {
 				var panel = kv.Value;
 				if (!panel.activeInHierarchy) continue;
 				var refs = panel.GetComponent<HierarchyReferences>();
-				var name = GraphNodes.Text(() => collector.GetProperName());
+				// A module taken off while its line has focus reads as gone until the
+				// next render drops the line.
+				bool Gone() => (collector as UnityEngine.Object) == null;
+				var name = GraphNodes.Text(() => Gone() ? null : collector.GetProperName());
 				name.Target = refs.GetReference<LocText>("label");
 				b.AddItem(ControlId.Referenced(panel, (collector, "name")), name);
-				var gathering = GraphNodes.Text(() => GatheringState(collector.CheckIsCollecting(), collector.GetCapacity() - collector.GetMassStored()));
+				var gathering = GraphNodes.Text(() => Gone() ? null : GatheringState(collector.CheckIsCollecting(), collector.GetCapacity() - collector.GetMassStored()));
 				gathering.Target = refs.GetReference<GenericUIProgressBar>("gatheringProgressBar");
 				b.AddItem(ControlId.Referenced(panel, (collector, "gathering")), gathering);
-				var capacity = GraphNodes.Text(() => collector.GetCapacityBarText());
+				var capacity = GraphNodes.Text(() => Gone() ? null : collector.GetCapacityBarText());
 				capacity.Target = refs.GetReference<GenericUIProgressBar>("capacityProgressBar");
 				b.AddItem(ControlId.Referenced(panel, (collector, "capacity")), capacity);
 			}

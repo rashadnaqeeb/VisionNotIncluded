@@ -46,12 +46,14 @@ namespace OniAccess.Screens.Details {
 			var toggle = row.GetComponent<MultiToggle>();
 			// As the row's toggle shows it.
 			System.Func<bool> selected = () => view.Slot != null && !view.Slot.IsUnassigning() && view.Slot.assignable == item;
-			var node = GraphNodes.ChoiceOption(() => item.GetProperName(), selected, () => Press.Click(toggle))
+			// An item destroyed while its row has focus reads as gone until the next
+			// render drops the line.
+			var node = GraphNodes.ChoiceOption(() => item == null ? null : item.GetProperName(), selected, () => Press.Click(toggle))
 				// Values go in before the selected part, each ahead of the one added before it.
-				.WithValue(() => GridCoordinates.Format(Grid.PosToCell(item)))
-				.WithValue(() => Status(view, item))
-				.WithTooltip(() => Description(view, item));
-			node.StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : Status(view, item);
+				.WithValue(() => item == null ? null : GridCoordinates.Format(Grid.PosToCell(item)))
+				.WithValue(() => item == null ? null : Status(view, item))
+				.WithTooltip(() => item == null ? null : Description(view, item));
+			node.StateText = () => selected() ? (string)STRINGS.ONIACCESS.STATES.SELECTED : item == null ? null : Status(view, item);
 			node.Target = toggle;
 			b.AddItem(ControlId.Referenced(row.gameObject, ("slot item", item)), node);
 		}

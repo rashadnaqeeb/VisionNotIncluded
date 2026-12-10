@@ -27,8 +27,8 @@ namespace OniAccess.Screens.Details {
 				if (broadcaster == null) continue;
 				var toggle = row.Value.GetComponent<HierarchyReferences>().GetReference<MultiToggle>("Toggle");
 				if (!Press.Shown(toggle)) continue;
-				var node = ControlNodes.Choice(toggle, () => screen.sensor.GetChannel() == broadcaster, () => broadcaster.GetProperName())
-					.WithValue(() => Where(screen, broadcaster));
+				var node = ControlNodes.Choice(toggle, () => screen.sensor.GetChannel() == broadcaster, () => broadcaster == null ? null : broadcaster.GetProperName())
+					.WithValue(() => broadcaster == null ? null : Where(screen, broadcaster));
 				b.AddItem(ControlId.ForObject(broadcaster), node);
 			}
 			b.Line(screen.noChannelRow.transform);
