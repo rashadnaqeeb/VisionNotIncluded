@@ -47,9 +47,14 @@ namespace OniAccess.Tests.Screens {
 			ScreenManager.Reset();
 			ScreenManager.GameScreens = () => null;
 			Navigation.Active = new RecordingNavigator(_log);
+			// Each frame's speech is taken, as the game's last stage does; the dev
+			// server's record of it is what the tests read.
+			OniAccess.Speech.SpeechManager.SendOverride = (text, interrupt) => { };
 		}
 
 		public void Dispose() {
+			OniAccess.Speech.SpeechManager.Silence();
+			OniAccess.Speech.SpeechManager.SendOverride = null;
 			ScreenManager.Reset();
 			Navigation.Active = new GraphNavigator();
 		}
@@ -61,7 +66,10 @@ namespace OniAccess.Tests.Screens {
 		}
 
 		private void Ticks(int count) {
-			for (int i = 0; i < count; i++) ScreenManager.Tick();
+			for (int i = 0; i < count; i++) {
+				ScreenManager.Tick();
+				OniAccess.Speech.SpeechManager.Flush();
+			}
 		}
 
 		private int Count(string line) => _log.FindAll(l => l == line).Count;

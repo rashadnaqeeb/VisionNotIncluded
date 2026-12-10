@@ -30,8 +30,6 @@ namespace OniAccess.Audio {
 		private static bool _playing;
 		private static float _fadeGain, _fadeTarget, _smoothedVolume;
 
-		public static bool Playing => _playing;
-
 		public static void Start() => _tone = ToneGenerator.CreateLoopingSineWave(BaseFrequencyHz, 1.0f);
 
 		public static void Dispose() {
@@ -81,7 +79,7 @@ namespace OniAccess.Audio {
 			var result = RuntimeManager.CoreSystem.playSound(_tone, default(ChannelGroup), true, out _channel);
 			if (result != RESULT.OK) {
 				// The player hears no flow until the next cell tries again.
-				Log.Warn($"Sonifier: playSound failed: {result}");
+				Log.Error($"Sonifier: playSound failed: {result}");
 				return;
 			}
 			_channel.setVolume(0f);
