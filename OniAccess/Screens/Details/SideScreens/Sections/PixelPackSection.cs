@@ -25,7 +25,7 @@ namespace OniAccess.Screens.Details {
 			var pack = screen.targetPixelPack;
 			var palette = screen.colorSwatchContainer.transform;
 			var paletteHeader = GraphNodes.Group(() => (string)PIXEL_PACK.PALETTE)
-				.WithValue(() => string.Format(PIXEL_PACK.PALETTE_COUNT, ShownChildren(palette)), live: false);
+				.WithValue(() => Counted.Of(ShownChildren(palette), PIXEL_PACK.PALETTE_COUNT_ONE, PIXEL_PACK.PALETTE_COUNT), live: false);
 			paletteHeader.Target = palette;
 			b.BeginGroup(ControlId.ForObject(screen.colorSwatchContainer), paletteHeader);
 			for (int i = 0; i < palette.childCount; i++) {

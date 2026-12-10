@@ -17,6 +17,15 @@ namespace STRINGS {
 
 		// Row pickers, art, the Printing Pod, story buildings.
 
+		// Singulars of released counts whose English is plural ("{0} tuners", "{0} colors").
+		public partial class GEOTUNER {
+			public static LocString TUNER_COUNT_ONE = "1 tuner";
+		}
+
+		public partial class PIXEL_PACK {
+			public static LocString PALETTE_COUNT_ONE = "1 color";
+		}
+
 		// The last three swatches of the Pixel Pack's pastel row. Approximate
 		// labels: translate to the closest natural colour word.
 		public partial class COLORS {
