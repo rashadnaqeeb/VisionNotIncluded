@@ -374,6 +374,9 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 3 state: every build thread but S7 is merged. Held: F1's S4 items (f9e04cee) until T1 passes it. Follow-ups awaiting T1: M1's three fixes, S6's hat list and codex search, X1's key group names.
 - Merged since (rewrite ece5ff1c, 1187 tests): F1's `InputCategory(id, name, inMenus)` (the table in `ModMenu/KeyCategories.cs` is gone); S6's follow-up passed by T1 (hat list through `b.DropDown`, codex groups found by name, booster names once, unassign empties the installed one first). S6 and X1 are closed.
 - Wave 3 state: every build thread but S7 is merged. Held: F1's S4 items (f9e04cee) until T1 passes it. Awaiting T1: M1's three fixes.
+- M1's follow-up merged (d1d71cc9, 1187 tests), passed by T1: Tools and Sandbox Tools groups in the action menu, singular confirm lines through new `_ONE` keys, the place tool says "placed", no "canceled" after the action menu, no extra "selected" after a filter pick. Place was tested by eval only. M1 is closed.
+  - For wave 5: fold M2's `BuildRectangles` (about 60 lines) into M1's `RectangleSelection`; M2 keeps `SelectedCells` on its side. Needs one T1 check of rectangle building.
+- Wave 3 state: every build thread but S7 is merged. Held: F1's S4 items (f9e04cee) until T1 passes it.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
