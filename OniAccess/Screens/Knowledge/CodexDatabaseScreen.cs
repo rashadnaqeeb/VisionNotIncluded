@@ -25,7 +25,7 @@ namespace OniAccess.Screens.Knowledge {
 	/// Categories. History: the game's back and forward buttons.
 	/// </summary>
 	public sealed class CodexDatabaseScreen: GameScreen<CodexScreen> {
-		public static readonly InputCategory Keys = new InputCategory("codex");
+		public static readonly InputCategory Keys = new InputCategory("codex", () => STRINGS.UI.CODEX.TITLE, inMenus: true);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 
 		private const string CategoriesStop = "codex.categories";

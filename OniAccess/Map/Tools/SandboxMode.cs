@@ -20,7 +20,7 @@ namespace OniAccess.Map.Tools {
 	/// game's click at the cursor.
 	/// </summary>
 	internal sealed class SandboxMode: ToolMode {
-		public static readonly InputCategory Keys = new InputCategory("sandbox");
+		public static readonly InputCategory Keys = new InputCategory("sandbox", () => STRINGS.ONIACCESS.KEY_CATEGORIES.SANDBOX, inMenus: false);
 		private static readonly InputCategory[] KeysOnly = { Keys };
 
 		private static readonly HashSet<Type> RectangleTools = new HashSet<Type> {

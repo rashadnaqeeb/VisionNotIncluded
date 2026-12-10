@@ -366,6 +366,12 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Models: F1 moved to Opus 5.5. The orchestrator stays on Fable 5.2.
 - M4's world alert merged (1150 tests), passed by T1: arriving on a world under alert says "Red Alert" or "Yellow Alert" after the name and the cell; its own event `world_alert` in the game state group ("Alert on arriving at a world").
 - F1's background launch merged (1150 tests): `scripts/run-game.sh` opens the game's app directly in the background with Steam's app id in its environment, guarded by `tools/focusguard.py`. T1: the keyboard never left the owner's app on two launches; Steam accepted the direct launch; ready in about 5 s. Steam syncs the cloud up at every exit; down at launch is not reliable with a direct launch, so `--front` (the owner's launch) is being moved to Steam's launcher. `--via-steam` keeps the old route in the background.
+- X1 merged (2026-12-10, `rewrite` bea3b6dc, 1187 tests): settings on F12, the voice picker, rebinding, generated help, the update announcement. All passed T1. Not yet in the game: names for three new key categories (T1 check queued).
+  - Shared code X1 changed: `IntSetting.Percent`; A1's volumes set it. With F1: a name on `InputCategory` to replace the table in `ModMenu/KeyCategories.cs` (until then every new category needs an entry there or a test fails).
+  - Decisions: sections in registration order (Game events before Scanner Settings); Escape closes settings from any depth, unlike 1.8.2; `KeyClashes.GiveWay` runs at Start.
+  - For the owner: M4's follow key shows as "Ctrl+\" on the Mac.
+  - For D1: new `MOD_MENU.*` and `KEY_CATEGORIES.*`; unused `CONFIG.HELP_KEEP_VOICE`, `HELP.NAVIGATE`, `TOGGLE_OPTION`, `OPEN_GROUP`, `GO_BACK`.
+- Wave 3 state: every build thread but S7 is merged. Held: F1's S4 items (f9e04cee) until T1 passes it. Follow-ups awaiting T1: M1's three fixes, S6's hat list and codex search, X1's key group names.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)

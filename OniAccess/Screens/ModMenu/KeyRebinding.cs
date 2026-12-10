@@ -37,7 +37,7 @@ namespace OniAccess.Screens.ModMenu {
 		/// types a search: a letter with no modifier, on a key that acts in menus.</summary>
 		public static bool TypesSearch(InputAction action, InputBinding key)
 			=> key is KeyboardBinding k && !k.Ctrl && !k.Shift && !k.Alt && !k.Cmd
-				&& k.Key >= KeyCode.A && k.Key <= KeyCode.Z && KeyCategories.InMenus(action.Category);
+				&& k.Key >= KeyCode.A && k.Key <= KeyCode.Z && action.Category.InMenus;
 
 		/// <summary>Give the action this combo, in place of its combos or beside them,
 		/// taking it from any other owner. Answers the actions it was taken from. A

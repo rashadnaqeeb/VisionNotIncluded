@@ -8,9 +8,9 @@ namespace OniAccess.Tests.Input {
 	public class KeyClashesTests {
 		// An area's categories, as a registration file declares them: the map's keys, and a
 		// panel's own keys that are live together with the menu keys.
-		private static readonly InputCategory Map = new InputCategory("test.map");
-		private static readonly InputCategory OtherMap = new InputCategory("test.othermap");
-		private static readonly InputCategory Panel = new InputCategory("test.panel").LiveWith(InputCategory.UI);
+		private static readonly InputCategory Map = new InputCategory("test.map", () => "test.map", inMenus: false);
+		private static readonly InputCategory OtherMap = new InputCategory("test.othermap", () => "test.othermap", inMenus: false);
+		private static readonly InputCategory Panel = new InputCategory("test.panel", () => "test.panel", inMenus: true).LiveWith(InputCategory.UI);
 
 		private static KeyClashes.ActionKeys Keys(string action, InputCategory category, bool changed, bool essential, params string[] chords)
 			=> new KeyClashes.ActionKeys { Action = action, Category = category, Changed = changed, Essential = essential, Chords = chords.ToList() };

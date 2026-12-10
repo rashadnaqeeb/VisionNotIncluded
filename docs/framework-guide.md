@@ -257,7 +257,7 @@ There is no details key, no right-click key and no Plus and Minus (the rulings n
 One registration per key. It carries the binding, the help line and the handler; the key list, the context help and the rebinding rows are generated from it.
 
 ```csharp
-public static readonly InputCategory Map = new InputCategory("map");
+public static readonly InputCategory Map = new InputCategory("map", () => STRINGS.ONIACCESS.HANDLERS.COLONY_VIEW, inMenus: false);
 
 public static void RegisterInput() {
 	InputManager.Register("map.read_coordinates", () => STRINGS.ONIACCESS.HELP.READ_COORDS, Map, ReadCoordinates)
@@ -266,6 +266,7 @@ public static void RegisterInput() {
 ```
 
 - The id is the saved name of the key's binding: do not rename it once released.
+- A category is created with the name the key list gives its keys (read when spoken) and whether its keys act while a menu has the keyboard, where a bare letter is the type-ahead search's and cannot be bound.
 - The help line is a function reading a `LocString`.
 - The category decides when the key is live. A screen lists the categories it uses in `InputCategories`, in priority order; the live keys are those of every active screen's categories, walked from the focused screen down to the first exclusive one, plus `InputCategory.Global`. The same chord in two live categories goes to the higher one. An area defines its own categories in its registration file; `category.LiveWith(other)` declares that it is live whenever `other` is, so their keys may not clash.
 - Write the combo the Windows way: `AddBinding(KeyCode.F, ctrl: true)`. On a Mac it becomes the Mac's combo by one rule (`KeyboardBinding.ForPlatform`): Ctrl with an arrow or Space is Option, Ctrl+F is Command, Alt is Command.

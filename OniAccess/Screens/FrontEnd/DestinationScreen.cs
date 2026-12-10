@@ -30,7 +30,7 @@ namespace OniAccess.Screens.FrontEnd {
 	/// </summary>
 	public sealed class DestinationScreen: GameScreen<ColonyDestinationSelectScreen> {
 		/// <summary>Tab and Shift+Tab, while the settings panel is not open.</summary>
-		internal static readonly InputCategory TabKeys = new InputCategory("colony_setup");
+		internal static readonly InputCategory TabKeys = new InputCategory("colony_setup", () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.TITLE, inMenus: true);
 
 		private static readonly InputCategory[] TabCategories = { TabKeys, InputCategory.UI };
 		private static readonly InputCategory[] SettingsCategories = { InputCategory.UI };

@@ -28,7 +28,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// that was pressed.
 	/// </summary>
 	internal sealed class ClusterMapView: GameScreen<ClusterMapScreen> {
-		public static readonly InputCategory Keys = new InputCategory("cluster_map");
+		public static readonly InputCategory Keys = new InputCategory("cluster_map", () => STRINGS.ONIACCESS.STARMAP.HANDLER_NAME, inMenus: false);
 		private static readonly InputCategory[] Categories = { Keys };
 
 		public ClusterMapView(ClusterMapScreen view) : base(view) { }
