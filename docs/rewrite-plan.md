@@ -388,6 +388,10 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Wave 5 started (2026-12-10): R1a, R1b, R1c (parity, by area) and R2 (rules audit), fresh threads on Opus 5.5 that only read and report; findings go to `docs/rewrite-inventory/review-<id>.md` on their branches. Fix threads follow.
 - S7's follow-up merged (d5ce2fdf, 1241 tests, no build warnings), passed by T1: the cluster map scanner's Home and End match the colony scanner. S7 is closed.
 - Wave 5 threads: R1a `mcp:25c89186-30d9-463d-9cdd-2e1a160d9063` (F1, K1, K2, S1, S2, S3, X1, tests, strings), R1b `mcp:e4726648-41d2-42c6-b0ec-c5dadd142f2d` (K3, M1 to M4, A1, E1), R1c `mcp:aa343482-7079-40b0-9b7d-10ba9ce0b7a3` (S4 to S7, unclaimed game screens), R2 `mcp:746cc76b-9805-49ae-9d2a-6883170629c6` (the `audit` skill and the notes above). Branches `rewrite-r1a`, `rewrite-r1b`, `rewrite-r1c`, `rewrite-r2`, cut from 84714e50.
+- Wave 5 reviews are in (2026-12-10), merged as documents: R1a 4 lost, 6 differs, 13 minor; R1b 6 lost, 6 differs, 18 minor; R1c 1 lost, 10 differs, 14 minor; R2 8 a player can notice, 12 rule breaks, 14 health. No screen 1.8.2 read is missing; the side screen registry covers all 88 classes; no released string key or English changed.
+  - The worst: several answers to one key in one frame were cut to the last (the speech batch), and the dev server's `/speech` logged lines before the batch, so T1's transcripts showed more than was spoken. F1 fixes both first.
+  - Who fixes what, and the rulings made for it: `docs/rewrite-inventory/wave5-fixes.md`. Every build thread is reopened for its list.
+  - Waiting for the owner: management table sort on open (R1c 7); door, Space Scanner and notifier type choices as lines or one picker (R1a 6).
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
