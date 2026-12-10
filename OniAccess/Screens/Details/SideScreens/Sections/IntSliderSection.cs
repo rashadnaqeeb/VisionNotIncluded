@@ -11,7 +11,7 @@ namespace OniAccess.Screens.Details {
 	internal sealed class IntSliderSection: SideScreenSection<IntSliderSideScreen> {
 		protected override void Build(GraphBuilder b, IntSliderSideScreen screen, GameObject target) {
 			foreach (var set in screen.sliderSets)
-				SliderLines.ForSet(b, set, () => screen.GetTitle());
+				b.SliderSet(set, () => screen.GetTitle());
 		}
 	}
 }

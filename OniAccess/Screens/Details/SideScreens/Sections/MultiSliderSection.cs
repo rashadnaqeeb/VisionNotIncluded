@@ -1,3 +1,4 @@
+using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace OniAccess.Screens.Details {
 	internal sealed class MultiSliderSection: SideScreenSection<MultiSliderSideScreen> {
 		protected override void Build(GraphBuilder b, MultiSliderSideScreen screen, GameObject target) {
 			foreach (var set in screen.sliderSets)
-				SliderLines.ForSet(b, set, () => screen.GetTitle());
+				b.SliderSet(set, () => screen.GetTitle());
 		}
 	}
 }

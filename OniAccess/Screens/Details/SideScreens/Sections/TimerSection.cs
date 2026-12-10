@@ -17,12 +17,10 @@ namespace OniAccess.Screens.Details {
 		protected override void Build(GraphBuilder b, TimerSideScreen screen, GameObject target) {
 			// A KToggle the game uses as a button: its text is the mode, its isOn nothing.
 			b.Button(screen.modeButton);
-			b.Slider(screen.onDurationSlider, () => Spoken.Text(screen.labelHeaderOnDuration),
-				() => Duration(screen.targetTimedSwitch, screen.targetTimedSwitch.onDuration));
-			SliderLines.NumberField(b, screen.onDurationNumberInput, () => Spoken.Text(screen.labelHeaderOnDuration));
-			b.Slider(screen.offDurationSlider, () => Spoken.Text(screen.labelHeaderOffDuration),
-				() => Duration(screen.targetTimedSwitch, screen.targetTimedSwitch.offDuration));
-			SliderLines.NumberField(b, screen.offDurationNumberInput, () => Spoken.Text(screen.labelHeaderOffDuration));
+			b.SliderWithField(screen.onDurationSlider, screen.onDurationNumberInput, () => Spoken.Text(screen.labelHeaderOnDuration),
+				value: () => Duration(screen.targetTimedSwitch, screen.targetTimedSwitch.onDuration));
+			b.SliderWithField(screen.offDurationSlider, screen.offDurationNumberInput, () => Spoken.Text(screen.labelHeaderOffDuration),
+				value: () => Duration(screen.targetTimedSwitch, screen.targetTimedSwitch.offDuration));
 			// "elapsed/duration" of the current state, or "Timer Disabled".
 			b.Line(screen.timeLeft);
 			b.Button(screen.resetButton);

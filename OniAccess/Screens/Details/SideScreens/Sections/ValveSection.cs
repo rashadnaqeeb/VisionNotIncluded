@@ -15,9 +15,8 @@ namespace OniAccess.Screens.Details {
 	internal sealed class ValveSection: SideScreenSection<ValveSideScreen> {
 		protected override void Build(GraphBuilder b, ValveSideScreen screen, GameObject target) {
 			// As the building settings readout writes the flow.
-			b.Slider(screen.flowSlider, () => screen.GetTitle(),
-				() => GameUtil.GetFormattedMass(screen.targetValve.DesiredFlow, GameUtil.TimeSlice.PerSecond, GameUtil.MetricMassFormat.Gram));
-			SliderLines.NumberField(b, screen.numberInput, () => screen.GetTitle(), () => Spoken.Text(screen.unitsLabel));
+			b.SliderWithField(screen.flowSlider, screen.numberInput, () => screen.GetTitle(),
+				value: () => GameUtil.GetFormattedMass(screen.targetValve.DesiredFlow, GameUtil.TimeSlice.PerSecond, GameUtil.MetricMassFormat.Gram));
 		}
 	}
 }

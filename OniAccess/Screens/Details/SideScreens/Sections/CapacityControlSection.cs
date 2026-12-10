@@ -16,7 +16,7 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class CapacityControlSection: SideScreenSection<CapacityControlSideScreen> {
 		protected override void Build(GraphBuilder b, CapacityControlSideScreen screen, GameObject target) {
-			b.Slider(screen.slider, () => CAPACITY.MAX_LABEL, () => {
+			b.SliderWithField(screen.slider, screen.numberInput, () => CAPACITY.MAX_LABEL, value: () => {
 				var capacity = screen.target;
 				// As the game writes it into the number field, with the units it shows
 				// beside it. Most units carry their own leading space; a few (the
@@ -24,7 +24,6 @@ namespace OniAccess.Screens.Details {
 				string units = capacity.CapacityUnits;
 				return capacity.UserMaxCapacity.ToString() + (units.StartsWith(" ") ? units : " " + units);
 			});
-			SliderLines.NumberField(b, screen.numberInput, () => CAPACITY.MAX_LABEL, () => Spoken.Text(screen.unitsLabel));
 		}
 	}
 }

@@ -20,8 +20,8 @@ namespace OniAccess.Screens.Details {
 		protected override void Build(GraphBuilder b, LimitValveSideScreen screen, GameObject target) {
 			b.Line(screen.amountLabel);
 			b.Button(screen.resetButton);
-			b.Slider(screen.limitSlider, () => LIMIT_VALVE.LIMIT, () => Limit(screen.targetLimitValve));
-			SliderLines.NumberField(b, screen.numberInput, () => LIMIT_VALVE.LIMIT, () => Spoken.Text(screen.unitsLabel));
+			b.SliderWithField(screen.limitSlider, screen.numberInput, () => LIMIT_VALVE.LIMIT,
+				value: () => Limit(screen.targetLimitValve));
 		}
 
 		// As the building settings readout writes it.

@@ -1,4 +1,3 @@
-using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -21,25 +20,13 @@ namespace OniAccess.Screens.Details {
 	internal sealed class ThresholdSwitchSection: SideScreenSection<ThresholdSwitchSideScreen> {
 		protected override void Build(GraphBuilder b, ThresholdSwitchSideScreen screen, GameObject target) {
 			b.Line(screen.currentValue);
-			b.Add(screen.aboveToggle, () => AboveOrBelow(screen));
-			b.Slider(screen.thresholdSlider, () => THRESHOLD.THRESHOLD_SUBTITLE,
-				() => screen.thresholdSwitch.Format(screen.thresholdSwitch.Threshold, units: true));
-			// The field writes the units into its own text.
-			SliderLines.NumberField(b, screen.numberInput, () => THRESHOLD.THRESHOLD_SUBTITLE);
+			// The toggles' isOn is the opposite of the choice on this screen; the
+			// picture each shows is the truth.
+			b.Picker(() => THRESHOLD.ACTIVATE_IF, new Component[] { screen.aboveToggle, screen.belowToggle },
+				() => Spoken.IsOn(screen.aboveToggle) ? 0 : 1);
+			// The field holds the threshold as typed; the slider's value is a position.
+			b.SliderWithField(screen.thresholdSlider, screen.numberInput, () => THRESHOLD.THRESHOLD_SUBTITLE,
+				value: () => screen.thresholdSwitch.Format(screen.thresholdSwitch.Threshold, units: true));
 		}
-
-		// The two toggles as one choice. Their isOn is the opposite of the choice
-		// on this screen; the picture each shows is the truth.
-		private static NodeVtable AboveOrBelow(ThresholdSwitchSideScreen screen) {
-			var node = GraphNodes.Picker(() => THRESHOLD.ACTIVATE_IF,
-				() => Spoken.Texts(Chosen(screen)),
-				sign => Press.Click(Chosen(screen) == screen.aboveToggle ? screen.belowToggle : screen.aboveToggle),
-				() => Press.Enabled(screen.aboveToggle));
-			node.Target = screen.aboveToggle;
-			return node;
-		}
-
-		private static KToggle Chosen(ThresholdSwitchSideScreen screen) =>
-			Spoken.IsOn(screen.aboveToggle) ? screen.aboveToggle : screen.belowToggle;
 	}
 }

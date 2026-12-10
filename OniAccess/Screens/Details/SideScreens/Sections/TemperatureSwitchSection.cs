@@ -1,4 +1,3 @@
-using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -18,22 +17,10 @@ namespace OniAccess.Screens.Details {
 	internal sealed class TemperatureSwitchSection: SideScreenSection<TemperatureSwitchSideScreen> {
 		protected override void Build(GraphBuilder b, TemperatureSwitchSideScreen screen, GameObject target) {
 			b.Line(screen.currentTemperature);
-			b.Add(screen.coolerToggle, () => AboveOrBelow(screen));
+			b.Picker(() => TEMPERATURE_SWITCH.ACTIVATE_IF, new Component[] { screen.coolerToggle, screen.warmerToggle },
+				() => screen.targetTemperatureSwitch.activateOnWarmerThan ? 1 : 0);
 			b.Slider(screen.targetTemperatureSlider, () => screen.GetTitle(),
 				() => GameUtil.GetFormattedTemperature(screen.targetTemperatureSwitch.thresholdTemperature));
 		}
-
-		// The two toggles as one choice, chosen as the switch holds it.
-		private static NodeVtable AboveOrBelow(TemperatureSwitchSideScreen screen) {
-			var node = GraphNodes.Picker(() => TEMPERATURE_SWITCH.ACTIVATE_IF,
-				() => Spoken.Texts(Chosen(screen)),
-				sign => Press.Click(Chosen(screen) == screen.warmerToggle ? screen.coolerToggle : screen.warmerToggle),
-				() => Press.Enabled(screen.coolerToggle));
-			node.Target = screen.coolerToggle;
-			return node;
-		}
-
-		private static KToggle Chosen(TemperatureSwitchSideScreen screen) =>
-			screen.targetTemperatureSwitch.activateOnWarmerThan ? screen.warmerToggle : screen.coolerToggle;
 	}
 }

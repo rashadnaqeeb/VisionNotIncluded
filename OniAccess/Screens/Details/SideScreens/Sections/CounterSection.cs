@@ -24,7 +24,7 @@ namespace OniAccess.Screens.Details {
 				return node;
 			});
 			b.Add(screen.incrementMaxButton, () => MaxCount(screen));
-			SliderLines.NumberField(b, screen.maxCountInput, () => COUNTER.DESCRIPTION);
+			b.NumberField(screen.maxCountInput, () => COUNTER.DESCRIPTION);
 			b.Toggle(screen.advancedModeToggle, () => screen.targetLogicCounter.advancedMode);
 			b.Button(screen.resetButton);
 			// Its handler in the game is empty. Declared only while the game shows it.

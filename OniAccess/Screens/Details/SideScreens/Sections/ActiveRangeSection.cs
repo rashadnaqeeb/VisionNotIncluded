@@ -14,12 +14,10 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class ActiveRangeSection: SideScreenSection<ActiveRangeSideScreen> {
 		protected override void Build(GraphBuilder b, ActiveRangeSideScreen screen, GameObject target) {
-			b.Slider(screen.activateValueSlider, () => Spoken.Text(screen.activateLabel),
-				() => Number(screen.target, screen.target.ActivateValue));
-			SliderLines.NumberField(b, screen.activateValueLabel, () => Spoken.Text(screen.activateLabel));
-			b.Slider(screen.deactivateValueSlider, () => Spoken.Text(screen.deactivateLabel),
-				() => Number(screen.target, screen.target.DeactivateValue));
-			SliderLines.NumberField(b, screen.deactivateValueLabel, () => Spoken.Text(screen.deactivateLabel));
+			b.SliderWithField(screen.activateValueSlider, screen.activateValueLabel, () => Spoken.Text(screen.activateLabel),
+				value: () => Number(screen.target, screen.target.ActivateValue));
+			b.SliderWithField(screen.deactivateValueSlider, screen.deactivateValueLabel, () => Spoken.Text(screen.deactivateLabel),
+				value: () => Number(screen.target, screen.target.DeactivateValue));
 		}
 
 		// As the building settings readout writes it.

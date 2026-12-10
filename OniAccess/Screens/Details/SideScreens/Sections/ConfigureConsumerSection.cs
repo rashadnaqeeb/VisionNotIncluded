@@ -1,4 +1,3 @@
-using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -20,14 +19,10 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal sealed class ConfigureConsumerSection: SideScreenSection<ConfigureConsumerSideScreen> {
 		protected override void Build(GraphBuilder b, ConfigureConsumerSideScreen screen, GameObject target) {
-			var node = GraphNodes.Picker(() => STRINGS.ONIACCESS.SIDESCREENS.SELECT_SPICE,
-				() => Spoken.Text(screen.selectedOptionNameLabel),
-				sign => {
-					int next = Step(Chosen(screen), sign, screen.settingToggles.Count);
-					Press.Click(screen.settingToggles[next].GetReference<MultiToggle>("Toggle"));
-				});
-			node.Target = screen.consumptionSettingToggleContainer;
-			b.AddItem(ControlNodes.Id(screen.consumptionSettingToggleContainer), node);
+			var toggles = new Component[screen.settingToggles.Count];
+			for (int i = 0; i < toggles.Length; i++) toggles[i] = screen.settingToggles[i].GetReference<MultiToggle>("Toggle");
+			b.Picker(() => STRINGS.ONIACCESS.SIDESCREENS.SELECT_SPICE, toggles, () => Chosen(screen),
+				value: () => Spoken.Text(screen.selectedOptionNameLabel));
 			b.Line(screen.descriptor);
 		}
 
@@ -37,14 +32,6 @@ namespace OniAccess.Screens.Details {
 			for (int i = 0; i < screen.settingToggles.Count; i++)
 				if (screen.settings[i] == selected) return i;
 			return -1;
-		}
-
-		/// <summary>The option a step of <paramref name="sign"/> lands on from
-		/// <paramref name="current"/> among <paramref name="count"/>, going round.
-		/// With nothing chosen, Right lands on the first and Left on the last.</summary>
-		internal static int Step(int current, int sign, int count) {
-			if (current < 0) return sign > 0 ? 0 : count - 1;
-			return ((current + sign) % count + count) % count;
 		}
 	}
 }

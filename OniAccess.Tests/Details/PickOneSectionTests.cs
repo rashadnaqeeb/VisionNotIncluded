@@ -30,18 +30,5 @@ namespace OniAccess.Tests.Details {
 		public void ARadboltDirectionButtonStandsForTheGamesDirectionAtItsPlace(int index, EightDirection direction) {
 			Assert.Equal(direction, HighEnergyParticleDirectionSection.ButtonDirection(index));
 		}
-
-		[Theory]
-		[InlineData(1, 1, 4, 2)]
-		[InlineData(1, -1, 4, 0)]
-		// The ends go round.
-		[InlineData(3, 1, 4, 0)]
-		[InlineData(0, -1, 4, 3)]
-		// Nothing chosen yet: Right starts at the first, Left at the last.
-		[InlineData(-1, 1, 4, 0)]
-		[InlineData(-1, -1, 4, 3)]
-		public void ASpiceStepLandsOnTheNeighbouringSpice(int current, int sign, int count, int next) {
-			Assert.Equal(next, ConfigureConsumerSection.Step(current, sign, count));
-		}
 	}
 }
