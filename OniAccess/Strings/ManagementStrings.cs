@@ -185,6 +185,10 @@ namespace STRINGS {
 			public static LocString HELP_JUMP = "Jump to instance location";
 			public static LocString HELP_OPEN = "Open resource browser";
 			public static LocString HELP_READ_PINNED = "Read pinned resources";
+			public static LocString HELP_NOTIFY = "Notify or stop notifying about resource";
+			// The resource's notify toggle in the game's resource browser
+			public static LocString NOTIFY_ON = "notify on";
+			public static LocString NOTIFY_OFF = "notify off";
 		}
 	}
 }

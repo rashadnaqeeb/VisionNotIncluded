@@ -1,7 +1,7 @@
-namespace OniAccess.Util {
+namespace OniAccess.Screens.Management {
 	internal static class DiagnosticText {
 		/// <summary>
-		/// The value the colony diagnostic panel shows beside a diagnostic:
+		/// The value the colony diagnostics panel shows beside a diagnostic:
 		/// its current or its averaged value, per its presentation setting.
 		/// </summary>
 		internal static string GetPresentedValue(ColonyDiagnostic diag) {

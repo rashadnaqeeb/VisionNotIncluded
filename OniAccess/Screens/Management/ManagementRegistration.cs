@@ -14,6 +14,9 @@ namespace OniAccess.Screens.Management {
 			DupeTables.RegisterInput();
 			PrioritiesScreen.RegisterInput();
 			DailyReportScreen.RegisterInput();
+			DiagnosticsScreen.RegisterInput();
+			ResourcesScreen.RegisterInput();
+			ColonyMapKeys.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
@@ -26,6 +29,8 @@ namespace OniAccess.Screens.Management {
 			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
 			ScreenManager.RegisterGame<global::ReportScreen>(view => new DailyReportScreen(view));
 			ScreenManager.RegisterGame<RetiredColonyInfoScreen>(view => new ColonySummaryScreen(view));
+			ScreenManager.RegisterGame<AllDiagnosticsScreen>(view => new DiagnosticsScreen(view));
+			ScreenManager.RegisterGame<AllResourcesScreen>(view => new ResourcesScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>

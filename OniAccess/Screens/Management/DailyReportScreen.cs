@@ -101,19 +101,20 @@ namespace OniAccess.Screens.Management {
 			foreach (var section in Sections()) {
 				var header = section.Header;
 				var sectionId = ControlId.Structural("section:" + header.stringKey);
-				b.BeginGroup(sectionId, Line(GraphNodes.Group(() => header.stringKey), () => header.stringKey));
-				bool first = true;
+				var shown = new List<ReportManager.ReportType>();
 				foreach (var type in section.Types) {
-					var group = ReportManager.Instance.ReportGroups[type];
 					var entry = report.GetEntry(type);
-					if (entry.accumulate == 0f && !group.reportIfZero) continue; // as the game shows the day
+					if (entry.accumulate != 0f || ReportManager.Instance.ReportGroups[type].reportIfZero) shown.Add(type); // as the game shows the day
+				}
+				if (_opening && shown.Count > 0) {
+					b.Open(sectionId);
+					b.SetStart(ControlId.Structural("stat:" + shown[0]));
+					_opening = false;
+				}
+				b.BeginGroup(sectionId, Line(GraphNodes.Group(() => header.stringKey), () => header.stringKey));
+				foreach (var type in shown) {
+					var group = ReportManager.Instance.ReportGroups[type];
 					var statId = ControlId.Structural("stat:" + type);
-					if (_opening && first) {
-						b.Open(sectionId);
-						b.SetStart(statId);
-						_opening = false;
-					}
-					first = false;
 					Func<string> label = () => StatLabel(view.currentReport.GetEntry(type), group);
 					var stat = Line(GraphNodes.Group(label), label);
 					stat.SearchText = () => group.stringKey;

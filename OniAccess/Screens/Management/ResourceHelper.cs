@@ -1,135 +1,28 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace OniAccess.Handlers.Resources {
+namespace OniAccess.Screens.Management {
 	/// <summary>
-	/// Live data queries for the resource browser. All data is read fresh
-	/// from game singletons on every call — nothing is cached.
-	///
-	/// Data comes from DiscoveredResources.Instance and WorldInventory,
-	/// not from ResourceCategoryScreen (which is only alive when the
-	/// sidebar panel is visible).
+	/// Live data for the resource browser and the pinned resources key, read from the active
+	/// world's inventory on every call. <c>ResourceCategoryScreen</c> is not used: it exists
+	/// only while the sidebar panel is shown.
 	/// </summary>
 	internal static class ResourceHelper {
-
-		internal struct CategoryEntry {
-			internal Tag Tag;
-		}
-
-		/// <summary>
-		/// Returns discovered categories sorted alphabetically by name.
-		/// Only includes categories with at least one discovered resource.
-		/// Uses the same three tag sets as AllResourcesScreen:
-		/// MaterialCategories, CalorieCategories, UnitCategories.
-		///
-		/// Resources can be discovered under multiple categories (e.g. food
-		/// under both Edible and Compostable). We assign each resource to
-		/// its primary category only — the first match in priority order:
-		/// CalorieCategories, UnitCategories, MaterialCategories.
-		/// </summary>
-		internal static List<CategoryEntry> GetCategories() {
-			var result = new List<CategoryEntry>();
-			if (DiscoveredResources.Instance == null) return result;
-
-			var seen = new HashSet<Tag>();
-			AddDiscoveredFrom(GameTags.CalorieCategories, result, seen);
-			AddDiscoveredFrom(GameTags.UnitCategories, result, seen);
-			AddDiscoveredFrom(GameTags.MaterialCategories, result, seen);
-
-			result.Sort((a, b) =>
-				a.Tag.ProperNameStripLink().CompareTo(
-					b.Tag.ProperNameStripLink()));
-			return result;
-		}
-
-		private static void AddDiscoveredFrom(
-			TagSet tagSet, List<CategoryEntry> result, HashSet<Tag> seen) {
-			foreach (Tag tag in tagSet) {
-				var resources = DiscoveredResources.Instance
-					.GetDiscoveredResourcesFromTag(tag);
-				bool hasUnseen = false;
-				foreach (var r in resources) {
-					if (seen.Add(r))
-						hasUnseen = true;
-				}
-				if (hasUnseen)
-					result.Add(new CategoryEntry { Tag = tag });
-			}
-		}
-
-		/// <summary>
-		/// Returns discovered resources within a category, sorted alphabetically.
-		/// Excludes resources that belong to a higher-priority category
-		/// (calorie > unit > material) to prevent duplicates across categories.
-		/// Also deduplicates by display name within a category.
-		/// </summary>
-		internal static List<Tag> GetResources(Tag categoryTag) {
-			if (DiscoveredResources.Instance == null) return new List<Tag>();
-			var discovered = DiscoveredResources.Instance
-				.GetDiscoveredResourcesFromTag(categoryTag);
-
-			var measure = GetMeasure(categoryTag);
-			var result = new List<Tag>();
-			var seenNames = new HashSet<string>();
-			foreach (var tag in discovered) {
-				if (GetPrimaryMeasure(tag) != measure) continue;
-				string name = tag.ProperNameStripLink();
-				if (seenNames.Add(name))
-					result.Add(tag);
-			}
-
-			result.Sort((a, b) =>
-				a.ProperNameStripLink().CompareTo(b.ProperNameStripLink()));
-			return result;
-		}
-
-		/// <summary>
-		/// Returns the primary measure unit for a resource tag by checking
-		/// category sets in priority order: calorie, unit, mass.
-		/// </summary>
-		private static GameUtil.MeasureUnit GetPrimaryMeasure(Tag resourceTag) {
-			if (DiscoveredResources.Instance == null) return GameUtil.MeasureUnit.mass;
-			foreach (Tag cat in GameTags.CalorieCategories) {
-				if (DiscoveredResources.Instance
-					.GetDiscoveredResourcesFromTag(cat).Contains(resourceTag))
-					return GameUtil.MeasureUnit.kcal;
-			}
-			foreach (Tag cat in GameTags.UnitCategories) {
-				if (DiscoveredResources.Instance
-					.GetDiscoveredResourcesFromTag(cat).Contains(resourceTag))
-					return GameUtil.MeasureUnit.quantity;
-			}
-			return GameUtil.MeasureUnit.mass;
-		}
 
 		/// <summary>
 		/// Builds a speech label for a category at level 0.
 		/// Format: "{name}: {total}[, rising/falling]"
 		/// </summary>
 		internal static string BuildCategoryLabel(Tag categoryTag) {
-			string name = categoryTag.ProperNameStripLink();
 			var measure = GetMeasure(categoryTag);
 			var worldInventory = ClusterManager.Instance.activeWorld.worldInventory;
-
-			float total;
-			if (measure == GameUtil.MeasureUnit.kcal) {
-				total = WorldResourceAmountTracker<RationTracker>.Get()
-					.CountAmount(null, worldInventory);
-			} else {
-				total = 0f;
-				var resources = GetResources(categoryTag);
-				foreach (var tag in resources)
-					total += worldInventory.GetTotalAmount(tag, false);
-			}
-
-			string amount = FormatAmount(total, measure);
-			string label = name + ": " + amount;
-
+			// Food totals through the ration tracker, as the game's own food readouts do.
+			float total = measure == GameUtil.MeasureUnit.kcal
+				? WorldResourceAmountTracker<RationTracker>.Get().CountAmount(null, worldInventory)
+				: worldInventory.GetTotalAmount(categoryTag, false);
+			string label = categoryTag.ProperNameStripLink() + ": " + FormatAmount(total, measure);
 			string trend = GetTrendWord(categoryTag);
-			if (trend != null)
-				label += ", " + trend;
-
-			return label;
+			return trend != null ? label + ", " + trend : label;
 		}
 
 		/// <summary>
@@ -255,13 +148,10 @@ namespace OniAccess.Handlers.Resources {
 			return sb.ToString();
 		}
 
-		/// <summary>
-		/// Determine the measure unit for a specific resource tag
-		/// by finding which category it belongs to.
-		/// </summary>
-		internal static GameUtil.MeasureUnit GetMeasureForResource(Tag resourceTag) {
-			return GetPrimaryMeasure(resourceTag);
-		}
+		/// <summary>The unit the game's resource screen shows a resource in, from the
+		/// category it lists the resource under.</summary>
+		internal static GameUtil.MeasureUnit GetMeasureForResource(Tag resourceTag) =>
+			AllResourcesScreen.Instance.units.TryGetValue(resourceTag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
 
 		/// <summary>
 		/// Returns the current pinned resources sorted alphabetically.
@@ -276,7 +166,7 @@ namespace OniAccess.Handlers.Resources {
 
 		/// <summary>
 		/// Collects pickupable instances for a resource tag, deduplicated by cell.
-		/// Excludes StoredPrivate items. Returns entries sorted by cell.
+		/// Excludes StoredPrivate items and items on other worlds. Largest first.
 		/// </summary>
 		internal static List<InstanceEntry> GetInstances(Tag resourceTag) {
 			var result = new List<InstanceEntry>();
@@ -288,7 +178,6 @@ namespace OniAccess.Handlers.Resources {
 			int worldId = ClusterManager.Instance.activeWorld.id;
 
 			foreach (var p in pickupables) {
-				if (p == null) continue;
 				if (p.KPrefabID.HasTag(GameTags.StoredPrivate)) continue;
 				if (p.GetMyWorldId() != worldId) continue;
 
