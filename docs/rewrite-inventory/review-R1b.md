@@ -2,7 +2,7 @@
 
 Reviewer R1b, wave 5. Reviewed at `rewrite` 84714e50 against 1.8.2 (`legacy/`, and `main` or the `v1.8.2` tag for files already moved out of `legacy/`). Areas: K3 (map core and cell readout), M1 (tools), M2 (building), M3 (scanner), M4 (map extras), A1 (audio), E1 (events and notifications).
 
-Counts: 6 lost, 6 differs, 18 minor. Items marked "needs T1" were sent to T1 in one request; its answers are not in this file yet.
+Counts: 6 lost, 5 differs, 19 minor. T1 ran one batched request on rewrite 84714e50 (base game, fixture-midgame, saves to a scratch file); its answers are under each finding.
 
 Clean in substance:
 - The cell readout. Every overlay profile has the same sections, in the same order, with the same text and the same rules for leaving parts out. The status filter, the A key, the I key and building settings all match.
@@ -27,7 +27,7 @@ The findings that remain are below, lost first.
 - Why testing missed it: the dev server's `/speech` tap is called in `SpeechManager.Output` (`OniAccess/Speech/SpeechManager.cs:438`), before the batch drops anything. T1's transcripts show both lines, but only the last is spoken.
 - Severity: lost
 - Suggested fix: in `SpeechBatch.Add`, let an interrupting line clear only lines that were not themselves answers to the key, so all of one key's answers are joined. Failing that, speak the material summary as a queued kind here.
-- needs T1: item 5 of the request. The fault is certain from the code, so the check is optional.
+- T1 skipped item 5 (the sent-utterance capture). The fault is certain from the code.
 
 ### 2. Scanner category, subcategory and search changes do not say the category, subcategory or query
 
@@ -44,7 +44,7 @@ The findings that remain are below, lost first.
 - What the player loses: which category or subcategory they are now in, and confirmation of the search they typed. They hear an entry with no heading, and cannot tell what list they are browsing.
 - Severity: lost
 - Suggested fix: the same speech batch fix as finding 1. Failing that, join the answer's lines into one `KeyAnswer` in `TileScanner.Speak`.
-- needs T1: item 5 of the request, optional.
+- Not checked in the game (T1 skipped item 5); certain from the code.
 
 ### 3. The priority tool no longer names debris marked for sweeping
 
@@ -72,7 +72,7 @@ The findings that remain are below, lost first.
 - What the player loses: the panel closes under them at each autosave, without a word of its own. The next arrow key moves the map cursor instead of the slider.
 - Severity: lost
 - Suggested fix: keep the panel active while `Game.Instance.timelapser.CapturingTimelapseScreenshot` is true, as `TileCursor` already does through its private `Timelapsing` check.
-- needs T1: item 1 of the request.
+- T1 confirmed (item 1): after a save the map was on top and the panel was gone; Down moved the map cursor.
 
 ### 5. "Saved" is silent after a load until the game has run for a second, and possibly on Quit with save
 
@@ -89,11 +89,11 @@ The findings that remain are below, lost first.
   - The pause menu's Quit with save saves and swaps scenes in the same frame, so the line is likely cleared before it is spoken.
   - It now also queues. It answers the player's own Save press, so under the rulings it should interrupt.
 - What the player loses: no confirmation that the save was written.
-- Severity: lost (certain for a save before unpausing)
+- Severity: lost
 - Suggested fix:
   - Raise "Saved" with `RaiseAsAnswer` when the player pressed Save, and otherwise as held at load.
   - For Quit with save, speak it from `LoadGate.BeforeSceneLoad`, as F1 did for world generation's "complete".
-- needs T1: item 2 of the request.
+- T1 confirmed (item 2): a save after a fresh load, never unpaused, wrote the file and said nothing. After 2 s of running, a second save said "Saved". Quit with save was not tested (the pause menu would write the fixture).
 
 ### 6. A duplicant trapped while the mod is switched off is never announced
 
@@ -106,23 +106,7 @@ The findings that remain are below, lost first.
 
 ## Differs
 
-### 7. Scanner network runs are keyed by the game's network id, which the game renumbers
-
-- Area: M3, Networks and Automation wire runs, and the network groups under Warnings
-- New code:
-  - `OniAccess/Map/Scanner/Sources/NetworkSource.cs:87-99`: the key is `"net:" + type + ":" + networkId + ":" + prefab`.
-  - `:98`: `_runOfCell` is keyed by cell alone, across all six rows.
-  - `WarningSource.cs:132, 266, 271, 350, 354, 362`: the keys contain the network id.
-  - `ScanNav.cs:282-291`: an instance is found again by its key, and otherwise by `Covers`.
-- 1.8.2: `legacy/OniAccess/Handlers/Tiles/Scanner/GridScanner.cs:600-624` stored a run as a fixed list of cells. `ScannerNavigator.cs:300-317` sent Home to that run.
-- Game: `UtilityNetworkManager.cs:82-99, 406-409`. On any change to a network type, every network of that type is cleared and its ids are handed out again.
-- What the new code does: after the player builds or removes any wire, pipe, rail or tube, the remembered key can match nothing, or match a different run that now has the old id. Where a wire and a pipe cross, the `Covers` fallback can find the wrong row's run.
-- What the player hears differently: Home jumps to another network of the same type, or says "gone" for a run that still exists. Alt+PageDown can continue on another network's instances.
-- Severity: differs
-- Suggested fix: key a run by something stable, such as its lowest cell or the instance id of its first piece, and key `_runOfCell` by row and cell.
-- needs T1: item 3 of the request.
-
-### 8. Following says a new errand only when its text differs from the last one, and without its progress
+### 7. Following says a new errand only when its text differs from the last one, and without its progress
 
 - Area: M4, following (the mod's follow and the game's Follow Cam)
 - New code: `OniAccess/Map/Extras/Tracking/Following.cs:24-26, 146-150`. It compares the errand's text, not the chore, and passes `progress: false`.
@@ -130,9 +114,9 @@ The findings that remain are below, lost first.
 - What the player hears differently: a duplicant digging tile after tile says "Dig" once, then nothing. A resumed errand no longer says how far along it is. The only change M4 listed as deliberate is the 10-second limit on repeated status lines.
 - Severity: differs
 - Suggested fix: skip only when the same `Chore` object begins again (remember the chore, not its text).
-- needs T1: item 4 of the request.
+- T1 (item 4): inconclusive on the digs (low oxygen interrupted the test; "Dig" was said once for 2 tiles dug, but two duplicants share the name). A probe on `ChoreDriver.SetChore` showed every chore with its own id and none set twice, so the reason in the code comment was not observed.
 
-### 9. The germ area scan averages over cells, not over germ sources
+### 8. The germ area scan averages over cells, not over germ sources
 
 - Area: M4, the big cursor's area scan in the germ overlay
 - New code: `OniAccess/Map/Extras/AreaScan/DiseaseAreaScanner.cs:26-46` with `OniAccess/Game/GermSources.cs`. It sums every source on a cell into one tally, then divides by the number of cells that carry the germ.
@@ -141,7 +125,7 @@ The findings that remain are below, lost first.
 - Severity: differs
 - Suggested fix: count one per source again (`GermTally` keeps a source count per germ type), or have the owner accept the per-cell average and record it.
 
-### 10. Disinfect's confirm line ends in "at priority" with nothing after it
+### 9. Disinfect's confirm line ends in "at priority" with nothing after it
 
 - Area: M1, the disinfect tool
 - New code:
@@ -153,7 +137,7 @@ The findings that remain are below, lost first.
 - Severity: differs
 - Suggested fix: give disinfect a confirm line without the priority (a new key, leaving the old key's English alone), and record the other two changes.
 
-### 11. The material picker in the info panel lost its order, its word for low stock, and its starting place
+### 10. The material picker in the info panel lost its order, its word for low stock, and its starting place
 
 - Area: M2, the info panel (I) material choice
 - New code: `OniAccess/Map/Building/BuildInfoScreen.cs:65-66`, through `OniAccess/UI/Controls/MaterialPanelNodes.cs:88-94` (the game's own order) and `:138-159` (the label).
@@ -167,7 +151,7 @@ The findings that remain are below, lost first.
 - Severity: differs
 - Suggested fix: order the slot's lines with sufficient stock first, start focus on the selected toggle, and say "insufficient" for `!enoughMass` (an option on K1's `MaterialSlot`).
 
-### 12. W in Spaced Out refuses while only one world is discovered
+### 11. W in Spaced Out refuses while only one world is discovered
 
 - Area: K3, the world list
 - New code: `OniAccess/Map/Cursor/WorldListScreen.cs:37`. `Rows().Count < 2` refuses with "only one world".
@@ -175,11 +159,11 @@ The findings that remain are below, lost first.
 - What the player loses: until a second world is discovered, there is nowhere to hear the start world's opinion and status line. The refusal outside Spaced Out is correct.
 - Severity: differs
 - Suggested fix: refuse only outside Spaced Out, and open a list of one row.
-- needs T1: item 6 of the request, whether a fresh Spaced Out start has only one world discovered.
+- T1 (item 6): on fixture-spacedout-dlc the list has 3 rows, the asteroid and two rocket interiors, so a rocket counts as a world. A fresh Spaced Out start was not tried; until the first rocket, a colony with one discovered asteroid gets the refusal.
 
 ## Minor
 
-### 13. The sweep readout drops "Loose" and "Bottled"
+### 12. The sweep readout drops "Loose" and "Bottled"
 
 - Area: M1
 - New code: `OniAccess/Map/Tools/Sections/SweepToolSection.cs:27-29` names each item with `KSelectable.GetName()` and claims it.
@@ -188,7 +172,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: use `DebrisNameHelper.GetDisplayName` in the sweep section.
 
-### 14. The attack and capture readouts drop "ready to shear"
+### 13. The attack and capture readouts drop "ready to shear"
 
 - Area: M1
 - New code: `OniAccess/Map/Tools/Sections/AttackToolSection.cs:20` and `CaptureToolSection.cs:18` claim the critter. `OniAccess/Map/Cursor/Readout/Sections/EntitySection.cs:31-36` skips claimed critters, and it is the only place that says "ready to shear".
@@ -197,7 +181,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: add the `IShearable` check to the two tool sections.
 
-### 15. Copy settings closes silently after a refused Enter
+### 14. Copy settings closes silently after a refused Enter
 
 - Area: M1
 - New code: `OniAccess/Map/Tools/ArmedToolMode.cs:101-106` says "no matching building" and leaves without "done".
@@ -206,7 +190,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: queue `TOOLS.DONE` in the no-target branch too.
 
-### 16. A one-material building has no info panel line naming its chosen material
+### 15. A one-material building has no info panel line naming its chosen material
 
 - Area: M2
 - New code: `OniAccess/UI/Controls/MaterialPanelNodes.cs:57-60, 107-117`. A single slot's header is "Select Refined Metal:, 400 kg"; the chosen material is added to the header only for groups with several slots.
@@ -214,7 +198,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: add the chosen material, and "insufficient" where it applies, to the single-slot header.
 
-### 17. Build categories with nothing researched are listed, and open to silence
+### 16. Build categories with nothing researched are listed, and open to silence
 
 - Area: M2
 - New code: `OniAccess/Map/Building/BuildMenu.cs:34-44`
@@ -223,7 +207,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: record it as intended, or restore the skip.
 
-### 18. Enter on a blocked cell with no line start says "invalid", not "obstructed"
+### 17. Enter on a blocked cell with no line start says "invalid", not "obstructed"
 
 - Area: M2, utility lines
 - New code: `OniAccess/Map/Building/Placement.cs:525-526, 546-548`
@@ -231,7 +215,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: test the cell with `CheckValidPathPiece` first, and refuse with "obstructed".
 
-### 19. Alt+PageDown on an item that has vanished says "gone" and stays stuck
+### 18. Alt+PageDown on an item that has vanished says "gone" and stays stuck
 
 - Area: M3
 - New code: `OniAccess/Map/Scanner/Core/ScanNav.cs:517-518`
@@ -240,7 +224,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: land on the neighbouring item's first instance, as `CycleItem` does.
 
-### 20. Backslash on the tracked entity's own cell no longer sets the Backspace return point
+### 19. Backslash on the tracked entity's own cell no longer sets the Backspace return point
 
 - Area: M4
 - New code: `OniAccess/Map/Extras/Tracking/Tracking.cs:128-131` selects the entity and returns before `ReturnPoint.Arm` at `:134`.
@@ -248,7 +232,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: record it as intended (it is arguably better), or set the return point as 1.8.2 did.
 
-### 21. A doubled word is dropped from errand lines
+### 20. A doubled word is dropped from errand lines
 
 - Area: M4
 - New code: `OniAccess/Map/Extras/Tracking/TrackedLines.cs:63-65` leaves out the target when its name equals the chore type ("Dig", not "Dig, Dig").
@@ -257,7 +241,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: a line in `changes.md`.
 
-### 22. The disinfect slider and its number field are two lines
+### 21. The disinfect slider and its number field are two lines
 
 - Area: M4
 - New code: `OniAccess/Map/Extras/DisinfectPanel.cs:67-68`
@@ -265,7 +249,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: use `b.SliderWithField`.
 
-### 23. An unexplored cell can now say more than "unexplored"
+### 22. An unexplored cell can now say more than "unexplored"
 
 - Area: K3, cell readout
 - New code: `OniAccess/Map/Cursor/Readout/TileReadout.cs:76-81, 101`. Sections marked `SectionVisibility.Always` run in the fog: `Map/Tools/Sections/SelectionSection.cs:9`, `Map/Building/Readout/LineSections.cs:12`, `ExtentSection.cs:11, 23`.
@@ -274,7 +258,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: record it as intended.
 
-### 24. The big cursor's size carries over into the next colony
+### 23. The big cursor's size carries over into the next colony
 
 - Area: K3
 - New code: `OniAccess/Map/Cursor/TileCursor.cs:277-292` resets the return point, room and biome for a new game, but not `CursorSize`. `CursorSize.cs:111-114` is reset only when the module is disposed.
@@ -283,7 +267,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: reset `CursorSize` beside `ReturnPoint.Clear()` in `TileCursor.Enter`.
 
-### 25. The coordinate mode setting's values say "off", "append", "prepend"
+### 24. The coordinate mode setting's values say "off", "append", "prepend"
 
 - Area: K3
 - New code: `OniAccess/Map/Cursor/CursorSettings.cs:50-55` uses `CONFIG.MODE_OFF`, `MODE_APPEND` and `MODE_PREPEND`.
@@ -291,7 +275,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: use the three `COORD_*` strings, or list them for D1.
 
-### 26. Arrow keys with an extra modifier now do nothing
+### 25. Arrow keys with an extra modifier now do nothing
 
 - Area: K3
 - New code: `OniAccess/Input/KeyboardBinding.cs:61` requires an exact modifier match. The bindings are at `OniAccess/Map/Cursor/CursorRegistration.cs:24-47`.
@@ -300,7 +284,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: none needed, unless the owner wants the loose chords back as second bindings.
 
-### 27. A key that leaves the cursor where it is no longer replays the cell's sounds
+### 26. A key that leaves the cursor where it is no longer replays the cell's sounds
 
 - Area: A1, with K3, M3 and M4
 - New code: no move raises no `Moved` event, so `OniAccess/Audio/LandingAudio.cs` plays nothing.
@@ -309,7 +293,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: keep it and add a line to `changes.md`.
 
-### 28. Pipe shape tones changed at bridge ends
+### 27. Pipe shape tones changed at bridge ends
 
 - Area: A1
 - New code: `OniAccess/Audio/ShapeEarconPlayer.cs:38-50` walks the network's layers, which include LogicGate for automation, and skips a bridge that still has a `Constructable`.
@@ -318,7 +302,7 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: record it as intended.
 
-### 29. A duplicant freed right after a load is announced as trapped and never as freed
+### 28. A duplicant freed right after a load is announced as trapped and never as freed
 
 - Area: E1
 - New code: `OniAccess/Events/EventGroups.cs:50-51`. `DupeTrapped` is held at load and `DupeFreed` is not, and the dispatcher drops events that are not held (`EventDispatcher.cs:61`).
@@ -327,13 +311,29 @@ The findings that remain are below, lost first.
 - Severity: minor
 - Suggested fix: hold `DupeFreed` at load too, or drop a held trapped line whose world is no longer trapped.
 
-### 30. Notifications standing at a load come about 2 seconds after the first unpause, and a short unpause says nothing
+### 29. Notifications standing at a load come about 2 seconds after the first unpause, and a short unpause says nothing
 
 - Area: E1
 - New code: `OniAccess/Events/Notifications/NotificationTracker.cs:154-165` waits 1 second after `Settling` ends. `Settling` itself needs one unbroken second of running (`OniAccess/Util/LoadGate.cs:69-80`), and the pipeline adds 0.2 seconds (`EventPipeline.cs:22`).
 - 1.8.2: `Handlers/Notifications/NotificationAnnouncer.cs:62-75` (legacy) and `Util/LoadGate.cs:30-39` at `v1.8.2` spoke one second after the first unpause, even if the game was paused again.
 - Severity: minor
 - Suggested fix: drop the announcer's extra second after the gate, or count the gate's second from the first unpause, as 1.8.2 did.
+
+### 30. Scanner network runs are keyed by the game's network id, which the game renumbers
+
+- Area: M3, Networks and Automation wire runs, and the network groups under Warnings
+- New code:
+  - `OniAccess/Map/Scanner/Sources/NetworkSource.cs:87-99`: the key is `"net:" + type + ":" + networkId + ":" + prefab`.
+  - `:98`: `_runOfCell` is keyed by cell alone, across all six rows.
+  - `WarningSource.cs:132, 266, 271, 350, 354, 362`: the keys contain the network id.
+  - `ScanNav.cs:282-291`: an instance is found again by its key, and otherwise by `Covers`.
+- 1.8.2: `legacy/OniAccess/Handlers/Tiles/Scanner/GridScanner.cs:600-624` stored a run as a fixed list of cells. `ScannerNavigator.cs:300-317` sent Home to that run.
+- Game: `UtilityNetworkManager.cs:82-99, 406-409`. On any change to a network type, every network of that type is cleared and its ids are handed out again.
+- What the new code does: after the player builds or removes any wire, pipe, rail or tube, the remembered key can match nothing, or match a different run that now has the old id. Where a wire and a pipe cross, the `Covers` fallback can find the wrong row's run.
+- What the player hears differently: Home jumps to another network of the same type, or says "gone" for a run that still exists. Alt+PageDown can continue on another network's instances.
+- Severity: minor (not reproduced)
+- Suggested fix: key a run by something stable, such as its lowest cell or the instance id of its first piece, and key `_runOfCell` by row and cell.
+- T1 (item 3): not reproduced. On fixture-midgame, after a new Liquid Pipe network was built and the networks were rebuilt, Home went to the same run, and Alt+PageDown counted the new fifth network. The renumbering is real in the game's code, but in this case it kept the order. Left as a risk to check if a player reports a wrong jump.
 
 ## Must-not-lose quirks
 
@@ -381,12 +381,12 @@ Safe to delete (fully carried):
 - `legacy/OniAccess.Tests/Program.cs`, for these areas (the readout tests have moved)
 
 Partly carried:
-- `legacy/OniAccess/Handlers/Build/MaterialPickerHandler.cs`: the order, the word "insufficient" and the starting focus (finding 11).
-- `legacy/OniAccess/Handlers/Tools/CopySettingsHandler.cs`: "done" after a refused Enter (finding 15).
+- `legacy/OniAccess/Handlers/Build/MaterialPickerHandler.cs`: the order, the word "insufficient" and the starting focus (finding 10).
+- `legacy/OniAccess/Handlers/Tools/CopySettingsHandler.cs`: "done" after a refused Enter (finding 14).
 - `legacy/OniAccess/Handlers/Tiles/DisinfectSettingsHandler.cs` (M4's by ruling; `legacy-owners.md` still says M1): surviving the timelapse overlay toggle (finding 4).
-- `legacy/OniAccess/Handlers/Tiles/Scanner/ScannerNavigator.cs`: the silent prune on Alt+PageDown (finding 19).
+- `legacy/OniAccess/Handlers/Tiles/Scanner/ScannerNavigator.cs`: the silent prune on Alt+PageDown (finding 18).
 
 Reference only, shared:
-- `legacy/OniAccess/Handlers/Tiles/TileCursorHandler.cs`. The parts of K3, M1, M3, M4, A1 and E1 are carried: keys, overlay changes, the I key, tool modes, the follow ticks, the scanner keys, the notification set-up and the load gate tick. The gaps are findings 24, 26 and 27. No objection to deleting it once those are settled.
+- `legacy/OniAccess/Handlers/Tiles/TileCursorHandler.cs`. The parts of K3, M1, M3, M4, A1 and E1 are carried: keys, overlay changes, the I key, tool modes, the follow ticks, the scanner keys, the notification set-up and the load gate tick. The gaps are findings 23, 25 and 26. No objection to deleting it once those are settled.
 
 Already moved out of `legacy/` and checked against `main`: all 15 files under `Audio/`, the readout `Sections/`, `GlanceComposer`, `Conduit/`, `TileCursor.cs`, `WorldSelectorHandler.cs`, the `Skip/` folder, `GridCoordinates.cs`, and E1's patches. Nothing is missing from them beyond the findings above.
