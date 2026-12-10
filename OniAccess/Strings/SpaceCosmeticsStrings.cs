@@ -81,6 +81,8 @@ namespace STRINGS {
 			public static LocString LAUNCHED = "{0} launched";
 			public static LocString NO_ROCKET_SELECTED = "no rocket selected";
 			public static LocString ROCKET_NOT_GROUNDED = "rocket not grounded";
+			// Why a destination beyond the explored distances cannot be picked: the game's map gives it no click
+			public static LocString TOO_FAR = "too far to select";
 			// Announced when a telescope is actively analyzing this destination
 			public static LocString ANALYZING_THIS = "telescope analyzing";
 			// Confirmation when the player begins telescope analysis
