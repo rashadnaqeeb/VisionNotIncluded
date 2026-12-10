@@ -41,6 +41,7 @@ namespace OniAccess.UI {
 			InputManager.UiDispatch = DispatchJustPressed;
 			InputManager.TakesTypedText = () => Active is GraphNavigator nav && nav.TypeaheadLive;
 			InputManager.Searching = () => Active is GraphNavigator nav && nav.Searching;
+			InputManager.Composing = () => Composing();
 		}
 
 		private static string FocusedScreenKey() => ScreenManager.Current?.Key ?? "no screen";
@@ -58,6 +59,7 @@ namespace OniAccess.UI {
 			InputManager.UiDispatch = null;
 			InputManager.TakesTypedText = null;
 			InputManager.Searching = null;
+			InputManager.Composing = null;
 			SetIme(false);
 		}
 

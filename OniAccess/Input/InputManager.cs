@@ -41,6 +41,11 @@ namespace OniAccess.Input {
 		/// reaches the search.</summary>
 		public static System.Func<bool> TakesTypedText;
 
+		/// <summary>Whether an input method is composing: every key is the input
+		/// method's then (Space picks a candidate), and no action but the always-live
+		/// ones fires. Set by the navigation layer; null for never.</summary>
+		public static System.Func<bool> Composing;
+
 		/// <summary>Whether a type-ahead search is under way. Space and Backspace are
 		/// then part of the search text, and no action bound to bare Space or
 		/// Backspace fires. Without a search they are ordinary keys.</summary>
@@ -285,6 +290,7 @@ namespace OniAccess.Input {
 			float step = Mathf.Min(Time.unscaledDeltaTime, MaxRepeatStep);
 			float initialDelay = OsKeyboard.InitialDelay;
 			float repeatInterval = OsKeyboard.RepeatInterval;
+			bool composing = Composing != null && Composing();
 			for (int i = 0; i < _actions.Count; i++) {
 				var action = _actions[i];
 				bool held = HeldLive(action);
@@ -308,6 +314,7 @@ namespace OniAccess.Input {
 				if (!held) action.RepeatArmed = false;
 
 				if (!fire) continue;
+				if (composing && action.Category != InputCategory.Always) continue;
 				bool consumed = action.Category == InputCategory.UI && UiDispatch != null && UiDispatch(action);
 				if (!consumed) action.InvokePerformed();
 			}
@@ -327,6 +334,7 @@ namespace OniAccess.Input {
 			TypingInGameField = null;
 			TakesTypedText = null;
 			Searching = null;
+			Composing = null;
 			IsDown = LiveIsDown;
 		}
 	}

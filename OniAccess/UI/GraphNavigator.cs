@@ -87,7 +87,9 @@ namespace OniAccess.UI {
 				if (!ReferenceEquals(_pendingOn, screen) || screen == null) ClearPending();
 				_pendingOn = null;
 				_live.Rebaseline();
-				Navigation.SetIme(screen != null);
+				// Composition only where letters are typed into the search: over the map, a
+				// native-mode input method would take the map's and the game's letter keys.
+				Navigation.SetIme(screen != null && screen.AllowsTypeahead && !screen.CapturesRawInput);
 			}
 			_graph = screen != null ? new KeyGraph(() => BuildRender(screen), _state) {
 				RenderAll = () => BuildRender(screen, openAll: true),
@@ -631,7 +633,10 @@ namespace OniAccess.UI {
 
 			var curNode = wasUnfocused ? null : _graph.CurrentNode;
 			int idx = curNode != null ? stops.IndexOf(curNode.StopKey) : -1;
-			if (idx < 0) return LandOnStop(stops[step >= 0 ? 0 : stops.Count - 1], wrapped: false);
+			if (idx < 0) {
+				int first = step >= 0 ? 0 : stops.Count - 1;
+				return LandOnStop(stops[first], wrapped: false, first, stops.Count);
+			}
 
 			int ni = idx + step;
 			bool wrapped = ni < 0 || ni >= stops.Count;
@@ -645,16 +650,19 @@ namespace OniAccess.UI {
 				if (stops.Count == 1) return true;
 				ni = ((ni % stops.Count) + stops.Count) % stops.Count;
 			}
-			return LandOnStop(stops[ni], wrapped);
+			return LandOnStop(stops[ni], wrapped, ni, stops.Count);
 		}
 
-		private bool LandOnStop(object stopKey, bool wrapped) {
+		private bool LandOnStop(object stopKey, bool wrapped, int index, int count) {
 			// The remembered place, else the selected member, else the first node.
 			var land = Enter(stopKey);
 			if (land == null || !_graph.Focus(land.Id)) return true;
 			var node = _graph.CurrentNode;
 			PlayMove(node, wrapped);
 			Speak(ComposeMove(_lastSpokenNode, node, entry: false), SpeechKind.KeyAnswer);
+			// With the verbose interface on, where the part stands among the screen's parts.
+			if (count > 1 && Verbosity.IsOn)
+				Speak(string.Format(STRINGS.ONIACCESS.VERBOSE.TAB_OF, index + 1, count), SpeechKind.KeyAnswer);
 			Spoke(node);
 			return true;
 		}
