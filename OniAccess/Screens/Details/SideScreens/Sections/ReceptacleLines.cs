@@ -113,7 +113,9 @@ namespace OniAccess.Screens.Details {
 			var button = screen.requestSelectedEntityBtn;
 			var label = button.GetComponentInChildren<LocText>();
 			var node = b.Button(button, () => Spoken.Text(label));
-			node.StateText = () => Press.Enabled(button) ? Spoken.Text(label) : GraphNodes.Unavailable();
+			// The new label, and "unavailable" where the press has left the button
+			// with nothing to do (a cancelled order leaves no choice).
+			node.StateText = () => Press.Enabled(button) ? Spoken.Text(label) : Spoken.Text(label) + ", " + GraphNodes.Unavailable();
 		}
 
 		/// <summary>The description, then each descriptor the game lists

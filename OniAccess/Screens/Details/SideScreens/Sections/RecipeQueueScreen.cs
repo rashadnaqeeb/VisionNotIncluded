@@ -16,8 +16,7 @@ namespace OniAccess.Screens.Details {
 	/// "Research Required" and "Undiscovered ingredients" where they apply; one
 	/// group per ingredient slot, "Ingredient #1, chosen material, 2 other
 	/// options", holding the slot's materials, "Sand: 100 kg, Available: 3 t",
-	/// "selected" for the chosen one; the queue count; Forever; the picker that
-	/// changes recipe; OK.
+	/// "selected" for the chosen one; the queue count; Forever; OK.
 	///
 	/// Enter on a material clicks its row and goes back to the slot, which says
 	/// the new material. Left and Right on the count click the game's decrement
@@ -25,9 +24,10 @@ namespace OniAccess.Screens.Details {
 	/// and Ctrl+Shift. The game's count wraps through Forever (below 0 and above
 	/// 99), and a step that passes into or out of Forever on the way plays the
 	/// boundary sound. Enter on the count types into the game's number field.
-	/// Tab and Shift+Tab, and Left and Right on the picker, click the game's next
-	/// and previous recipe buttons; the same instance then shows the other
-	/// recipe, and the screen starts afresh in place. With one recipe nothing is
+	/// Tab and Shift+Tab click the game's next and previous recipe buttons; the
+	/// same instance then shows the other recipe, and the screen starts afresh
+	/// in place at its name. (A line for cycling would lose its focus the same
+	/// way, so there is none.) With one recipe nothing is
 	/// clicked: the game would close the panel.
 	///
 	/// Escape and OK click the selected recipe's toggle on the fabricator's side
@@ -75,7 +75,6 @@ namespace OniAccess.Screens.Details {
 			for (int i = 0; i < first.ingredients.Length; i++) Slot(b, view, i);
 			Count(b, view);
 			b.Toggle(view.InfiniteButton, () => IsForever(view));
-			Recipes(b, view);
 			b.AddItem(ControlId.Structural("recipe queue ok"),
 				GraphNodes.Button(() => STRINGS.UI.CONFIRMDIALOG.OK, () => Close(view)));
 		}
@@ -303,17 +302,8 @@ namespace OniAccess.Screens.Details {
 
 		// ---- changing recipe ----
 
-		// "Change recipe, Mush Bar": Left and Right click the game's previous and
-		// next recipe buttons.
-		private static void Recipes(GraphBuilder b, SelectedRecipeQueueScreen view) {
-			b.Add(view.nextRecipeButton, () => {
-				var node = GraphNodes.Picker(() => FABRICATOR.CHANGE_RECIPE_ARROW_LABEL,
-					() => view.firstSelectedRecipe.GetUIName(includeAmounts: false), sign => Cycle(view, sign));
-				node.Target = view.nextRecipeButton;
-				return node;
-			});
-		}
-
+		// Tab and Shift+Tab click the game's next and previous recipe buttons. The
+		// panel then shows another recipe and starts again at its name.
 		private static void Cycle(SelectedRecipeQueueScreen view, int sign) {
 			// With one recipe the game's button would select it again, which
 			// closes the panel.
