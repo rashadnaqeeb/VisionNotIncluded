@@ -386,6 +386,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - For D1: new `CLUSTER_MAP.NO_WORLD`, `CLUSTER_MAP.DESTINATION_SET_ONE`, `STARMAP.TOO_FAR`; unused `SUPPLY_CLOSET.NO_ITEMS`, `INVENTORY.GALLERY_TAB`, `DETAIL_TAB`, `NOT_FOR_SALE`, `NOT_FOR_SALE_YET`, `TOO_EXPENSIVE`, `ALREADY_OWNED`, `BUY`, `SELL`, `SELL_NONE`, `FACADE_FOR`, `CONFIRM_BUY`, `CONFIRM_SELL`, `TRANSACTION_LOADING`, `WARDROBE.GALLERY_TAB`, `DETAIL_TAB`, `NO_OUTFITS`, `OUTFIT_DESIGNER.SELECTED`, `STARMAP.ANALYSIS_STARTED`, `ANALYSIS_SUSPENDED`.
 - Waves 1 to 4 are complete: every build thread is merged. 167 files remain in `legacy/` for the final check.
 - Wave 5 started (2026-12-10): R1a, R1b, R1c (parity, by area) and R2 (rules audit), fresh threads on Opus 5.5 that only read and report; findings go to `docs/rewrite-inventory/review-<id>.md` on their branches. Fix threads follow.
+- S7's follow-up merged (d5ce2fdf, 1241 tests, no build warnings), passed by T1: the cluster map scanner's Home and End match the colony scanner. S7 is closed.
+- Wave 5 threads: R1a `mcp:25c89186-30d9-463d-9cdd-2e1a160d9063` (F1, K1, K2, S1, S2, S3, X1, tests, strings), R1b `mcp:e4726648-41d2-42c6-b0ec-c5dadd142f2d` (K3, M1 to M4, A1, E1), R1c `mcp:aa343482-7079-40b0-9b7d-10ba9ce0b7a3` (S4 to S7, unclaimed game screens), R2 `mcp:746cc76b-9805-49ae-9d2a-6883170629c6` (the `audit` skill and the notes above). Branches `rewrite-r1a`, `rewrite-r1b`, `rewrite-r1c`, `rewrite-r2`, cut from 84714e50.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
