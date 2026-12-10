@@ -58,7 +58,14 @@ namespace OniAccess.Map.Cursor {
 			// The game sets the overlay to None before it opens a management
 			// screen, whatever it was: a change to the same mode is no change.
 			if (mode == _last) return;
+			var before = _last;
 			_last = mode;
+			// The owner's ruling: a tool's own view (the Harvest and Priorities
+			// modes, and any mode that is not in the game's overlay menu) is not
+			// the player's choice, so the game's switch into it and back out of it
+			// says nothing about the view. A change between overlays the player can
+			// pick from the menu, or turning one off, is always spoken.
+			if (!IsChoosable(before) || !IsChoosable(mode)) return;
 			string name = Name(mode);
 			if (_queueFrames > 0) {
 				_queueFrames = 0;
@@ -66,6 +73,15 @@ namespace OniAccess.Map.Cursor {
 			} else {
 				EventDispatcher.RaiseAsAnswer(Changed, name);
 			}
+		}
+
+		/// <summary>Whether the player can choose this mode: no overlay, or one of
+		/// the game's overlay menu (<c>OverlayMenu.overlayToggleInfos</c>).</summary>
+		private static bool IsChoosable(HashedString mode) {
+			if (mode == OverlayModes.None.ID) return true;
+			foreach (var info in OverlayMenu.Instance.overlayToggleInfos)
+				if (((OverlayMenu.OverlayToggleInfo)info).simView == mode) return true;
+			return false;
 		}
 
 		private static void Unsubscribe() {
