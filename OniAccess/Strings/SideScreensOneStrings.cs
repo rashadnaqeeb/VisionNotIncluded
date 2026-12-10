@@ -5,8 +5,9 @@ namespace STRINGS {
 		// and are reused.
 		public partial class SIDESCREENS {
 			// A Signal Counter's count and maximum, which the game shows side by side.
-			// {0} = the game's count text ("3 of ", "3 % " in advanced mode), {1} = the maximum
-			public static LocString COUNTER_COUNT = "{0} {1}";
+			// {0} = the game's count text, which ends in its own space ("3 of ",
+			// "3 % " in advanced mode), {1} = the maximum
+			public static LocString COUNTER_COUNT = "{0}{1}";
 			// The diamond a Drillcone holds, as the game's bar shows it.
 			// {0} = the element's name (Diamond), {1} = the mass held
 			public static LocString HARVEST_STORED = "{0}: {1}";
