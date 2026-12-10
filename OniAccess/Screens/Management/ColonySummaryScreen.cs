@@ -39,9 +39,13 @@ namespace OniAccess.Screens.Management {
 			// Back to the explorer, on the colony that was open.
 			yield return new ElementAction(ActionIds.Back, () => {
 				Press.Click(View.viewOtherColoniesButton);
-				Navigation.FocusStop("colonies", byKey: true);
+				if (_openedTile != null) Navigation.FocusNode(ControlNodes.Id(_openedTile), byKey: true);
+				else Navigation.FocusStop("colonies", byKey: true);
 			});
 		}
+
+		// The explorer's tile of the retired colony whose detail is open, for going back to it.
+		private KButton _openedTile;
 
 		// A confirmation over this screen hides it; it is the same screen when it comes back.
 		public override bool KeepStateOnPop => true;
@@ -92,7 +96,9 @@ namespace OniAccess.Screens.Management {
 				var node = b.Button(tile.GetComponent<KButton>(), label);
 				// The tile opens the colony's detail: its name, then its first duplicant.
 				var press = node.OnActivate;
+				var button = tile.GetComponent<KButton>();
 				node.OnActivate = () => {
+					_openedTile = button;
 					press();
 					Navigation.FocusStop("duplicants");
 				};
