@@ -561,15 +561,14 @@ namespace OniAccess.Map.Building {
 			} finally {
 				PlacementResults.End();
 			}
-			int laid = PlacementResults.Built;
+			// The whole path, as 1.8.2 said it: the game applies every cell of it,
+			// laying new pieces and joining the ones already there.
 			bool materials = PlacementResults.MaterialsAvailable;
-			if (laid == 0)
-				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.NOTHING_PLACED, SpeechKind.KeyAnswer);
-			else if (laid == 1)
+			if (path.Count == 1)
 				Tts.Speak(materials ? STRINGS.ONIACCESS.BUILD_MENU.PLACED : STRINGS.ONIACCESS.BUILD_MENU.PLACED_NO_MATERIAL, SpeechKind.KeyAnswer);
 			else
 				Tts.Speak(string.Format(materials ? STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED
-					: STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED_NO_MATERIAL, laid), SpeechKind.KeyAnswer);
+					: STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED_NO_MATERIAL, path.Count), SpeechKind.KeyAnswer);
 			return true;
 		}
 

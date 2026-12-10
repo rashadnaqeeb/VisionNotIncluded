@@ -412,13 +412,11 @@ namespace OniAccess.Map.Cursor.Readout {
 		private static void ReadStatusItems(
 				KSelectable selectable, bool isPlant, CellContext ctx,
 				List<string> tokens) {
-			// A status the game lists several times over (one "Insufficient
-			// Resources" per recipe short of the same material) is said once.
-			int first = tokens.Count;
+			// Every entry the game lists is said, the same text as often as the
+			// game lists it (one "Insufficient Resources" per recipe short).
 			foreach (var entry in selectable.GetStatusItemGroup()) {
-				if (!StatusFilter.ShouldSpeak(entry.item, ctx.Overlay, isPlant)) continue;
-				string name = entry.GetName();
-				if (tokens.IndexOf(name, first) < 0) tokens.Add(name);
+				if (StatusFilter.ShouldSpeak(entry.item, ctx.Overlay, isPlant))
+					tokens.Add(entry.GetName());
 			}
 		}
 

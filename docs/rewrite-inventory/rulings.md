@@ -121,6 +121,12 @@ Changed by the owner's answer:
 - The owner, 2026-12-10: following has no repeat limit on status lines; every status gained or lost and every new errand is spoken, as 1.8.2. M4 removes the 10-second limit.
 - The owner, 2026-12-10, in their words: "dedupes, random limits on what can be said, all are wrong. if someone moves 5 blocks of wood, I should know this", and "in general deduping is almost always the wrong choice unless there's a very good reason or it's misleading somehow". Now a rule in `CLAUDE.md`. R3 (`review-R3.md`) lists every place the rewrite withholds, merges or limits a line, against 1.8.2.
 - The owner, 2026-12-10: identical event lines arriving together are merged into one line with a count ("x5"); that is reasonable and stays. A count is not a dedupe: the player hears how many.
+- The owner, 2026-12-10: Escape closes the mod's settings at once from any depth (as built). A key that leaves the map cursor where it is replays the cell's sounds, as 1.8.2 (R1b 27; A1).
+- The owner, 2026-12-10, asked with the question tool:
+  - The event history is removed altogether. Shift+N is the game's notifications only, as 1.8.2. (E1.)
+  - Starting or ending the Harvest or Priority tool says nothing about the view; "default view" is said only when an overlay is turned off. (K3; narrows R3 10.)
+  - Map arrow keys match their chord exactly; no loose modifiers.
+  - The tester's fixture saves, their colony records and cloud copies are deleted when testing ends.
 
 ## Provisional, not yet asked
 

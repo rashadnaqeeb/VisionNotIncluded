@@ -394,6 +394,9 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Waiting for the owner: management table sort on open (R1c 7); door, Space Scanner and notifier type choices as lines or one picker (R1a 6).
 - Wave 5 progress (2026-12-10, rewrite 6b96abda and later, 1280 tests): fixes merged from F1 (speech batch and `/speech` tap, mod stands aside, composition, screen names answer a key, "Loading", the last-resort modal reader, key capture, key hints with `StandsFor`, Command combos), A1, K2, K3, M3, S1, S5, X1. Still out: K1, M1, M2, M4, E1, S4, S6, S7.
 - R3 `mcp:45808144-1bfc-44ba-bdde-eaae982c0db9` (branch `rewrite-r3`): every place a spoken line is withheld, merged or limited, against 1.8.2, after the owner's rule that nothing is deduped or limited.
+- Wave 5, later (rewrite 854f5971, 1291 tests): merged M2, M4, S4, S6, X1, K2 and K3's R3 fixes. R3 (`review-R3.md`): 58 places new in the rewrite that lose information, assigned in `wave5-fixes.md`. Still out: K1, M1, E1, S7, A1 (cell sounds on a key that does not move the cursor), K3 (tool views silent).
+- The owner removed the event history (E1). For D1: the Shift+N section of the documents describes notifications only; the history's strings go.
+- Cleanup owed at the end, by the owner's decision: T1 deletes its fixture saves and `RetiredColonies` records and says which cloud copies go.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)

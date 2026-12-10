@@ -52,7 +52,7 @@ namespace OniAccess.Map.Extras {
 			// The world's name, where there is another world to tell it from.
 			var active = ClusterManager.Instance.activeWorld;
 			if (ClusterManager.Instance.WorldContainers.Exists(w => w != active && w.IsDiscovered))
-				status = active.GetComponent<ClusterGridEntity>().Name + ": " + status;
+				status = string.Format(STRINGS.ONIACCESS.GAME_STATE.WORLD_STATUS, active.GetComponent<ClusterGridEntity>().Name, status);
 			Tts.Speak(status, SpeechKind.KeyAnswer);
 		}
 

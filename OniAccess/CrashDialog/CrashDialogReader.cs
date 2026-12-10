@@ -89,13 +89,15 @@ namespace OniAccess.CrashDialog {
 			}
 
 			var lines = Lines();
+			// Every line that came up is said, in order. After a press the first takes the
+			// cursor and answers the press; the rest follow it.
 			var fresh = _cursor.Appeared(lines);
-			if (fresh != null) {
-				if (_readAgainIn > 0) {
+			for (int i = 0; i < fresh.Count; i++) {
+				if (i == 0 && _readAgainIn > 0) {
 					_readAgainIn = 0;
-					Say(_cursor.MoveTo(lines, fresh));
+					Say(_cursor.MoveTo(lines, fresh[0]));
 				} else {
-					HostSpeech.Speak(Plain(fresh.Text()), interrupt: false);
+					HostSpeech.Speak(Plain(fresh[i].Text()), interrupt: false);
 				}
 			}
 

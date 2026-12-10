@@ -41,6 +41,8 @@ namespace STRINGS {
 			// {0} = count (int)
 			public static LocString UNCATEGORIZED_ROOMS = "{0} uncategorized";
 			public static LocString NO_ROOMS = "no rooms";
+			// Several rooms of one type. {0} = count (int), {1} = room type name
+			public static LocString ROOM_COUNT = "{0} {1}";
 			public static LocString EMPTY = "empty";
 			public static LocString SCAN_ERROR = "scan error";
 			public static LocString SOLID = "solid";
@@ -70,6 +72,14 @@ namespace STRINGS {
 		public partial class DISINFECT_SETTINGS {
 			// Shift+G pressed outside the germ overlay
 			public static LocString NEEDS_OVERLAY = "only in the germ overlay";
+		}
+
+		// Auto-Sweeper activity lines
+		public partial class SWEEPER {
+			// {0} = item name, {1} = amount, e.g. "Sandstone, 100 kg"
+			public static LocString ITEM_AMOUNT = "{0}, {1}";
+			// {0} = building name, {1} = its coordinates, e.g. "Storage Bin, -59, 41"
+			public static LocString BUILDING_AT = "{0}, {1}";
 		}
 
 		// Dupe cycle navigator ([ / ] / \ keys)
@@ -106,6 +116,8 @@ namespace STRINGS {
 		// Bot cycle navigator (Shift+[ / Shift+] keys)
 		public partial class BOTS {
 			public static LocString NO_BOTS = "no bots";
+			// Two bots of one name told apart. {0} = name, {1} = number (int), e.g. "Sweepy 2"
+			public static LocString NUMBERED = "{0} {1}";
 			public static LocString KEY_SHIFT_BRACKETS = "Shift+Left bracket / Shift+Right bracket";
 			public static LocString HELP_CYCLE = "Cycle through bots";
 		}
@@ -135,6 +147,8 @@ namespace STRINGS {
 			public static LocString STRESS = "{0}% stress";
 			// {0} = formatted joules string from GameUtil.GetFormattedJoules
 			public static LocString ELECTROBANKS = "{0}";
+			// The colony status of one world among several. {0} = world name, {1} = the status
+			public static LocString WORLD_STATUS = "{0}: {1}";
 		}
 
 		// Measurement ruler tool on tile cursor
