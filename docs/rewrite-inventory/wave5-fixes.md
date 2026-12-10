@@ -27,7 +27,11 @@ The four reviews are `review-R1a.md`, `review-R1b.md`, `review-R1c.md` and `revi
 - The codex keeps 1.8.2's shaping of its content (merged sub-bullets, suppressed rows); that is not a finding to fix. The biome name on a step keeps what 1.8.2 said. Other game text is spoken whole. (R2 18.)
 - Codex search ranks categories and articles together; accepted. (R1a 13.)
 - Recorded as intended, a line for `changes.md` where a player can notice: R1b 20, 21, 23, 26, 27, 28; R1c 12.
-- Waiting for the owner, do not change yet: whether a management table's sort is cleared on open (R1c 7); whether the door, Space Scanner and notifier type choices are one line per option or one line with Left and Right (R1a 6).
+- Decided by the owner, 2026-12-10:
+  - A management table keeps the game's sort between openings, as the game does; nothing is cleared and nothing extra is said. (R1c 7: no change.)
+  - The door, Space Scanner and notifier type choices stay one line per option. (R1a 6: no change.)
+  - Escape inside a link list returns to the line it was opened from, in a message dialog as in the codex. (S4.)
+  - A key hint the game puts at the end of a button's tooltip is spoken when the game's key still works under the mod. Where the mod has taken that key for something else, the mod's key for the same action is spoken if there is one, and otherwise the hint is left out. (F1; the owner's words: "speak the mod keys when differing".)
 
 ## By thread
 
