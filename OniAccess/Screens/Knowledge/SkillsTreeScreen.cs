@@ -218,7 +218,10 @@ namespace OniAccess.Screens.Knowledge {
 				var assign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, () => {
 					int before = SkillsHelper.AssignedBoosters(minion, tag);
 					Press.Click(toggle);
-					assigned = SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED : null;
+					// The game's row assigns only while a slot is free by its own count, which
+					// differs from the refusal above for a slot still ejecting its booster.
+					assigned = SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED
+						: (string)STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
 				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false);
 				assign.StateText = () => assigned;
 				assign.ExcludeFromSearch = true;
