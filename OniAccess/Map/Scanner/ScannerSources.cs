@@ -31,6 +31,7 @@ namespace OniAccess.Map.Scanner {
 		internal static void Reset() {
 			_taxonomy = null;
 			BuildingSource.Reset();
+			CellSetFlood.Release();
 		}
 	}
 }

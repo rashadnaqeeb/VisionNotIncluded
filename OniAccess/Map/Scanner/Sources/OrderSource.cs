@@ -23,11 +23,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private static readonly OrderType[] BoxTypes = { Orders.Dig, Orders.Mop, Orders.Sweep, Orders.Disinfect };
 		private static readonly OrderType[] SameTypes = { Orders.Build, Orders.Replace, Orders.Deconstruct, Orders.Harvest, Orders.Uproot };
-
-		private sealed class Order {
-			public OrderType Type;
-			public string Target;
-		}
+		private const int DigCells = 0, MopCells = 1, SweepCells = 2, DisinfectCells = 3;
 
 		private readonly CellSetFlood[] _boxFloods = { new CellSetFlood(), new CellSetFlood(), new CellSetFlood(), new CellSetFlood() };
 		private readonly Dictionary<int, int>[] _boxCells = {
@@ -38,72 +34,111 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly Dictionary<int, GameObject> _sameObjects = new Dictionary<int, GameObject>();
 		private readonly Dictionary<(int, string), int> _sameKeys = new Dictionary<(int, string), int>();
 		private readonly List<(int Type, string Prefab)> _sameKinds = new List<(int, string)>();
-		private readonly Dictionary<GameObject, int> _flags = new Dictionary<GameObject, int>();
-		private readonly HashSet<GameObject> _complete = new HashSet<GameObject>();
-		private readonly List<BuildingComplete> _buildings = new List<BuildingComplete>();
+		// By a game object's instance id: what it carries, and whether it is a finished building.
+		private readonly Dictionary<int, int> _flags = new Dictionary<int, int>();
+		private readonly HashSet<int> _complete = new HashSet<int>();
+		private readonly List<KeyValuePair<int, GameObject>> _marked = new List<KeyValuePair<int, GameObject>>();
 		private readonly HashSet<GameObject> _distinct = new HashSet<GameObject>();
 		private readonly Dictionary<(OrderType, string), string> _names = new Dictionary<(OrderType, string), string>();
-		private readonly List<Pickupable> _pickupables = new List<Pickupable>();
+		// Whether things of a prefab can be disinfected, as asked on this scan: by
+		// the low byte of the prefab tag's hash, the prefab last asked there and its answer.
+		private readonly Tag[] _askedPrefab = new Tag[256];
+		private readonly bool[] _disinfectable = new bool[256];
+		private readonly DebrisRouter.Memo _kinds = new DebrisRouter.Memo();
+		private readonly System.Action<FloodCluster, List<int>> _onBoxRun, _onSameRun;
+		// What the flood callbacks are adding to, and for a box order, of which kind.
+		private List<ScanEntry> _into;
+		private OrderType _boxType;
+
+		public OrderSource() {
+			_onBoxRun = OnBoxRun;
+			_onSameRun = OnSameRun;
+		}
 
 		public override string Name => "orders";
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders)) return;
 			int worldId = TileScan.WorldId;
+			_into = into;
 			_flags.Clear();
 			_names.Clear();
 			_complete.Clear();
-			_buildings.Clear();
-			Components.BuildingCompletes.GetWorldItems(_buildings, worldId);
-			foreach (var building in _buildings) _complete.Add(building.gameObject);
-			_pickupables.Clear();
-			Components.Pickupables.GetWorldItems(_pickupables, worldId);
-			ScanBoxOrders(request, worldId, into);
-			ScanSameTypeOrders(request, worldId, into);
+			// Every finished building of the game: only those met on this world's layers are asked about.
+			foreach (var building in Components.BuildingCompletes.Items) _complete.Add(building.gameObject.GetInstanceID());
+			ScanProbe.Mark("orders.lists");
+			CollectBoxOrders(worldId);
+			ScanProbe.Mark("orders.box.collect");
+			CollectSameTypeOrders(worldId);
+			ScanProbe.Mark("orders.same.collect");
+			for (int i = 0; i < BoxTypes.Length; i++) {
+				_boxType = BoxTypes[i];
+				_boxFloods[i].Run(request, _boxCells[i], _onBoxRun);
+			}
+			ScanProbe.Mark("orders.box.flood");
+			_sameFlood.Run(request, _sameCells, _onSameRun);
+			ScanProbe.Mark("orders.same.flood");
 			ScanSingleOrders(worldId, into);
+			ScanProbe.Mark("orders.single");
+			_into = null;
+			// The game's objects were needed for the scan only.
+			_sameObjects.Clear();
+			_distinct.Clear();
 		}
 
 		// ---- dig, mop, sweep, disinfect ----
 
-		private void ScanBoxOrders(ScanRequest request, int worldId, List<ScanEntry> into) {
+		// The cells of each kind, but for the disinfect orders on buildings, which
+		// the walk over the building layers finds (CollectSameTypeOrders).
+		private void CollectBoxOrders(int worldId) {
 			foreach (var cells in _boxCells) cells.Clear();
 			foreach (var diggable in Components.Diggables.Items) {
-				int cell = TileScan.CellOf(diggable.gameObject);
-				if (TileScan.Seen(cell, worldId)) _boxCells[0][cell] = 1;
+				// A dig order stays where it was placed: the cell it holds is the cell it is at.
+				int cell = diggable.GetCell();
+				if (TileScan.Seen(cell, worldId)) _boxCells[DigCells][cell] = 1;
 			}
 			foreach (var pair in TileScan.Objects((int)ObjectLayer.MopPlacer, worldId)) {
 				if (pair.Value.GetComponent<Moppable>() != null)
-					_boxCells[1][pair.Key] = 1;
+					_boxCells[MopCells][pair.Key] = 1;
 			}
-			foreach (var pickupable in _pickupables) {
-				var go = pickupable.gameObject;
-				bool sweep = Orders.IsMarkedForSweep(go);
-				bool disinfect = Orders.IsMarkedForDisinfect(go);
-				if (!sweep && !disinfect) continue;
-				int cell = TileScan.CellOf(go);
-				if (!TileScan.Seen(cell, worldId)) continue;
-				if (sweep) _boxCells[2][cell] = 1;
-				if (disinfect) _boxCells[3][cell] = 1;
-			}
-			foreach (int layer in new[] { (int)ObjectLayer.Building, (int)ObjectLayer.FoundationTile }) {
-				foreach (var pair in TileScan.Objects(layer, worldId)) {
-					if (FlagsOf(pair.Value, Disinfect) != 0)
-						_boxCells[3][pair.Key] = 1;
+			// Every pickupable of the game, which on a packed map is hundreds of
+			// thousands, so each is first asked what costs next to nothing. A thing
+			// marked for sweeping carries the Garbage tag, and every pickupable has
+			// the clearable the mark is made on. Whether a thing can be
+			// disinfected at all is asked of the first of each prefab on this scan,
+			// and taken to hold for the others: the game gives that part to
+			// buildings only, when it makes the prefab.
+			System.Array.Clear(_askedPrefab, 0, _askedPrefab.Length);
+			_kinds.Clear();
+			var pickupables = Components.Pickupables.Items;
+			for (int i = 0; i < pickupables.Count; i++) {
+				var pickupable = pickupables[i];
+				var prefab = pickupable.KPrefabID;
+				bool sweep = (_kinds.Kinds(prefab) & DebrisRouter.Garbage) != 0 && pickupable.Clearable != null;
+				int slot = prefab.PrefabTag.GetHash() & 255;
+				if (_askedPrefab[slot] != prefab.PrefabTag) {
+					_askedPrefab[slot] = prefab.PrefabTag;
+					_disinfectable[slot] = pickupable.GetComponent<Disinfectable>() != null;
 				}
+				bool disinfectable = _disinfectable[slot];
+				bool disinfect = disinfectable && Orders.IsMarkedForDisinfect(pickupable.gameObject);
+				if (!sweep && !disinfect) continue;
+				int cell = TileScan.CellOf(pickupable);
+				if (!TileScan.Seen(cell, worldId)) continue;
+				if (sweep) _boxCells[SweepCells][cell] = 1;
+				if (disinfect) _boxCells[DisinfectCells][cell] = 1;
 			}
-			for (int i = 0; i < BoxTypes.Length; i++) {
-				var type = BoxTypes[i];
-				_boxFloods[i].Run(request, _boxCells[i], (run, cells) => {
-					string target = BoxTarget(type, cells);
-					var order = new Order { Type = type, Target = target };
-					var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-						Grouped(type, target), new ScanKey("order", (int)type.Kind, run.Start));
-					entry.Data = order;
-					into.Add(entry);
-				});
-			}
+		}
+
+		private void OnBoxRun(FloodCluster run, List<int> cells) {
+			var type = _boxType;
+			string target = BoxTarget(type, cells);
+			var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
+				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, run.Start));
+			entry.Data = target;
+			_into.Add(entry);
 		}
 
 		// What a dig or mop run takes, or "mixed"; null for sweep and disinfect.
@@ -120,37 +155,51 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		// ---- build, replace, deconstruct, harvest, uproot ----
 
-		private void ScanSameTypeOrders(ScanRequest request, int worldId, List<ScanEntry> into) {
+		// The building layers hold every piece of every building, so they are
+		// walked once, and each thing on them is asked once for all it carries: a
+		// construction site claims its cell at once, a building marked for
+		// deconstruction is kept for its turn after the replacements, and one
+		// marked for disinfection gives its cell to that box order.
+		private void CollectSameTypeOrders(int worldId) {
 			_sameCells.Clear();
 			_sameObjects.Clear();
 			_sameKeys.Clear();
 			_sameKinds.Clear();
-			foreach (int layer in Orders.BuildingLayers)
-				foreach (var pair in TileScan.Objects(layer, worldId))
-					if (Open(pair.Key) && FlagsOf(pair.Value, Constructable) != 0) Claim(0, pair.Key, pair.Value, worldId);
+			_marked.Clear();
+			foreach (int layer in Orders.BuildingLayers) {
+				bool disinfects = layer == (int)ObjectLayer.Building || layer == (int)ObjectLayer.FoundationTile;
+				int asked = disinfects ? Constructable | Deconstruct | Disinfect : Constructable | Deconstruct;
+				foreach (var pair in TileScan.Objects(layer, worldId)) {
+					int flags = FlagsOf(pair.Value, asked);
+					if ((flags & Constructable) != 0 && Open(pair.Key)) Claim(0, pair.Key, pair.Value, worldId);
+					if ((flags & Deconstruct) != 0) _marked.Add(pair);
+					if ((flags & Disinfect) != 0) _boxCells[DisinfectCells][pair.Key] = 1;
+				}
+			}
 			foreach (int layer in Orders.ReplacementLayers)
 				foreach (var pair in TileScan.Objects(layer, worldId))
 					if (Open(pair.Key) && pair.Value.GetComponent<global::Constructable>() != null) Claim(1, pair.Key, pair.Value, worldId);
-			foreach (int layer in Orders.BuildingLayers)
-				foreach (var pair in TileScan.Objects(layer, worldId))
-					if (Open(pair.Key) && FlagsOf(pair.Value, Deconstruct) != 0) Claim(2, pair.Key, pair.Value, worldId);
+			foreach (var pair in _marked)
+				if (Open(pair.Key)) Claim(2, pair.Key, pair.Value, worldId);
+			_marked.Clear();
 			foreach (var harvest in Components.HarvestDesignatables.Items)
 				if (harvest.MarkedForHarvest) Claim(3, TileScan.CellOf(harvest.gameObject), harvest.gameObject, worldId);
 			foreach (var uproot in Components.Uprootables.Items)
 				if (uproot.IsMarkedForUproot) Claim(4, TileScan.CellOf(uproot.gameObject), uproot.gameObject, worldId);
+		}
 
-			_sameFlood.Run(request, _sameCells, (run, cells) => {
-				var kind = _sameKinds[run.Key - 1];
-				var type = SameTypes[kind.Type];
-				_distinct.Clear();
-				foreach (int cell in cells) _distinct.Add(_sameObjects[cell]);
-				string target = _sameObjects[run.Start].GetComponent<KSelectable>().GetName();
-				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-					Grouped(type, target), new ScanKey("order", (int)type.Kind, run.Start, kind.Prefab));
-				entry.Count = _distinct.Count;
-				entry.Data = new Order { Type = type, Target = target };
-				into.Add(entry);
-			});
+		private void OnSameRun(FloodCluster run, List<int> cells) {
+			var kind = _sameKinds[run.Key - 1];
+			var type = SameTypes[kind.Type];
+			_distinct.Clear();
+			foreach (int cell in cells) _distinct.Add(_sameObjects[cell]);
+			string target = _sameObjects[run.Start].GetComponent<KSelectable>().GetName();
+			var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
+				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, run.Start, kind.Prefab));
+			entry.Count = _distinct.Count;
+			entry.Data = target;
+			_into.Add(entry);
+			_distinct.Clear();
 		}
 
 		// A cell no order of these kinds has taken yet.
@@ -168,35 +217,29 @@ namespace OniAccess.Map.Scanner.Sources {
 			_sameObjects[cell] = go;
 		}
 
-		// What an object on a building layer carries, each read at most once per
-		// object per scan, and only when asked: the walk over the building layers
-		// meets every piece of every building, most of them complete and unmarked.
-		// A complete building is never a construction site, and only a complete
-		// one can be marked for deconstruction.
-		private int FlagsOf(GameObject go, int flag) {
-			_flags.TryGetValue(go, out int packed);
+		// Which of the things asked about an object on a building layer carries,
+		// each read at most once per object per scan, and only when asked: the
+		// walk over the building layers meets every piece of every building, most
+		// of them complete and unmarked. A complete building is never a
+		// construction site, and only a complete one can be marked for
+		// deconstruction.
+		private int FlagsOf(GameObject go, int asked) {
+			int id = go.GetInstanceID();
+			_flags.TryGetValue(id, out int packed);
 			int known = packed >> 8, flags = packed & 0xff;
-			if ((known & flag) == 0) {
-				known |= flag;
-				bool complete = _complete.Contains(go);
-				bool on;
-				switch (flag) {
-					case Constructable:
-						on = !complete && go.GetComponent<global::Constructable>() != null;
-						break;
-					case Deconstruct: {
-						var deconstructable = complete ? go.GetComponent<Deconstructable>() : null;
-						on = deconstructable != null && deconstructable.IsMarkedForDeconstruction();
-						break;
-					}
-					default:
-						on = Orders.IsMarkedForDisinfect(go);
-						break;
+			int unknown = asked & ~known;
+			if (unknown != 0) {
+				bool complete = _complete.Contains(id);
+				if ((unknown & Constructable) != 0 && !complete && go.GetComponent<global::Constructable>() != null)
+					flags |= Constructable;
+				if ((unknown & Deconstruct) != 0 && complete) {
+					var deconstructable = go.GetComponent<Deconstructable>();
+					if (deconstructable != null && deconstructable.IsMarkedForDeconstruction()) flags |= Deconstruct;
 				}
-				if (on) flags |= flag;
-				_flags[go] = (known << 8) | flags;
+				if ((unknown & Disinfect) != 0 && Orders.IsMarkedForDisinfect(go)) flags |= Disinfect;
+				_flags[id] = ((known | unknown) << 8) | flags;
 			}
-			return flags & flag;
+			return flags & asked;
 		}
 
 		// ---- attack, capture, empty pipe ----
@@ -220,8 +263,8 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!TileScan.Seen(cell, worldId)) return;
 			string target = go.GetComponent<KSelectable>().GetName();
 			var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
-				Grouped(type, target), new ScanKey("order", (int)type.Kind, go.GetInstanceID())).At(TileScan.Pos(cell));
-			entry.Data = new Order { Type = type, Target = target };
+				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, go.GetInstanceID())).At(TileScan.Pos(cell));
+			entry.Data = target;
 			into.Add(entry);
 		}
 
@@ -242,21 +285,27 @@ namespace OniAccess.Map.Scanner.Sources {
 		private static string ItemName(OrderType type, string target) =>
 			string.IsNullOrEmpty(target) ? type.Label : string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_LABEL, type.Label, target);
 
+		// An order's entry holds its kind in its key and what it takes as its data.
+		private const string OrderKey = "order";
+
+		private static OrderType TypeOf(ScanEntry entry) => Orders.Of((OrderKind)entry.Key.A);
+
 		public override string FormatName(ScanEntry entry) {
-			var order = (Order)entry.Data;
-			if (entry.Count <= 1) return ItemName(order.Type, order.Target);
-			return string.IsNullOrEmpty(order.Target)
-				? string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_COUNT, entry.Count, order.Type.Label)
-				: string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_LABEL, entry.Count, order.Type.Label, order.Target);
+			var type = TypeOf(entry);
+			string target = (string)entry.Data;
+			if (entry.Count <= 1) return ItemName(type, target);
+			return string.IsNullOrEmpty(target)
+				? string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_COUNT, entry.Count, type.Label)
+				: string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_LABEL, entry.Count, type.Label, target);
 		}
 
 		public override bool Covers(ScanEntry entry, ScanPos position) {
-			var order = (Order)entry.Data;
+			var type = TypeOf(entry);
 			int cell = TileScan.Cell(position);
 			for (int i = 0; i < BoxTypes.Length; i++)
-				if (BoxTypes[i] == order.Type) return _boxFloods[i].ClusterAt(cell) == entry.Tag;
+				if (BoxTypes[i] == type) return _boxFloods[i].ClusterAt(cell) == entry.Tag;
 			for (int i = 0; i < SameTypes.Length; i++)
-				if (SameTypes[i] == order.Type) return _sameFlood.ClusterAt(cell) == entry.Tag;
+				if (SameTypes[i] == type) return _sameFlood.ClusterAt(cell) == entry.Tag;
 			return false;
 		}
 	}

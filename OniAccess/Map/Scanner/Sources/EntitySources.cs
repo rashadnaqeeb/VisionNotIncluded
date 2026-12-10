@@ -19,7 +19,6 @@ namespace OniAccess.Map.Scanner.Sources {
 	internal sealed class BuildingSource: SourceBase {
 		private static BuildingRouter _router;
 		private static readonly HashSet<string> _warned = new HashSet<string>();
-		private readonly List<BuildingComplete> _buildings = new List<BuildingComplete>();
 		private readonly HashSet<GameObject> _seen = new HashSet<GameObject>();
 
 		public override string Name => "buildings";
@@ -34,12 +33,11 @@ namespace OniAccess.Map.Scanner.Sources {
 			_warned.Clear();
 		}
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			if (_router == null) _router = new BuildingRouter();
 			int worldId = TileScan.WorldId;
-			_buildings.Clear();
-			Components.BuildingCompletes.GetWorldItems(_buildings, worldId);
-			foreach (var building in _buildings) {
+			// Every building of the game: those of other worlds fail the test of the cell.
+			foreach (var building in Components.BuildingCompletes.Items) {
 				var def = building.Def;
 				if (def.isKAnimTile || def.isUtility) continue;
 				var (category, subcategory) = _router.Route(def.PrefabID);
@@ -62,8 +60,10 @@ namespace OniAccess.Map.Scanner.Sources {
 				into.Add(ObjectEntry(go, cell, category, subcategory, NameOf(go, def)));
 			}
 
+			ScanProbe.Mark("buildings.list");
 			if (!request.Wants(ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas)) return;
 			ScanGravitasProps(worldId, into);
+			_seen.Clear();
 			ScanMinnowSites(worldId, into);
 		}
 
@@ -111,32 +111,64 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// leaving out what is in storage, duplicants, critters, robots, geyser parts
 	/// and plants still in a planter. Grouped by the game's name; spoken with the
 	/// mod's "Loose" and "Bottled".
+	///
+	/// A packed map has hundreds of thousands of these and every key reads them
+	/// all, so each is read through what the game already holds on the
+	/// pickupable (its prefab id, its selectable, the cell the game keeps it at)
+	/// and nothing is looked up on the object again.
 	/// </summary>
 	internal sealed class DebrisSource: SourceBase {
-		private readonly List<Pickupable> _items = new List<Pickupable>();
+		private const string Kind = "debris";
+		private readonly HashSet<KPrefabID> _planted = new HashSet<KPrefabID>();
+		private readonly DebrisRouter.Memo _kinds = new DebrisRouter.Memo();
 
 		public override string Name => "debris";
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Debris;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
+			const string debris = ScannerTaxonomy.Categories.Debris;
 			int worldId = TileScan.WorldId;
-			_items.Clear();
-			Components.Pickupables.GetWorldItems(_items, worldId);
-			foreach (var pickupable in _items) {
+			bool materials = request.Wants(debris, ScannerTaxonomy.Subcategories.Materials);
+			bool food = request.Wants(debris, ScannerTaxonomy.Subcategories.Food);
+			bool items = request.Wants(debris, ScannerTaxonomy.Subcategories.Items);
+			bool bottles = request.Wants(debris, ScannerTaxonomy.Subcategories.Bottles);
+
+			// Plants in a planter are pickupables too. There are few: found once
+			// here, not asked of every loose thing.
+			_planted.Clear();
+			foreach (var plant in Components.Uprootables.Items)
+				if (plant.GetPlanterStorage != null) _planted.Add(plant.GetComponent<KPrefabID>());
+
+			// Every pickupable of the game: those of other worlds fail the test of the cell.
+			_kinds.Clear();
+			var pickupables = Components.Pickupables.Items;
+			for (int i = 0; i < pickupables.Count; i++) {
+				var pickupable = pickupables[i];
 				if (pickupable.storage != null) continue;
-				var prefab = pickupable.GetComponent<KPrefabID>();
-				if (prefab == null || DebrisRouter.ShouldExclude(prefab)) continue;
-				string subcategory = DebrisRouter.GetSubcategory(prefab);
-				if (!request.Wants(ScannerTaxonomy.Categories.Debris, subcategory)) continue;
-				var go = pickupable.gameObject;
-				int cell = TileScan.CellOf(go);
+				var prefab = pickupable.KPrefabID;
+				if (prefab == null) continue;
+				string subcategory = DebrisRouter.Route(_kinds.Kinds(prefab));
+				if (subcategory == null) continue;
+				if (_planted.Count > 0 && _planted.Contains(prefab)) continue;
+				bool wanted = ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Materials) ? materials
+					: ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Food) ? food
+					: ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Items) ? items
+					: bottles;
+				if (!wanted) continue;
+				int cell = TileScan.CellOf(pickupable);
 				if (!TileScan.Seen(cell, worldId)) continue;
-				into.Add(ObjectEntry(go, cell, ScannerTaxonomy.Categories.Debris, subcategory, go.GetComponent<KSelectable>().GetName()));
+				// Its name is its selectable's, which the game holds on the
+				// clearable it gives every pickupable.
+				var entry = Entry(debris, subcategory, pickupable.Clearable.selectable.GetName(),
+					new ScanKey(Kind, pickupable.GetInstanceID())).At(TileScan.Pos(cell));
+				entry.Data = pickupable;
+				into.Add(entry);
 			}
+			_planted.Clear();
 		}
 
-		public override string FormatName(ScanEntry entry) => DebrisNameHelper.GetDisplayName((GameObject)entry.Data);
+		public override string FormatName(ScanEntry entry) => DebrisNameHelper.GetDisplayName(((Pickupable)entry.Data).gameObject);
 	}
 
 	/// <summary>
@@ -145,73 +177,68 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// farmed plants.
 	/// </summary>
 	internal sealed class LifeSource: SourceBase {
-		private readonly List<MinionIdentity> _minions = new List<MinionIdentity>();
-		private readonly List<Brain> _brains = new List<Brain>();
-		private readonly List<Uprootable> _plants = new List<Uprootable>();
 		private readonly HashSet<GameObject> _robots = new HashSet<GameObject>();
 
 		public override string Name => "life";
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Life;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			const string life = ScannerTaxonomy.Categories.Life;
 
 			if (request.Wants(life, ScannerTaxonomy.Subcategories.Duplicants)) {
-				_minions.Clear();
-				Components.LiveMinionIdentities.GetWorldItems(_minions, worldId);
-				foreach (var identity in _minions)
-					Add(identity.gameObject, worldId, ScannerTaxonomy.Subcategories.Duplicants, into);
+				foreach (var identity in Components.LiveMinionIdentities.Items)
+					Add(identity.gameObject, identity.GetComponent<KPrefabID>(), worldId, ScannerTaxonomy.Subcategories.Duplicants, into);
 			}
 
 			bool robots = request.Wants(life, ScannerTaxonomy.Subcategories.Robots);
 			bool tame = request.Wants(life, ScannerTaxonomy.Subcategories.TameCritters);
 			bool wild = request.Wants(life, ScannerTaxonomy.Subcategories.WildCritters);
 			if (robots || tame || wild) {
-				_brains.Clear();
 				_robots.Clear();
-				Components.Brains.GetWorldItems(_brains, worldId);
-				foreach (var brain in _brains) {
+				foreach (var brain in Components.Brains.Items) {
 					var go = brain.gameObject;
 					var prefab = go.GetComponent<KPrefabID>();
 					if (prefab.HasTag(GameTags.Robot)) {
 						_robots.Add(go);
-						if (robots) Add(go, worldId, ScannerTaxonomy.Subcategories.Robots, into);
+						if (robots) Add(go, prefab, worldId, ScannerTaxonomy.Subcategories.Robots, into);
 						continue;
 					}
-					if (go.GetComponent<CreatureBrain>() == null) continue;
-					bool isWild = LifeRouter.IsWild(go);
+					if (!(brain is CreatureBrain) && go.GetComponent<CreatureBrain>() == null) continue;
+					bool isWild = prefab.HasTag(GameTags.Creatures.Wild);
 					if (isWild ? wild : tame)
-						Add(go, worldId, isWild ? ScannerTaxonomy.Subcategories.WildCritters : ScannerTaxonomy.Subcategories.TameCritters, into);
+						Add(go, prefab, worldId, isWild ? ScannerTaxonomy.Subcategories.WildCritters : ScannerTaxonomy.Subcategories.TameCritters, into);
 				}
 				// Remote workers have no brain: each is found from its dock.
 				if (robots) {
 					foreach (var dock in Components.RemoteWorkerDocks.GetItems(worldId)) {
 						var worker = dock.RemoteWorker;
 						if (worker == null || !_robots.Add(worker.gameObject)) continue;
-						Add(worker.gameObject, worldId, ScannerTaxonomy.Subcategories.Robots, into);
+						Add(worker.gameObject, worker.GetComponent<KPrefabID>(), worldId, ScannerTaxonomy.Subcategories.Robots, into);
 					}
 				}
+				_robots.Clear();
 			}
 
 			bool farm = request.Wants(life, ScannerTaxonomy.Subcategories.FarmPlants);
 			bool wildPlants = request.Wants(life, ScannerTaxonomy.Subcategories.WildPlants);
 			if (farm || wildPlants) {
-				_plants.Clear();
-				Components.Uprootables.GetWorldItems(_plants, worldId);
-				foreach (var plant in _plants) {
+				foreach (var plant in Components.Uprootables.Items) {
 					bool isFarm = LifeRouter.IsFarmPlant(plant);
 					if (!(isFarm ? farm : wildPlants)) continue;
-					Add(plant.gameObject, worldId, isFarm ? ScannerTaxonomy.Subcategories.FarmPlants : ScannerTaxonomy.Subcategories.WildPlants, into);
+					Add(plant.gameObject, plant.GetComponent<KPrefabID>(), worldId,
+						isFarm ? ScannerTaxonomy.Subcategories.FarmPlants : ScannerTaxonomy.Subcategories.WildPlants, into);
 				}
 			}
 		}
 
-		private void Add(GameObject go, int worldId, string subcategory, List<ScanEntry> into) {
+		private void Add(GameObject go, KPrefabID prefab, int worldId, string subcategory, List<ScanEntry> into) {
 			int cell = TileScan.CellOf(go);
 			if (!TileScan.Seen(cell, worldId)) return;
-			string name = DebrisNameHelper.WithBranchSuffix(go, go.GetComponent<KSelectable>().GetName());
+			string name = go.GetComponent<KSelectable>().GetName();
+			// Only a branch of a tree is named as one; the helper looks the prefab id up again.
+			if (prefab != null && prefab.HasTag(GameTags.PlantBranch)) name = DebrisNameHelper.WithBranchSuffix(go, name);
 			into.Add(ObjectEntry(go, cell, ScannerTaxonomy.Categories.Life, subcategory, name));
 		}
 	}

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 
 namespace OniAccess.Map.Scanner.Core {
 	/// <summary>What a scanner key answers: the lines to speak, in order, and what came with them.</summary>
@@ -53,18 +52,26 @@ namespace OniAccess.Map.Scanner.Core {
 	///
 	/// When the thing the player was on is gone, its place in the list is kept:
 	/// the next step goes on from there, and Home says "gone".
+	///
+	/// The list of entries and the lists built from it are kept and filled again
+	/// by the next key (<see cref="SnapBuilder"/>), so a key allocates next to
+	/// nothing. They hold the last key's answer and nothing else: no key reads
+	/// what an earlier one found.
 	/// </summary>
 	public sealed class ScanNav {
 		private readonly ScanTaxonomy _taxonomy;
 		private readonly IScanGeometry _geometry;
 		private readonly IScanHost _host;
 		private readonly List<IScanSource> _sources = new List<IScanSource>();
+		private readonly List<ScanEntry> _entries = new List<ScanEntry>();
+		private readonly List<string> _categoryKeys = new List<string>();
+		private readonly SnapBuilder _builder = new SnapBuilder();
 
 		// Where the player is. The keys find it again in a rebuilt list; the
 		// indexes keep its place when it is gone.
 		private string _category;
 		private string _sub = ScanTaxonomy.All;
-		private string _itemKey;
+		private SnapItemId? _item;
 		private ScanKey? _instanceKey;
 		private ScanPos _instancePos;
 		private int _itemIndex = -1;
@@ -95,27 +102,17 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// ---- for the host, the dev tools and the tests ----
 
-		/// <summary>The list built by the last key.</summary>
+		/// <summary>The list built by the last key, good until the next key; null
+		/// when the last key built none.</summary>
 		public SnapCategory View { get; private set; }
 
 		/// <summary>The category being browsed, or null before the first key.</summary>
 		public string CategoryKey => _category;
 		public string SubcategoryKey => _sub;
-		public string ItemKey => _itemKey;
+		public string ItemKey => _item?.ToString();
 		public ScanKey? InstanceKey => _instanceKey;
 		public bool InSearch => _query != null;
 		public ScanPos Origin => _origin;
-
-		/// <summary>The time each source took on the last key, and how many entries it
-		/// gave; a source scanned more than once (a category key that passed empty
-		/// categories) is listed each time.</summary>
-		public readonly List<SourceTiming> Timings = new List<SourceTiming>();
-
-		public struct SourceTiming {
-			public string Source;
-			public double Milliseconds;
-			public int Entries;
-		}
 
 		/// <summary>Forget where the player is: the next key starts afresh.</summary>
 		public void Reset() {
@@ -130,7 +127,7 @@ namespace OniAccess.Map.Scanner.Core {
 		}
 
 		private void ForgetPlace() {
-			_itemKey = null;
+			_item = null;
 			_instanceKey = null;
 			_itemIndex = -1;
 			_instanceIndex = -1;
@@ -138,7 +135,7 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// The start of every key. Another world: what the player was on is not here.
 		private void Begin() {
-			Timings.Clear();
+			ScanProbe.Begin();
 			int map = _host.MapId;
 			if (map == _mapId) return;
 			_mapId = map;
@@ -163,12 +160,11 @@ namespace OniAccess.Map.Scanner.Core {
 			_hasOrigin = true;
 		}
 
-		private List<string> CategoryKeys(Dictionary<string, ScanCustomDef> custom) {
-			var keys = new List<string>();
-			foreach (var def in _host.CustomCategories()) {
-				custom[def.Key] = def;
-				keys.Add(def.Key);
-			}
+		// The categories in spoken order: the player's own, then the taxonomy's.
+		private List<string> CategoryKeys() {
+			var keys = _categoryKeys;
+			keys.Clear();
+			foreach (var def in _host.CustomCategories()) keys.Add(def.Key);
 			foreach (var def in _taxonomy.Categories) keys.Add(def.Key);
 			return keys;
 		}
@@ -203,33 +199,28 @@ namespace OniAccess.Map.Scanner.Core {
 			return ScanRequest.For(parts);
 		}
 
-		// The parts of the taxonomy a list's things came from.
+		// The parts of the taxonomy the things of the list just built came from.
 		private void RememberParts(SnapCategory view) {
 			_narrowParts.Clear();
-			foreach (var item in view.Subcategories[0].Items) {
-				foreach (var instance in item.Instances) {
-					var part = new KeyValuePair<string, string>(instance.Entry.Category, instance.Entry.Subcategory);
-					if (!_narrowParts.Contains(part)) _narrowParts.Add(part);
-				}
-			}
+			_builder.CopyParts(_narrowParts);
 			_narrowFor = view.Key;
 		}
 
 		// Every needed source's entries; null when one threw.
 		private List<ScanEntry> Gather(ScanRequest request) {
-			var entries = new List<ScanEntry>();
-			var watch = new Stopwatch();
+			var entries = _entries;
+			entries.Clear();
+			ScanProbe.Mark("nav");
 			foreach (var source in _sources) {
 				if (!request.Needs(source)) continue;
 				int before = entries.Count;
-				watch.Restart();
 				try {
 					source.Scan(request, entries);
 				} catch (Exception e) {
 					_host.Error("scanner source " + source.Name + " threw: " + e);
 					return null;
 				}
-				Timings.Add(new SourceTiming { Source = source.Name, Milliseconds = watch.Elapsed.TotalMilliseconds, Entries = entries.Count - before });
+				ScanProbe.Mark(source.Name, entries.Count - before);
 			}
 			return entries;
 		}
@@ -244,25 +235,20 @@ namespace OniAccess.Map.Scanner.Core {
 			if (entries == null) return null;
 			SnapCategory view;
 			if (category == ScanSnap.SearchKey) {
-				view = ScanSnap.Search(_taxonomy, _query, entries, _origin, _geometry);
+				view = _builder.Search(_taxonomy, _query, entries, _origin, _geometry);
 			} else {
 				var custom = FindCustom(category);
 				if (custom != null) {
-					view = ScanSnap.Custom(_taxonomy, custom, entries, _origin, _geometry);
+					view = _builder.Custom(_taxonomy, custom, entries, _origin, _geometry);
 				} else {
 					var def = _taxonomy.Find(category);
-					view = def != null ? ScanSnap.Category(_taxonomy, def, entries, _origin, _geometry) : null;
+					view = def != null ? _builder.Category(_taxonomy, def, entries, _origin, _geometry) : null;
 				}
 			}
-			View = view ?? Empty(category);
+			View = view ?? _builder.Empty(category, _taxonomy.AllLabel, _origin);
 			if (request.IsEverything) RememberParts(View);
+			ScanProbe.Mark("snapshot");
 			return View;
-		}
-
-		private SnapCategory Empty(string category) {
-			var view = new SnapCategory { Key = category, Label = () => category, Origin = _origin };
-			view.Subcategories.Add(new SnapSubcategory { Key = ScanTaxonomy.All, Label = _taxonomy.AllLabel });
-			return view;
 		}
 
 		private SnapSubcategory CurrentSub(SnapCategory view) {
@@ -270,10 +256,11 @@ namespace OniAccess.Map.Scanner.Core {
 			return index >= 0 ? view.Subcategories[index] : null;
 		}
 
-		private static int IndexOfItem(SnapSubcategory sub, string key) {
-			if (key == null) return -1;
+		private static int IndexOfItem(SnapSubcategory sub, SnapItemId? id) {
+			if (id == null) return -1;
+			var wanted = id.Value;
 			for (int i = 0; i < sub.Items.Count; i++)
-				if (sub.Items[i].Key == key) return i;
+				if (sub.Items[i].Id.Equals(wanted)) return i;
 			return -1;
 		}
 
@@ -282,10 +269,11 @@ namespace OniAccess.Map.Scanner.Core {
 		private int IndexOfInstance(SnapItem item) {
 			if (_instanceKey == null) return -1;
 			var key = _instanceKey.Value;
-			for (int i = 0; i < item.Instances.Count; i++)
-				if (item.Instances[i].Entry.Key == key) return i;
-			for (int i = 0; i < item.Instances.Count; i++) {
-				var entry = item.Instances[i].Entry;
+			var instances = item.Instances;
+			for (int i = 0; i < instances.Count; i++)
+				if (instances[i].Entry.Key == key) return i;
+			for (int i = 0; i < instances.Count; i++) {
+				var entry = instances[i].Entry;
 				if (entry.Source != null && entry.Source.Covers(entry, _instancePos)) return i;
 			}
 			return -1;
@@ -294,10 +282,10 @@ namespace OniAccess.Map.Scanner.Core {
 		// ---- speech ----
 
 		private string EntryLine(SnapItem item, int index, ScanPos reference) {
-			var entry = item.Instances[index].Entry;
+			var entry = item.EntryAt(index);
 			string distance = reference == entry.Position ? "" : _geometry.Direction(reference, entry.Position);
 			return AnnouncementFormatter.FormatInstance(NameOf(entry), distance, entry.Source?.FormatDetail(entry),
-				index + 1, item.Instances.Count);
+				index + 1, item.Count);
 		}
 
 		private static string NameOf(ScanEntry entry) {
@@ -310,21 +298,24 @@ namespace OniAccess.Map.Scanner.Core {
 		// Land on an instance: remember it, and for a cycle key, move the cursor
 		// there with auto-move and give the moment for the direction earcon.
 		private ScanAnswer Land(ScanAnswer answer, SnapItem item, int itemIndex, int instanceIndex, bool cycle) {
-			var entry = item.Instances[instanceIndex].Entry;
-			_itemKey = item.Key;
+			var entry = item.EntryAt(instanceIndex);
+			_item = item.Id;
 			_itemIndex = itemIndex;
 			_instanceKey = entry.Key;
 			_instanceIndex = instanceIndex;
 			_instancePos = entry.Position;
 			var reference = Reference(fromCursor: false);
 			answer.Entry = entry;
+			ScanProbe.Mark("find");
 			answer.Say(EntryLine(item, instanceIndex, reference));
+			ScanProbe.Mark("line");
 			if (cycle) {
 				if (_host.AutoMove) {
 					_autoMovedTo = entry.Position;
 					_host.MoveTo(entry.Position);
 				}
 				_host.Landed(reference, entry.Position);
+				ScanProbe.Mark("host");
 			}
 			return answer;
 		}
@@ -389,8 +380,7 @@ namespace OniAccess.Map.Scanner.Core {
 		// player has chosen any. Its name is said first, since the player did not.
 		private SnapCategory EnsureCategory(ScanAnswer answer) {
 			if (_category != null) return null;
-			var custom = new Dictionary<string, ScanCustomDef>();
-			var keys = CategoryKeys(custom);
+			var keys = CategoryKeys();
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, -1, 1, i => {
 				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false, narrow: false);
@@ -426,8 +416,7 @@ namespace OniAccess.Map.Scanner.Core {
 				_preSearchCategory = null;
 			}
 			ResortFromCursor();
-			var custom = new Dictionary<string, ScanCustomDef>();
-			var keys = CategoryKeys(custom);
+			var keys = CategoryKeys();
 			int start = _category != null ? keys.IndexOf(_category) : -1;
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, start, direction, i => {
@@ -483,11 +472,11 @@ namespace OniAccess.Map.Scanner.Core {
 			var sub = CurrentSub(view);
 			if (sub == null || sub.Items.Count == 0) return NoResults(answer);
 			int count = sub.Items.Count;
-			int index = IndexOfItem(sub, _itemKey);
+			int index = IndexOfItem(sub, _item);
 			bool wrapped = false;
 			if (index >= 0) {
 				index = Wrap(index, count, direction, ref wrapped);
-			} else if (_itemKey != null) {
+			} else if (_item != null) {
 				// Gone: step from its place, to its neighbour in that direction.
 				index = Wrap(Math.Min(_itemIndex, count) - (direction > 0 ? 1 : 0), count, direction, ref wrapped);
 			} else {
@@ -510,12 +499,12 @@ namespace OniAccess.Map.Scanner.Core {
 			if (view == null) return Failed(answer);
 			var sub = CurrentSub(view);
 			if (sub == null || sub.Items.Count == 0) return NoResults(answer);
-			if (_itemKey == null) {
+			if (_item == null) {
 				int first = direction > 0 ? 0 : sub.Items.Count - 1;
 				var firstItem = sub.Items[first];
-				return Land(answer, firstItem, first, direction > 0 ? 0 : firstItem.Instances.Count - 1, cycle: true);
+				return Land(answer, firstItem, first, direction > 0 ? 0 : firstItem.Count - 1, cycle: true);
 			}
-			int itemIndex = IndexOfItem(sub, _itemKey);
+			int itemIndex = IndexOfItem(sub, _item);
 			bool wrapped = false;
 			if (itemIndex < 0) {
 				// The item is gone: on to its neighbour's nearest, as the item key would.
@@ -524,7 +513,7 @@ namespace OniAccess.Map.Scanner.Core {
 				return Land(answer, sub.Items[next], next, 0, cycle: true);
 			}
 			var item = sub.Items[itemIndex];
-			int count = item.Instances.Count;
+			int count = item.Count;
 			int index = IndexOfInstance(item);
 			if (index >= 0)
 				index = Wrap(index, count, direction, ref wrapped);
@@ -542,17 +531,17 @@ namespace OniAccess.Map.Scanner.Core {
 		public ScanAnswer Current() {
 			var answer = new ScanAnswer();
 			Begin();
-			if (_category == null || _itemKey == null) return NoResults(answer);
+			if (_category == null || _item == null) return NoResults(answer);
 			EnsureOrigin();
 			var view = Build(_category, _sub, fromCursor: true, narrow: true);
 			if (view == null) return Failed(answer);
 			var sub = CurrentSub(view);
-			int itemIndex = sub != null ? IndexOfItem(sub, _itemKey) : -1;
+			int itemIndex = sub != null ? IndexOfItem(sub, _item) : -1;
 			if (itemIndex < 0) return Gone(answer);
 			var item = sub.Items[itemIndex];
 			int index = IndexOfInstance(item);
 			if (index < 0) return Gone(answer);
-			var entry = item.Instances[index].Entry;
+			var entry = item.EntryAt(index);
 			_itemIndex = itemIndex;
 			_instanceIndex = index;
 			_instanceKey = entry.Key;
@@ -603,8 +592,11 @@ namespace OniAccess.Map.Scanner.Core {
 				_hasOrigin = savedHas;
 				return Failed(answer);
 			}
-			var view = ScanSnap.Search(_taxonomy, query, entries, _origin, _geometry);
+			var view = _builder.Search(_taxonomy, query, entries, _origin, _geometry);
+			ScanProbe.Mark("snapshot");
 			if (view == null) {
+				// The lists of the key before were given up for this search's.
+				View = null;
 				_origin = savedOrigin;
 				_hasOrigin = savedHas;
 				return answer.Refuse(string.Format(Text(STRINGS.ONIACCESS.SEARCH.NO_MATCH), query));

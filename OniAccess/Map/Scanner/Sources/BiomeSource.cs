@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
@@ -12,20 +13,38 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// </summary>
 	internal sealed class BiomeSource: SourceBase {
 		private readonly GridFlood _flood = new GridFlood();
+		private readonly Action<FloodCluster> _onRun;
+		private List<ScanEntry> _into;
+
+		public BiomeSource() {
+			_onRun = OnRun;
+		}
 
 		public override string Name => "biomes";
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes)) return;
 			var zones = World.Instance.zoneRenderData;
-			_flood.Run(request, cell => (int)zones.GetSubWorldZoneType(cell) + 1, null, run => {
-				var zone = (SubWorld.ZoneType)(run.Key - 1);
-				var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes,
-					NameOf(zone), new ScanKey("biome", run.Key, run.Start));
-				into.Add(entry);
-			});
+			int worldId = TileScan.WorldId;
+			int width = Grid.WidthInCells;
+			var keys = _flood.Begin(out int x0, out int y0, out int x1, out int y1);
+			for (int y = y0; y < y1; y++) {
+				int cell = y * width + x0;
+				for (int x = x0; x < x1; x++, cell++)
+					keys[cell] = TileScan.Seen(cell, worldId) ? (int)zones.GetSubWorldZoneType(cell) + 1 : 0;
+			}
+			ScanProbe.Mark("biomes.keys");
+			_into = into;
+			_flood.Flood(request, _onRun);
+			_into = null;
+		}
+
+		private void OnRun(FloodCluster run) {
+			var zone = (SubWorld.ZoneType)(run.Key - 1);
+			_into.Add(RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes,
+				NameOf(zone), new ScanKey("biome", run.Key, run.Start)));
 		}
 
 		private static string NameOf(SubWorld.ZoneType zone) =>
