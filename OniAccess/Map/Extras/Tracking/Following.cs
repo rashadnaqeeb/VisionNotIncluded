@@ -21,9 +21,6 @@ namespace OniAccess.Map.Extras {
 		// The object the listeners are on, and whether the mod asked for it.
 		private static GameObject _target;
 		private static GameObject _requested;
-		// The errand last said: the game can begin the same chore again, which
-		// is not news. Another chore of the same kind (the next tile to dig) is.
-		private static Chore _lastChore;
 		private static bool _isDuplicant;
 		private static readonly Action<StatusItemGroup.Entry, StatusItemCategory> OnStatusAdded = StatusAdded;
 		private static readonly Action<StatusItemGroup.Entry, bool> OnStatusRemoved = StatusRemoved;
@@ -83,7 +80,6 @@ namespace OniAccess.Map.Extras {
 
 		private static void Attach(GameObject target) {
 			_target = target;
-			_lastChore = null;
 			_isDuplicant = target.GetComponent<MinionIdentity>() != null;
 			var group = target.GetComponent<KSelectable>().GetStatusItemGroup();
 			group.OnAddStatusItem += OnStatusAdded;
@@ -141,12 +137,7 @@ namespace OniAccess.Map.Extras {
 
 		private static void ErrandBegun(object data) {
 			try {
-				// Every errand begun is said, as 1.8.2 did ("idle" when there is
-				// none), except the same chore beginning again.
-				var driver = _target.GetComponent<ChoreDriver>();
-				var chore = driver == null ? null : driver.GetCurrentChore();
-				if (chore != null && chore == _lastChore) return;
-				_lastChore = chore;
+				// Every errand begun is said, as 1.8.2 did ("idle" when there is none).
 				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target), Place());
 			} catch (Exception e) {
 				Log.Error("Following: the new errand of " + _target + " could not be announced: " + e);
@@ -167,7 +158,6 @@ namespace OniAccess.Map.Extras {
 		internal static void Reset() {
 			Detach();
 			_requested = null;
-			_lastChore = null;
 		}
 	}
 }
