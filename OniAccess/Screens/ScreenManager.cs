@@ -50,10 +50,22 @@ namespace OniAccess.Screens {
 		public static bool Regained { get; private set; }
 
 		/// <summary>True while focus is coming back to a screen after a screen over
-		/// it left, and a key was answered in words since then: the player closed
-		/// that screen with a key and has heard what the key did. The screen's name
-		/// would only follow that answer, so it is not said.</summary>
+		/// it left, and the key that closed that screen was answered in words since
+		/// then, or its handler promised that it will be (<see cref="PromiseAnswer"/>).
+		/// The player asked to go there and hears what the key did; the screen's
+		/// name is not said.</summary>
 		public static bool AnsweredWhileAway { get; private set; }
+
+		/// <summary>Say that the key now closing a screen will be answered in words,
+		/// though perhaps not at once: picking a world from a list closes the list
+		/// now, and the cursor's readout on the new world comes when the game has
+		/// switched. The screen that regains focus then does not say its name, which
+		/// would otherwise be spoken first, in the wait. Call it from the handler
+		/// that closes the screen. It holds for the focus change that follows and
+		/// lapses if none does.</summary>
+		public static void PromiseAnswer() => _answerPromisedUntil = _tick + GapTicks + 2;
+
+		private static int _answerPromisedUntil;
 
 		// The screens that have had the focus since they came onto the stack.
 		private static readonly HashSet<Screen> _hadFocus = new HashSet<Screen>();
@@ -473,7 +485,8 @@ namespace OniAccess.Screens {
 				return;
 			}
 			_gapUntil = _tick; // focus has settled
-			AnsweredWhileAway = _holding && Speech.Tts.KeyAnswers != _answersAtHold;
+			AnsweredWhileAway = (_holding && Speech.Tts.KeyAnswers != _answersAtHold) || _tick <= _answerPromisedUntil;
+			_answerPromisedUntil = 0;
 			_holding = false;
 			var prev = _focused ?? _heldFrom;
 			_heldFrom = null;
@@ -557,6 +570,7 @@ namespace OniAccess.Screens {
 			_fresh.Clear();
 			_heldFrom = null;
 			_holding = false;
+			_answerPromisedUntil = 0;
 			AnsweredWhileAway = false;
 			_answersSeen = Speech.Tts.KeyAnswers;
 			_tick = 0;

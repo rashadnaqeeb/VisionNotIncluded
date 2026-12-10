@@ -115,6 +115,48 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void TheMarksAndDigitsInANameJoinASearchButDoNotStartOne() {
+			Open(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("top"), Line("top"));
+					b.AddItem(Id("minimum"), Line("Minimum"));
+					b.AddItem(Id("pod"), Line("Mini-Pod"));
+					b.AddItem(Id("teapot"), Line("Russell's Teapot"));
+					b.AddItem(Id("b824"), Line("Journal B824"));
+				},
+			});
+			// With no search under way these are not the search's.
+			_nav.Type("-");
+			_nav.Type("8");
+			Assert.Equal("top", _nav.At);
+			Assert.Empty(_nav.Take());
+
+			foreach (char c in "mini-") _nav.Type(c.ToString());
+			Assert.Equal("pod", _nav.At);
+			_nav.Press("ui.back");
+			foreach (char c in "russell's") _nav.Type(c.ToString());
+			Assert.Equal("teapot", _nav.At);
+			_nav.Press("ui.back");
+			foreach (char c in "b82") _nav.Type(c.ToString());
+			Assert.Equal("b824", _nav.At);
+			Assert.Empty(_nav.Errors);
+		}
+
+		[Theory]
+		[InlineData('-', true)]
+		[InlineData('\'', true)]
+		[InlineData('\u2019', true)] // a typographic apostrophe
+		[InlineData('&', true)]
+		[InlineData('.', true)]
+		[InlineData('7', true)]
+		[InlineData(' ', true)]
+		[InlineData('\t', false)]
+		[InlineData('\b', false)]
+		public void WhatJoinsASearch(char c, bool joins) {
+			Assert.Equal(joins, GraphNavigator.JoinsSearch(c));
+		}
+
+		[Fact]
 		public void ALetterThatMatchesNothingSaysSoAndFocusStays() {
 			Open(new TestScreen { Content = Goods });
 			_nav.Type("c");

@@ -194,6 +194,9 @@ namespace OniAccess.Map.Cursor {
 			_pendingWorldId = worldId;
 			_pendingCell = cell;
 			_pendingCause = cause;
+			// The readout comes when the world has arrived. If the caller is
+			// closing a screen to get there, the map does not say its name first.
+			Screens.ScreenManager.PromiseAnswer();
 		}
 
 		// The one writer of the cell.

@@ -296,6 +296,16 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - For S7, from S3: Select Destination and the flight utility's Select Target call `ClusterMapScreen.ShowInSelectDestinationMode` (focus must return to the pressing line after the pick); the Command Capsule and Telescope starmap buttons toggle the base game starmap; the asteroid view button switches world and closes menus; Rover and Trailblazer Deploy start `PlaceTool` for the lander (M1 too).
 - After S3 merges: K3 folds three Pixel Pack colours into `ColorNameUtil` and S3's `Sections/PixelPackColors.cs` goes.
 - For S4, from E1's run: `MessageDialogFrame` opened from a notification has no reader, and the map keys stay live under it, so Escape opens the pause menu.
+- M2 merged (2026-12-10, `rewrite` a1dd12dc, 835 tests): the action menu on Tab, the pickers, placement that reports what the game did, rectangles, utility lines, ports, the support range section. Not tested: copying a selected building (the game's copy key does nothing under the exclusive details screen; sent to K2), sandbox instant-build tile replacement.
+  - After M1 merges: fold M2's `BuildRectangles` with M1's rectangle selection. For D1: now unused `MATERIAL_SLOT(_INSUFFICIENT)`, `FACADE_FMT`, `FACADE_DEFAULT`.
+  - Sent on: type-ahead dropping hyphens (K1). The bridge middle cell's wording is 1.8.2's own; left.
+- Merged since: K1's control identities; F1's `ScreenManager.PromiseAnswer` and K3's use of it on the world list.
+- Started: S4 (front end) and A1 (audio). Still to start: S6, then S7 after M3, then X1.
+- A1's wiring, to add when M3 and M4 are in `rewrite` (tell A1 at each merge): `TileScanner.Landed += ScannerDirectionEarcon.Play;` and `Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;` in `AudioRegistration.Start`. The follow earcon needs no hook.
+- Held: K1's 321104ba (digits and punctuation join a running type-ahead search) until F1 adds the rule that a live bare-key mod action wins and stays out of the search.
+- Merged since M2: K2's copy-building key (Ctrl+B on the details screen), F1's rule that a bound bare key acts and stays out of type-ahead, K1's type-ahead taking digits and punctuation (`rewrite` bcb5cfec, 852 tests).
+- S3's first T1 pass: most sections pass. Sent on: a press that changes the focused line's label speaks nothing (K1); the return after Build in the module picker, an extra "INFORMATION", Up wrapping inside an open category (K2).
+- More for S7, from S3: Escape in the cluster map's destination mode also closed the details screen and said "Colony View" with the map still open; the base game starmap opened from Show Starmap and the telescope has no mod screen yet.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -312,5 +322,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - M4 map extras: `mcp:launch:78ee06c6bfa96334d4a35aebd1d4a59ed8d79469c37cb6da842b3f4f474a9c2f` (branch `rewrite-m4`)
   - S2 side screens two: `mcp:launch:f772c1f35908113302b03853624eb479f63f6a9b536178453ec1909063846c71` (branch `rewrite-s2`)
   - S3 side screens three: `mcp:launch:4c13fcff01f37f5e9746ec0b182c177bf12cdb749a88c4436c0b0b358bbb8d8b` (branch `rewrite-s3`)
+  - S4 front end: `mcp:launch:6c5d4636bd1303067d3d7d29f2e33175264a50e1d3944db97b52563d22162843` (branch `rewrite-s4`)
+  - A1 audio: `mcp:launch:d09163d7ac1a7cdf2c8919a103c69e2a851ae038c3d5c6334684455eb3d55352` (branch `rewrite-a1`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.

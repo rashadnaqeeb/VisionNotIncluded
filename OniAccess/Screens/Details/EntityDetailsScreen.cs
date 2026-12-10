@@ -384,5 +384,21 @@ namespace OniAccess.Screens.Details {
 			}
 			Press.Click(button);
 		}
+
+		// ---- copy building ----
+
+		/// <summary>Press the build menu's Copy button, which the game gives the
+		/// shortcut <c>Action.CopyBuilding</c>: the game starts placing a copy of
+		/// the selected building, with its material and facade. The build tool
+		/// takes over and the game hides this screen, which says nothing as it goes.</summary>
+		internal void CopyBuilding() {
+			var button = ActionsTab.CopyBuildingButton(View);
+			if (button == null) {
+				Press.Refused();
+				Tts.Speak(STRINGS.ONIACCESS.DETAILS.COPY_BUILDING_UNAVAILABLE, SpeechKind.KeyAnswer);
+				return;
+			}
+			Press.Click(button);
+		}
 	}
 }

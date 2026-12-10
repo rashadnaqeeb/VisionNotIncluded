@@ -10,7 +10,8 @@ using UnityEngine;
 namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// The actions tab: the game's user menu for the selected thing, in the
-	/// game's order, then the priority control the user menu holds, then the
+	/// game's order, then the priority control the user menu holds, the build
+	/// menu's Copy button for a building it can copy, then the
 	/// title bar's buttons (the database entry, the resource pin and rename)
 	/// while the game shows them.
 	///
@@ -35,7 +36,33 @@ namespace OniAccess.Screens.Details {
 			var menu = Menu();
 			DeclareMenuButtons(w, menu, view);
 			DeclarePriority(w, menu, view);
+			DeclareCopyBuilding(w, view);
 			DeclareTitleButtons(w, view);
+		}
+
+		// ---- copy building ----
+
+		/// <summary>
+		/// The build menu's Copy button, while it would copy the selected thing:
+		/// the game offers it for the building selected last that the build menu
+		/// can build (<c>PlanScreen.RefreshCopyBuildingButton</c>), and keeps
+		/// offering that building after something else is selected. Null when the
+		/// selected thing is not that building, or the game does not show the button.
+		/// </summary>
+		internal static MultiToggle CopyBuildingButton(DetailsScreen view) {
+			var plan = PlanScreen.Instance;
+			var building = view.target.GetComponent<Building>();
+			if (building == null || plan.lastSelectedBuilding != building) return null;
+			var button = plan.copyBuildingButton.GetComponent<MultiToggle>();
+			return Press.Shown(button) ? button : null;
+		}
+
+		// The button is a picture: its name is the game's word for it, and its
+		// tooltip says what it does.
+		private static void DeclareCopyBuilding(TabWriter w, DetailsScreen view) {
+			var button = CopyBuildingButton(view);
+			if (button == null) return;
+			w.Line(ControlNodes.Id(button), ControlNodes.Button(button, label: () => global::STRINGS.UI.COPY_BUILDING));
 		}
 
 		/// <summary>The live button of the user menu's Copy Settings, which the game
