@@ -57,13 +57,13 @@ namespace OniAccess.Map.Extras {
 				default: next = screen.fastButton; break;
 			}
 			KeyPressed();
-			Press.Click(next);
+			if (!Press.Click(next)) Log.Error("GameStateMonitor: the game's speed button could not be pressed");
 		}
 
 		// The red alert button beside the colony's meters, for the world looked at.
 		private static void ToggleRedAlert() {
 			KeyPressed();
-			Press.Click(MeterScreen.Instance.RedAlertButton);
+			if (!Press.Click(MeterScreen.Instance.RedAlertButton)) Log.Error("GameStateMonitor: the red alert button could not be pressed");
 		}
 
 		/// <summary>Every frame while a game is loaded.</summary>

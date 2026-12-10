@@ -21,9 +21,9 @@ namespace OniAccess.Map.Extras {
 		// The object the listeners are on, and whether the mod asked for it.
 		private static GameObject _target;
 		private static GameObject _requested;
-		// The errand last said: the game begins the same errand again as it
-		// steps through it, which is not news.
-		private static string _lastErrand;
+		// The errand last said: the game can begin the same chore again, which
+		// is not news. Another chore of the same kind (the next tile to dig) is.
+		private static Chore _lastChore;
 		private static bool _isDuplicant;
 		private static readonly Action<StatusItemGroup.Entry, StatusItemCategory> OnStatusAdded = StatusAdded;
 		private static readonly Action<StatusItemGroup.Entry, bool> OnStatusRemoved = StatusRemoved;
@@ -46,7 +46,8 @@ namespace OniAccess.Map.Extras {
 			if (camera.followTarget == target.transform) return; // the button would turn it off
 			var button = FollowCamButton(target);
 			if (button != null) {
-				Press.Click(button);
+				if (!Press.Click(button))
+					Log.Error("Following: the Follow Cam button of " + target + " could not be pressed");
 				return;
 			}
 			// CameraController.SetFollowTarget is an allowed direct call: the
@@ -82,7 +83,7 @@ namespace OniAccess.Map.Extras {
 
 		private static void Attach(GameObject target) {
 			_target = target;
-			_lastErrand = null;
+			_lastChore = null;
 			_isDuplicant = target.GetComponent<MinionIdentity>() != null;
 			var group = target.GetComponent<KSelectable>().GetStatusItemGroup();
 			group.OnAddStatusItem += OnStatusAdded;
@@ -142,13 +143,10 @@ namespace OniAccess.Map.Extras {
 			try {
 				// No errand: the game's own Idle status says so.
 				var driver = _target.GetComponent<ChoreDriver>();
-				if (driver == null || driver.GetCurrentChore() == null) return;
-				// Without its progress: an errand just begun is at nothing, and the
-				// same errand begun again would read as another.
-				string errand = TrackedLines.Errand(_target, progress: false);
-				if (errand == _lastErrand) return;
-				_lastErrand = errand;
-				EventDispatcher.Raise(ExtrasEvents.FollowErrand, errand, Place());
+				var chore = driver == null ? null : driver.GetCurrentChore();
+				if (chore == null || chore == _lastChore) return;
+				_lastChore = chore;
+				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target), Place());
 			} catch (Exception e) {
 				Log.Error("Following: the new errand of " + _target + " could not be announced: " + e);
 			}
@@ -168,6 +166,7 @@ namespace OniAccess.Map.Extras {
 		internal static void Reset() {
 			Detach();
 			_requested = null;
+			_lastChore = null;
 		}
 	}
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor;
 
 namespace OniAccess.Map.Extras.AreaScan {
@@ -33,7 +34,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 				string name = ElementLoader.FindElementByHash(SimHashes.Oxygen).name;
 				tokens.Add(string.Format(
 					STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_MASS_PCT,
-					name, 0, AreaScanUtil.FormatMass(0f)));
+					name, 0, ElementFormat.FormatGlanceMass(0f)));
 			}
 
 			return string.Join(", ", tokens);
@@ -45,7 +46,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			tokens.Add(string.Format(
 				STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_MASS_PCT,
 				name, AreaScanUtil.Percent(masses.Count, totalCells),
-				AreaScanUtil.FormatMass(AreaScanUtil.Median(masses))));
+				ElementFormat.FormatGlanceMass(AreaScanUtil.Median(masses))));
 		}
 	}
 }

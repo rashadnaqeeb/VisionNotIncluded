@@ -12,3 +12,4 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.DISINFECT_SETTINGS.THRESHOLD_INPUT	the disinfect threshold's slider and number field are one line now, named by the game's own "Disinfect At:"
