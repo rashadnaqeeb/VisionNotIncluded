@@ -90,6 +90,9 @@ namespace OniAccess.Map.Tools {
 		private static ToolMode Make(InterfaceTool tool) {
 			if (tool is SelectTool) return null;
 			if (SandboxMode.Handles(tool)) return new SandboxMode(tool);
+			// The place tool turns itself off after placing and stays the active
+			// tool until the game's callback moves on (PlaceTool.OnDragTool).
+			if (tool is PlaceTool place && !place.active) return null;
 			if (tool is CopySettingsTool || tool is MoveToLocationTool || tool is PlaceTool) return new ArmedToolMode(tool);
 			if (tool is BuildTool || tool is BaseUtilityBuildTool) return null;
 			if (tool is DragTool drag) return new DragToolMode(drag);
@@ -124,7 +127,12 @@ namespace OniAccess.Map.Tools {
 			mode.Stopped();
 			if (cancelled) {
 				if (!mode.GameSoundsOnCancel) MapInput.PlaySound("Tile_Cancel");
-				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
+				// A menu that turned the tool off as it opened (the action menu on
+				// Tab) is the answer to that key; "canceled" would cut it off.
+				var focused = ScreenManager.Focused;
+				bool menuOver = focused != null && focused.Exclusive && !(focused is FilterMenuScreen)
+					&& !(focused is SandboxParametersScreen) && !(focused is SandboxSelectorScreen);
+				if (!menuOver) Tts.Speak(STRINGS.ONIACCESS.TOOLS.CANCELED, SpeechKind.KeyAnswer);
 			}
 			MapOverlay.QueueNext();
 		}
@@ -145,6 +153,16 @@ namespace OniAccess.Map.Tools {
 			MapOverlay.QueueNext();
 			ToolMenu.Instance.ClearSelection();
 			if (!(PlayerController.Instance.ActiveTool is SelectTool)) SelectTool.Instance.Activate();
+		}
+
+		/// <summary>The tool has finished by itself after the mode's last line
+		/// (the place tool after placing): the mode ends and the game is left as it is.</summary>
+		public static void Finished() {
+			var mode = Current;
+			if (mode == null) return;
+			Current = null;
+			mode.Stopped();
+			MapOverlay.QueueNext();
 		}
 
 		/// <summary>The next time this tool turns on, its mode is picked before
