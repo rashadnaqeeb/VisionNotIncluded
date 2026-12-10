@@ -167,7 +167,7 @@ namespace OniAccess.UI.Graph {
 				if (string.IsNullOrEmpty(t)) continue;
 				if (anns[i].Kind == AnnouncementKinds.Tooltip) {
 					// Only what the tooltip adds to the line.
-					t = NovelTooltip(own.ToString(), t, ", ");
+					t = NovelTooltip(own.ToString(), t);
 					if (string.IsNullOrEmpty(t)) continue;
 				} else if (IsOwnText(anns[i].Kind)) {
 					if (own.Length > 0) own.Append(", ");
@@ -237,24 +237,41 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>
 		/// A tooltip as far as it adds to the control's own text. The tooltip is taken sentence by
-		/// sentence (a line of its own is a sentence); a sentence that is the whole of <paramref name="own"/>, or one of its
-		/// comma-separated parts, is left out (a storage row's tooltip starts with the item's
-		/// name, which the row has just said). What is left is joined with
-		/// <paramref name="separator"/>: a comma for speech, a full stop where each sentence is
-		/// to be a line of its own. Null when nothing is left.
+		/// sentence (a line of its own is a sentence); a sentence that is the whole of
+		/// <paramref name="own"/>, or one of its comma-separated parts, is left out (a storage
+		/// row's tooltip starts with the item's name, which the row has just said). What is left
+		/// is the game's own text, each sentence still ending where it ended: after a full stop a
+		/// full stop and a space, after a line break a line break, which the speech filter makes
+		/// a pause, or reads on through before a lower-case letter as it does anywhere. The last
+		/// sentence loses its full stop. Null when nothing is left.
 		///
 		/// Texts are compared as they will be spoken (<see cref="SpokenForm"/>), without regard to
-		/// case and without the pauses the speech filter makes of line breaks; what is returned is the game's own text, less the full stop that ended each
-		/// sentence.
+		/// case and without the pauses the speech filter makes of line breaks.
 		/// </summary>
-		public static string NovelTooltip(string own, string tooltip, string separator) {
+		public static string NovelTooltip(string own, string tooltip) {
 			if (string.IsNullOrEmpty(tooltip)) return null;
 			string ownSpoken = Comparable(own ?? "");
 			// The tooltip as a whole says what the control says.
 			if (ownSpoken.Length > 0 && string.Equals(Comparable(tooltip), ownSpoken, StringComparison.OrdinalIgnoreCase)) return null;
 			var said = Spoken(own ?? "").Split(SegmentBreak, StringSplitOptions.None);
 			StringBuilder novel = null;
-			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
+			int at = 0;
+			string endedBy = null; // the break that ended the sentence before this one
+			while (at <= tooltip.Length) {
+				int end = tooltip.Length;
+				string breakHere = null;
+				foreach (string mark in SentenceBreak) {
+					int i = tooltip.IndexOf(mark, at, StringComparison.Ordinal);
+					if (i >= 0 && i < end) {
+						end = i;
+						breakHere = mark;
+					}
+				}
+				string sentence = tooltip.Substring(at, end - at);
+				string before = endedBy;
+				endedBy = breakHere;
+				at = breakHere == null ? tooltip.Length + 1 : end + breakHere.Length;
+
 				string kept = (LineForm != null ? LineForm(sentence) : sentence).Trim().TrimEnd('.', ' ');
 				string spoken = Comparable(kept);
 				if (spoken.Length == 0) continue;
@@ -264,7 +281,7 @@ namespace OniAccess.UI.Graph {
 					if (string.Equals(spoken, Comparable(part), StringComparison.OrdinalIgnoreCase)) { repeats = true; break; }
 				if (repeats) continue;
 				if (novel == null) novel = new StringBuilder();
-				else novel.Append(separator);
+				else novel.Append(before == ". " ? ". " : "\n");
 				novel.Append(kept);
 			}
 			return novel?.ToString();

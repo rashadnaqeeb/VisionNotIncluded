@@ -877,7 +877,7 @@ namespace OniAccess.UI {
 				if (string.IsNullOrEmpty(text)) continue;
 				if (part.Kind == AnnouncementKinds.Tooltip) {
 					// Each sentence the tooltip adds becomes a line of its own.
-					text = GraphAnnouncer.NovelTooltip(own.ToString(), text, ". ");
+					text = GraphAnnouncer.NovelTooltip(own.ToString(), text);
 					if (string.IsNullOrEmpty(text)) continue;
 				} else if (GraphAnnouncer.IsOwnText(part.Kind)) {
 					if (own.Length > 0) own.Append(", ");

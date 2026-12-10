@@ -10,10 +10,12 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The nodes as deep as the focused one, in every group: the level the player is
 		/// on. From the header of a group that stands open, the lines inside that group as well,
-		/// ahead of the header's own level.</summary>
+		/// ahead of the header's own level. The lines inside a group on the level that is marked
+		/// <see cref="NodeVtable.SearchInside"/> count as on the level, open or closed.</summary>
 		CurrentLevel,
 
-		/// <summary>The top level of the stop, however deep the focus is.</summary>
+		/// <summary>The top level of the stop, however deep the focus is, with the lines inside a
+		/// top-level group marked <see cref="NodeVtable.SearchInside"/>.</summary>
 		Roots,
 	}
 
@@ -93,7 +95,9 @@ namespace OniAccess.UI.Graph {
 			// On the level the player is on, from the header of a group that stands open: the
 			// lines inside that group come first. The player opened it to get at them, and the
 			// header's own level seldom holds what they are typing.
+			HashSet<GraphNode> first = null;
 			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && focus.Expandable && focus.Expanded) {
+				first = new HashSet<GraphNode>();
 				foreach (var n in all.Order) {
 					if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0 || !Equals(n.StopKey, focus.StopKey)) continue;
 					var group = SubmenuOf(n);
@@ -101,17 +105,27 @@ namespace OniAccess.UI.Graph {
 					var around = new List<GraphNode>();
 					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
 					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
+					first.Add(n);
 				}
 			}
 
 			foreach (var n in all.Order) {
 				if (!Equals(n.StopKey, focus.StopKey)) continue;
 				if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0) continue;
+				if (first != null && first.Contains(n)) continue;
 				var groups = new List<GraphNode>();
 				for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) groups.Insert(0, p);
-				if (filled != null ? filled.Contains(n.Id) && !n.Vtable.FoundByName : groups.Count != depth) continue;
+				// The section a line is reached through: its own group's, or for a line inside a
+				// group marked SearchInside on the level, that group's.
+				var section = SubmenuOf(n);
+				if (filled != null) {
+					if (filled.Contains(n.Id) && !n.Vtable.FoundByName) continue;
+				} else if (groups.Count != depth) {
+					if (fixedDepth >= 0 || groups.Count != depth + 1 || !section.Vtable.SearchInside) continue;
+					section = SubmenuOf(section);
+				}
 				// The level the player is on, kept inside the section they are in.
-				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(focus, SubmenuOf(n))) continue;
+				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(focus, section)) continue;
 				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
 			}
 			return found;

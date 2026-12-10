@@ -19,8 +19,8 @@ namespace OniAccess.Tests.Graph {
 		private static ControlId Id(string key) => ControlId.Structural(key);
 		private static NodeVtable Vt(string label) => new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(label) } };
 
-		private GraphRender Build(bool openAll, bool forSearch = false) {
-			var b = new GraphBuilder(_state.Expanded) { OpenAll = openAll, ForSearch = forSearch };
+		private GraphRender Build(bool openAll) {
+			var b = new GraphBuilder(_state.Expanded) { OpenAll = openAll };
 			b.BeginStop("build");
 			b.AddItem(Id("dig"), Vt("dig"));
 			var note = Vt("note");
@@ -84,18 +84,40 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void FromTheHeaderOfAnOpenGroupTheCurrentLevelStartsWithTheLinesInsideIt() {
 			_graph.Focus(Id("base"));
-			// Closed: the header's own level only.
-			Assert.Equal("dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			// Closed: the header's own level only, with what the group marked for it holds.
+			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 			_state.Expanded.Add(Id("base"));
 			_graph.Rerender();
 			_graph.Focus(Id("base"));
 			// Open: what it holds first (a group inside it as one line), then its own level.
-			Assert.Equal("ladder tile doors dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			Assert.Equal("ladder tile doors dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+		}
+
+		[Fact]
+		public void AGroupMarkedSearchInsideIsSearchedOnItsOwnLevelOpenOrClosed() {
+			// Its lines follow it, once each, whether it is closed, open, or the open header focused.
+			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			_state.Expanded.Add(Id("power"));
+			_graph.Rerender();
+			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			_graph.Focus(Id("power"));
+			Assert.Equal("battery wire dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			// A group not marked is searched by its name alone.
+			Assert.DoesNotContain("ladder", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+		}
+
+		[Fact]
+		public void LandingOnALineInsideAClosedSearchInsideGroupOpensIt() {
+			var battery = _graph.SearchCandidates(SearchScope.CurrentLevel).Single(c => c.Node.Id.Equals(Id("battery")));
+			Assert.Equal(1, battery.Depth);
+			Assert.True(_graph.FocusInTree(battery.Node, -1));
+			Assert.Equal("battery", At);
+			Assert.Contains(Id("power"), _state.Expanded);
 		}
 
 		[Fact]
 		public void TheCurrentLevelIsTheDepthOfTheFocusInEveryGroup() {
-			Assert.Equal("dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 
 			Assert.True(_graph.FocusInTree(Find("ladder").Node, -1));
 			Assert.Equal("ladder tile doors battery wire", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
@@ -104,7 +126,7 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void RootsAreTheTopLevelHoweverDeepTheFocus() {
 			Assert.True(_graph.FocusInTree(Find("airlock").Node, -1));
-			Assert.Equal("dig base power empty", Keys(_graph.SearchCandidates(SearchScope.Roots)));
+			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.Roots)));
 		}
 
 		[Fact]
@@ -121,9 +143,9 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void AGivenRenderIsSearchedInstead() {
-			// A search build opens only the groups marked for it.
-			var found = _graph.SearchCandidates(SearchScope.Leaves, from: Build(openAll: false, forSearch: true));
-			Assert.Equal("dig base battery wire empty", Keys(found));
+			_graph.RenderAll = null;
+			var found = _graph.SearchCandidates(SearchScope.Leaves, from: Build(openAll: true));
+			Assert.Equal("dig ladder tile airlock bunker battery wire empty", Keys(found));
 		}
 
 		[Fact]

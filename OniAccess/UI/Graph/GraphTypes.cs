@@ -176,8 +176,10 @@ namespace OniAccess.UI.Graph {
 		/// <summary>If true, type-ahead never matches this control.</summary>
 		public bool ExcludeFromSearch;
 
-		/// <summary>On a group: type-ahead also finds its children while it is collapsed, and landing on
-		/// one expands it. For a tree whose leaves are what the player looks for by name.</summary>
+		/// <summary>On a group: a search on the group's own level (the <c>CurrentLevel</c> and
+		/// <c>Roots</c> scopes) also finds the lines inside it, open or closed, and landing on one
+		/// opens it. For a tree whose leaves are what the player looks for by name (a storage
+		/// filter's resources). The <c>Leaves</c> scope finds every line inside a group already.</summary>
 		public bool SearchInside;
 
 		/// <summary>A group found by type-ahead under its own name, as well as the lines inside it:
