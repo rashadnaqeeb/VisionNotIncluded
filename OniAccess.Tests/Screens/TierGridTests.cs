@@ -70,6 +70,19 @@ namespace OniAccess.Tests.Screens {
 		}
 
 		[Fact]
+		public void RightGoesRoundFromTheTiersEndToItsStart() {
+			_nav = new NavKit();
+			_nav.Open(Grid(Tree()));
+			_nav.Take();
+			_nav.Press("ui.right");
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: Power, Power", "KeyAnswer: Food, Farming" }, _nav.Take());
+			// End is the category's last tier, the bottom of the column.
+			_nav.Press("ui.end");
+			Assert.Equal(new[] { "KeyAnswer: Tier 2, Meals" }, _nav.Take());
+		}
+
+		[Fact]
 		public void TypeAheadFindsACellThatIsNotFirstInItsTier() {
 			_nav = new NavKit();
 			_nav.Open(Grid(Tree()));

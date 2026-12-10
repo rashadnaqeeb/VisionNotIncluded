@@ -207,7 +207,7 @@ namespace OniAccess.Screens.Knowledge {
 				string leads = Names(GetChildren(skill, model));
 				if (leads != null) parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT, leads));
 			}
-			return string.Join(". ", parts);
+			return ResearchHelper.Sentences(parts);
 		}
 
 		private static string Names(IList<Skill> skills) {
@@ -446,7 +446,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (BionicUpgradeComponentConfig.UpgradesData.TryGetValue(tag, out var upgradeData)
 				&& !string.IsNullOrEmpty(upgradeData.stateMachineDescription))
 				parts.Add(upgradeData.stateMachineDescription);
-			return string.Join(". ", parts);
+			return ResearchHelper.Sentences(parts);
 		}
 
 		/// <summary>The boosters of a kind on the duplicant's world that nobody has.</summary>

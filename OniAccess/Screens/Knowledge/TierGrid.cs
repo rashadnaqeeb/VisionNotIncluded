@@ -12,7 +12,7 @@ namespace OniAccess.Screens.Knowledge {
 	/// A tree of the game's (the research tree, a skill tree) laid out as a grid: tiers as rows,
 	/// the game's categories as columns, one cell per tech or skill.
 	///  - Left and Right walk the tier: every entry of it, category by category in the game's
-	///    order, the entries of one category together.
+	///    order, the entries of one category together, going round at the ends.
 	///  - Up and Down stay in the category: to the nearest tier above or below that has an entry
 	///    in it. At the end they go round to the category's other end.
 	///  - Ctrl+Up and Ctrl+Down jump to the previous and next tier.
@@ -45,8 +45,10 @@ namespace OniAccess.Screens.Knowledge {
 			public int Tier, Column;
 		}
 
-		/// <summary>The identity of an entry's cell, for focus.</summary>
-		public static ControlId Id(object item) => ControlId.Referenced(item, new ItemKey("tree", item));
+		/// <summary>The identity of an entry's cell, for focus. Structural: the same tech or skill
+		/// is on the screen's other parts too, and focus leaving a line there that went (a queued
+		/// tech cancelled) must not follow the object here.</summary>
+		public static ControlId Id(object item) => ControlId.Structural(new ItemKey("tree", item));
 
 		/// <summary>A structural key that is one game object (compared by reference) in one place.</summary>
 		internal sealed class ItemKey: IEquatable<ItemKey> {
@@ -82,7 +84,7 @@ namespace OniAccess.Screens.Knowledge {
 
 			foreach (var tier in grid) {
 				b.SetRegion(key + ":tier:" + tier.Key);
-				Entry left = null;
+				Entry first = null, left = null;
 				foreach (var column in tier.Value)
 					foreach (var e in column.Value) {
 						Decorate(e, key, tierName, columnName);
@@ -91,8 +93,14 @@ namespace OniAccess.Screens.Knowledge {
 							b.Connect(Id(left.Item), GraphDir.Right, Id(e.Item));
 							b.Connect(Id(e.Item), GraphDir.Left, Id(left.Item));
 						}
+						if (first == null) first = e;
 						left = e;
 					}
+				// Round from the tier's end to its start, as a menu goes round.
+				if (left != first) {
+					b.Connect(Id(left.Item), GraphDir.Right, Id(first.Item));
+					b.Connect(Id(first.Item), GraphDir.Left, Id(left.Item));
+				}
 			}
 			b.SetRegion(null);
 
@@ -219,7 +227,7 @@ namespace OniAccess.Screens.Knowledge {
 				b.BeginStop("links");
 				foreach (var item in _items) {
 					var target = item;
-					b.AddItem(ControlId.Referenced(target, new ItemKey("link", target)), GraphNodes.Button(() => _name(target), () => {
+					b.AddItem(ControlId.Structural(new ItemKey("link", target)), GraphNodes.Button(() => _name(target), () => {
 						_parent.RemoveChild(this);
 						Navigation.FocusNode(Id(target), byKey: true, on: _parent);
 					}));

@@ -19,7 +19,7 @@ namespace OniAccess.Screens.Knowledge {
 					parts.Add(prereqs);
 			}
 			AddBody(tech, parts);
-			return string.Join(". ", parts);
+			return Sentences(parts);
 		}
 
 		/// <summary>
@@ -39,16 +39,21 @@ namespace OniAccess.Screens.Knowledge {
 				foreach (var next in tech.unlockedTech) names.Add(next.Name);
 				parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT, string.Join(", ", names)));
 			}
-			return string.Join(". ", parts);
+			return Sentences(parts);
 		}
 
 		/// <summary>"Name, state", for a list of techs to go to.</summary>
 		internal static string NameAndState(Tech tech) =>
 			string.Format(STRINGS.ONIACCESS.SKILLS.NAME_STATUS, tech.Name, State(tech));
 
+		/// <summary>"completed", "available" or "locked", with "queued" after it while the tech is
+		/// in the research queue.</summary>
 		internal static string State(Tech tech) {
 			if (tech.IsComplete()) return STRINGS.ONIACCESS.RESEARCH.COMPLETED;
-			return tech.ArePrerequisitesComplete() ? (string)STRINGS.ONIACCESS.RESEARCH.AVAILABLE : STRINGS.ONIACCESS.RESEARCH.LOCKED;
+			string state = tech.ArePrerequisitesComplete() ? (string)STRINGS.ONIACCESS.RESEARCH.AVAILABLE : STRINGS.ONIACCESS.RESEARCH.LOCKED;
+			foreach (var queued in global::Research.Instance.GetResearchQueue())
+				if (queued.tech == tech) return state + ", " + STRINGS.ONIACCESS.RESEARCH.IN_QUEUE;
+			return state;
 		}
 
 		// Progress if any points are in the tech, else its cost; then what it unlocks and its description.
@@ -93,7 +98,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (!string.IsNullOrEmpty(ti.tech.desc))
 				parts.Add(ti.tech.desc);
 
-			return string.Join(". ", parts);
+			return Sentences(parts);
 		}
 
 		/// <summary>
@@ -197,6 +202,21 @@ namespace OniAccess.Screens.Knowledge {
 					parts.Add(item.description);
 			}
 			return string.Join(" ", parts);
+		}
+
+		/// <summary>Parts joined as sentences: ". " between them, or a space after a part that
+		/// already ends a sentence (a game description ending in a full stop).</summary>
+		internal static string Sentences(List<string> parts) {
+			var sb = new System.Text.StringBuilder();
+			foreach (var part in parts) {
+				if (string.IsNullOrEmpty(part)) continue;
+				if (sb.Length > 0) {
+					char last = sb[sb.Length - 1];
+					sb.Append(last == '.' || last == '!' || last == '?' ? " " : ". ");
+				}
+				sb.Append(part);
+			}
+			return sb.ToString();
 		}
 
 		static bool HasProgress(TechInstance ti) {

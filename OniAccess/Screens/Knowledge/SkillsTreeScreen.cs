@@ -38,6 +38,10 @@ namespace OniAccess.Screens.Knowledge {
 		// The first build after the screen opens lands on the selected duplicant and opens Dupe Info.
 		private bool _opening;
 
+		// Whether Dupe Info is open: the screen's own, so it opens when the screen does and when
+		// Enter on a duplicant goes to it.
+		private bool _infoOpen;
+
 		public SkillsTreeScreen(SkillsScreen view) : base(view) { }
 
 		public override string ScreenName => STRINGS.ONIACCESS.SKILLS.HANDLER_NAME;
@@ -47,6 +51,7 @@ namespace OniAccess.Screens.Knowledge {
 		public override void OnPush() {
 			base.OnPush();
 			_opening = true;
+			_infoOpen = true;
 		}
 
 		// The duplicant the game's screen shows: the row the player last pressed, a duplicant the
@@ -92,7 +97,11 @@ namespace OniAccess.Screens.Knowledge {
 				var node = GraphNodes.Text(() => SkillsHelper.BuildDupeLabel(identity));
 				node.SearchText = () => identity.GetProperName();
 				node.Target = widget;
-				node.OnActivate = () => Navigation.FocusStop(SkillsStop, byKey: true);
+				// Enter goes into the duplicant's Dupe Info.
+				node.OnActivate = () => {
+					_infoOpen = true;
+					Navigation.FocusNode(InfoLine(0), byKey: true);
+				};
 				var id = ControlId.Referenced(identity, new TierGrid.ItemKey(DupesStop, identity));
 				b.AddItem(id, node);
 				if (opening && Target(identity) == selected) b.SetStart(id);
@@ -105,10 +114,11 @@ namespace OniAccess.Screens.Knowledge {
 		private void Skills(GraphBuilder b, SkillsScreen view, IAssignableIdentity selected, bool opening) {
 			b.BeginStop(SkillsStop);
 			b.PushContext(STRINGS.ONIACCESS.SKILLS.SKILLS_TAB);
-			if (opening) b.Open(DupeInfo);
-
-			b.BeginGroup(DupeInfo, GraphNodes.Group(() => STRINGS.ONIACCESS.SKILLS.BUCKET_DUPE_INFO));
-			if (b.IsExpanded(DupeInfo)) DupeInfoLines(b, view, selected);
+			var info = GraphNodes.Group(() => STRINGS.ONIACCESS.SKILLS.BUCKET_DUPE_INFO);
+			info.OnExpand = () => _infoOpen = true;
+			info.OnCollapse = () => _infoOpen = false;
+			b.BeginGroup(DupeInfo, info, expanded: _infoOpen);
+			if (_infoOpen) DupeInfoLines(b, view, selected);
 			b.EndGroup();
 
 			var model = SkillsHelper.GetDupeModel(selected);
@@ -128,6 +138,8 @@ namespace OniAccess.Screens.Knowledge {
 			b.PopContext();
 		}
 
+		private static ControlId InfoLine(int line) => ControlId.Structural("skills.info:" + line);
+
 		private void DupeInfoLines(GraphBuilder b, SkillsScreen view, IAssignableIdentity selected) {
 			var labels = SkillsHelper.BuildDupeInfoLabels(selected);
 			for (int i = 0; i < labels.Count; i++) {
@@ -137,17 +149,52 @@ namespace OniAccess.Screens.Knowledge {
 					return line < now.Count ? now[line] : null;
 				});
 				node.ExcludeFromSearch = true;
-				b.AddItem(ControlId.Structural("skills.info:" + line), node);
+				b.AddItem(InfoLine(line), node);
 			}
 			var resume = SkillsHelper.GetResume(selected);
 			if (resume == null) return; // a duplicant in storage: the game offers no hat list
-			// The game's hat list: Enter opens it, and picking a hat is the game's own choice
-			// (no hat applies at once; a hat starts the chore to put it on if the duplicant has it).
-			var hat = b.DropDown(view.hatDropDown, () => SkillsHelper.HatLabel(SkillsHelper.GetResume(Selected)),
-				id: ControlId.Structural("skills.hat"));
-			hat.ExcludeFromSearch = true;
-			if (!Press.Shown(view.hatDropDown.openButton))
-				b.AddItem(ControlId.Structural("skills.hat_text"), GraphNodes.Text(() => SkillsHelper.HatLabel(SkillsHelper.GetResume(Selected))));
+			HatList(b, view);
+		}
+
+		// The game's hat list (its DropDown), read here: the shared dropdown line reads the
+		// dropdown's chosen-value label, which this one has not got. The line says the hat; Enter
+		// or Right presses the game's button, which builds and shows its rows; Enter on a row
+		// presses it, and the game makes the choice (no hat applies at once; a hat the
+		// duplicant owns starts the chore to put it on) and closes the list.
+		private void HatList(GraphBuilder b, SkillsScreen view) {
+			var dropdown = view.hatDropDown;
+			System.Func<string> label = () => SkillsHelper.HatLabel(SkillsHelper.GetResume(Selected));
+			var id = ControlId.Structural("skills.hat");
+			if (!Press.Shown(dropdown.openButton)) {
+				b.AddItem(id, GraphNodes.Text(label));
+				return;
+			}
+			var header = new NodeVtable {
+				ControlType = ControlTypes.Group,
+				Announcements = new List<NodeAnnouncement> { GraphNodes.LabelPart(label) },
+				SearchText = label,
+				ExcludeFromSearch = true,
+				SpeaksOwnExpansion = true,
+				Target = dropdown.openButton,
+				OnExpand = () => { if (!dropdown.open) Press.Click(dropdown.openButton); },
+				OnCollapse = () => { if (dropdown.open) Press.Click(dropdown.openButton); },
+			};
+			b.BeginGroup(id, header, expanded: dropdown.open);
+			if (dropdown.open) {
+				var rows = dropdown.contentContainer;
+				for (int i = 0; i < rows.childCount; i++) {
+					var entry = rows.GetChild(i).GetComponent<DropDownEntry>();
+					if (entry == null || !Press.Shown(entry.button)) continue;
+					var row = GraphNodes.Button(() => Spoken.Text(entry.label), () => {
+						Press.Click(entry.button);
+						if (!dropdown.open) Navigation.FocusNode(id);
+					});
+					row.ExcludeFromSearch = true;
+					row.Target = entry.button;
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey("skills.hat_row", entry.entryData ?? (object)"none")), row);
+				}
+			}
+			b.EndGroup();
 		}
 
 		private void SkillBucket(GraphBuilder b, SkillsScreen view, ControlId id, System.Func<string> name, SkillsHelper.Bucket bucket, Tag model) {
@@ -155,7 +202,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (b.IsExpanded(id))
 				foreach (var skill in SkillsHelper.GetSkillsInBucket(bucket, Selected, model)) {
 					var s = skill;
-					b.AddItem(ControlId.Referenced(s, new TierGrid.ItemKey(SkillsStop, s)),
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, s)),
 						SkillNode(view, s, () => SkillsHelper.BuildSkillLabel(s, Selected)));
 				}
 			b.EndGroup();

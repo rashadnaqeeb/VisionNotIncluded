@@ -12,6 +12,8 @@ namespace STRINGS {
 			public static LocString LOCKED = "locked";
 			public static LocString COMPLETED = "completed";
 			public static LocString ACTIVE = "active";
+			// After a tech's state while it is in the research queue: "available, queued"
+			public static LocString IN_QUEUE = "queued";
 			// {0} = comma-joined prerequisite names (research techs or skills)
 			public static LocString NEEDS_FMT = "needs {0}";
 			// {0} = comma-joined names of buildings/items unlocked

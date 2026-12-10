@@ -73,7 +73,7 @@ namespace OniAccess.Screens.Knowledge {
 				b.Open(Available);
 				foreach (var tech in techs)
 					if (Bucket(tech) == 0) {
-						b.SetStart(ControlId.Referenced(tech, new TierGrid.ItemKey(BrowseStop, tech)));
+						b.SetStart(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, tech)));
 						break;
 					}
 			}
@@ -93,7 +93,7 @@ namespace OniAccess.Screens.Knowledge {
 				foreach (var tech in techs) {
 					if (Bucket(tech) != bucket) continue;
 					var t = tech;
-					b.AddItem(ControlId.Referenced(t, new TierGrid.ItemKey(BrowseStop, t)), TechNode(view, t, () => ResearchHelper.BuildTechLabel(t)));
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, t)), TechNode(view, t, () => ResearchHelper.BuildTechLabel(t)));
 				}
 			b.EndGroup();
 		}
@@ -128,7 +128,7 @@ namespace OniAccess.Screens.Knowledge {
 				};
 				node.StateText = () => answer;
 				node.Target = view.entryMap.TryGetValue(tech, out var shown) ? shown.toggle : null;
-				b.AddItem(ControlId.Referenced(tech, new TierGrid.ItemKey(QueueStop, tech)), node);
+				b.AddItem(ControlId.Structural(new TierGrid.ItemKey(QueueStop, tech)), node);
 			}
 			b.PopContext();
 		}
