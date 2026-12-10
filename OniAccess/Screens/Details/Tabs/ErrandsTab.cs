@@ -48,7 +48,9 @@ namespace OniAccess.Screens.Details {
 				// Keyed as the slot, not as the errand in it: focus stays on "current
 				// task" from one errand to the next, and does not follow an errand
 				// that goes back into the list.
-				w.Line(ControlId.Structural("errands:current-errand"), Watched(Errand(current)));
+				// Not watched: an idle duplicant's errand flicks to another and back
+				// several times a minute, and each flick would be spoken.
+				w.Line(ControlId.Structural("errands:current-errand"), Errand(current));
 			}
 
 			foreach (var group in screen.priorityGroups) {
@@ -83,16 +85,6 @@ namespace OniAccess.Screens.Details {
 			// The same button the game takes for its click (MinionTodoChoreEntry.Apply).
 			ControlNodes.Button(entry.GetComponentInChildren<KButton>(), label: () => EntryText(entry))
 				.WithTooltip(() => Breakdown(entry));
-
-		// The line's text is watched: a new errand in the slot is spoken while focus is on it.
-		private static NodeVtable Watched(NodeVtable node) {
-			var parts = new System.Collections.Generic.List<NodeAnnouncement>(node.Announcements);
-			for (int i = 0; i < parts.Count; i++)
-				if (parts[i].Kind == AnnouncementKinds.Label)
-					parts[i] = new NodeAnnouncement(parts[i].Text, live: true, kind: AnnouncementKinds.Label);
-			node.Announcements = parts;
-			return node;
-		}
 
 		/// <summary>The entry's texts as the game shows them: the errand, its
 		/// target, its priority number and how many errands like it follow. The
