@@ -92,5 +92,15 @@ namespace OniAccess.Tests.GameHelpers {
 
 			Assert.True(failures.Count == 0, string.Join("; ", failures.ToArray()));
 		}
+
+		// The game's unit strings bring their own space or none: a space added
+		// here read "5  s" and "50 %".
+		[Fact]
+		public void SliderUnitsFollowTheNumberAsTheGameWritesThem() {
+			Assert.Equal("5 s", OniAccess.GameHelpers.BuildingSettings.SliderValue(5f, 0, " s"));
+			Assert.Equal("50%", OniAccess.GameHelpers.BuildingSettings.SliderValue(50f, 0, "%"));
+			Assert.Equal("2.5 kg", OniAccess.GameHelpers.BuildingSettings.SliderValue(2.5f, 1, " kg"));
+			Assert.Equal("7", OniAccess.GameHelpers.BuildingSettings.SliderValue(7f, 0, null));
+		}
 	}
 }
