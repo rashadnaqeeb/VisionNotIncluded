@@ -107,6 +107,7 @@ namespace OniAccess.Input {
 		/// this frame, or null when they are. For the dev server's state route.</summary>
 		public static string StandDownReason() {
 			if (!ModToggle.IsEnabled) return "the mod is switched off";
+			if (Mod.CrashDialogUp) return "the game's crash dialog is up; the host reads it";
 			if (TypingInGameField != null && TypingInGameField()) return "typing in a game text field";
 			ScreenManager.FocusedFirst(_screens);
 			if (_screens.Count > 0 && _screens[0].CapturesRawInput) return "screen " + _screens[0].Key + " takes the raw keyboard";
@@ -215,7 +216,8 @@ namespace OniAccess.Input {
 			_activeCats.Clear();
 			Exclusive = false;
 			_activeCats.Add(InputCategory.Always);
-			if (ModToggle.IsEnabled && !(TypingInGameField != null && TypingInGameField())) {
+			// While the game's crash dialog is up the host reads it and has the keys.
+			if (ModToggle.IsEnabled && !Mod.CrashDialogUp && !(TypingInGameField != null && TypingInGameField())) {
 				ScreenManager.FocusedFirst(_screens);
 				bool raw = _screens.Count > 0 && _screens[0].CapturesRawInput;
 				if (!raw) {

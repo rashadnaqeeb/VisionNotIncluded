@@ -59,7 +59,7 @@ namespace OniAccess {
 			_harmony.PatchAll(typeof(ModuleMain).Assembly);
 
 			// 6. Screens. None is active while a scene loads or the mod is switched off.
-			ScreenManager.Suspended = () => !ModToggle.IsEnabled || App.isLoading;
+			ScreenManager.Suspended = () => !ModToggle.IsEnabled || App.isLoading || Mod.CrashDialogUp;
 			foreach (var area in Areas.All) area.RegisterScreens();
 			EventsCore.Start(); // before the areas: one may raise an event as it starts
 			foreach (var area in Areas.All) area.Start();

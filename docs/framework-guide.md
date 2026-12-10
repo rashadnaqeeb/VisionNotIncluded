@@ -565,6 +565,10 @@ The map core makes three categories other areas add their settings to with `ModS
 - No defensive null handling: null-check only where null is a legitimate, expected state.
 - A throw in a screen's `Build`, in a node's handler or in a screen hook is caught by the framework, logged as an error once, and does not take the other screens down. In the tester's game the session goes on and the error is read with `/log?level=error`.
 
+## The crash dialog
+
+The dialog a player meets after `Log.Error`, or after any crash of the game, is read by the host (`OniAccess/CrashDialog/`), not by a screen: it must speak when the module has failed. It has its own speech and reads the keyboard itself, since the dialog turns the game's input off. While it is up (`Mod.CrashDialogUp`) the module stands aside: no screen is active and no mod key is live. Do not write a screen for `ReportErrorDialog`.
+
 ## Trying it
 
 Area threads do not launch the game. Ask the orchestrator for a test; the tester drives the game through the dev server:
