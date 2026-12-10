@@ -77,14 +77,27 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		private static void StepDlcFilter(KleiInventoryDLCFilter filter, int sign) {
 			var order = InventoryHelper.DlcFilterOrder(DlcManager.GetActiveDLCIds());
-			var container = filter.dlcFilterButtonContainer;
-			if (container.childCount != order.Count)
-				throw new InvalidOperationException("The DLC filter has " + container.childCount + " buttons for " + order.Count + " choices");
-			int target = ControlNodes.PickerStep(order.IndexOf(filter.SelectedDLCID), sign, order.Count);
+			string target = order[ControlNodes.PickerStep(order.IndexOf(filter.SelectedDLCID), sign, order.Count)];
 			if (!filter.IsDropdownVisible()) Press.Click(filter.dropdownButton);
-			var entry = container.GetChild(target).GetComponent<HierarchyReferences>().GetReference<KButton>("Button");
+			var entry = DlcFilterEntry(filter, target);
 			if (!Press.Click(entry))
 				throw new InvalidOperationException("The DLC filter's list did not open, so its entry could not be clicked");
+		}
+
+		// The game's entry for one choice. The list holds more objects than its
+		// entries, and an entry carries no id, so it is known by its logo, which
+		// the game sets from the choice (KleiInventoryDLCFilter.MakeButton).
+		private static KButton DlcFilterEntry(KleiInventoryDLCFilter filter, string dlcId) {
+			var logo = dlcId == null ? Assets.GetSprite("ONI_mini_logo") : Assets.GetSprite(DlcManager.GetDlcSmallLogo(dlcId));
+			// The last one made: a list the game filled twice holds the latest last.
+			KButton found = null;
+			foreach (Transform child in filter.dlcFilterButtonContainer) {
+				var refs = child.GetComponent<HierarchyReferences>();
+				if (refs == null || !child.gameObject.activeSelf || !refs.HasReference("Logo")) continue;
+				if (refs.GetReference<UnityEngine.UI.Image>("Logo").sprite == logo) found = refs.GetReference<KButton>("Button");
+			}
+			if (found != null) return found;
+			throw new InvalidOperationException("The DLC filter has no entry for " + (dlcId ?? "all"));
 		}
 	}
 }

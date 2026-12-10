@@ -21,6 +21,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// </summary>
 	internal static class DesignerPage {
 		internal static void Build(GraphBuilder b, OutfitDesignerScreen d) {
+			// The game returns its slot rows to the pool as the designer closes, a
+			// frame before the navigator turns to the next page: nothing to declare.
+			if (ClosetControls.Borrowed(d.categoryRowPool).Count == 0) return;
 			Slots(b, d);
 			Blueprints(b, d);
 		}
