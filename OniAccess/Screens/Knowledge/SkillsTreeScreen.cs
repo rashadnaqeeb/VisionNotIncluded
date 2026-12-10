@@ -156,45 +156,19 @@ namespace OniAccess.Screens.Knowledge {
 			HatList(b, view);
 		}
 
-		// The game's hat list (its DropDown), read here: the shared dropdown line reads the
-		// dropdown's chosen-value label, which this one has not got. The line says the hat; Enter
-		// or Right presses the game's button, which builds and shows its rows; Enter on a row
-		// presses it, and the game makes the choice (no hat applies at once; a hat the
-		// duplicant owns starts the chore to put it on) and closes the list.
+		// The game's hat list (its DropDown): Enter or Right opens it, Enter on a row picks it,
+		// and the game makes the choice (no hat applies at once; a hat the duplicant owns starts
+		// the chore to put it on). The line keeps today's words, "hat: name", as its label: the
+		// dropdown shows its choice as a picture, so it has no value of its own to read.
 		private void HatList(GraphBuilder b, SkillsScreen view) {
-			var dropdown = view.hatDropDown;
 			System.Func<string> label = () => SkillsHelper.HatLabel(SkillsHelper.GetResume(Selected));
 			var id = ControlId.Structural("skills.hat");
-			if (!Press.Shown(dropdown.openButton)) {
+			if (!Press.Shown(view.hatDropDown.openButton)) {
 				b.AddItem(id, GraphNodes.Text(label));
 				return;
 			}
-			var header = new NodeVtable {
-				ControlType = ControlTypes.Group,
-				Announcements = new List<NodeAnnouncement> { GraphNodes.LabelPart(label) },
-				SearchText = label,
-				ExcludeFromSearch = true,
-				SpeaksOwnExpansion = true,
-				Target = dropdown.openButton,
-				OnExpand = () => { if (!dropdown.open) Press.Click(dropdown.openButton); },
-				OnCollapse = () => { if (dropdown.open) Press.Click(dropdown.openButton); },
-			};
-			b.BeginGroup(id, header, expanded: dropdown.open);
-			if (dropdown.open) {
-				var rows = dropdown.contentContainer;
-				for (int i = 0; i < rows.childCount; i++) {
-					var entry = rows.GetChild(i).GetComponent<DropDownEntry>();
-					if (entry == null || !Press.Shown(entry.button)) continue;
-					var row = GraphNodes.Button(() => Spoken.Text(entry.label), () => {
-						Press.Click(entry.button);
-						if (!dropdown.open) Navigation.FocusNode(id);
-					});
-					row.ExcludeFromSearch = true;
-					row.Target = entry.button;
-					b.AddItem(ControlId.Structural(new TierGrid.ItemKey("skills.hat_row", entry.entryData ?? (object)"none")), row);
-				}
-			}
-			b.EndGroup();
+			var header = b.DropDown(view.hatDropDown, label, id: id);
+			header.ExcludeFromSearch = true;
 		}
 
 		private void SkillBucket(GraphBuilder b, SkillsScreen view, ControlId id, System.Func<string> name, SkillsHelper.Bucket bucket, Tag model) {
