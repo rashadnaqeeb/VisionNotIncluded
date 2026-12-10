@@ -40,20 +40,20 @@ namespace OniAccess.Screens.ModMenu {
 			}
 			_layer = AboveTheRest();
 			_announce = true;
-			Press.Sound("HUD_Click_Open");
+			MenuSound.Play("HUD_Click_Open");
 		}
 
 		public static void Open() {
 			if (ScreenManager.Suspended != null && ScreenManager.Suspended()) return; // a scene is loading: it would pop up later by itself
 			_open = true;
 			_layer = AboveTheRest();
-			Press.Sound("HUD_Click_Open");
+			MenuSound.Play("HUD_Click_Open");
 		}
 
 		public static void Close() {
 			_open = false;
 			_layer = Layers.Mod;
-			Press.Sound("HUD_Click_Close");
+			MenuSound.Play("HUD_Click_Close");
 			Tts.Speak(STRINGS.ONIACCESS.TOOLTIP.CLOSED, SpeechKind.KeyAnswer);
 		}
 
