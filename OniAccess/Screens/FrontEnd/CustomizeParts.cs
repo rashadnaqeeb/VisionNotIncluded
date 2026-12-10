@@ -9,8 +9,9 @@ using UnityEngine;
 
 namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
-	/// The three customize parts of the destination screen: Settings, Scramble
-	/// DLCs and Story Traits, one at a time as the game shows them.
+	/// The parts of the destination screen besides the destination itself: the
+	/// game's settings panel (Customize), and the Scramble DLCs and Story Traits
+	/// tabs, one at a time as the game shows them.
 	///
 	/// The game redraws a row a frame after it is changed (its panel refreshes
 	/// on its next update), so a value spoken in answer to a key is read from
@@ -22,10 +23,6 @@ namespace OniAccess.Screens.FrontEnd {
 		internal static void Build(GraphBuilder b, ColonyDestinationSelectScreen view, int tab, object stopKey) {
 			b.BeginStop(stopKey);
 			switch (tab) {
-				case 4:
-					b.PushContext(STRINGS.UI.FRONTEND.NEWGAMESETTINGS.HEADER);
-					Settings(b, view.newGameSettingsPanel);
-					break;
 				case 3:
 					b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.MIXING_SETTINGS_HEADER);
 					int before = b.NodeCount;
@@ -43,7 +40,15 @@ namespace OniAccess.Screens.FrontEnd {
 
 		// ---- Settings ----
 
-		private static void Settings(GraphBuilder b, NewGameSettingsPanel panel) {
+		/// <summary>The game's settings panel, opened by Customize.</summary>
+		internal static void Settings(GraphBuilder b, ColonyDestinationSelectScreen view, object stopKey) {
+			b.BeginStop(stopKey);
+			b.PushContext(STRINGS.UI.FRONTEND.NEWGAMESETTINGS.HEADER);
+			SettingsRows(b, view.newGameSettingsPanel);
+			b.PopContext();
+		}
+
+		private static void SettingsRows(GraphBuilder b, NewGameSettingsPanel panel) {
 			foreach (var widget in panel.widgets) {
 				if (!Press.Shown(widget)) continue;
 				switch (widget) {

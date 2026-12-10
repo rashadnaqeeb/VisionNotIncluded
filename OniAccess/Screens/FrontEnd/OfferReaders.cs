@@ -24,13 +24,13 @@ namespace OniAccess.Screens.FrontEnd {
 		public static bool IsBionic(CharacterContainer c) => c.stats.personality.model == GameTags.Minions.Models.Bionic;
 
 		/// <summary>The identity of the name line.</summary>
-		public static ControlId NameId(CharacterContainer c) => ControlId.Referenced(c, "name");
+		public static ControlId NameId(CharacterContainer c) => OfferIds.Of(c, "name");
 
 		/// <summary>The name, and "Bionic Duplicant" under it for a bionic.</summary>
 		public static void DeclareName(GraphBuilder b, CharacterContainer c) {
 			b.AddItem(NameId(c), GraphNodes.Text(() => Name(c)));
 			if (IsBionic(c))
-				b.AddItem(ControlId.Referenced(c, "model"), GraphNodes.Text(() => global::STRINGS.DUPLICANTS.MODEL.BIONIC.NAME));
+				b.AddItem(OfferIds.Of(c, "model"), GraphNodes.Text(() => global::STRINGS.DUPLICANTS.MODEL.BIONIC.NAME));
 		}
 
 		/// <summary>Everything after the name: interests, traits, expectations,
@@ -48,7 +48,7 @@ namespace OniAccess.Screens.FrontEnd {
 			// The game leaves out the first trait, the personality's base trait (CharacterContainer.SetInfoText).
 			for (int i = 1; i < traits.Count; i++) {
 				var trait = traits[i];
-				b.AddItem(ControlId.Referenced(c, "trait:" + trait.Id), GraphNodes.Text(() => Trait(trait, bionic)));
+				b.AddItem(OfferIds.Of(c, "trait:" + trait.Id), GraphNodes.Text(() => Trait(trait, bionic)));
 			}
 
 			// The stress reaction and the overjoyed response.
@@ -58,15 +58,21 @@ namespace OniAccess.Screens.FrontEnd {
 				b.AddItem(ControlNodes.Id(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(shown), shown)));
 			}
 
-			// The attributes, which the game fills in a frame after the rest.
+			// The attributes, which the game fills in a frame after the rest. Their
+			// panel can be hidden while the rest shows (1.8.2 read them anyway).
 			foreach (var group in c.iconGroups) {
-				if (!group.activeInHierarchy) continue;
+				if (!group.activeSelf) continue;
 				var shown = group;
-				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => WithTooltip(Spoken.Texts(shown.transform), shown.transform)));
+				var text = shown.GetComponentInChildren<LocText>(includeInactive: true);
+				var tooltip = shown.GetComponent<ToolTip>();
+				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => {
+					string tip = Spoken.Tooltip(tooltip);
+					return Spoken.IsBlank(tip) ? Spoken.Text(text) : Spoken.Text(text) + ", " + tip;
+				}));
 			}
 
 			if (Looks(c) != null)
-				b.AddItem(ControlId.Referenced(c, "appearance"), GraphNodes.Text(() => Looks(c)));
+				b.AddItem(OfferIds.Of(c, "appearance"), GraphNodes.Text(() => Looks(c)));
 
 			b.Line(c.description).WithoutTooltip();
 		}
@@ -131,7 +137,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 		private static void Line(GraphBuilder b, CarePackageContainer c, string key, Func<string> text) {
 			if (Spoken.IsBlank(text())) return;
-			b.AddItem(ControlId.Referenced(c, key), GraphNodes.Text(text));
+			b.AddItem(OfferIds.Of(c, key), GraphNodes.Text(text));
 		}
 
 		// The game's "Available: 200 kg" said as "Colony has: 200 kg", the
@@ -159,5 +165,15 @@ namespace OniAccess.Screens.FrontEnd {
 			if (!text.StartsWith(before, StringComparison.Ordinal) || !text.EndsWith(after, StringComparison.Ordinal)) return null;
 			return text.Substring(before.Length, text.Length - before.Length - after.Length);
 		}
+	}
+}
+
+namespace OniAccess.Screens.FrontEnd {
+	/// <summary>Identities of the lines of one offer. The screens show three or
+	/// four offers at once, each with the same lines, and an identity is equal
+	/// by its key alone, so the key names the offer's object too.</summary>
+	internal static class OfferIds {
+		public static UI.Graph.ControlId Of(UnityEngine.Object offer, string key) =>
+			UI.Graph.ControlId.Referenced(offer, offer.GetInstanceID() + ":" + key);
 	}
 }

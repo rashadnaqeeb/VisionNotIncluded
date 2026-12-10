@@ -46,7 +46,10 @@ namespace OniAccess.Screens.FrontEnd {
 		public override string ScreenName => STRINGS.ONIACCESS.HANDLERS.SAVE_LOAD;
 
 		// In a colony the mod goes back itself, one level at a time (see GetActions).
-		public override bool BackGoesToGame => MigrationShown(View) || !Press.Shown(View.colonyViewRoot.transform);
+		// Asked by the input layer every frame, also in the frame the game has
+		// destroyed the screen (after the last save of the last colony is deleted).
+		public override bool BackGoesToGame => View == null || View.colonyViewRoot == null
+			|| MigrationShown(View) || !Press.Shown(View.colonyViewRoot.transform);
 
 		public override IEnumerable<ElementAction> GetActions() {
 			yield return new ElementAction(ActionIds.Back, Back);

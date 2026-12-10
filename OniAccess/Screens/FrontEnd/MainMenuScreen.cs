@@ -45,28 +45,28 @@ namespace OniAccess.Screens.FrontEnd {
 		/// <summary>
 		/// Each DLC with the logo the game shows for it, Spaced Out first, then
 		/// the other packs in the game's order. The game keeps only the Spaced Out
-		/// logo as a field; it makes the others into <c>logoGroup</c> in
-		/// <c>DLC_PACKS</c> order, skipping cosmetic packs, and may then reverse
-		/// the group (<c>MainMenu.BuildDlcLogoWidgets</c>).
+		/// logo as a field; it makes the others into <c>logoGroup</c>, each with
+		/// its pack's large logo as its icon (<c>MainMenu.ConfigureDlcLogoWidget</c>),
+		/// which is how a logo is told to belong to its pack: the group holds
+		/// other objects too.
 		/// </summary>
+		// The packs already named in the log: the menu is built twice a second.
+		private static readonly HashSet<string> Warned = new HashSet<string>();
+
 		private static List<KeyValuePair<string, HierarchyReferences>> DlcLogos(MainMenu view) {
 			var logos = new List<KeyValuePair<string, HierarchyReferences>> {
 				new KeyValuePair<string, HierarchyReferences>(DlcManager.EXPANSION1_ID, view.logoDLC1),
 			};
-			var made = new List<HierarchyReferences>();
-			var group = view.logoGroup.transform;
-			for (int i = 0; i < group.childCount; i++) {
-				var logo = group.GetChild(i).GetComponent<HierarchyReferences>();
-				if (logo != null && logo != view.logoDLC1) made.Add(logo);
-			}
-			if (view.reverseDlcLogoOrder) made.Reverse();
-			int n = 0;
+			var made = view.logoGroup.GetComponentsInChildren<HierarchyReferences>(includeInactive: false);
 			foreach (var pack in DlcManager.DLC_PACKS.Values) {
 				if (pack.isCosmetic) continue;
-				if (n < made.Count) logos.Add(new KeyValuePair<string, HierarchyReferences>(pack.id, made[n]));
-				n++;
+				var sprite = Assets.GetSprite(pack.largeLogo);
+				HierarchyReferences found = null;
+				foreach (var logo in made)
+					if (logo != view.logoDLC1 && logo.HasReference("icon") && logo.GetReference<UnityEngine.UI.Image>("icon").sprite == sprite) found = logo;
+				if (found != null) logos.Add(new KeyValuePair<string, HierarchyReferences>(pack.id, found));
+				else if (Warned.Add(pack.id)) Log.Warn("MainMenuScreen: no logo shows the pack " + pack.id + "; it is not listed");
 			}
-			if (n != made.Count) Log.Warn("MainMenuScreen: " + made.Count + " DLC logos for " + n + " packs; the names may be paired wrongly");
 			return logos;
 		}
 

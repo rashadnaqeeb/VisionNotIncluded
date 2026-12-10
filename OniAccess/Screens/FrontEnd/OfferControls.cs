@@ -58,7 +58,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 		/// <summary>"Species: Bionic Duplicant", with the Bionic Booster Pack.</summary>
 		public static void Species(GraphBuilder b, CharacterContainer c) =>
-			Add(b, c, c.modelDropDown, () => global::STRINGS.DUPLICANTS.MODELTITLE,
+			Add(b, c, c.modelDropDown, () => ((string)global::STRINGS.DUPLICANTS.MODELTITLE).Trim(),
 				() => c.permittedModels.Count > 1 ? (string)global::STRINGS.UI.CHARACTERCONTAINER_ALL_MODELS
 					: c.permittedModels[0] == GameTags.Minions.Models.Bionic ? (string)global::STRINGS.DUPLICANTS.MODEL.BIONIC.NAME
 					: (string)global::STRINGS.DUPLICANTS.MODEL.STANDARD.NAME,

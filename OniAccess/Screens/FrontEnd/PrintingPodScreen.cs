@@ -71,9 +71,9 @@ namespace OniAccess.Screens.FrontEnd {
 			var print = GraphNodes.Button(OfferControls.NameOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.PROCEEDBUTTON),
 				() => Print(view, select, deliverable()));
 			print.Target = select;
-			b.AddItem(ControlId.Referenced(offer, "print"), print);
+			b.AddItem(OfferIds.Of(offer, "print"), print);
 			b.Button(view.rejectButton, OfferControls.NameOr(view.rejectButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.REJECTALL),
-				id: ControlId.Referenced(offer, "reject")).WithoutTooltip();
+				id: OfferIds.Of(offer, "reject")).WithoutTooltip();
 		}
 
 		// As the mouse does it: the offer's own select toggle chooses it (a

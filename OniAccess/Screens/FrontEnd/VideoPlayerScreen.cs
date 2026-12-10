@@ -62,9 +62,31 @@ namespace OniAccess.Screens.FrontEnd {
 			// While the video cannot be skipped there is nothing to press.
 			if (!Press.Shown(view.closeButton)) return;
 			b.BeginStop("video");
-			b.Line(view.overlayContainer); // the victory message over the loop
-			b.Button(view.closeButton);
+			// The text over the video (the victory message, a tutorial's title),
+			// its parts in the game's order.
+			if (Press.Shown(view.overlayContainer)) b.Line("overlay", () => Overlay(view));
+			// The close button is a picture with no tooltip.
+			b.Button(view.closeButton, () => Named(view.closeButton, () => global::STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
 			b.Button(view.proceedButton);
+		}
+
+		// The overlay's texts joined: with a comma, except after a label that
+		// ends in a colon ("Tutorial: DUPLICANT MOVEMENT").
+		private static string Overlay(VideoScreen view) {
+			var sb = new System.Text.StringBuilder();
+			foreach (var text in view.overlayContainer.GetComponentsInChildren<LocText>(includeInactive: false)) {
+				string part = Spoken.Text(text);
+				if (Spoken.IsBlank(part)) continue;
+				if (sb.Length > 0) sb.Append(sb[sb.Length - 1] == ':' ? " " : ", ");
+				sb.Append(part.Trim());
+			}
+			return sb.ToString();
+		}
+
+		private static string Named(KButton button, System.Func<string> fallback) {
+			string text = Spoken.Texts(button);
+			if (Spoken.IsBlank(text)) text = Spoken.Tooltip(button);
+			return Spoken.IsBlank(text) ? fallback() : text;
 		}
 	}
 }

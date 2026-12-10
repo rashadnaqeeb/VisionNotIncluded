@@ -85,11 +85,11 @@ namespace OniAccess.Screens.FrontEnd {
 				var rename = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.RENAME,
 					() => CharacterNaming.Rename(c, this), () => Press.Enabled(edit));
 				rename.Target = edit;
-				b.AddItem(ControlId.Referenced(c, "rename"), rename);
+				b.AddItem(OfferIds.Of(c, "rename"), rename);
 				var shuffle = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME,
 					() => CharacterNaming.Shuffle(c, this), () => Press.Enabled(edit));
 				shuffle.Target = edit;
-				b.AddItem(ControlId.Referenced(c, "shuffle_name"), shuffle);
+				b.AddItem(OfferIds.Of(c, "shuffle_name"), shuffle);
 			}
 
 			CharacterReader.DeclareDetails(b, c);

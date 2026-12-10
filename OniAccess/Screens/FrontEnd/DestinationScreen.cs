@@ -9,56 +9,58 @@ namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
 	/// The destination screen of a new game (<c>ColonyDestinationSelectScreen</c>).
 	///
-	/// Which part the game shows is its own state, <c>selectedMenuTabIdx</c>:
-	/// 1 is the destination (the cluster, Shuffle, Coordinates, Customize,
-	/// Launch); 4, 3 and 2 are the customize parts (Settings, Scramble DLCs,
-	/// Story Traits), which the game shows on its menu tabs once Customize has
-	/// been pressed. The screen declares the part the game shows.
+	/// The game shows one of its menu tabs beside the cluster, by its own state
+	/// <c>selectedMenuTabIdx</c>: 1 is the destination (the cluster, Shuffle,
+	/// Coordinates, Customize, Launch), 2 the story traits, 3 Scramble DLCs.
+	/// Each is a part of this screen, and Tab and Shift+Tab press the game's
+	/// next or previous tab and land on its part. Shuffle and Coordinates show
+	/// only while the destination tab is selected.
+	///
+	/// Customize opens the game's settings panel over all of this
+	/// (<c>customSettings</c>); while it is open it is the only part, and Escape
+	/// presses its close control and lands on Customize.
 	///
 	/// - The cluster line: Left and Right press the game's own arrows, which
 	///   stop at the ends; picking a cluster makes the game reroll the seed.
 	///   Enter opens the cluster's details (<see cref="DestinationInfoScreen"/>).
 	/// - Shuffle presses the game's button and answers with each world's traits.
-	/// - Customize presses the game's button, then the Settings tab. In the
-	///   customize view Tab and Shift+Tab press the game's tabs, and Escape
-	///   presses the Destination tab and the game's close control: the game's
-	///   own close leaves the last tab selected, which hides Shuffle and
-	///   Coordinates.
 	///
-	/// Everywhere else the game's Escape closes the new game flow.
+	/// On the story and Scramble DLCs parts Escape presses the destination tab.
+	/// On the destination part the game's Escape closes the new game flow.
 	/// </summary>
 	public sealed class DestinationScreen: GameScreen<ColonyDestinationSelectScreen> {
-		/// <summary>Tab and Shift+Tab in the customize view.</summary>
-		internal static readonly InputCategory CustomizeKeys = new InputCategory("colony_setup");
+		/// <summary>Tab and Shift+Tab, while the settings panel is not open.</summary>
+		internal static readonly InputCategory TabKeys = new InputCategory("colony_setup");
 
-		private static readonly InputCategory[] CustomizeCategories = { CustomizeKeys, InputCategory.UI };
-		private static readonly InputCategory[] MainCategories = { InputCategory.UI };
+		private static readonly InputCategory[] TabCategories = { TabKeys, InputCategory.UI };
+		private static readonly InputCategory[] SettingsCategories = { InputCategory.UI };
 
 		// The game's tab indices, in the order Tab walks them.
 		private const int DestinationTab = 1;
 		private const int StoryTab = 2;
 		private const int MixingTab = 3;
-		private const int SettingsTab = 4;
-		private static readonly int[] CustomizeOrder = { SettingsTab, MixingTab, StoryTab };
+		private static readonly int[] TabOrder = { DestinationTab, StoryTab, MixingTab };
+		private const string SettingsStop = "settings";
 
 		public DestinationScreen(ColonyDestinationSelectScreen view) : base(view) { }
 
 		internal static void RegisterInput() {
-			InputManager.Register("colony_setup.next_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, CustomizeKeys,
-				() => (ScreenManager.Focused as DestinationScreen)?.CycleCustomize(1)).AddBinding(UnityEngine.KeyCode.Tab);
-			InputManager.Register("colony_setup.prev_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, CustomizeKeys,
-				() => (ScreenManager.Focused as DestinationScreen)?.CycleCustomize(-1)).AddBinding(UnityEngine.KeyCode.Tab, shift: true);
+			InputManager.Register("colony_setup.next_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, TabKeys,
+				() => (ScreenManager.Focused as DestinationScreen)?.CycleTab(1)).AddBinding(UnityEngine.KeyCode.Tab);
+			InputManager.Register("colony_setup.prev_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, TabKeys,
+				() => (ScreenManager.Focused as DestinationScreen)?.CycleTab(-1)).AddBinding(UnityEngine.KeyCode.Tab, shift: true);
 		}
 
 		public override string ScreenName => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.TITLE;
 
-		public override IReadOnlyList<InputCategory> InputCategories => Customizing(View) ? CustomizeCategories : MainCategories;
+		public override IReadOnlyList<InputCategory> InputCategories => SettingsOpen(View) ? SettingsCategories : TabCategories;
 
-		// In the customize view Escape is the mod's (see CloseCustomize).
-		public override bool BackGoesToGame => !Customizing(View);
+		// Escape is the mod's in the settings panel and on the story and Scramble DLCs parts.
+		public override bool BackGoesToGame => !SettingsOpen(View) && View.selectedMenuTabIdx == DestinationTab;
 
 		public override IEnumerable<ElementAction> GetActions() {
-			if (Customizing(View)) yield return new ElementAction(ActionIds.Back, CloseCustomize);
+			if (SettingsOpen(View)) yield return new ElementAction(ActionIds.Back, CloseSettings);
+			else if (View.selectedMenuTabIdx != DestinationTab) yield return new ElementAction(ActionIds.Back, () => GoToTab(DestinationTab, wrapped: false));
 		}
 
 		public override void OnPush() {
@@ -67,10 +69,7 @@ namespace OniAccess.Screens.FrontEnd {
 			if (View.coordinate.isFocused) View.coordinate.DeactivateInputField();
 		}
 
-		private static bool Customizing(ColonyDestinationSelectScreen view) {
-			int tab = view.selectedMenuTabIdx;
-			return tab == SettingsTab || tab == MixingTab || tab == StoryTab;
-		}
+		private static bool SettingsOpen(ColonyDestinationSelectScreen view) => view.customSettings.activeSelf;
 
 		/// <summary>The cluster the game has picked, or null before the panel has its clusters.</summary>
 		internal static ColonyDestinationAsteroidBeltData Belt(ColonyDestinationSelectScreen view) {
@@ -82,8 +81,9 @@ namespace OniAccess.Screens.FrontEnd {
 		protected override void Build(GraphBuilder b, ColonyDestinationSelectScreen view) {
 			// Nothing until the cluster is there, so Shuffle is never read before it.
 			if (Belt(view) == null) return;
-			if (Customizing(view)) CustomizeParts.Build(b, view, view.selectedMenuTabIdx, StopKey(view.selectedMenuTabIdx));
-			else BuildDestination(b, view);
+			if (SettingsOpen(view)) CustomizeParts.Settings(b, view, SettingsStop);
+			else if (view.selectedMenuTabIdx == DestinationTab) BuildDestination(b, view);
+			else CustomizeParts.Build(b, view, view.selectedMenuTabIdx, StopKey(view.selectedMenuTabIdx));
 		}
 
 		internal static string StopKey(int tab) => "tab" + tab;
@@ -117,7 +117,7 @@ namespace OniAccess.Screens.FrontEnd {
 			var press = customize.OnActivate;
 			customize.OnActivate = () => {
 				press();
-				OpenCustomize(view);
+				if (SettingsOpen(view)) Navigation.FocusStop(SettingsStop, byKey: true);
 			};
 
 			b.Button(view.launchButton);
@@ -129,60 +129,43 @@ namespace OniAccess.Screens.FrontEnd {
 			return Spoken.IsBlank(text) ? (string)STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.CANCEL : text;
 		}
 
-		// ---- the customize view ----
+		// ---- the tabs and the settings panel ----
 
-		// After the Customize button: the game shows its tabs with the
-		// destination still selected. The Settings tab is pressed, as the player
-		// would.
-		private void OpenCustomize(ColonyDestinationSelectScreen view) {
-			if (!view.customSettings.activeSelf) return; // the game refused the press
-			if (!Customizing(view)) {
-				if (!Press.Click(view.menuTabs[SettingsTab])) {
-					Log.Error("Colony setup: the game's Settings tab is not showing after Customize was pressed");
-					return;
-				}
-			}
-			Navigation.FocusStop(StopKey(view.selectedMenuTabIdx), byKey: true);
-		}
-
-		// Tab and Shift+Tab: the next or previous customize part the game shows a tab for, going round.
-		private void CycleCustomize(int step) {
+		// Tab and Shift+Tab: the next or previous part the game shows a tab for, going round.
+		private void CycleTab(int step) {
 			var view = View;
 			var tabs = new List<int>();
-			foreach (int tab in CustomizeOrder)
+			foreach (int tab in TabOrder)
 				if (Press.Shown(view.menuTabs[tab])) tabs.Add(tab);
 			int at = tabs.IndexOf(view.selectedMenuTabIdx);
-			if (at < 0) {
-				Log.Error("Colony setup: the game's tab " + view.selectedMenuTabIdx + " is selected but not showing");
-				return;
-			}
+			if (at < 0) at = 0;
 			int next = at + step;
 			bool wrapped = next < 0 || next >= tabs.Count;
-			int target = tabs[(next % tabs.Count + tabs.Count) % tabs.Count];
-			if (target != view.selectedMenuTabIdx && !Press.Click(view.menuTabs[target])) {
-				Log.Error("Colony setup: the game's tab " + target + " could not be pressed");
+			GoToTab(tabs[(next % tabs.Count + tabs.Count) % tabs.Count], wrapped);
+		}
+
+		// Press the game's tab and land on its part.
+		private void GoToTab(int tab, bool wrapped) {
+			var view = View;
+			if (tab != view.selectedMenuTabIdx) Press.Click(view.menuTabs[tab]);
+			if (view.selectedMenuTabIdx != tab) {
+				Log.Error("Colony setup: the game's tab " + tab + " could not be pressed");
 				return;
 			}
 			Navigation.MoveSound(wrapped);
-			Navigation.FocusStop(StopKey(target), byKey: true);
+			Navigation.FocusStop(StopKey(tab), byKey: true);
 		}
 
-		// Escape in the customize view: the Destination tab, then the game's
-		// close control. The game's own close (CustomizeClose, its Escape here)
-		// keeps the last tab selected. The Destination tab is pressed again
-		// after the close where the game shows it only then.
-		private void CloseCustomize() {
-			var view = View;
-			var destination = view.menuTabs[DestinationTab];
-			if (Press.Shown(destination)) Press.Click(destination);
-			var settings = view.newGameSettingsPanel;
-			var close = Press.Shown(settings.closeButton) ? settings.closeButton : settings.background;
-			if (Press.Shown(close)) Press.Click(close);
-			if (view.selectedMenuTabIdx != DestinationTab && !Press.Click(destination)) {
-				Log.Error("Colony setup: the game's Destination tab could not be pressed, so Shuffle and Coordinates stay hidden");
+		// Escape in the settings panel: the panel's own close control (the game's
+		// Escape there does the same), then back on Customize.
+		private void CloseSettings() {
+			var settings = View.newGameSettingsPanel;
+			Press.Click(Press.Shown(settings.closeButton) ? settings.closeButton : settings.background);
+			if (SettingsOpen(View)) {
+				Log.Error("Colony setup: the game's settings panel did not close");
 				return;
 			}
-			Navigation.FocusNode(ControlNodes.Id(view.customizeButton), byKey: true);
+			Navigation.FocusNode(ControlNodes.Id(View.customizeButton), byKey: true);
 		}
 	}
 
