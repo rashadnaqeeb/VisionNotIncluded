@@ -6,15 +6,22 @@ namespace OniAccess.Util {
 	/// restores state through the same code paths it uses for live events, which
 	/// would all be spoken. The gate closes when a scene starts loading, when
 	/// the mod is switched on and when the module starts, and opens once the
-	/// game has been unpaused for one second. The module ticks it every frame;
+	/// game has run for one second without a pause. The module ticks it every frame;
 	/// the event dispatcher asks it.
 	/// </summary>
 	internal static class LoadGate {
 		private const float DelayAfterUnpause = 1.0f;
 
-		internal static bool IsReady { get; private set; }
+		/// <summary>Open: the game the gate last saw has run for a second. A game
+		/// that has come up since the last tick (its objects spawning, the
+		/// save's state being restored, all in one frame) finds it closed.</summary>
+		internal static bool IsReady => _ready && ReferenceEquals(CurrentGame(), _game);
+
+		private static bool _ready;
 
 		private static bool _sawUnpause;
+		// The game the gate last saw: another one is a load, even one no tick saw happen.
+		private static object _game;
 		private static float _unpauseTime;
 
 		/// <summary>
@@ -22,32 +29,58 @@ namespace OniAccess.Util {
 		/// </summary>
 		internal static Func<float> TimeSource = () => UnityEngine.Time.unscaledTime;
 
+		/// <summary>The loaded game, or null outside one. Injectable for offline testing.</summary>
+		internal static Func<object> CurrentGame = () => {
+			var game = Game.Instance;
+			return game != null ? game : null;
+		};
+
 		/// <summary>
-		/// Injectable pause check for offline testing.
+		/// Whether the game is paused. A game whose speed controls do not exist yet
+		/// is still coming up, and counts as paused; outside a game nothing is.
+		/// Injectable for offline testing.
 		/// </summary>
-		internal static Func<bool> IsPaused = () =>
-			SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused;
+		internal static Func<bool> IsPaused = () => {
+			var speed = SpeedControlScreen.Instance;
+			return speed != null ? speed.IsPaused : CurrentGame() != null;
+		};
 
 		/// <summary>Injectable load check for offline testing.</summary>
 		internal static Func<bool> IsLoading = () => App.isLoading;
 
 		internal static void Tick() {
+			var game = CurrentGame();
+			if (!ReferenceEquals(game, _game)) {
+				_game = game;
+				Reset();
+				Log.Debug("[load gate] closed: " + (game == null ? "no game" : "a game was loaded"));
+			}
 			if (IsLoading()) {
+				if (_ready) Log.Debug("[load gate] closed: loading");
 				Reset();
 				return;
 			}
-			if (IsReady) return;
+			if (_ready) return;
+			// The second must be one of running: paused again before it is out,
+			// the count starts over. A game coming up can answer "running" for a
+			// frame or two (the speed controls of the game being left) before
+			// it settles paused.
+			if (IsPaused()) {
+				_sawUnpause = false;
+				return;
+			}
 			if (!_sawUnpause) {
-				if (IsPaused()) return;
 				_sawUnpause = true;
 				_unpauseTime = TimeSource();
 			}
-			if (TimeSource() - _unpauseTime >= DelayAfterUnpause)
-				IsReady = true;
+			if (TimeSource() - _unpauseTime >= DelayAfterUnpause) {
+				_ready = true;
+				Log.Debug("[load gate] open");
+			}
 		}
 
 		internal static void Reset() {
-			IsReady = false;
+			_ready = false;
 			_sawUnpause = false;
 			_unpauseTime = 0f;
 		}
