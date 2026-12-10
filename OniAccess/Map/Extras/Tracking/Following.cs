@@ -115,8 +115,10 @@ namespace OniAccess.Map.Extras {
 
 		private static void StatusAdded(StatusItemGroup.Entry entry, StatusItemCategory category) {
 			try {
-				if (Skipped(category)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, entry.GetName(), Place());
+				string name = entry.GetName();
+				// A status the game shows with no name says nothing.
+				if (Skipped(category) || string.IsNullOrWhiteSpace(name)) return;
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name, Place());
 			} catch (Exception e) {
 				Log.Error("Following: a status added to " + _target + " could not be announced: " + e);
 			}
@@ -124,8 +126,9 @@ namespace OniAccess.Map.Extras {
 
 		private static void StatusRemoved(StatusItemGroup.Entry entry, bool immediate) {
 			try {
-				if (Skipped(entry.category)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, entry.GetName()), Place());
+				string name = entry.GetName();
+				if (Skipped(entry.category) || string.IsNullOrWhiteSpace(name)) return;
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name), Place());
 			} catch (Exception e) {
 				Log.Error("Following: a status removed from " + _target + " could not be announced: " + e);
 			}

@@ -21,7 +21,8 @@ namespace OniAccess.Map.Extras {
 			RedAlert = EventRegistry.Register(new EventDef("red_alert", GameState, () => STRINGS.ONIACCESS.EVENTS.RED_ALERT));
 			YellowAlert = EventRegistry.Register(new EventDef("yellow_alert", GameState, () => STRINGS.ONIACCESS.EVENTS.YELLOW_ALERT));
 
-			FollowStatus = EventRegistry.Register(new EventDef("status", Following, () => STRINGS.ONIACCESS.EVENTS.FOLLOW_STATUS));
+			// A status that flickers (low oxygen at a doorway) is said once in a while, not on every flicker.
+			FollowStatus = EventRegistry.Register(new EventDef("status", Following, () => STRINGS.ONIACCESS.EVENTS.FOLLOW_STATUS, repeatSeconds: 10));
 			FollowErrand = EventRegistry.Register(new EventDef("errand", Following, () => STRINGS.ONIACCESS.EVENTS.FOLLOW_ERRAND));
 			FollowSuit = EventRegistry.Register(new EventDef("suit", Following, () => STRINGS.ONIACCESS.EVENTS.FOLLOW_SUIT));
 		}

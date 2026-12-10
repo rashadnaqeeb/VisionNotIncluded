@@ -78,7 +78,10 @@ namespace OniAccess.Map.Extras {
 				string label = CardBlock(selectable, lines, claimed) ?? DebrisNameHelper.GetDisplayName(go);
 				string settings = BuildingSettings.Describe(go);
 				if (settings != null) label += ", " + settings;
-				b.AddItem(ControlId.ForObject(go), GraphNodes.Button(() => label, () => Choose(go)));
+				// Keyed by the object's id, not the object: a line keyed by a world
+				// object would move the pointer to it, and the hover card and the
+				// element's selection object follow the pointer off the cell.
+				b.AddItem(ControlId.Structural(("picker", go.GetInstanceID())), GraphNodes.Button(() => label, () => Choose(go)));
 			}
 		}
 

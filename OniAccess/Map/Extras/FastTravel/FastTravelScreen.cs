@@ -19,6 +19,9 @@ namespace OniAccess.Map.Extras {
 	/// </summary>
 	internal sealed class FastTravelScreen: Screen {
 		private static bool _open;
+		// A point just made, to land on once the name prompt has gone and this
+		// menu has the keyboard again.
+		private static string _landOn;
 
 		internal static void RegisterInput() {
 			// Shift+V: no game hotkey (bare V, the Vitals screen, stays the game's).
@@ -45,7 +48,16 @@ namespace OniAccess.Map.Extras {
 
 		public override bool IsActive() => _open && TileCursor.GameReady && TileCursor.Active;
 
-		public override void OnPop() => _open = false;
+		public override void OnPop() {
+			_open = false;
+			_landOn = null;
+		}
+
+		public override void OnUpdate() {
+			if (_landOn == null) return;
+			Navigation.FocusNode(PointId(_landOn));
+			_landOn = null;
+		}
 
 		public override IEnumerable<ElementAction> GetActions() {
 			yield return new ElementAction(ActionIds.Back, Close);
@@ -90,7 +102,7 @@ namespace OniAccess.Map.Extras {
 				if (string.IsNullOrWhiteSpace(name)) return;
 				var added = FastTravelStorage.Add(name, worldId, cell);
 				Tts.Speak(string.Format(STRINGS.ONIACCESS.FAST_TRAVEL.CREATED, added.Name), SpeechKind.KeyAnswer);
-				Navigation.FocusNode(PointId(added.Id));
+				_landOn = added.Id;
 			});
 		}
 

@@ -26,7 +26,8 @@ namespace OniAccess.Map.Extras {
 			}
 			string position = GridDistance.FormatDistance(cursorCell, Grid.PosToCell(target));
 			if (position.Length > 0) parts.Add(position);
-			parts.Add(Errand(target));
+			string errand = Errand(target);
+			if (errand.Length > 0) parts.Add(errand);
 			return string.Join(Separator, parts);
 		}
 
@@ -50,7 +51,8 @@ namespace OniAccess.Map.Extras {
 		/// The current errand: its type, then what it is for when that is not
 		/// the worker itself (where a fetch delivers to), then for a duplicant
 		/// the work's progress when the game shows a progress bar. "idle" when
-		/// there is no errand.
+		/// there is no errand. Empty for an errand the game gives no name
+		/// (a bot's own work).
 		/// </summary>
 		internal static string Errand(GameObject worker) {
 			var driver = worker.GetComponent<ChoreDriver>();
@@ -58,7 +60,9 @@ namespace OniAccess.Map.Extras {
 			if (chore == null) return STRINGS.ONIACCESS.DUPES.IDLE;
 			string task = chore.choreType.Name;
 			string target = ChoreTarget(chore, worker);
-			if (target != null) task += Separator + target;
+			// A dig is done on the dig order, which is named "Dig" too.
+			if (!string.IsNullOrEmpty(target) && target != task)
+				task = task.Length == 0 ? target : task + Separator + target;
 			if (worker.GetComponent<MinionIdentity>() != null) {
 				var workable = worker.GetComponent<WorkerBase>().GetWorkable();
 				if (workable != null && workable.showProgressBar) {

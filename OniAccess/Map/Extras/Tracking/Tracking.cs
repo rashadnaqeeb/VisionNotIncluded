@@ -122,14 +122,16 @@ namespace OniAccess.Map.Extras {
 				return;
 			}
 			int from = TileCursor.Cell;
-			// Armed whether or not the cursor moves, as the scanner's teleport is.
-			ReturnPoint.Arm(from);
 			int cell = Grid.PosToCell(target);
+			// On its cell: open its details. The return point stays where the
+			// jump to it came from.
 			if (cell == from) {
 				Select(target);
 				return;
 			}
+			// Armed whether or not the cursor moves, as the scanner's teleport is.
 			// A cell outside the active world's bounds: the jump goes nowhere and says nothing.
+			ReturnPoint.Arm(from);
 			TileCursor.JumpTo(cell, MoveCause.Jump);
 		}
 
