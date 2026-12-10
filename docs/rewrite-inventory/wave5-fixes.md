@@ -142,3 +142,29 @@ The four reviews are `review-R1a.md`, `review-R1b.md`, `review-R1c.md` and `revi
 - Unused strings: the lists in R2 33 and R1c 23, with those in the plan's Status.
 - `changes.md` lines for the items recorded as intended above.
 - Legacy files: the closing sections of the three R1 files say which are safe to delete.
+
+## R3: nothing withheld from speech
+
+`review-R3.md` lists every place the rewrite withholds, merges, limits or delays a spoken line, against 1.8.2. The owner's rule is in `CLAUDE.md` ("Nothing is withheld from speech"). "R3 7" means entry 7 of that file. The same rules as above apply to these fixes.
+
+Fix, by thread:
+
+- M4: R3 1, 7, 8, 9 (following speaks every status gained and lost, every new errand with its progress, and "idle", as 1.8.2); R3 11 ("alert off" on arriving at a calm world from one under alert, as 1.8.2).
+- E1: R3 2 (the settling gate applies only to the events 1.8.2 gated: resource discovered, trapped, world discovered, world and colony diagnostics, sweepers, with notifications held as now; every other event is spoken whenever it happens, and the one-second count does not start over on a pause); R3 3 (the event history survives the mod being switched off and on); R3 5 (a notification is spoken even if it is gone a frame later, as 1.8.2).
+- K3: R3 10 (every overlay change is spoken); R3 12 (a building's status lines are each said, as 1.8.2, though the text repeats); R3 13 ("clean" and each source's germs are said, as 1.8.2).
+- M2: R3 14 (a line drawn over an existing line says its length and "placed", as 1.8.2).
+- M1: R3 15 ("canceled" is said when a tool ends, a menu opening or not; it must come before the menu's own lines, which was the fault that led to its removal).
+- K1: R3 17 (no hint is dropped for being a substring of another part); R3 19 (Tab into a part says the groups the remembered place is inside); R3 37 (Enter on a disabled dropdown says "unavailable"); R3 45 (the save name field always says what it is, then its text). For each of R3 24, 25, 28, 30, 31, 32 and 33: remove the suppression, or keep it only if without it the player would hear something false or the same answer twice, and then say so in a comment at the place with the case. The default is to remove.
+- K2: R3 41 (Enter on an Actions tab button always answers, as 1.8.2 did for the same button; silence after a press is not an answer).
+- S6: R3 49 (every link is listed), R3 50 (a booster the game did not assign says why, as 1.8.2), R3 69 (no cap on codex nesting; if the game cannot nest deeper, say so in a comment and make deeper an error).
+- S7: R3 52 (a launch refused with no failing condition is spoken, not only logged; a second launch does not lose the first's answer), R3 53 (the failing conditions and warnings are listed as the game lists them, as 1.8.2).
+- X1: R3 55 (a player's binding removed at load because it clashes with a mod key is spoken once, naming both).
+- F1: R3 56 (several lines appearing on the crash dialog in one frame are all spoken).
+
+Kept, with the reason (the owner can overrule any of these):
+
+- R3 4: the event history keeps the last 200 lines. Every line was spoken when it happened.
+- R3 16: a group and the control inside it with the same name are said once ("Game difficulty", not "Game difficulty, Game difficulty").
+- R3 18, 20, 21, 22, 23, 26, 27, 29, 34, 35, 36, 38, 39, 40: how the navigator and the screen manager read a landing. 34's empty group and 35's Tab on one part are the owner's decisions.
+- R3 42, 43, 44, 46, 47, 48, 51, 54, 57, 58: no information a player needs is lost, or the case is fixed elsewhere (47 is now an error; 43 leaves out a stale row rather than read it wrong).
+- List 2 (counts and delays): the 0.2 second wait and the count on identical lines are what make "x5" possible, which the owner accepted.
