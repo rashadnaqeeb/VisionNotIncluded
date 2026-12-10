@@ -1,1401 +1,567 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
-using HarmonyLib;
-using OniAccess.Handlers.Tiles;
-using OniAccess.Handlers.Tiles.Sections;
-using OniAccess.Handlers.Tiles.ToolProfiles;
-using OniAccess.Input;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor;
 using OniAccess.Speech;
+using OniAccess.UI.Controls;
+using OniAccess.Util;
 
-namespace OniAccess.Handlers.Build {
+namespace OniAccess.Map.Building {
 	/// <summary>
-	/// Non-modal handler for build tool placement. Sits on top of
-	/// TileCursorHandler, intercepts build-specific keys (Space, R, Tab,
-	/// I, 0-9, Shift+Space) and passes arrows through to the tile cursor.
+	/// Placing a building: the mode that runs while one of the game's
+	/// building tools is active (the prebuild tool, the build tool, the
+	/// utility and wire tools), however it was turned on: the action menu, the
+	/// game's copy-building key, a tutorial. Whether it runs, which building
+	/// and which tool are read from the game every frame; the mod keeps only
+	/// the player's own state (a line's start, rectangles) and what it last
+	/// said.
 	///
-	/// Handles both regular buildings (single-cell placement via BuildTool)
-	/// and utility buildings (straight-line path via UtilityBuildTool/WireBuildTool).
+	/// The cursor stands in for the mouse: the mod moves the build tool's
+	/// visualizer to the building's origin and clicks the tool there, as the
+	/// end state allows for placement (the game has no control to press). What
+	/// is spoken after a click is what the game built
+	/// (<see cref="PlacementResults"/>).
 	/// </summary>
-	public class BuildToolHandler: BaseScreenHandler {
-		private readonly Util.GameEventSubscription _toolChangedSub = new Util.GameEventSubscription();
-
-		public static BuildToolHandler Instance { get; private set; }
-
-		private HashedString _category;
-		internal BuildingDef _def;
-		private bool _isUtility;
-
-		internal bool SuppressToolEvents { get; set; }
-
-		// Utility placement state
-		private int _utilityStartCell = Grid.InvalidCell;
-		private int _lastDragCell = Grid.InvalidCell;
-		internal bool UtilityStartSet => _utilityStartCell != Grid.InvalidCell;
-		internal int UtilityStartCell => _utilityStartCell;
-
-		// Rectangle mode state (1x1 non-utility buildings only)
+	public static class Placement {
 		private enum RectMode { Off, Filled, Hollow }
-		private readonly RectangleSelection _rectSelection = new RectangleSelection();
-		private RectMode _rectMode;
-		private bool CanUseRectMode => _def.PlacementOffsets.Length == 1 && !_isUtility;
-		private ToolProfile _rectProfile;
 
-		private static readonly ConsumedKey[] _consumedKeys = {
-			new ConsumedKey(KKeyCode.Space),
-			new ConsumedKey(KKeyCode.Space, Modifier.Shift),
-			new ConsumedKey(KKeyCode.Return),
-			new ConsumedKey(KKeyCode.R),
-			new ConsumedKey(KKeyCode.R, Modifier.Shift),
-			new ConsumedKey(KKeyCode.Tab),
-			new ConsumedKey(KKeyCode.I),
-			new ConsumedKey(KKeyCode.P, Modifier.Shift),
-			new ConsumedKey(KKeyCode.G, Modifier.Ctrl),
-			new ConsumedKey(KKeyCode.Alpha0),
-			new ConsumedKey(KKeyCode.Alpha1),
-			new ConsumedKey(KKeyCode.Alpha2),
-			new ConsumedKey(KKeyCode.Alpha3),
-			new ConsumedKey(KKeyCode.Alpha4),
-			new ConsumedKey(KKeyCode.Alpha5),
-			new ConsumedKey(KKeyCode.Alpha6),
-			new ConsumedKey(KKeyCode.Alpha7),
-			new ConsumedKey(KKeyCode.Alpha8),
-			new ConsumedKey(KKeyCode.Alpha9),
-			new ConsumedKey(KKeyCode.Keypad0),
-			new ConsumedKey(KKeyCode.Keypad1),
-			new ConsumedKey(KKeyCode.Keypad2),
-			new ConsumedKey(KKeyCode.Keypad3),
-			new ConsumedKey(KKeyCode.Keypad4),
-			new ConsumedKey(KKeyCode.Keypad5),
-			new ConsumedKey(KKeyCode.Keypad6),
-			new ConsumedKey(KKeyCode.Keypad7),
-			new ConsumedKey(KKeyCode.Keypad8),
-			new ConsumedKey(KKeyCode.Keypad9),
-		};
-		public override IReadOnlyList<ConsumedKey> ConsumedKeys => _consumedKeys;
+		private static BuildingDef _def;
+		private static System.Type _toolType;
+		private static Orientation _orientation;
+		private static int _lineStart = Grid.InvalidCell;
+		private static RectMode _rectMode;
+		private static readonly BuildRectangles _rects = new BuildRectangles();
+		// The mod has ended the tool itself and said what happened.
+		private static bool _leaveQuietly;
 
-		public override string DisplayName => BuildMenuData.BuildNameAnnouncement(_def);
-		public override bool CapturesAllInput => false;
+		/// <summary>Whether a building is being placed.</summary>
+		public static bool Active => _def != null;
 
-		/// <summary>
-		/// Computes the cell offset from bottom-left corner to the game's
-		/// placement origin for a given building and orientation.
-		/// </summary>
-		internal static CellOffset BottomLeftToOriginOffset(BuildingDef def, Orientation orientation) {
-			int minX = 0, minY = 0;
-			foreach (var offset in def.PlacementOffsets) {
-				var rotated = Rotatable.GetRotatedCellOffset(offset, orientation);
-				if (rotated.x < minX) minX = rotated.x;
-				if (rotated.y < minY) minY = rotated.y;
+		/// <summary>The building being placed, or null.</summary>
+		public static BuildingDef Def => _def;
+
+		/// <summary>The building the game's active tool places, or null when no
+		/// building tool is active.</summary>
+		public static BuildingDef ActiveDef() {
+			var player = PlayerController.Instance;
+			if (player == null) return null;
+			switch (player.ActiveTool) {
+				case BuildTool build: return build.def;
+				case PrebuildTool prebuild: return prebuild.def;
+				case BaseUtilityBuildTool utility: return utility.def;
+				default: return null;
 			}
-			return new CellOffset(-minX, -minY);
 		}
 
-		/// <summary>
-		/// Returns the offset from the rotated input-end cell to the
-		/// placement origin for a flow building.
-		/// </summary>
-		internal static CellOffset InputEndToOriginOffset(BuildingDef def, Orientation orientation) {
-			var inputEnd = BuildMenuData.FlowInputOffset(def);
-			var rotated = Rotatable.GetRotatedCellOffset(inputEnd, orientation);
-			return new CellOffset(-rotated.x, -rotated.y);
+		private static bool InPrebuild => PlayerController.Instance.ActiveTool is PrebuildTool;
+
+		private static bool BuildToolActive => PlayerController.Instance.ActiveTool is BuildTool;
+
+		private static BaseUtilityBuildTool UtilityTool => PlayerController.Instance.ActiveTool as BaseUtilityBuildTool;
+
+		/// <summary>The orientation the building would be placed in: the build
+		/// tool's own while it is active, else the building's first one (the
+		/// build tool starts there).</summary>
+		public static Orientation CurrentOrientation() =>
+			BuildToolActive ? BuildTool.Instance.GetBuildingOrientation : _def.InitialOrientation;
+
+		/// <summary>Whether rectangle mode is on.</summary>
+		public static bool RectangleMode => _rectMode != RectMode.Off;
+
+		/// <summary>The rectangles laid out in rectangle mode.</summary>
+		internal static BuildRectangles Rectangles => _rects;
+
+		/// <summary>A utility line's start, or <c>Grid.InvalidCell</c>.</summary>
+		public static int LineStart => _lineStart;
+
+		/// <summary>The pending first corner of a rectangle, for the rectangle size readout.</summary>
+		internal static int PendingCorner() => Active && RectangleMode ? _rects.PendingCorner : Grid.InvalidCell;
+
+		// ---- following the game ----
+
+		/// <summary>Every frame: notice the game's building tool starting,
+		/// stopping, changing between prebuild and build, and turning the
+		/// building.</summary>
+		internal static void Tick() {
+			var def = TileCursor.GameReady ? ActiveDef() : null;
+			if (def == null) {
+				if (_def != null) Left();
+				return;
+			}
+			if (def != _def) {
+				Entered(def);
+				return;
+			}
+			var toolType = PlayerController.Instance.ActiveTool.GetType();
+			if (toolType != _toolType) {
+				_toolType = toolType;
+				_orientation = CurrentOrientation();
+				ToolChanged();
+				return;
+			}
+			var orientation = CurrentOrientation();
+			if (orientation != _orientation) {
+				// The game turned it: its own rotate key, or a new material or
+				// blueprint, which starts the build tool again at the first orientation.
+				_orientation = orientation;
+				Tts.Speak(RotationLine(), SpeechKind.LiveChange);
+			}
 		}
 
-		private int GetOriginCell() => GetOriginCell(TileCursor.Instance.Cell);
-
-		/// <summary>
-		/// The cell the game places the building's origin on when the
-		/// cursor is on cursorCell.
-		/// </summary>
-		internal int GetOriginCell(int cursorCell) {
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			var shift = BuildMenuData.IsFlowBuilding(_def)
-				? InputEndToOriginOffset(_def, orientation)
-				: BottomLeftToOriginOffset(_def, orientation);
-			return Grid.OffsetCell(cursorCell, shift);
-		}
-
-		private static readonly IReadOnlyList<HelpEntry> _singleModeNoRectHelp = new List<HelpEntry> {
-			new HelpEntry("Space", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PLACE),
-			new HelpEntry("Enter", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PLACE_AND_EXIT),
-			new HelpEntry("R", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE),
-			new HelpEntry("Shift+R", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE_REVERSE),
-			new HelpEntry("Tab", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_BUILDING_LIST),
-			new HelpEntry("I", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_INFO),
-			new HelpEntry("Shift+P", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PORTS),
-			new HelpEntry("0-9", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY),
-			new HelpEntry("Shift+Space", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_CANCEL_CONSTRUCTION),
-			new HelpEntry("Escape", (string)STRINGS.ONIACCESS.HELP.CLOSE),
-		}.AsReadOnly();
-
-		private static readonly IReadOnlyList<HelpEntry> _singleModeHelp = new List<HelpEntry> {
-			new HelpEntry("Space", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PLACE),
-			new HelpEntry("Enter", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PLACE_AND_EXIT),
-			new HelpEntry("Ctrl+G", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_RECT_MODE),
-			new HelpEntry("R", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE),
-			new HelpEntry("Shift+R", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_ROTATE_REVERSE),
-			new HelpEntry("Tab", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_BUILDING_LIST),
-			new HelpEntry("I", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_INFO),
-			new HelpEntry("Shift+P", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PORTS),
-			new HelpEntry("0-9", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY),
-			new HelpEntry("Shift+Space", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_CANCEL_CONSTRUCTION),
-			new HelpEntry("Escape", (string)STRINGS.ONIACCESS.HELP.CLOSE),
-		}.AsReadOnly();
-
-		private static readonly IReadOnlyList<HelpEntry> _rectModeHelp = new List<HelpEntry> {
-			new HelpEntry("Space", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_CORNER),
-			new HelpEntry("Shift+Space", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.CLEAR_RECT),
-			new HelpEntry("Enter", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.CONFIRM_TOOL),
-			new HelpEntry("Ctrl+G", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_RECT_MODE),
-			new HelpEntry("Tab", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_BUILDING_LIST),
-			new HelpEntry("I", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_INFO),
-			new HelpEntry("Shift+P", (string)STRINGS.ONIACCESS.BUILD_MENU.HELP_PORTS),
-			new HelpEntry("0-9", (string)STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY),
-			new HelpEntry("Escape", (string)STRINGS.ONIACCESS.HELP.CLOSE),
-		}.AsReadOnly();
-
-		public override IReadOnlyList<HelpEntry> HelpEntries =>
-			_rectMode != RectMode.Off ? _rectModeHelp
-			: CanUseRectMode ? _singleModeHelp
-			: _singleModeNoRectHelp;
-
-		public BuildToolHandler(HashedString category, BuildingDef def) {
-			_category = category;
+		private static void Entered(BuildingDef def) {
+			ResetSession();
 			_def = def;
-			_isUtility = BuildMenuData.IsUtilityBuilding(def);
-			if (CanUseRectMode) {
-				_rectProfile = new ToolProfile("BuildRectMode",
-					new GlanceComposer(new List<ICellSection> {
-						ToolProfileRegistry.Selection,
-						new Tiles.ToolProfiles.Sections.UtilityLayerSection(),
-						GlanceComposer.Building,
-						new Tiles.ToolProfiles.Sections.BuildPrioritySection(),
-						GlanceComposer.Element,
-						new Tiles.ToolProfiles.Sections.BuildExtentSection()
-					}.AsReadOnly()));
+			_toolType = PlayerController.Instance.ActiveTool.GetType();
+			_orientation = CurrentOrientation();
+			string name = BuildMenu.NameWithOrientation(def, _orientation);
+			if (InPrebuild) {
+				string error = PrebuildError();
+				Tts.Speak(string.IsNullOrEmpty(error) ? name
+					: string.Format(STRINGS.ONIACCESS.BUILD_MENU.PREBUILD_ERROR, name, error), SpeechKind.KeyAnswer);
+				return;
 			}
+			Tts.Speak(name, SpeechKind.KeyAnswer);
+			Tts.Speak(BuildMenu.MaterialSummary(), SpeechKind.KeyAnswer);
 		}
 
-		// ========================================
-		// LIFECYCLE
-		// ========================================
-
-		public override void OnActivate() {
-			Instance = this;
-
-			if (Game.Instance != null)
-				_toolChangedSub.Subscribe(Game.Instance, 1174281782, OnActiveToolChanged);
-		}
-
-		/// <summary>
-		/// Called by ActionMenuHandler after SelectBuilding returns.
-		/// At this point the active tool is known (PrebuildTool or BuildTool).
-		/// </summary>
-		internal void AnnounceInitialState() {
-			string announcement = BuildMenuData.BuildNameAnnouncement(_def);
-			if (IsInPrebuildMode()) {
-				string error = GetPrebuildError();
-				if (!string.IsNullOrEmpty(error))
-					announcement = string.Format(STRINGS.ONIACCESS.BUILD_MENU.PREBUILD_ERROR, announcement, error);
-				SpeechPipeline.SpeakInterrupt(announcement);
-			} else {
-				SetupBuildMode();
-				SpeechPipeline.SpeakInterrupt(announcement);
-				SpeechPipeline.SpeakQueued(BuildMenuData.GetMaterialSummary(_def));
+		private static void ToolChanged() {
+			if (InPrebuild) {
+				// The game cannot build it any more (a material ran out).
+				Tts.Speak(PrebuildError() ?? STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE, SpeechKind.LiveChange);
+				return;
 			}
+			// It can be built now (a material arrived, or another was chosen).
+			Tts.Speak(BuildMenu.MaterialSummary(), SpeechKind.LiveChange);
 		}
 
-		private void SetupBuildMode() {
-			if (TileCursor.Instance != null) {
-				var profile = ToolProfileRegistry.Instance.GetProfile(
-					_isUtility ? GetUtilityToolType() : typeof(BuildTool));
-				TileCursor.Instance.ActiveToolProfile = profile;
-			}
+		private static void Left() {
+			bool quiet = _leaveQuietly;
+			ResetSession();
+			_def = null;
+			if (quiet) return;
+			// Escape, a right click, or another tool: the game ended the placement.
+			MapInput.PlaySound("Tile_Cancel");
+			Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.CANCELED, SpeechKind.KeyAnswer);
+			MapOverlay.QueueNext();
 		}
 
-		public override void OnDeactivate() {
-			Instance = null;
-
-			if (TileCursor.Instance != null)
-				TileCursor.Instance.ActiveToolProfile = null;
-
-			_toolChangedSub.Unsubscribe();
-
-			_utilityStartCell = Grid.InvalidCell;
+		private static void ResetSession() {
+			_lineStart = Grid.InvalidCell;
 			_rectMode = RectMode.Off;
-			_rectSelection.ClearAll();
+			_rects.Clear();
+			_leaveQuietly = false;
 		}
 
-		private void OnActiveToolChanged(object data) {
-			if (SuppressToolEvents) return;
+		internal static void Reset() {
+			ResetSession();
+			_def = null;
+			_toolType = null;
+		}
 
-			if (data is SelectTool) {
-				if (_def != null && _def.OnePerWorld)
-					SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.PLACED);
-				else
-					SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.CANCELED);
-				PlayDeactivateSound();
-				QueueOverlayAndPop();
-				return;
+		/// <summary>End the placement from the mod (Enter after placing, Tab to
+		/// the menu): the game's select tool, as Escape would give. The mod has
+		/// said what happened; nothing more is said when the mode ends.</summary>
+		internal static void ExitQuietly(bool sound = true) {
+			_leaveQuietly = true;
+			// The game's own way out of a building tool: PlanScreen closes the
+			// recipe and its category when the select tool comes on.
+			SelectTool.Instance.Activate();
+			if (sound) MapInput.PlaySound("Tile_Cancel");
+			MapOverlay.QueueNext();
+		}
+
+		// After a click: a building the world may hold only one of ends the
+		// tool (BuildTool.PostProcessBuild turns on the select tool), and the
+		// "placed" just spoken is all there is to say.
+		private static void AfterClick() {
+			if (ActiveDef() == null) {
+				_leaveQuietly = true;
+				MapOverlay.QueueNext();
 			}
-
-			if (data is BuildTool || data is UtilityBuildTool || data is WireBuildTool) {
-				SetupBuildMode();
-				SpeechPipeline.SpeakQueued(BuildMenuData.GetMaterialSummary(_def));
-				return;
-			}
-
-			if (data is PrebuildTool) {
-				if (TileCursor.Instance != null)
-					TileCursor.Instance.ActiveToolProfile = null;
-				string error = GetPrebuildError();
-				if (!string.IsNullOrEmpty(error))
-					SpeechPipeline.SpeakInterrupt(error);
-				return;
-			}
-
-			SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.CANCELED);
-			PlayDeactivateSound();
-			QueueOverlayAndPop();
-			PushToolHandlerFor(data as InterfaceTool);
 		}
 
-		private void PushToolHandlerFor(InterfaceTool tool) {
-			if (tool == null) return;
-			if (tool is CopySettingsTool)
-				HandlerStack.Push(new Tools.CopySettingsHandler());
-			else if (tool is MoveToLocationTool)
-				HandlerStack.Push(new Tools.MoveToLocationHandler());
-			else if (tool is PlaceTool)
-				HandlerStack.Push(new Tools.PlaceToolHandler());
-			else if (tool is DragTool)
-				HandlerStack.Push(new Tools.ToolHandler());
-		}
+		private static string PrebuildError() =>
+			PrebuildTool.Instance.GetComponent<PrebuildToolHoverTextCard>().errorMessage;
 
-		private bool IsInPrebuildMode() =>
-			PlayerController.Instance.ActiveTool is PrebuildTool;
-
-		private string GetPrebuildError() {
-			var card = PrebuildTool.Instance.GetComponent<PrebuildToolHoverTextCard>();
-			return card.errorMessage;
-		}
-
-		private bool HandlePrebuildError() {
-			if (!IsInPrebuildMode()) return false;
-			PlaySound("Negative");
-			string error = GetPrebuildError();
-			SpeechPipeline.SpeakInterrupt(
-				error ?? (string)STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
+		// While the game will not let the building be built, every placing key
+		// answers with the game's reason.
+		private static bool RefusedInPrebuild() {
+			if (!InPrebuild) return false;
+			MapInput.Refuse(PrebuildError() ?? STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
 			return true;
 		}
 
-		// ========================================
-		// KEY HANDLING
-		// ========================================
+		// ---- the keys ----
 
-		public override bool Tick() {
-			// Drag sound tracking for utility start or rect mode pending corner
-			if (_utilityStartCell != Grid.InvalidCell) {
-				int cell = TileCursor.Instance.Cell;
-				if (cell != _lastDragCell) {
-					_lastDragCell = cell;
-					if (IsValidDragTarget(cell))
-						PlayDragSound(Grid.GetCellDistance(cell, _utilityStartCell) + 1);
-				}
-			} else if (_rectMode != RectMode.Off && _rectSelection.PendingFirstCorner != Grid.InvalidCell) {
-				int cell = TileCursor.Instance.Cell;
-				if (cell != _rectSelection.LastDragCell) {
-					_rectSelection.LastDragCell = cell;
-					int tileCount = RectangleSelection.TileCountBetween(
-						_rectSelection.PendingFirstCorner, cell);
-					PlayDragSound(tileCount);
-				}
-			}
+		/// <summary>Whether the game's tool is still the one the mode follows: a
+		/// key pressed on the frame the game ended the tool does nothing.</summary>
+		internal static bool Current => _def != null && ActiveDef() == _def;
 
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.G)
-				&& InputUtil.CtrlHeld() && !InputUtil.ShiftHeld() && !InputUtil.AltHeld()) {
-				ToggleRectMode();
-				return true;
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Space)) {
-				if (InputUtil.ShiftHeld()) {
-					if (_rectMode != RectMode.Off) {
-						RectShiftSpace();
-					} else if (_isUtility && UtilityStartSet) {
-						_utilityStartCell = Grid.InvalidCell;
-						_lastDragCell = Grid.InvalidCell;
-						SpeechPipeline.SpeakInterrupt(
-							(string)STRINGS.ONIACCESS.BUILD_MENU.START_CLEARED);
-					} else
-						QuickCancel();
-				} else if (!InputUtil.AnyModifierHeld()) {
-					if (HandlePrebuildError()) {
-					} else if (_rectMode != RectMode.Off)
-						RectSetCorner();
-					else if (_isUtility)
-						UtilityPlacement();
-					else
-						RegularPlacement();
-				}
-				return true;
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
-				&& !InputUtil.AnyModifierHeld()) {
-				if (HandlePrebuildError()) {
-				} else if (_rectMode != RectMode.Off)
-					RectConfirm();
-				else if (_isUtility)
-					UtilityPlaceAndExit();
-				else
-					RegularPlaceAndExit();
-				return true;
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.R)) {
-				if (InputUtil.ShiftHeld()) {
-					if (HandlePrebuildError()) {
-					} else {
-						RotateReverse();
-					}
-					return true;
-				}
-				if (!InputUtil.AnyModifierHeld()) {
-					if (HandlePrebuildError()) {
-					} else {
-						Rotate();
-					}
-					return true;
-				}
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Tab)
-				&& !InputUtil.AnyModifierHeld()) {
-				ReturnToBuildingList();
-				return true;
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.I)
-				&& !InputUtil.AnyModifierHeld()) {
-				OpenInfoPanel();
-				return true;
-			}
-
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.P)
-				&& InputUtil.ShiftHeld() && !InputUtil.AnyCtrlHeld() && !InputUtil.AltHeld()) {
-				AnnouncePortLayout();
-				return true;
-			}
-
-			if (!InputUtil.AnyModifierHeld()) {
-				int digit = InputUtil.GetDigitKeyDown();
-				if (digit >= 0) {
-					SetPriority(digit);
-					return true;
-				}
-			}
-			return false;
+		/// <summary>Space: place here and stay, set a line's start or end, or a
+		/// rectangle's corner.</summary>
+		internal static void Place() {
+			if (RefusedInPrebuild()) return;
+			if (RectangleMode) SetCorner();
+			else if (BuildMenu.IsUtility(_def)) LineKey(exit: false);
+			else PlaceOne(exit: false);
 		}
 
-		public override bool HandleKeyDown(KButtonEvent e) {
-			if (e.TryConsume(Action.Escape)) {
-				CloseEverything();
-				return true;
-			}
-			if (e.TryConsume(Action.RotateBuilding))
-				return true;
-			foreach (var action in ModInputRouter.PlanCategoryActions) {
-				if (e.TryConsume(action))
-					return true;
-			}
-			return false;
+		/// <summary>Enter: place and leave; lay the line or the rectangles and leave.</summary>
+		internal static void Confirm() {
+			if (RefusedInPrebuild()) return;
+			if (RectangleMode) ConfirmRectangles();
+			else if (BuildMenu.IsUtility(_def)) LineKey(exit: true);
+			else PlaceOne(exit: true);
 		}
 
-		// ========================================
-		// REGULAR PLACEMENT
-		// ========================================
-
-		private void RegularPlacement() => PlaceRegular(exitAfter: false);
-		private void RegularPlaceAndExit() => PlaceRegular(exitAfter: true);
-
-		private void PlaceRegular(bool exitAfter) {
-			int cell = TileCursor.Instance.Cell;
-			if (!Grid.IsVisible(cell)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+		/// <summary>Shift+Space: clear a line's start, a rectangle or the
+		/// pending corner, else cancel a construction of this building here.</summary>
+		internal static void Clear() {
+			int cell = TileCursor.Cell;
+			if (_lineStart != Grid.InvalidCell) {
+				_lineStart = Grid.InvalidCell;
+				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.START_CLEARED, SpeechKind.KeyAnswer);
 				return;
 			}
-			if (!(PlayerController.Instance.ActiveTool is BuildTool)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
-				return;
-			}
-			int originCell = GetOriginCell();
-			var pos = Grid.CellToPosCBC(originCell, _def.SceneLayer);
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			// Move the visualizer before validation: IsValidPlaceLocation
-			// reads link cells from the visualizer transform (GetCells),
-			// and TryBuild checks Grid.PosToCell(visualizer) == cell.
-			BuildTool.Instance.visualizer.transform.SetPosition(pos);
-			string failReason;
-			if (!_def.IsValidPlaceLocation(BuildTool.Instance.visualizer, pos, orientation, out failReason)
-				&& !(_def.ReplacementLayer != ObjectLayer.NumLayers
-					&& _def.IsValidPlaceLocation(BuildTool.Instance.visualizer, pos, orientation, replace_tile: true, out failReason))) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(failReason ?? (string)STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
-				return;
-			}
-
-			bool hasMaterials = HasSufficientMaterials();
-			try {
-				_buildToolLastDragCell.SetValue(BuildTool.Instance, -1);
-			} catch (System.Exception ex) {
-				Util.Log.Error($"BuildToolHandler.PlaceRegular: {ex}");
-			}
-			BuildTool.Instance.OnLeftClickDown(pos);
-			BuildTool.Instance.OnLeftClickUp(pos);
-			// OnePerWorld buildings auto-dismiss the tool, triggering
-			// OnActiveToolChanged which announces "placed" and pops.
-			if (_def.OnePerWorld)
-				return;
-
-			string announcement = hasMaterials
-				? (string)STRINGS.ONIACCESS.BUILD_MENU.PLACED
-				: (string)STRINGS.ONIACCESS.BUILD_MENU.PLACED_NO_MATERIAL;
-			SpeechPipeline.SpeakInterrupt(announcement);
-			if (exitAfter)
-				ExitBuildMode();
-		}
-
-		private bool HasSufficientMaterials() {
-			try {
-				var panel = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel;
-				if (panel.CurrentSelectedElement == null)
-					return true;
-				return _def.MaterialsAvailable(panel.GetSelectedElementAsList, ClusterManager.Instance.activeWorld)
-					|| DebugHandler.InstantBuildMode;
-			} catch (Exception ex) {
-				Util.Log.Warn($"BuildToolHandler.HasSufficientMaterials: {ex.Message}");
-				return true;
-			}
-		}
-
-		// ========================================
-		// UTILITY PLACEMENT
-		// ========================================
-
-		private void UtilityPlacement() {
-			int cell = TileCursor.Instance.Cell;
-
-			if (!Grid.IsVisible(cell)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
-
-			if (!UtilityStartSet) {
-				if (!IsValidUtilityCell(cell)) {
-					PlaySound("Negative");
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
+			if (RectangleMode) {
+				if (_rects.ClearAt(cell)) {
+					Tts.Speak(STRINGS.ONIACCESS.TOOLS.RECT_CLEARED, SpeechKind.KeyAnswer);
 					return;
 				}
-				_utilityStartCell = cell;
-				_lastDragCell = cell;
-				PlayDragSound(1);
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.START_SET);
-				return;
-			}
-
-			int startCol = Grid.CellColumn(_utilityStartCell);
-			int startRow = Grid.CellRow(_utilityStartCell);
-			int endCol = Grid.CellColumn(cell);
-			int endRow = Grid.CellRow(cell);
-			bool sameCol = startCol == endCol;
-			bool sameRow = startRow == endRow;
-
-			if (!sameCol && !sameRow) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.MUST_BE_STRAIGHT);
-				return;
-			}
-
-			var path = BuildLinePath(_utilityStartCell, cell);
-			var tool = GetActiveUtilityTool();
-			if (tool == null) {
-				Util.Log.Error("BuildToolHandler.UtilityPlacement: no active utility tool");
-				return;
-			}
-
-			if (!ValidateUtilityPath(path)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.INVALID_LINE);
-				return;
-			}
-
-			SimulateUtilityDrag(path, tool);
-			_utilityStartCell = Grid.InvalidCell;
-			_lastDragCell = Grid.InvalidCell;
-			SpeechPipeline.SpeakInterrupt(
-				string.Format((string)STRINGS.ONIACCESS.BUILD_MENU.LINE_CELLS, path.Count)
-				+ ", " + (string)STRINGS.ONIACCESS.BUILD_MENU.PLACED);
-		}
-
-		private void UtilityPlaceAndExit() {
-			int cell = TileCursor.Instance.Cell;
-			if (!Grid.IsVisible(cell)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
-
-			var tool = GetActiveUtilityTool();
-			if (tool == null) {
-				Util.Log.Error("BuildToolHandler.UtilityPlaceAndExit: no active utility tool");
-				return;
-			}
-
-			if (UtilityStartSet) {
-				int startCol = Grid.CellColumn(_utilityStartCell);
-				int startRow = Grid.CellRow(_utilityStartCell);
-				int endCol = Grid.CellColumn(cell);
-				int endRow = Grid.CellRow(cell);
-				bool sameCol = startCol == endCol;
-				bool sameRow = startRow == endRow;
-
-				if (!sameCol && !sameRow) {
-					PlaySound("Negative");
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.MUST_BE_STRAIGHT);
+				if (_rects.PendingCorner != Grid.InvalidCell) {
+					_rects.Clear();
+					Tts.Speak(STRINGS.ONIACCESS.TOOLS.SELECTION_CLEARED, SpeechKind.KeyAnswer);
 					return;
 				}
-
-				var path = BuildLinePath(_utilityStartCell, cell);
-				if (!ValidateUtilityPath(path)) {
-					PlaySound("Negative");
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.INVALID_LINE);
+				// The open middle of a hollow rectangle: nothing to clear and
+				// nothing to cancel there.
+				if (_rects.IsWithinBounds(cell)) {
+					MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION);
 					return;
 				}
-
-				SimulateUtilityDrag(path, tool);
-				SpeechPipeline.SpeakInterrupt(
-					string.Format((string)STRINGS.ONIACCESS.BUILD_MENU.LINE_CELLS, path.Count)
-					+ ", " + (string)STRINGS.ONIACCESS.BUILD_MENU.PLACED);
-			} else {
-				if (!IsValidUtilityCell(cell)) {
-					PlaySound("Negative");
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
-					return;
-				}
-
-				var path = new List<int> { cell };
-				SimulateUtilityDrag(path, tool);
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.PLACED);
 			}
-
-			ExitBuildMode();
+			CancelConstruction(cell);
 		}
 
-		private static List<int> BuildLinePath(int startCell, int endCell) {
-			var path = new List<int>();
-			int startCol = Grid.CellColumn(startCell);
-			int startRow = Grid.CellRow(startCell);
-			int endCol = Grid.CellColumn(endCell);
-			int endRow = Grid.CellRow(endCell);
+		// The layers a construction of a building can be on.
+		private static readonly ObjectLayer[] ConstructionLayers = {
+			ObjectLayer.Building, ObjectLayer.FoundationTile, ObjectLayer.Backwall, ObjectLayer.Wire,
+			ObjectLayer.LiquidConduit, ObjectLayer.GasConduit, ObjectLayer.SolidConduit, ObjectLayer.LogicWire,
+		};
 
-			if (startRow == endRow) {
-				int step = startCol <= endCol ? 1 : -1;
-				for (int x = startCol; x != endCol + step; x += step)
-					path.Add(Grid.XYToCell(x, startRow));
-			} else {
-				int step = startRow <= endRow ? 1 : -1;
-				for (int y = startRow; y != endRow + step; y += step)
-					path.Add(Grid.XYToCell(startCol, y));
-			}
-			return path;
-		}
-
-		/// <summary>
-		/// Checks whether every cell in a straight line from start to end is
-		/// a valid placement location. Uses the same IsValidPlaceLocation
-		/// check that the game's TryPlace uses, so the result matches what
-		/// will actually happen when the line is placed.
-		/// Used by BuildToolSection for live glance feedback.
-		/// </summary>
-		internal static bool IsUtilityLineValid(int startCell, int endCell) {
-			var handler = Instance;
-			if (handler == null) return true;
-			var path = BuildLinePath(startCell, endCell);
-			return handler.ValidateUtilityPath(path);
-		}
-
-		private bool ValidateUtilityPath(List<int> path) {
-			foreach (int cell in path) {
-				if (!IsValidUtilityCell(cell))
-					return false;
-			}
-			return true;
-		}
-
-		/// <summary>
-		/// Mirrors BaseUtilityBuildTool.CheckValidPathPiece: allows cells
-		/// with existing utilities that have KAnimGraphTileVisualizer
-		/// (i.e. built conduits/wires), unlike IsValidPlaceLocation which
-		/// rejects any occupied cell.
-		/// </summary>
-		private bool IsValidUtilityCell(int cell) {
-			if (_def.BuildLocationRule == BuildLocationRule.NotInTiles) {
-				if (Grid.Objects[cell, 9] != null)
-					return false;
-				if (Grid.HasDoor[cell])
-					return false;
-			}
-			var objLayerGo = Grid.Objects[cell, (int)_def.ObjectLayer];
-			if (objLayerGo != null && objLayerGo.GetComponent<KAnimGraphTileVisualizer>() == null)
-				return false;
-			var tileLayerGo = Grid.Objects[cell, (int)_def.TileLayer];
-			if (tileLayerGo != null && tileLayerGo.GetComponent<KAnimGraphTileVisualizer>() == null)
-				return false;
-			return true;
-		}
-
-		private static readonly FieldInfo _buildToolLastDragCell = AccessTools.Field(
-			typeof(BuildTool), "lastDragCell");
-
-		private static readonly MethodInfo _onDragTool = AccessTools.Method(
-			typeof(BaseUtilityBuildTool), "OnDragTool");
-
-		private void SimulateUtilityDrag(List<int> path, BaseUtilityBuildTool tool) {
-			if (path.Count == 0) return;
-
-			var startPos = Grid.CellToPosCCC(path[0], Grid.SceneLayer.Move);
-			tool.OnLeftClickDown(startPos);
-
-			for (int i = 1; i < path.Count; i++) {
-				try {
-					_onDragTool.Invoke(tool, new object[] { path[i], i });
-				} catch (Exception ex) {
-					Util.Log.Error($"BuildToolHandler.SimulateUtilityDrag: {ex}");
-				}
-			}
-
-			var endPos = Grid.CellToPosCCC(path[path.Count - 1], Grid.SceneLayer.Move);
-			tool.OnLeftClickUp(endPos);
-		}
-
-		private BaseUtilityBuildTool GetActiveUtilityTool() {
-			var active = PlayerController.Instance.ActiveTool;
-			if (active is WireBuildTool wbt) return wbt;
-			if (active is UtilityBuildTool ubt) return ubt;
-			if (active is BaseUtilityBuildTool bubt) return bubt;
-			return null;
-		}
-
-		private Type GetUtilityToolType() {
-			if (_def.BuildingComplete.GetComponent<Wire>() != null)
-				return typeof(WireBuildTool);
-			return typeof(UtilityBuildTool);
-		}
-
-		// ========================================
-		// ROTATION
-		// ========================================
-
-		private void Rotate() {
-			if (_isUtility || _def.PermittedRotations == PermittedRotations.Unrotatable) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.NOT_ROTATABLE);
+		private static void CancelConstruction(int cell) {
+			foreach (var layer in ConstructionLayers) {
+				var go = Grid.Objects[cell, (int)layer];
+				if (go == null) continue;
+				var construction = go.GetComponent<BuildingUnderConstruction>();
+				if (construction == null || construction.Def != _def) continue;
+				// What the game's cancel tool does to an order on a cell
+				// (CancelTool.OnDragTool triggers Cancel on each object there).
+				go.Trigger((int)GameHashes.Cancel);
+				MapInput.PlaySound("Tile_Confirm_NegativeTool");
+				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION, SpeechKind.KeyAnswer);
 				return;
 			}
-			if (!(PlayerController.Instance.ActiveTool is BuildTool)) return;
-
-			BuildTool.Instance.TryRotate();
-			AnnounceRotation();
+			MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION);
 		}
 
-		private void RotateReverse() {
-			if (_isUtility || _def.PermittedRotations == PermittedRotations.Unrotatable) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.NOT_ROTATABLE);
+		/// <summary>R and Shift+R: the game's rotate button, once, or three
+		/// times for one step back on a building that turns four ways.</summary>
+		internal static void Rotate(bool reverse) {
+			if (BuildMenu.IsUtility(_def) || _def.PermittedRotations == PermittedRotations.Unrotatable) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NOT_ROTATABLE);
 				return;
 			}
-			if (!(PlayerController.Instance.ActiveTool is BuildTool)) return;
-
-			// R360 cycles through 4 orientations; 3 forward steps = 1 reverse step.
-			// All other types are 2-state toggles where forward = reverse.
-			int steps = _def.PermittedRotations == PermittedRotations.R360 ? 3 : 1;
-			for (int i = 0; i < steps; i++)
-				BuildTool.Instance.TryRotate();
-			AnnounceRotation();
-		}
-
-		private void AnnounceRotation() {
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			var parts = new List<string> { BuildMenuData.GetOrientationName(orientation, _def) };
-
-			if (PlayerController.Instance.ActiveTool is BuildTool) {
-				int originCell = GetOriginCell();
-				var pos = Grid.CellToPosCBC(originCell, _def.SceneLayer);
-				BuildTool.Instance.visualizer.transform.SetPosition(pos);
-				string failReason;
-				if (!_def.IsValidPlaceLocation(
-						BuildTool.Instance.visualizer, pos, orientation, out failReason)
-					&& !(_def.ReplacementLayer != ObjectLayer.NumLayers
-						&& _def.IsValidPlaceLocation(BuildTool.Instance.visualizer, pos, orientation, replace_tile: true, out failReason)))
-					parts.Add(failReason ?? (string)STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
-			}
-
-			string extent = BuildExtentText(orientation);
-			if (extent != null)
-				parts.Add(extent);
-
-			SpeechPipeline.SpeakInterrupt(string.Join(", ", parts));
-		}
-
-		/// <summary>
-		/// Builds an extent description like "extends 2 right, 1 up"
-		/// for buildings larger than 1x1. For normal buildings, extents are
-		/// relative to the bottom-left corner. For flow buildings, extents
-		/// are relative to the rotated input-end position.
-		/// </summary>
-		internal static string BuildExtentText(Orientation orientation) {
-			var handler = Instance;
-			if (handler == null || handler._def == null) return null;
-			var offsets = handler._def.PlacementOffsets;
-			if (offsets == null || offsets.Length <= 1) return null;
-
-			bool flowBuilding = BuildMenuData.IsFlowBuilding(handler._def);
-
-			int minX = 0, maxX = 0, minY = 0, maxY = 0;
-			foreach (var offset in offsets) {
-				var rotated = Rotatable.GetRotatedCellOffset(offset, orientation);
-				if (rotated.x < minX) minX = rotated.x;
-				if (rotated.x > maxX) maxX = rotated.x;
-				if (rotated.y < minY) minY = rotated.y;
-				if (rotated.y > maxY) maxY = rotated.y;
-			}
-
-			var parts = new List<string>();
-
-			if (flowBuilding) {
-				var inputEnd = Rotatable.GetRotatedCellOffset(
-					BuildMenuData.FlowInputOffset(handler._def), orientation);
-				int right = maxX - inputEnd.x;
-				int left = inputEnd.x - minX;
-				int up = maxY - inputEnd.y;
-				int down = inputEnd.y - minY;
-				if (right > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_RIGHT, right));
-				if (left > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_LEFT, left));
-				if (up > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_UP, up));
-				if (down > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_DOWN, down));
-			} else {
-				int right = maxX - minX;
-				int up = maxY - minY;
-				if (right > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_RIGHT, right));
-				if (up > 0)
-					parts.Add(string.Format(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_UP, up));
-			}
-
-			if (parts.Count == 0) return null;
-			return string.Format(
-				(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_FORMAT,
-				string.Join(", ", parts));
-		}
-
-		// ========================================
-		// RECTANGLE MODE
-		// ========================================
-
-		public bool IsCellSelected(int cell) =>
-			_rectMode != RectMode.Off && _rectSelection.IsCellSelected(cell);
-
-		/// <summary>
-		/// First corner of a rectangle still being dragged out, or
-		/// Grid.InvalidCell when no rectangle is in progress.
-		/// </summary>
-		public int PendingRectCorner =>
-			_rectMode != RectMode.Off ? _rectSelection.PendingFirstCorner : Grid.InvalidCell;
-
-		private void ToggleRectMode() {
-			if (!CanUseRectMode) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_UNAVAILABLE);
+			if (RefusedInPrebuild()) return;
+			var button = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel.buildToolRotateButton.button;
+			int steps = reverse && _def.PermittedRotations == PermittedRotations.R360 ? 3 : 1;
+			for (int i = 0; i < steps; i++) {
+				if (Press.Click(button)) continue;
+				Log.Error("Placement.Rotate: the build panel's rotate button is not showing for " + _def.PrefabID);
 				return;
 			}
+			_orientation = CurrentOrientation();
+			Tts.Speak(RotationLine(), SpeechKind.KeyAnswer);
+		}
 
+		/// <summary>0 to 9: the build panel's priority buttons, 0 for emergency.
+		/// The build tool takes its priority from this panel, not the tool menu's.</summary>
+		internal static void SetPriority(int value) {
+			if (RefusedInPrebuild()) return;
+			var screen = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel.PriorityScreen;
+			var button = value == 0 ? screen.button_emergency : screen.buttons_basic[value - 1];
+			if (!Press.Click(button.toggle)) {
+				Log.Error("Placement.SetPriority: the build panel's priority buttons are not showing for " + _def.PrefabID);
+				return;
+			}
+			Tts.Speak(PriorityFormat.FormatPriority(screen.GetLastSelectedPriority()), SpeechKind.KeyAnswer);
+		}
+
+		/// <summary>Shift+P: the building's ports where it stands now.</summary>
+		internal static void Ports() =>
+			Tts.Speak(PortLayout.Describe(_def, CurrentOrientation()), SpeechKind.KeyAnswer);
+
+		/// <summary>Ctrl+G: single, rectangle, hollow rectangle, for a one-cell
+		/// building that is not a line.</summary>
+		internal static void CycleRectangleMode() {
+			if (_def.PlacementOffsets.Length != 1 || BuildMenu.IsUtility(_def)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_UNAVAILABLE);
+				return;
+			}
 			switch (_rectMode) {
 				case RectMode.Off:
 					_rectMode = RectMode.Filled;
-					if (TileCursor.Instance != null)
-						TileCursor.Instance.ActiveToolProfile = _rectProfile;
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_ON);
+					Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_ON, SpeechKind.KeyAnswer);
 					break;
 				case RectMode.Filled:
 					_rectMode = RectMode.Hollow;
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_HOLLOW);
+					Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_HOLLOW, SpeechKind.KeyAnswer);
 					break;
 				default:
 					_rectMode = RectMode.Off;
-					_rectSelection.ClearAll();
-					SetupBuildMode();
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_OFF);
+					_rects.Clear();
+					Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_OFF, SpeechKind.KeyAnswer);
 					break;
 			}
 		}
 
-		private void RectSetCorner() {
-			int cell = TileCursor.Instance.Cell;
-			if (!Grid.IsVisible(cell)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+		// ---- one building ----
+
+		/// <summary>The game's origin cell for the building with the cursor on a cell.</summary>
+		internal static int OriginAt(int cursorCell) => Footprint.OriginFor(_def, CurrentOrientation(), cursorCell);
+
+		/// <summary>
+		/// The game's own placement test at an origin, with the build tool's
+		/// visualizer moved there first: the test reads linked cells from the
+		/// visualizer, and the build tool skips a building with automation ports
+		/// whose visualizer is not on the cell. A building that can replace a
+		/// tile is tested again as a replacement, as the build tool tries.
+		/// </summary>
+		internal static bool CanPlace(int origin, out string reason) {
+			var tool = BuildTool.Instance;
+			var orientation = tool.GetBuildingOrientation;
+			var pos = Grid.CellToPosCBC(origin, _def.SceneLayer);
+			tool.visualizer.transform.SetPosition(pos);
+			if (_def.IsValidPlaceLocation(tool.visualizer, pos, orientation, out reason)) return true;
+			if (_def.ReplacementLayer != ObjectLayer.NumLayers
+				&& _def.IsValidPlaceLocation(tool.visualizer, pos, orientation, replace_tile: true, out _)) {
+				reason = null;
+				return true;
+			}
+			return false;
+		}
+
+		// One click of the build tool at an origin, as the mouse would give it.
+		// Answers how many the game built.
+		private static int Click(int origin) {
+			var tool = BuildTool.Instance;
+			var pos = Grid.CellToPosCBC(origin, _def.SceneLayer);
+			tool.visualizer.transform.SetPosition(pos);
+			// The tool skips the cell it last built on (a drag over it), which
+			// would lose a placement on a cell whose construction was just cancelled.
+			tool.lastDragCell = -1;
+			PlacementResults.Begin();
+			try {
+				tool.OnLeftClickDown(pos);
+				tool.OnLeftClickUp(pos);
+			} finally {
+				PlacementResults.End();
+			}
+			return PlacementResults.Built;
+		}
+
+		private static void PlaceOne(bool exit) {
+			int cell = TileCursor.Cell;
+			// The game's build tool would place in the fog.
+			if (!Fog.IsRevealed(cell)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 				return;
 			}
+			int origin = OriginAt(cell);
+			string reason = null;
+			if (!Grid.IsValidCell(origin) || !CanPlace(origin, out reason)) {
+				MapInput.Refuse(reason ?? STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
+				return;
+			}
+			if (Click(origin) == 0) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
+				return;
+			}
+			Tts.Speak(PlacementResults.MaterialsAvailable
+				? STRINGS.ONIACCESS.BUILD_MENU.PLACED
+				: STRINGS.ONIACCESS.BUILD_MENU.PLACED_NO_MATERIAL, SpeechKind.KeyAnswer);
+			AfterClick();
+			if (exit && !_leaveQuietly) ExitQuietly();
+		}
 
+		/// <summary>The orientation, why the building would not fit at the
+		/// cursor if it would not, and its extent.</summary>
+		internal static string RotationLine() {
+			var orientation = CurrentOrientation();
+			var parts = new List<string> { BuildingOrientation.GetOrientationName(orientation, _def) };
+			int cell = TileCursor.Cell;
+			if (BuildToolActive && Fog.IsRevealed(cell)) {
+				int origin = OriginAt(cell);
+				string reason = null;
+				if (!Grid.IsValidCell(origin) || !CanPlace(origin, out reason))
+					parts.Add(reason ?? STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
+			}
+			string extent = Footprint.ExtentText(_def, orientation);
+			if (extent != null) parts.Add(extent);
+			return string.Join(", ", parts);
+		}
+
+		// ---- rectangles ----
+
+		private static void SetCorner() {
+			int cell = TileCursor.Cell;
+			if (!Fog.IsRevealed(cell)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+				return;
+			}
 			bool hollow = _rectMode == RectMode.Hollow;
-			var result = _rectSelection.SetCorner(cell, out var rect, hollow);
-			if (result == RectangleSelection.SetCornerResult.FirstCornerSet) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.TOOLS.CORNER_SET);
-				PlayDragSound(1);
-			} else {
-				int tileCount = hollow
-					? RectangleSelection.ComputePerimeter(rect.Cell1, rect.Cell2)
-					: RectangleSelection.ComputeArea(rect.Cell1, rect.Cell2);
-				PlayDragSound(tileCount);
-				SpeechPipeline.SpeakInterrupt(
-					RectangleSelection.BuildRectSummary(
-						rect.Cell1, rect.Cell2, CountValidPlacements, hollow: hollow));
-			}
-		}
-
-		private void RectShiftSpace() {
-			int cell = TileCursor.Instance.Cell;
-			if (_rectSelection.ClearRectAtCursor(cell)) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.TOOLS.RECT_CLEARED);
-			} else if (_rectSelection.PendingFirstCorner != Grid.InvalidCell) {
-				_rectSelection.ClearAll();
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.TOOLS.SELECTION_CLEARED);
-			} else if (!_rectSelection.IsCellWithinBounds(cell)) {
-				// The open middle of a hollow rectangle does nothing;
-				// quick cancel only fires outside every rectangle
-				QuickCancel();
-			}
-		}
-
-		private void RectConfirm() {
-			if (!_rectSelection.HasSelection) {
-				// No selection: place single cell and exit (current Enter behavior)
-				RegularPlaceAndExit();
+			var rect = _rects.SetCorner(cell, hollow);
+			if (rect == null) {
+				DragSound.Play(1);
+				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CORNER_SET, SpeechKind.KeyAnswer);
 				return;
 			}
+			var r = rect.Value;
+			DragSound.Play(hollow ? RectangleGeometry.ComputePerimeter(r.Cell1, r.Cell2) : RectangleGeometry.ComputeArea(r.Cell1, r.Cell2));
+			Tts.Speak(RectangleGeometry.BuildRectSummary(r.Cell1, r.Cell2, CountValid, hollow: hollow), SpeechKind.KeyAnswer);
+		}
 
-			if (_rectSelection.PendingFirstCorner != Grid.InvalidCell) {
-				int cell = TileCursor.Instance.Cell;
-				if (!Grid.IsVisible(cell)) {
-					PlaySound("Negative");
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+		private static int CountValid(int cell) => CanPlace(cell, out _) ? 1 : 0;
+
+		private static void ConfirmRectangles() {
+			if (!_rects.HasSelection) {
+				PlaceOne(exit: true);
+				return;
+			}
+			if (_rects.PendingCorner != Grid.InvalidCell) {
+				int cell = TileCursor.Cell;
+				if (!Fog.IsRevealed(cell)) {
+					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 					return;
 				}
-				_rectSelection.SetCorner(cell, out _, _rectMode == RectMode.Hollow);
+				_rects.SetCorner(cell, _rectMode == RectMode.Hollow);
 			}
 
-			SubmitBuildRectangles();
-		}
-
-		private void SubmitBuildRectangles() {
-			if (!(PlayerController.Instance.ActiveTool is BuildTool)) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
-				return;
-			}
-
-			var orientation = BuildMenuData.GetCurrentOrientation();
 			int placed = 0;
-
-			try {
-				foreach (var rect in _rectSelection.GetRectangles()) {
-					rect.GetBounds(out int minX, out int maxX, out int minY, out int maxY);
-					for (int y = minY; y <= maxY; y++) {
-						for (int x = minX; x <= maxX; x++) {
-							if (rect.Hollow && x != minX && x != maxX && y != minY && y != maxY)
-								continue;
-							int cell = Grid.XYToCell(x, y);
-							if (!Grid.IsValidCell(cell) || !Grid.IsVisible(cell))
-								continue;
-
-							var pos = Grid.CellToPosCBC(cell, _def.SceneLayer);
-							BuildTool.Instance.visualizer.transform.SetPosition(pos);
-							if (!_def.IsValidPlaceLocation(
-									BuildTool.Instance.visualizer, pos, orientation, out _)
-								&& !(_def.ReplacementLayer != ObjectLayer.NumLayers
-									&& _def.IsValidPlaceLocation(BuildTool.Instance.visualizer, pos, orientation, replace_tile: true, out _)))
-								continue;
-							_buildToolLastDragCell.SetValue(BuildTool.Instance, -1);
-							BuildTool.Instance.OnLeftClickDown(pos);
-							BuildTool.Instance.OnLeftClickUp(pos);
-							placed++;
-						}
-					}
-				}
-			} catch (Exception ex) {
-				Util.Log.Error($"BuildToolHandler.SubmitBuildRectangles: {ex}");
+			bool materials = true;
+			foreach (int cell in _rects.SelectedCells()) {
+				if (!Fog.IsRevealed(cell) || !CanPlace(cell, out _)) continue;
+				placed += Click(cell);
+				materials &= PlacementResults.MaterialsAvailable;
+				if (ActiveDef() == null) break;
 			}
-
 			if (placed == 0) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS);
-				PlaySound("Negative");
-				ExitBuildMode();
-				return;
-			}
-
-			string priorityText = ReadBuildPriority();
-			SpeechPipeline.SpeakInterrupt(
-				string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT,
-					placed, priorityText));
-			ExitBuildMode();
-		}
-
-		private int CountValidPlacements(int cell) {
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			var pos = Grid.CellToPosCBC(cell, _def.SceneLayer);
-			BuildTool.Instance.visualizer.transform.SetPosition(pos);
-			return (_def.IsValidPlaceLocation(
-				BuildTool.Instance.visualizer, pos, orientation, out _)
-				|| (_def.ReplacementLayer != ObjectLayer.NumLayers
-					&& _def.IsValidPlaceLocation(BuildTool.Instance.visualizer, pos, orientation, replace_tile: true, out _))) ? 1 : 0;
-		}
-
-		private static string ReadBuildPriority() {
-			try {
-				var priority = PlanScreen.Instance.ProductInfoScreen
-					.materialSelectionPanel.PriorityScreen
-					.GetLastSelectedPriority();
-				if (priority.priority_class == PriorityScreen.PriorityClass.topPriority)
-					return (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY;
-				return priority.priority_value.ToString();
-			} catch (Exception ex) {
-				Util.Log.Warn($"BuildToolHandler.ReadBuildPriority: {ex.Message}");
-				return 5.ToString();
-			}
-		}
-
-		// ========================================
-		// QUICK CANCEL
-		// ========================================
-
-		private void QuickCancel() {
-			int cell = TileCursor.Instance.Cell;
-			var go = FindMatchingConstruction(cell);
-			if (go == null) {
-				PlaySound("Negative");
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION);
-				return;
-			}
-
-			go.Trigger((int)GameHashes.Cancel);
-			PlayCancelSound();
-			SpeechPipeline.SpeakInterrupt(
-				(string)STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION);
-		}
-
-		private UnityEngine.GameObject FindMatchingConstruction(int cell) {
-			int[] layers = {
-				(int)ObjectLayer.Building,
-				(int)ObjectLayer.FoundationTile,
-				(int)ObjectLayer.Backwall,
-				(int)ObjectLayer.Wire,
-				(int)ObjectLayer.LiquidConduit,
-				(int)ObjectLayer.GasConduit,
-				(int)ObjectLayer.SolidConduit,
-				(int)ObjectLayer.LogicWire,
-			};
-			foreach (int layer in layers) {
-				var go = Grid.Objects[cell, layer];
-				if (go == null) continue;
-				var buc = go.GetComponent<BuildingUnderConstruction>();
-				if (buc != null && buc.Def == _def)
-					return go;
-			}
-			return null;
-		}
-
-		// ========================================
-		// NAVIGATION
-		// ========================================
-
-		private void ReturnToBuildingList() {
-			HandlerStack.Replace(new ActionMenuHandler(_category, _def));
-		}
-
-		private void OpenInfoPanel() {
-			HandlerStack.Push(new BuildInfoHandler(_def));
-		}
-
-		// ========================================
-		// PORT LAYOUT
-		// ========================================
-
-		private enum PortGroup { Gas, Liquid, Solid, Power, Logic, Radbolt }
-
-		private void AnnouncePortLayout() {
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			var ports = new List<(string label, CellOffset offset, PortGroup group)>();
-
-			CollectConduitPorts(ports);
-			CollectSecondaryConduitPorts(ports);
-			CollectPowerPorts(ports);
-			CollectLogicPorts(ports);
-			CollectRadboltPorts(ports);
-
-			if (ports.Count == 0) {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.NO_PORTS);
-				return;
-			}
-
-			// Reference point for offset descriptions: input end for
-			// flow buildings, bottom-left otherwise
-			CellOffset refPoint;
-			if (BuildMenuData.IsFlowBuilding(_def)) {
-				refPoint = Rotatable.GetRotatedCellOffset(
-					BuildMenuData.FlowInputOffset(_def), orientation);
+				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS);
 			} else {
-				int minX = 0, minY = 0;
-				foreach (var offset in _def.PlacementOffsets) {
-					var rotated = Rotatable.GetRotatedCellOffset(offset, orientation);
-					if (rotated.x < minX) minX = rotated.x;
-					if (rotated.y < minY) minY = rotated.y;
+				var priority = PlanScreen.Instance.GetBuildingPriority();
+				string level = priority.priority_class == PriorityScreen.PriorityClass.topPriority
+					? (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY
+					: priority.priority_value.ToString();
+				Tts.Speak(string.Format(materials ? STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT
+					: STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT_NO_MATERIAL, placed, level), SpeechKind.KeyAnswer);
+			}
+			AfterClick();
+			if (!_leaveQuietly) ExitQuietly();
+		}
+
+		// ---- lines ----
+
+		private static void LineKey(bool exit) {
+			int cell = TileCursor.Cell;
+			if (!Fog.IsRevealed(cell)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+				return;
+			}
+			var tool = UtilityTool;
+			if (_lineStart == Grid.InvalidCell && !exit) {
+				// The game's own test for a piece of a line: an empty cell, or one
+				// that holds a line already.
+				if (!tool.CheckValidPathPiece(cell)) {
+					MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
+					return;
 				}
-				refPoint = new CellOffset(minX, minY);
+				_lineStart = cell;
+				DragSound.Play(1);
+				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.START_SET, SpeechKind.KeyAnswer);
+				return;
 			}
+			int start = _lineStart == Grid.InvalidCell ? cell : _lineStart;
+			if (!LayLine(tool, start, cell)) return;
+			_lineStart = Grid.InvalidCell;
+			AfterClick();
+			if (exit && !_leaveQuietly) ExitQuietly();
+		}
 
-			var groupStrings = new List<string>();
-			foreach (var group in ports.Select(p => p.group).Distinct()) {
-				var items = ports.Where(p => p.group == group);
-				var formatted = items.Select(p =>
-					FormatPort(p.label, Rotatable.GetRotatedCellOffset(p.offset, orientation), refPoint));
-				groupStrings.Add(string.Join(", ", formatted));
+		/// <summary>Whether a straight line from start to end can be laid: every
+		/// cell revealed and a valid piece by the game's own test.</summary>
+		internal static bool LineValid(BaseUtilityBuildTool tool, List<int> path) {
+			foreach (int cell in path)
+				if (!Fog.IsRevealed(cell) || !tool.CheckValidPathPiece(cell)) return false;
+			return true;
+		}
+
+		private static bool LayLine(BaseUtilityBuildTool tool, int start, int end) {
+			var path = Footprint.LinePath(start, end);
+			if (path == null) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.MUST_BE_STRAIGHT);
+				return false;
 			}
-
-			SpeechPipeline.SpeakInterrupt(
-				string.Join(". ", groupStrings) + ".");
-		}
-
-		private void CollectConduitPorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			if (_def.InputConduitType != ConduitType.None)
-				ports.Add((
-					BuildingSection.ConduitInputLabel(_def.InputConduitType),
-					_def.UtilityInputOffset,
-					ConduitTypeToGroup(_def.InputConduitType)));
-			if (_def.OutputConduitType != ConduitType.None)
-				ports.Add((
-					BuildingSection.ConduitOutputLabel(_def.OutputConduitType),
-					_def.UtilityOutputOffset,
-					ConduitTypeToGroup(_def.OutputConduitType)));
-		}
-
-		private void CollectSecondaryConduitPorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			var go = _def.BuildingComplete;
-			for (int ct = 1; ct <= 3; ct++) {
-				var conduitType = (ConduitType)ct;
-				var group = ConduitTypeToGroup(conduitType);
-
-				int genericInputs = CountGenericSecondary<ISecondaryInput>(go, conduitType);
-				int genericOutputs = CountGenericSecondary<ISecondaryOutput>(go, conduitType);
-				// Account for primary port in numbering
-				if (_def.InputConduitType == conduitType) genericInputs++;
-				if (_def.OutputConduitType == conduitType) genericOutputs++;
-
-				int inputOrd = _def.InputConduitType == conduitType ? 1 : 0;
-				foreach (var sec in go.GetComponents<ISecondaryInput>()) {
-					if (!sec.HasSecondaryConduitType(conduitType)) continue;
-					var offset = sec.GetSecondaryConduitOffset(conduitType);
-					string semantic = BuildingSection.SemanticInputLabel(sec, conduitType);
-					if (semantic != null) {
-						ports.Add((semantic, offset, group));
-					} else {
-						inputOrd++;
-						string label = BuildingSection.ConduitInputLabel(conduitType);
-						if (genericInputs > 1)
-							label = string.Format(
-								(string)STRINGS.ONIACCESS.GLANCE.NUMBERED_PORT,
-								label, inputOrd);
-						ports.Add((label, offset, group));
-					}
-				}
-
-				int outputOrd = _def.OutputConduitType == conduitType ? 1 : 0;
-				foreach (var sec in go.GetComponents<ISecondaryOutput>()) {
-					if (!sec.HasSecondaryConduitType(conduitType)) continue;
-					var offset = sec.GetSecondaryConduitOffset(conduitType);
-					string semantic = BuildingSection.SemanticOutputLabel(sec, conduitType);
-					if (semantic != null) {
-						ports.Add((semantic, offset, group));
-					} else {
-						outputOrd++;
-						string label = BuildingSection.ConduitOutputLabel(conduitType);
-						if (genericOutputs > 1)
-							label = string.Format(
-								(string)STRINGS.ONIACCESS.GLANCE.NUMBERED_PORT,
-								label, outputOrd);
-						ports.Add((label, offset, group));
-					}
-				}
+			if (!LineValid(tool, path)) {
+				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.INVALID_LINE);
+				return false;
 			}
-		}
-
-		private static int CountGenericSecondary<T>(
-				UnityEngine.GameObject go, ConduitType conduitType) where T : class {
-			int count = 0;
-			foreach (var comp in go.GetComponents<T>()) {
-				if (comp is ISecondaryInput input
-					&& input.HasSecondaryConduitType(conduitType)
-					&& BuildingSection.SemanticInputLabel(input, conduitType) == null)
-					count++;
-				else if (comp is ISecondaryOutput output
-					&& output.HasSecondaryConduitType(conduitType)
-					&& BuildingSection.SemanticOutputLabel(output, conduitType) == null)
-					count++;
-			}
-			return count;
-		}
-
-		private void CollectPowerPorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			if (_def.RequiresPowerInput)
-				ports.Add((
-					(string)STRINGS.ONIACCESS.GLANCE.POWER_INPUT,
-					_def.PowerInputOffset, PortGroup.Power));
-			if (_def.RequiresPowerOutput)
-				ports.Add((
-					(string)STRINGS.ONIACCESS.GLANCE.POWER_OUTPUT,
-					_def.PowerOutputOffset, PortGroup.Power));
-		}
-
-		private void CollectLogicPorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			if (_def.LogicInputPorts != null)
-				foreach (var port in _def.LogicInputPorts)
-					ports.Add((port.description, port.cellOffset, PortGroup.Logic));
-			if (_def.LogicOutputPorts != null)
-				foreach (var port in _def.LogicOutputPorts)
-					ports.Add((port.description, port.cellOffset, PortGroup.Logic));
-			CollectLogicGatePorts(ports);
-		}
-
-		private static readonly string[] _gateInputNames = {
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_ONE_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_TWO_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_THREE_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_INPUT_FOUR_NAME,
-		};
-
-		private static readonly string[] _gateOutputNames = {
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_ONE_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_TWO_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_THREE_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTI_OUTPUT_FOUR_NAME,
-		};
-
-		private static readonly string[] _gateControlNames = {
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTIPLEXER_CONTROL_ONE_NAME,
-			(string)STRINGS.UI.LOGIC_PORTS.GATE_MULTIPLEXER_CONTROL_TWO_NAME,
-		};
-
-		private void CollectLogicGatePorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			var gate = _def.BuildingComplete.GetComponent<LogicGateBase>();
-			if (gate == null) return;
-
-			var inputs = gate.inputPortOffsets;
-			if (inputs != null) {
-				string singleName = (string)STRINGS.UI.LOGIC_PORTS.GATE_SINGLE_INPUT_ONE_NAME;
-				for (int i = 0; i < inputs.Length; i++)
-					ports.Add((
-						inputs.Length == 1 ? singleName : _gateInputNames[i],
-						inputs[i], PortGroup.Logic));
-			}
-
-			var outputs = gate.outputPortOffsets;
-			if (outputs != null) {
-				string singleName = (string)STRINGS.UI.LOGIC_PORTS.GATE_SINGLE_OUTPUT_ONE_NAME;
-				for (int i = 0; i < outputs.Length; i++)
-					ports.Add((
-						outputs.Length == 1 ? singleName : _gateOutputNames[i],
-						outputs[i], PortGroup.Logic));
-			}
-
-			var controls = gate.controlPortOffsets;
-			if (controls != null)
-				for (int i = 0; i < controls.Length; i++)
-					ports.Add((_gateControlNames[i], controls[i], PortGroup.Logic));
-		}
-
-		private void CollectRadboltPorts(
-				List<(string label, CellOffset offset, PortGroup group)> ports) {
-			if (_def.UseHighEnergyParticleInputPort)
-				ports.Add((
-					(string)STRINGS.ONIACCESS.GLANCE.RADBOLT_INPUT,
-					_def.HighEnergyParticleInputOffset, PortGroup.Radbolt));
-			if (_def.UseHighEnergyParticleOutputPort)
-				ports.Add((
-					(string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT,
-					_def.HighEnergyParticleOutputOffset, PortGroup.Radbolt));
-		}
-
-		private static string FormatPort(string label, CellOffset rotated, CellOffset bottomLeft) {
-			string offsetDesc = FormatOffset(rotated, bottomLeft);
-			return string.Format(
-				(string)STRINGS.ONIACCESS.BUILD_MENU.PORT_AT,
-				label, offsetDesc);
-		}
-
-		private static string FormatOffset(CellOffset offset, CellOffset bottomLeft) {
-			var adjusted = new CellOffset(offset.x - bottomLeft.x, offset.y - bottomLeft.y);
-			if (adjusted.x == 0 && adjusted.y == 0)
-				return (string)STRINGS.ONIACCESS.SCANNER.HERE;
-
-			var parts = new List<string>();
-			if (adjusted.x < 0)
-				parts.Add(string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_LEFT, -adjusted.x));
-			else if (adjusted.x > 0)
-				parts.Add(string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_RIGHT, adjusted.x));
-			if (adjusted.y > 0)
-				parts.Add(string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_UP, adjusted.y));
-			else if (adjusted.y < 0)
-				parts.Add(string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.EXTENT_DOWN, -adjusted.y));
-			return string.Join(" ", parts);
-		}
-
-		private static PortGroup ConduitTypeToGroup(ConduitType type) {
-			switch (type) {
-				case ConduitType.Gas: return PortGroup.Gas;
-				case ConduitType.Liquid: return PortGroup.Liquid;
-				case ConduitType.Solid: return PortGroup.Solid;
-				default: return PortGroup.Gas;
-			}
-		}
-
-		// ========================================
-		// PRIORITY
-		// ========================================
-
-		private void SetPriority(int value) {
-			PrioritySetting setting;
-			string announcement;
-			if (value == 0) {
-				setting = new PrioritySetting(PriorityScreen.PriorityClass.topPriority, 1);
-				announcement = (string)STRINGS.ONIACCESS.TOOLS.PRIORITY_EMERGENCY;
-			} else {
-				setting = new PrioritySetting(PriorityScreen.PriorityClass.basic, value);
-				announcement = string.Format((string)STRINGS.ONIACCESS.TOOLS.PRIORITY_BASIC, value);
-			}
-
-			PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel.PriorityScreen
-			.SetScreenPriority(setting, false);
-			PriorityScreen.PlayPriorityConfirmSound(setting);
-			SpeechPipeline.SpeakInterrupt(announcement);
-		}
-
-		// ========================================
-		// CLOSE AND CLEANUP
-		// ========================================
-
-		private void CloseEverything() => LeaveBuildMode(announceCancel: true);
-		private void ExitBuildMode() => LeaveBuildMode(announceCancel: false);
-
-		private void LeaveBuildMode(bool announceCancel) {
-			_toolChangedSub.Unsubscribe();
-
-			QueueOverlayAndPop();
-
+			// The line as a drag of the mouse: down on the first cell, the tool's
+			// own drag step for each later one, up on the last.
+			PlacementResults.Begin();
 			try {
-				SelectTool.Instance.Activate();
-			} catch (Exception ex) {
-				Util.Log.Error($"BuildToolHandler.LeaveBuildMode: {ex}");
+				tool.OnLeftClickDown(Grid.CellToPosCCC(path[0], Grid.SceneLayer.Move));
+				for (int i = 1; i < path.Count; i++)
+					tool.OnDragTool(path[i], i);
+				tool.OnLeftClickUp(Grid.CellToPosCCC(path[path.Count - 1], Grid.SceneLayer.Move));
+			} finally {
+				PlacementResults.End();
 			}
-
-			if (announceCancel)
-				SpeechPipeline.SpeakInterrupt((string)STRINGS.ONIACCESS.BUILD_MENU.CANCELED);
-			PlayDeactivateSound();
+			int laid = PlacementResults.Built;
+			bool materials = PlacementResults.MaterialsAvailable;
+			if (laid == 0)
+				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.NOTHING_PLACED, SpeechKind.KeyAnswer);
+			else if (laid == 1)
+				Tts.Speak(materials ? STRINGS.ONIACCESS.BUILD_MENU.PLACED : STRINGS.ONIACCESS.BUILD_MENU.PLACED_NO_MATERIAL, SpeechKind.KeyAnswer);
+			else
+				Tts.Speak(string.Format(materials ? STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED
+					: STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED_NO_MATERIAL, laid), SpeechKind.KeyAnswer);
+			return true;
 		}
 
-		private void QueueOverlayAndPop() {
-			for (int i = HandlerStack.Count - 1; i >= 0; i--) {
-				if (HandlerStack.GetAt(i) is TileCursorHandler tch) {
-					tch.QueueNextOverlayAnnouncement();
-					break;
-				}
-			}
-			HandlerStack.Pop();
-		}
+		// ---- sound while dragging ----
 
-		// ========================================
-		// SOUNDS
-		// ========================================
-
-		private bool IsValidDragTarget(int cell) {
-			int col = Grid.CellColumn(cell);
-			int row = Grid.CellRow(cell);
-			int startCol = Grid.CellColumn(_utilityStartCell);
-			int startRow = Grid.CellRow(_utilityStartCell);
-			if (col != startCol && row != startRow) return false;
-			var path = BuildLinePath(_utilityStartCell, cell);
-			return ValidateUtilityPath(path);
-		}
-
-		private static void PlayDragSound(int tileCount) =>
-			RectangleSelection.PlayDragSound("Tile_Drag", tileCount);
-
-		private static void PlayDeactivateSound() {
-			try {
-				KFMOD.PlayUISound(GlobalAssets.GetSound("Tile_Cancel"));
-			} catch (Exception ex) {
-				Util.Log.Warn($"BuildToolHandler.PlayDeactivateSound: {ex}");
+		/// <summary>The cursor moved: the game's drag sound while a line's start
+		/// or a rectangle's corner is set, as dragging the mouse would give.</summary>
+		internal static void CursorMoved(CursorMoved move) {
+			if (!Active) return;
+			int cell = move.Cell;
+			if (_lineStart != Grid.InvalidCell) {
+				var tool = UtilityTool;
+				var path = Footprint.LinePath(_lineStart, cell);
+				if (tool != null && path != null && LineValid(tool, path)) DragSound.Play(path.Count);
+			} else if (RectangleMode && _rects.PendingCorner != Grid.InvalidCell) {
+				DragSound.Play(RectangleGeometry.TileCountBetween(_rects.PendingCorner, cell));
 			}
 		}
+	}
 
-
-		private static void PlayCancelSound() {
-			try {
-				KFMOD.PlayUISound(GlobalAssets.GetSound("Tile_Confirm_NegativeTool"));
-			} catch (Exception ex) {
-				Util.Log.Warn($"BuildToolHandler.PlayCancelSound: {ex}");
-			}
+	/// <summary>The game's drag sound at the cursor, with the count of cells
+	/// the drag covers.</summary>
+	internal static class DragSound {
+		internal static void Play(int tileCount) {
+			var pos = Grid.CellToPosCCC(TileCursor.Cell, Grid.SceneLayer.Move);
+			var sound = KFMOD.BeginOneShot(GlobalAssets.GetSound("Tile_Drag"), pos);
+			sound.setParameterByName("tileCount", tileCount);
+			KFMOD.EndOneShot(sound);
 		}
 	}
 }

@@ -1,22 +1,29 @@
 using System.Collections.Generic;
-using Database;
-using Klei.AI;
-using OniAccess.Speech;
-using OniAccess.Widgets;
+using OniAccess.Map.Cursor;
+using OniAccess.Screens;
+using OniAccess.UI;
+using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
 using UnityEngine;
+using Screen = OniAccess.Screens.Screen;
 
-namespace OniAccess.Handlers.Build {
+namespace OniAccess.Map.Building {
 	/// <summary>
-	/// Modal info panel for a building being placed. Shows combined
-	/// description, attributes, operation requirements, operation effects,
-	/// room type, facade selector, and material selectors.
-	/// Enter on a material item opens MaterialPickerHandler.
+	/// The building's information while placing it (I), over the game's own
+	/// build panel (<c>ProductInfoScreen</c>). Three parts:
+	/// - What the building is: its description, attributes, requirements and
+	///   effects, what the chosen material changes, and the room categories
+	///   it counts for.
+	/// - The game's material picker, one slot or one group per slot: Enter on
+	///   a material clicks the game's toggle.
+	/// - The game's blueprint picker, while the game shows it.
+	/// Choosing a material or a blueprint makes the game start its build tool
+	/// again; the placement mode says what that changed.
 	/// </summary>
-	public class BuildInfoHandler: BaseMenuHandler {
-		private readonly BuildingDef _def;
-		private List<InfoItem> _items;
-
-		private static readonly HashSet<Tag> _hiddenRoomTags = new HashSet<Tag> {
+	internal sealed class BuildInfoScreen: Screen {
+		// Room categories the game marks a building with that are not what a
+		// player would call the building's category.
+		private static readonly HashSet<Tag> HiddenRoomTags = new HashSet<Tag> {
 			RoomConstraints.ConstraintTags.Refrigerator,
 			RoomConstraints.ConstraintTags.FarmStationType,
 			RoomConstraints.ConstraintTags.LuxuryBedType,
@@ -29,307 +36,130 @@ namespace OniAccess.Handlers.Build {
 			RoomConstraints.ConstraintTags.MachineShopType,
 		};
 
-		private static readonly IReadOnlyList<HelpEntry> _helpEntries = new List<HelpEntry> {
-			new HelpEntry("Up/Down", STRINGS.ONIACCESS.HELP.NAVIGATE_ITEMS),
-			new HelpEntry("Home/End", STRINGS.ONIACCESS.HELP.JUMP_FIRST_LAST),
-			new HelpEntry("Enter", STRINGS.ONIACCESS.HELP.SELECT_ITEM),
-			new HelpEntry("Escape", STRINGS.ONIACCESS.HELP.CLOSE),
-		}.AsReadOnly();
+		public override string Key => "BuildInfo";
+		public override string ScreenName => STRINGS.ONIACCESS.BUILD_MENU.INFO_PANEL;
 
-		public override IReadOnlyList<HelpEntry> HelpEntries => _helpEntries;
-		public override string DisplayName => (string)STRINGS.ONIACCESS.BUILD_MENU.INFO_PANEL;
+		public override bool IsActive() => Placement.Current;
 
-		public BuildInfoHandler(BuildingDef def) {
-			_def = def;
+		public override void OnPush() => MapInput.PlaySound("HUD_Click_Open");
+
+		public override void OnPop() => MapInput.PlaySound("HUD_Click_Close");
+
+		public override IEnumerable<ElementAction> GetActions() {
+			yield return new ElementAction(ActionIds.Back, () => ParentScreen?.RemoveChild(this));
 		}
 
-		public override int ItemCount => _items != null ? _items.Count : 0;
+		public override void Build(GraphBuilder b) {
+			var def = Placement.Def;
+			if (def == null) return;
+			var product = PlanScreen.Instance.ProductInfoScreen;
 
-		public override string GetItemLabel(int index) {
-			if (_items == null || index < 0 || index >= _items.Count) return null;
-			return _items[index].Label;
+			b.BeginStop("info");
+			b.Line("description", () => Description(def));
+			b.Line("attributes", () => Attributes(def));
+			b.Line("requirements", () => Descriptors(def, requirements: true));
+			b.Line("effects", () => Descriptors(def, requirements: false));
+			b.Line("materialEffects", () => MaterialEffects(def, product.materialSelectionPanel));
+			b.Line("rooms", () => RoomCategories(def));
+
+			b.BeginStop("materials");
+			b.MaterialPanel(product.materialSelectionPanel);
+
+			b.BeginStop("facades");
+			b.FacadePanel(product.FacadeSelectionPanel);
 		}
 
-		public override void SpeakCurrentItem(string parentContext = null) {
-			if (_items != null && CurrentIndex >= 0 && CurrentIndex < _items.Count)
-				SpeechPipeline.SpeakInterrupt(ComposeItem(_items[CurrentIndex].Label, CurrentIndex));
+		private static string Description(BuildingDef def) {
+			string effect = string.IsNullOrEmpty(def.Effect) ? null : STRINGS.UI.StripLinkFormatting(def.Effect);
+			string desc = string.IsNullOrEmpty(def.Desc) ? null : STRINGS.UI.StripLinkFormatting(def.Desc);
+			string text = effect != null && desc != null ? effect + " " + desc : effect ?? desc;
+			return text == null ? null : string.Format(STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT, text);
 		}
 
-		public override void OnActivate() {
-			PlaySound("HUD_Click_Open");
-			RebuildItems();
-			CurrentIndex = 0;
-			_search.Clear();
-
-			if (_items.Count > 0)
-				SpeechPipeline.SpeakInterrupt(ComposeItem(_items[0].Label, 0));
-			else
-				SpeechPipeline.SpeakInterrupt(DisplayName);
-		}
-
-		public override void OnDeactivate() {
-			PlaySound("HUD_Click_Close");
-			base.OnDeactivate();
-		}
-
-		protected override void ActivateCurrentItem() {
-			if (_items == null || CurrentIndex < 0 || CurrentIndex >= _items.Count)
-				return;
-
-			var item = _items[CurrentIndex];
-			if (item.SelectorIndex >= 0) {
-				HandlerStack.Push(new MaterialPickerHandler(_def, item.SelectorIndex));
-			} else if (item.SelectorIndex == -2) {
-				HandlerStack.Push(new FacadePickerHandler(_def));
+		// The building's own attributes and their values before any material.
+		private static Dictionary<Klei.AI.Attribute, float> BaseAttributes(BuildingDef def) {
+			var values = new Dictionary<Klei.AI.Attribute, float>();
+			foreach (var attribute in def.attributes)
+				if (!values.ContainsKey(attribute)) values[attribute] = 0f;
+			foreach (var modifier in def.attributeModifiers) {
+				var attribute = Db.Get().BuildingAttributes.Get(modifier.AttributeId);
+				values.TryGetValue(attribute, out float value);
+				values[attribute] = value + modifier.Value;
 			}
+			return values;
 		}
 
-		public override bool HandleKeyDown(KButtonEvent e) {
-			if (base.HandleKeyDown(e))
-				return true;
-			if (e.TryConsume(Action.Escape)) {
-				HandlerStack.Pop();
-				return true;
-			}
-			return false;
+		private static string Attributes(BuildingDef def) {
+			var values = BaseAttributes(def);
+			if (values.Count == 0) return null;
+			var parts = new List<string>();
+			foreach (var pair in values)
+				parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE, pair.Key.Name, pair.Value));
+			return string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT, string.Join(", ", parts));
 		}
 
-		private void RebuildItems() {
-			_items = new List<InfoItem>();
-
-			AddDescriptionItem();
-			var baseAttrs = AddBaseAttributeItem();
-			AddDescriptorItems();
-			AddMaterialEffectsItem(baseAttrs);
-			AddRoomTypeItem();
-			AddFacadeItem();
-			AddMaterialItems();
-		}
-
-		private void AddDescriptionItem() {
-			string effect = _def.Effect;
-			string desc = _def.Desc;
-			string effectClean = string.IsNullOrEmpty(effect)
-				? null : STRINGS.UI.StripLinkFormatting(effect);
-			string descClean = string.IsNullOrEmpty(desc)
-				? null : STRINGS.UI.StripLinkFormatting(desc);
-
-			string combined;
-			if (effectClean != null && descClean != null)
-				combined = effectClean + " " + descClean;
-			else
-				combined = effectClean ?? descClean;
-
-			if (combined != null)
-				_items.Add(new InfoItem(
-					string.Format(STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT, combined), -1));
-		}
-
-		private Dictionary<Klei.AI.Attribute, float> AddBaseAttributeItem() {
-			var baseAttrs = new Dictionary<Klei.AI.Attribute, float>();
-			try {
-				foreach (var attribute in _def.attributes) {
-					if (!baseAttrs.ContainsKey(attribute))
-						baseAttrs[attribute] = 0f;
-				}
-
-				foreach (var modifier in _def.attributeModifiers) {
-					var attr = Db.Get().BuildingAttributes.Get(modifier.AttributeId);
-					float value;
-					baseAttrs.TryGetValue(attr, out value);
-					value += modifier.Value;
-					baseAttrs[attr] = value;
-				}
-
-				if (baseAttrs.Count > 0) {
-					var parts = new List<string>();
-					foreach (var pair in baseAttrs)
-						parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE, pair.Key.Name, pair.Value));
-					_items.Add(new InfoItem(
-						string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT,
-							string.Join(", ", parts.ToArray())), -1));
-				}
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.AddBaseAttributeItem: {ex.Message}");
-			}
-			return baseAttrs;
-		}
-
-		private void AddMaterialEffectsItem(Dictionary<Klei.AI.Attribute, float> baseAttrs) {
-			try {
-				var materialMods = new Dictionary<Klei.AI.Attribute, float>();
-				var panel = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel;
-				if (panel.CurrentSelectedElement == null) return;
-
-				Element element = ElementLoader.GetElement(panel.CurrentSelectedElement);
-				if (element != null) {
-					foreach (var modifier in element.attributeModifiers) {
-						var attr = Db.Get().BuildingAttributes.Get(modifier.AttributeId);
-						float value;
-						materialMods.TryGetValue(attr, out value);
-						value += modifier.Value;
-						materialMods[attr] = value;
-					}
-				} else {
-					var prefab = Assets.TryGetPrefab(panel.CurrentSelectedElement);
-					var prefabMods = prefab.GetComponent<PrefabAttributeModifiers>();
-					if (prefabMods != null) {
-						foreach (var descriptor in prefabMods.descriptors) {
-							var attr = Db.Get().BuildingAttributes.Get(descriptor.AttributeId);
-							float value;
-							materialMods.TryGetValue(attr, out value);
-							value += descriptor.Value;
-							materialMods[attr] = value;
-						}
-					}
-				}
-
-				if (materialMods.Count > 0) {
-					var parts = new List<string>();
-					foreach (var pair in materialMods) {
-						float scaled = baseAttrs.ContainsKey(pair.Key)
-							? Mathf.Abs(baseAttrs[pair.Key] * pair.Value)
-							: pair.Value;
-						string sign = scaled >= 0 ? "+" : "";
-						parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER, pair.Key.Name, sign, scaled));
-					}
-					_items.Add(new InfoItem(
-						string.Format(STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT,
-							string.Join(", ", parts.ToArray())), -1));
-				}
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.AddMaterialEffectsItem: {ex.Message}");
-			}
-		}
-
-		private void AddFacadeItem() {
-			try {
-				if (_def.AvailableFacades == null || _def.AvailableFacades.Count == 0) return;
-
-				var facadePanel = PlanScreen.Instance.ProductInfoScreen.FacadeSelectionPanel;
-				string facadeId = facadePanel.SelectedFacade;
-				string name;
-				if (facadeId == BuildMenuData.DefaultFacadeId || facadeId == null) {
-					name = (string)STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT;
-				} else {
-					var resource = Db.GetBuildingFacades().TryGet(facadeId);
-					name = resource != null ? resource.Name : facadeId;
-				}
-				_items.Add(new InfoItem(
-					string.Format(STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT, name), -2));
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.AddFacadeItem: {ex.Message}");
-			}
-		}
-
-		private void AddDescriptorItems() {
-			try {
-				var allDescriptors = new List<Descriptor>();
-				GameUtil.CollectAllDescriptors(_def.BuildingComplete, allDescriptors);
-				var requirements = new List<Descriptor>();
-				GameUtil.CollectRequirementDescriptors(allDescriptors, requirements);
-				AddMergedDescriptorItem(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS, requirements);
-				var effects = new List<Descriptor>();
-				GameUtil.CollectEffectDescriptors(allDescriptors, effects);
-				AddMergedDescriptorItem(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.EFFECTS, effects);
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.AddDescriptorItems: {ex.Message}");
-			}
-		}
-
-		private void AddMergedDescriptorItem(string prefix, List<Descriptor> descriptors) {
-			if (descriptors.Count == 0) return;
-
+		// The game's requirement or effect descriptors of the finished building.
+		private static string Descriptors(BuildingDef def, bool requirements) {
+			var all = new List<Descriptor>();
+			GameUtil.CollectAllDescriptors(def.BuildingComplete, all);
+			var chosen = new List<Descriptor>();
+			if (requirements) GameUtil.CollectRequirementDescriptors(all, chosen);
+			else GameUtil.CollectEffectDescriptors(all, chosen);
 			var texts = new List<string>();
-			foreach (var d in descriptors) {
-				string text = STRINGS.UI.StripLinkFormatting(d.text).Trim();
-				if (!string.IsNullOrEmpty(text))
-					texts.Add(text);
+			foreach (var descriptor in chosen) {
+				string text = STRINGS.UI.StripLinkFormatting(descriptor.text).Trim();
+				if (!string.IsNullOrEmpty(text)) texts.Add(text);
 			}
-			if (texts.Count == 0) return;
-
-			_items.Add(new InfoItem(
-				string.Format(STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT,
-					prefix, string.Join(", ", texts.ToArray())), -1));
+			if (texts.Count == 0) return null;
+			return string.Format(STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT,
+				(string)(requirements ? STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS : STRINGS.ONIACCESS.BUILD_MENU.EFFECTS),
+				string.Join(", ", texts));
 		}
 
-		private void AddRoomTypeItem() {
-			try {
-				var tags = _def.BuildingComplete.GetComponent<KPrefabID>().Tags;
-				var roomLabels = new List<string>();
-				foreach (var tag in tags) {
-					if (RoomConstraints.ConstraintTags.AllTags.Contains(tag)
-							&& !_hiddenRoomTags.Contains(tag)) {
-						string label = RoomConstraints.ConstraintTags.GetRoomConstraintLabelText(tag);
-						if (!string.IsNullOrEmpty(label))
-							roomLabels.Add(label);
-					}
-				}
-				if (roomLabels.Count > 0)
-					_items.Add(new InfoItem(
-						string.Format(STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT,
-							string.Join(", ", roomLabels.ToArray())), -1));
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.AddRoomTypeItem: {ex.Message}");
+		/// <summary>
+		/// What the first slot's chosen material does to the building: the
+		/// material's modifier times the building's own value where the building
+		/// has that attribute, else the modifier itself.
+		/// </summary>
+		private static string MaterialEffects(BuildingDef def, MaterialSelectionPanel panel) {
+			var chosen = panel.CurrentSelectedElement;
+			if (!chosen.IsValid) return null;
+			var modifiers = new Dictionary<Klei.AI.Attribute, float>();
+			var element = ElementLoader.GetElement(chosen);
+			if (element != null) {
+				foreach (var modifier in element.attributeModifiers)
+					Add(modifiers, modifier.AttributeId, modifier.Value);
+			} else {
+				var prefabModifiers = Assets.GetPrefab(chosen).GetComponent<Klei.AI.PrefabAttributeModifiers>();
+				if (prefabModifiers != null)
+					foreach (var descriptor in prefabModifiers.descriptors)
+						Add(modifiers, descriptor.AttributeId, descriptor.Value);
 			}
+			if (modifiers.Count == 0) return null;
+
+			var baseValues = BaseAttributes(def);
+			var parts = new List<string>();
+			foreach (var pair in modifiers) {
+				float value = baseValues.TryGetValue(pair.Key, out float baseValue) ? Mathf.Abs(baseValue * pair.Value) : pair.Value;
+				parts.Add(string.Format(STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER, pair.Key.Name, value >= 0 ? "+" : "", value));
+			}
+			return string.Format(STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT, string.Join(", ", parts));
 		}
 
-		private void AddMaterialItems() {
-			var recipe = _def.CraftRecipe;
-			if (recipe == null || recipe.Ingredients == null) return;
-
-			var panel = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel;
-
-			for (int i = 0; i < recipe.Ingredients.Count; i++) {
-				var ingredient = recipe.Ingredients[i];
-				string label = BuildMaterialLabel(ingredient, panel, i);
-				_items.Add(new InfoItem(label, i));
-			}
+		private static void Add(Dictionary<Klei.AI.Attribute, float> into, string attributeId, float value) {
+			var attribute = Db.Get().BuildingAttributes.Get(attributeId);
+			into.TryGetValue(attribute, out float sum);
+			into[attribute] = sum + value;
 		}
 
-		private static string BuildMaterialLabel(
-				Recipe.Ingredient ingredient, MaterialSelectionPanel panel, int index) {
-			string categoryName = BuildMenuData.GetIngredientCategoryName(ingredient.tag);
-			string selectedName = (string)STRINGS.ONIACCESS.STATES.NONE;
-			string quantity = GameUtil.GetFormattedMass(ingredient.amount);
-			bool insufficient = false;
-
-			try {
-				if (panel.AllSelectorsSelected()) {
-					var selected = panel.GetSelectedElementAsList;
-					if (index < selected.Count) {
-						var tag = selected[index];
-						selectedName = tag.ProperName();
-						float available = ClusterManager.Instance.activeWorld.worldInventory
-							.GetAmount(tag, includeRelatedWorlds: true);
-						insufficient = available < ingredient.amount
-							&& !MaterialSelector.AllowInsufficientMaterialBuild();
-					}
-				}
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"BuildInfoHandler.BuildMaterialLabel: {ex.Message}");
+		private static string RoomCategories(BuildingDef def) {
+			var labels = new List<string>();
+			foreach (var tag in def.BuildingComplete.GetComponent<KPrefabID>().Tags) {
+				if (!RoomConstraints.ConstraintTags.AllTags.Contains(tag) || HiddenRoomTags.Contains(tag)) continue;
+				string label = RoomConstraints.ConstraintTags.GetRoomConstraintLabelText(tag);
+				if (!string.IsNullOrEmpty(label)) labels.Add(label);
 			}
-
-			if (insufficient)
-				return string.Format(
-					(string)STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT,
-					categoryName, selectedName, quantity);
-			return string.Format(
-				(string)STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT,
-				categoryName, selectedName, quantity);
-		}
-
-
-		private struct InfoItem {
-			public string Label;
-			public int SelectorIndex;
-
-			public InfoItem(string label, int selectorIndex) {
-				Label = label;
-				SelectorIndex = selectorIndex;
-			}
+			return labels.Count == 0 ? null : string.Format(STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT, string.Join(", ", labels));
 		}
 	}
 }

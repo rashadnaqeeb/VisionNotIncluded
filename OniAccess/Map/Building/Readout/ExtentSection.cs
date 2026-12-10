@@ -1,20 +1,30 @@
 using System.Collections.Generic;
-using OniAccess.Handlers.Build;
+using OniAccess.Map.Cursor.Readout;
 
-namespace OniAccess.Handlers.Tiles.ToolProfiles.Sections {
+namespace OniAccess.Map.Building.Readout {
 	/// <summary>
-	/// Appends building extent directions for buildings larger than 1x1.
-	/// E.g., "extends 1 left, 1 right, 1 up". Only changes on rotation,
-	/// but always appended so experienced players hear it last and can
-	/// interrupt before it plays.
+	/// "extends 1 left, 1 right, 1 up" for a building of more than one cell.
+	/// It only changes on rotation, but it is said last on every cell so an
+	/// experienced player can cut it off.
 	/// </summary>
-	public class BuildExtentSection: ICellSection {
-		public IEnumerable<string> Read(int cell, CellContext ctx) {
-			var orientation = BuildMenuData.GetCurrentOrientation();
-			string extent = BuildToolHandler.BuildExtentText(orientation);
-			if (extent != null)
-				return new[] { extent };
-			return System.Array.Empty<string>();
+	public sealed class ExtentSection: ICellSection {
+		public SectionVisibility Visibility => SectionVisibility.Always;
+
+		public void Read(int cell, CellContext ctx, List<string> into) {
+			if (!Placement.Active) return;
+			string extent = Footprint.ExtentText(Placement.Def, Placement.CurrentOrientation());
+			if (extent != null) into.Add(extent);
+		}
+	}
+
+	/// <summary>"selected" first on a cell a rectangle of the building covers.
+	/// The player's own state, so it speaks in the fog too.</summary>
+	public sealed class RectangleSelectedSection: ICellSection {
+		public SectionVisibility Visibility => SectionVisibility.Always;
+
+		public void Read(int cell, CellContext ctx, List<string> into) {
+			if (Placement.Active && Placement.RectangleMode && Placement.Rectangles.IsSelected(cell))
+				into.Add(STRINGS.ONIACCESS.STATES.SELECTED);
 		}
 	}
 }
