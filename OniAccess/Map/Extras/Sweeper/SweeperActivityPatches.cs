@@ -39,10 +39,9 @@ namespace OniAccess.Map.Extras.Sweeper {
 			return EventRegistry.Enabled(Sweepers.Activity);
 		}
 
-		/// <summary>Raise the event for the sweeper, placed at the sweeper.</summary>
+		/// <summary>Raise the event for the sweeper.</summary>
 		internal static void Raise(GameObject sweeper, string text) =>
-			EventDispatcher.Raise(Sweepers.Activity, text,
-				new EventPlace(sweeper.GetMyWorldId(), Grid.PosToCell(sweeper)));
+			EventDispatcher.Raise(Sweepers.Activity, text);
 	}
 
 	/// <summary>

@@ -31,8 +31,8 @@ namespace OniAccess.Tests {
 		public static readonly EventGroup Colony = new EventGroup("colony", () => "Colony", 1);
 		public static readonly EventGroup Duplicants = new EventGroup("duplicants", () => "Duplicants", 2);
 
-		public static EventDef Def(string key, EventGroup group = null, bool defaultOn = true, int priority = 0, double repeatSeconds = 0)
-			=> new EventDef(key, group ?? Colony, () => key, defaultOn, priority, repeatSeconds);
+		public static EventDef Def(string key, EventGroup group = null, bool defaultOn = true, int priority = 0)
+			=> new EventDef(key, group ?? Colony, () => key, defaultOn, priority);
 
 		/// <summary>The shim's Assert.Equal takes one type for both sides; this compares a list with
 		/// the lines expected of it.</summary>

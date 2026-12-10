@@ -105,11 +105,6 @@ namespace OniAccess.Map.Extras {
 			_target = null;
 		}
 
-		private static EventPlace Place() {
-			int cell = Grid.PosToCell(_target);
-			return new EventPlace(Grid.IsValidCell(cell) ? Grid.WorldIdx[cell] : ClusterManager.Instance.activeWorldId, cell);
-		}
-
 		// A duplicant's main status is its errand, which ErrandBegun says.
 		private static bool Skipped(StatusItemCategory category) =>
 			_isDuplicant && category == Db.Get().StatusItemCategories.Main;
@@ -119,7 +114,7 @@ namespace OniAccess.Map.Extras {
 				string name = entry.GetName();
 				// A status the game shows with no name says nothing.
 				if (Skipped(category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name, Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name);
 			} catch (Exception e) {
 				Log.Error("Following: a status added to " + _target + " could not be announced: " + e);
 			}
@@ -129,7 +124,7 @@ namespace OniAccess.Map.Extras {
 			try {
 				string name = entry.GetName();
 				if (Skipped(entry.category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name), Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name));
 			} catch (Exception e) {
 				Log.Error("Following: a status removed from " + _target + " could not be announced: " + e);
 			}
@@ -138,7 +133,7 @@ namespace OniAccess.Map.Extras {
 		private static void ErrandBegun(object data) {
 			try {
 				// Every errand begun is said, as 1.8.2 did ("idle" when there is none).
-				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target), Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target));
 			} catch (Exception e) {
 				Log.Error("Following: the new errand of " + _target + " could not be announced: " + e);
 			}
@@ -149,7 +144,7 @@ namespace OniAccess.Map.Extras {
 				var prefab = data as KPrefabID;
 				if (!WornSuit.IsSuit(prefab)) return;
 				string name = prefab.GetComponent<Equippable>().def.Name;
-				EventDispatcher.Raise(ExtrasEvents.FollowSuit, on ? name : string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name), Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowSuit, on ? name : string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name));
 			} catch (Exception e) {
 				Log.Error("Following: a suit change of " + _target + " could not be announced: " + e);
 			}
