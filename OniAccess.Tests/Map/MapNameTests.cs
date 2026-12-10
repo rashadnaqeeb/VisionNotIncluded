@@ -40,9 +40,12 @@ namespace OniAccess.Tests.Map {
 			ScreenManager.Reset();
 			ScreenManager.GameScreens = () => null;
 			Navigation.Active = new QuietNavigator();
+			OniAccess.Speech.SpeechManager.SendOverride = (text, interrupt) => { };
 		}
 
 		public void Dispose() {
+			OniAccess.Speech.SpeechManager.Silence();
+			OniAccess.Speech.SpeechManager.SendOverride = null;
 			ScreenManager.Reset();
 			Navigation.Active = new GraphNavigator();
 		}
