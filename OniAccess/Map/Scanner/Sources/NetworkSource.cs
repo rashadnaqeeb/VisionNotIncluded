@@ -80,7 +80,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		public override bool Produces(string category) =>
 			category == ScannerTaxonomy.Categories.Networks || category == ScannerTaxonomy.Categories.Automation;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			_runs.Clear();
 			_runOfCell.Clear();

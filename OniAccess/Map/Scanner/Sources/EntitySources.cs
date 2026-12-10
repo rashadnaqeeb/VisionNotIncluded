@@ -34,7 +34,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			_warned.Clear();
 		}
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			if (_router == null) _router = new BuildingRouter();
 			int worldId = TileScan.WorldId;
 			_buildings.Clear();
@@ -120,7 +120,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Debris;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			_items.Clear();
 			Components.Pickupables.GetWorldItems(_items, worldId);
@@ -155,7 +155,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Life;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			const string life = ScannerTaxonomy.Categories.Life;
 

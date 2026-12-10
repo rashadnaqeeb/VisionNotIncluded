@@ -64,8 +64,10 @@ namespace OniAccess.Map.Scanner.Core {
 	}
 
 	/// <summary>
-	/// One findable thing, made by a source on every scan from the live game.
-	/// A source keeps no entry between scans.
+	/// One findable thing, filled in by a source on every scan from the live
+	/// game. What an entry says is never kept between scans; the objects are
+	/// (<see cref="ScanEntryPool"/>), so an entry is good until its source's
+	/// next scan and must not be held past the key that found it.
 	/// </summary>
 	public sealed class ScanEntry {
 		/// <summary>The source that made it: asked for the name as spoken and for a detail.</summary>
@@ -112,6 +114,37 @@ namespace OniAccess.Map.Scanner.Core {
 			Position = position;
 			SortPosition = position;
 			return this;
+		}
+	}
+
+	/// <summary>
+	/// A source's entry objects, used again on each of its scans: a scan of a
+	/// packed map makes hundreds of thousands of entries, and making them anew
+	/// on every key is what made the game's garbage collector run. Nothing an
+	/// entry said is kept: <see cref="Take"/> hands each one out blank.
+	/// </summary>
+	public sealed class ScanEntryPool {
+		private readonly List<ScanEntry> _entries = new List<ScanEntry>();
+		private int _used;
+
+		/// <summary>The start of a scan: every entry is free again.</summary>
+		public void Reset() => _used = 0;
+
+		public ScanEntry Take() {
+			if (_used == _entries.Count) _entries.Add(new ScanEntry());
+			var entry = _entries[_used++];
+			entry.Source = null;
+			entry.Category = null;
+			entry.Subcategory = null;
+			entry.ItemName = null;
+			entry.Key = default;
+			entry.Position = default;
+			entry.SortPosition = default;
+			entry.Rank = 0;
+			entry.Count = 1;
+			entry.Data = null;
+			entry.Tag = 0;
+			return entry;
 		}
 	}
 

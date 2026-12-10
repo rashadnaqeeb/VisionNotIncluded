@@ -17,7 +17,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Geysers;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			foreach (var geyser in Components.Geysers.GetItems(worldId))
 				Add(geyser.gameObject, ShapeSubcategory(geyser), worldId, request, into);

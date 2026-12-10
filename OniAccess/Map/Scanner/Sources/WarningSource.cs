@@ -38,7 +38,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Warnings;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			const string warnings = ScannerTaxonomy.Categories.Warnings;
 			if (!request.Wants(warnings)) return;
 			int worldId = TileScan.WorldId;

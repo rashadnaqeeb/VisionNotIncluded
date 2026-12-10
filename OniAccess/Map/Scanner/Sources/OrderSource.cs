@@ -49,7 +49,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders)) return;
 			int worldId = TileScan.WorldId;
 			_flags.Clear();

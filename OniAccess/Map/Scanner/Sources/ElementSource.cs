@@ -37,7 +37,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			|| category == ScannerTaxonomy.Categories.Liquids
 			|| category == ScannerTaxonomy.Categories.Gases;
 
-		public override void Scan(ScanRequest request, List<ScanEntry> into) {
+		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			bool liquids = request.Wants(ScannerTaxonomy.Categories.Liquids);
 			bool gases = request.Wants(ScannerTaxonomy.Categories.Gases);
 			// Tiles are not element clusters: a request for Solids > Tiles alone reads no cell.

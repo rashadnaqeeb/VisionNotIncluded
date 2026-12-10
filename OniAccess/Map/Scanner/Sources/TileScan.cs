@@ -233,19 +233,36 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 	}
 
-	/// <summary>What every source shares: entries made for it, names with their
-	/// count, no detail, and nothing covered unless it says otherwise.</summary>
+	/// <summary>What every source shares: its entries, taken from a pool it
+	/// empties at the start of each scan, names with their count, no detail, and
+	/// nothing covered unless it says otherwise.</summary>
 	internal abstract class SourceBase: IScanSource {
+		private readonly ScanEntryPool _pool = new ScanEntryPool();
+
 		public abstract string Name { get; }
 		public abstract bool Produces(string category);
-		public abstract void Scan(ScanRequest request, List<ScanEntry> into);
+
+		public void Scan(ScanRequest request, List<ScanEntry> into) {
+			_pool.Reset();
+			Find(request, into);
+		}
+
+		/// <summary>Add what the request asks for to <paramref name="into"/>.</summary>
+		protected abstract void Find(ScanRequest request, List<ScanEntry> into);
 
 		public virtual string FormatName(ScanEntry entry) => AnnouncementFormatter.WithCount(entry.Count, entry.ItemName);
 		public virtual string FormatDetail(ScanEntry entry) => null;
 		public virtual bool Covers(ScanEntry entry, ScanPos position) => false;
 
-		protected ScanEntry Entry(string category, string subcategory, string itemName, ScanKey key) =>
-			new ScanEntry { Source = this, Category = category, Subcategory = subcategory, ItemName = itemName, Key = key };
+		protected ScanEntry Entry(string category, string subcategory, string itemName, ScanKey key) {
+			var entry = _pool.Take();
+			entry.Source = this;
+			entry.Category = category;
+			entry.Subcategory = subcategory;
+			entry.ItemName = itemName;
+			entry.Key = key;
+			return entry;
+		}
 
 		/// <summary>One game object, at the cell it stands on.</summary>
 		protected ScanEntry ObjectEntry(GameObject go, int cell, string category, string subcategory, string itemName) {
