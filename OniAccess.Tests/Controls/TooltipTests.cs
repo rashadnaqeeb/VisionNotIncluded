@@ -60,6 +60,23 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal(novel, GraphAnnouncer.NovelTooltip(own, tooltip, ", "));
 		}
 
+		// The user menu's tooltip: its first line ends in the key hint, which must go before the
+		// lines are joined. A key before a comma inside a sentence is part of it and stays.
+		[Fact]
+		public void AKeyHintEndingATooltipLineIsDroppedBeforeTheJoin() {
+			GraphAnnouncer.LineForm = TextFilter.WithoutKeyHint;
+			try {
+				string menu = GraphAnnouncer.NovelTooltip("Disable Building",
+					"Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>\n\nDisabled buildings consume no energy or resources", ", ");
+				Assert.Equal("Halt the use of this building, Disabled buildings consume no energy or resources", TextFilter.FilterForSpeech(menu));
+				string dig = GraphAnnouncer.NovelTooltip("Dig",
+					"I can access the Dig Tool with <b><color=#F44A4A>[G]</b></color>, which allows me to select the area", ", ");
+				Assert.Equal("I can access the Dig Tool with G, which allows me to select the area", TextFilter.FilterForSpeech(dig));
+			} finally {
+				GraphAnnouncer.LineForm = null;
+			}
+		}
+
 		[Fact]
 		public void ATooltipThatStartsWithTheItemsNameSaysOnlyTheRest() {
 			// A storage row: the tooltip still has the game's markup, and its first sentence is
