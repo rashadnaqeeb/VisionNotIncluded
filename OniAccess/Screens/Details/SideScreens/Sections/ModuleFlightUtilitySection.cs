@@ -46,7 +46,9 @@ namespace OniAccess.Screens.Details {
 
 				var dropDown = panel.GetReference<DropDown>("dropDown");
 				if (module.ChooseDuplicant)
-					b.DropDown(dropDown, () => (string)FLIGHT.SELECT_DUPLICANT, id: ControlId.Referenced(dropDown, (go, "duplicant")));
+					// With nobody chosen the game shows its label's own words there.
+					b.DropDown(dropDown, () => (string)FLIGHT.SELECT_DUPLICANT, id: ControlId.Referenced(dropDown, (go, "duplicant")),
+						value: () => module.ChosenDuplicant == null ? null : Spoken.Text(dropDown.selectedLabel));
 
 				b.EndGroup();
 			}

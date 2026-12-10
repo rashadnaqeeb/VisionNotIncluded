@@ -60,6 +60,7 @@ namespace OniAccess.Map.Building {
 			Placement.Reset();
 			PlacementResults.Reset();
 			PlacementScreen.Reset();
+			SupportBuildingRange.Reset();
 		}
 	}
 }

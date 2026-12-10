@@ -19,7 +19,7 @@ namespace OniAccess.Screens.Details {
 		protected override void Build(GraphBuilder b, CounterSideScreen screen, GameObject target) {
 			// "3 of " (or "3 % " in advanced mode), then the maximum's field.
 			b.Add(screen.currentCount, () => {
-				var node = GraphNodes.Text(() => Spoken.Text(screen.currentCount).TrimEnd() + " " + screen.maxCountInput.field.text);
+				var node = GraphNodes.Text(() => string.Format(STRINGS.ONIACCESS.SIDESCREENS.COUNTER_COUNT, Spoken.Text(screen.currentCount), screen.maxCountInput.field.text));
 				node.Target = screen.currentCount;
 				return node;
 			});

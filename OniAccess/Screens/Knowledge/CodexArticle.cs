@@ -195,11 +195,15 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static bool HasLinkMarkup(string rawText) => rawText.IndexOf("<link", StringComparison.OrdinalIgnoreCase) >= 0;
 
+		private static readonly HashSet<string> s_warnedPages = new HashSet<string>();
+
 		private static void AddPreTitleLinkLines(List<CodexLine> lines, CodexPreTitleLinks widget, int ci, string wkey, ContentContainer cc) {
 			foreach (var (label, pageId, _) in widget.links) {
 				if (!CodexCache.entries.ContainsKey(pageId)) {
-					// The game's button would land on its page-not-found article.
-					Util.Log.Warn("Codex: the reference link to '" + pageId + "' is not a codex entry");
+					// The game's button would land on its page-not-found article. Said once per
+					// page: the article's lines are laid out on every render.
+					if (s_warnedPages.Add(pageId))
+						Util.Log.Warn("Codex: the reference link to '" + pageId + "' is not a codex entry");
 					continue;
 				}
 				string id = pageId;
@@ -277,7 +281,7 @@ namespace OniAccess.Screens.Knowledge {
 			}
 			if (header == null || names.Count < 2) return false;
 
-			string text = (string)STRINGS.ONIACCESS.CODEX.SUBENTRIES + ": " + string.Join(", ", names);
+			string text = string.Format(STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT, string.Join(", ", names));
 			lines.Add(new CodexLine {
 				Id = ControlId.Referenced(cc, key + "/entries"),
 				Text = text,

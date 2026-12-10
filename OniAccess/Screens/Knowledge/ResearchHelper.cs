@@ -52,7 +52,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (tech.IsComplete()) return STRINGS.ONIACCESS.RESEARCH.COMPLETED;
 			string state = tech.ArePrerequisitesComplete() ? (string)STRINGS.ONIACCESS.RESEARCH.AVAILABLE : STRINGS.ONIACCESS.RESEARCH.LOCKED;
 			foreach (var queued in global::Research.Instance.GetResearchQueue())
-				if (queued.tech == tech) return state + ", " + STRINGS.ONIACCESS.RESEARCH.IN_QUEUE;
+				if (queued.tech == tech) return state + ", " + STRINGS.ONIACCESS.STATES.QUEUED;
 			return state;
 		}
 
@@ -109,7 +109,7 @@ namespace OniAccess.Screens.Knowledge {
 			foreach (var kv in tech.costsByResearchTypeID) {
 				if (kv.Value <= 0f) continue;
 				string typeName = GetResearchTypeName(kv.Key);
-				costParts.Add($"{kv.Value:F0} {typeName}");
+				costParts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.POINTS_ENTRY, $"{kv.Value:F0}", typeName));
 			}
 			return costParts.Count > 0 ? string.Join(", ", costParts) : null;
 		}
@@ -170,7 +170,7 @@ namespace OniAccess.Screens.Knowledge {
 			foreach (var kv in inv.PointsByTypeID) {
 				if (kv.Value <= 0f) continue;
 				string typeName = GetResearchTypeName(kv.Key);
-				parts.Add($"{kv.Value:F0} {typeName}");
+				parts.Add(string.Format(STRINGS.ONIACCESS.RESEARCH.POINTS_ENTRY, $"{kv.Value:F0}", typeName));
 			}
 			return parts.Count > 0
 				? string.Format(STRINGS.ONIACCESS.RESEARCH.BANKED_POINTS_FMT, string.Join(", ", parts))

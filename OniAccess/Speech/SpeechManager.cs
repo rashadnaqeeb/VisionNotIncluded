@@ -435,6 +435,11 @@ namespace OniAccess.Speech {
 			_batch.Add(text, Interrupts(kind));
 		}
 
+		/// <summary>A key the player pressed is about to be acted on: its first answer
+		/// replaces the answers of a key pressed earlier in the same frame. Called by the
+		/// input layer for each action it dispatches and by type-ahead for each character.</summary>
+		public static void KeyPressed() => _batch.NextKey();
+
 		/// <summary>Whether the player pressed a key or clicked a moment ago. Set by the
 		/// module (the events layer knows the game's own record of it); null for never.</summary>
 		public static Func<bool> PlayerJustActed;

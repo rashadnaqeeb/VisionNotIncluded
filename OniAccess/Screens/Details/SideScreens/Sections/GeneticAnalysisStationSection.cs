@@ -11,20 +11,24 @@ namespace OniAccess.Screens.Details {
 	/// the station may analyse it, with the game's word for it (allowed,
 	/// forbidden, no mutants). Enter clicks the row's toggle.
 	///
-	/// The game reuses its rows by position, in the order of its own walk over
-	/// the discovered species. A line takes its identity from the seed at the
-	/// same place, and reads the setting from the station.
+	/// The game reuses its rows by position and writes them only when it
+	/// refreshes. A row shows only its seed's name, so each row is matched to
+	/// the seed of its name; a line takes its identity from the seed and reads
+	/// the setting from the station.
 	/// </summary>
 	internal sealed class GeneticAnalysisStationSection: SideScreenSection<GeneticAnalysisStationSideScreen> {
 		protected override void Build(GraphBuilder b, GeneticAnalysisStationSideScreen screen, GameObject target) {
 			b.Line(screen.message);
 			var station = screen.target;
 			var seeds = RowSeeds();
-			for (int i = 0; i < seeds.Count && i < screen.rows.Count; i++) {
+			var match = RocketSections.MatchByName(screen.rows.ConvertAll(row => row.GetReference<LocText>("Label").text),
+				seeds.ConvertAll(seed => seed.ProperName()));
+			for (int i = 0; i < screen.rows.Count; i++) {
 				var row = screen.rows[i];
 				var toggle = row.GetComponent<KToggle>();
-				if (!Press.Shown(toggle)) continue;
-				var seed = seeds[i];
+				// A row the game has not refreshed since its seed changed is left out.
+				if (!Press.Shown(toggle) || match[i] < 0) continue;
+				var seed = seeds[match[i]];
 				var label = row.GetReference<LocText>("Label");
 				var progress = row.GetReference<LocText>("ProgressLabel");
 				var node = ControlNodes.Toggle(toggle, () => !station.GetSeedForbidden(seed), () => Spoken.Text(label))

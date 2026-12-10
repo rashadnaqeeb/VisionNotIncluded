@@ -948,6 +948,8 @@ namespace OniAccess.UI {
 			if (typed.Length == 0 || Navigation.ChordHeld() || Navigation.Composing()) return;
 
 			foreach (char c in typed) {
+				// Each character is a key of its own: its answer replaces the one before.
+				Navigation.KeyPressed();
 				if (char.IsLetter(c)) TypeChar(c);
 				else if (_search.IsSearchActive && JoinsSearch(c)) TypeChar(c);
 				else if ((c == '\b' || c == (char)127) && _search.HasBuffer) SearchBackspace();

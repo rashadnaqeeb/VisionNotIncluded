@@ -9,14 +9,6 @@ namespace OniAccess.Screens.Details {
 	/// Helpers the rocket module, launch and crew sections share.
 	/// </summary>
 	internal static class RocketSections {
-		/// <summary>The text the game shows inside a button, or
-		/// <paramref name="fallback"/>, the game's own string for it, while the
-		/// button shows none.</summary>
-		public static Func<string> TextOr(Component control, Func<string> fallback) => () => {
-			string text = Spoken.Texts(control);
-			return Spoken.IsBlank(text) ? fallback() : text;
-		};
-
 		/// <summary>Take the value away from a node whose label already says it.</summary>
 		public static NodeVtable WithoutValue(this NodeVtable node) {
 			var parts = new List<NodeAnnouncement>(node.Announcements);
