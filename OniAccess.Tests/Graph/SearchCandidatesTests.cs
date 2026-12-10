@@ -107,6 +107,13 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void FromALineInsideASearchInsideGroupTheLevelIsTheGroups() {
+			Assert.True(_graph.FocusInTree(Find("wire").Node, -1));
+			// Its own group's lines first, then the group's level with the other groups' names.
+			Assert.Equal("battery wire dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+		}
+
+		[Fact]
 		public void LandingOnALineInsideAClosedSearchInsideGroupOpensIt() {
 			var battery = _graph.SearchCandidates(SearchScope.CurrentLevel).Single(c => c.Node.Id.Equals(Id("battery")));
 			Assert.Equal(1, battery.Depth);

@@ -11,7 +11,8 @@ namespace OniAccess.UI.Graph {
 		/// <summary>The nodes as deep as the focused one, in every group: the level the player is
 		/// on. From the header of a group that stands open, the lines inside that group as well,
 		/// ahead of the header's own level. The lines inside a group on the level that is marked
-		/// <see cref="NodeVtable.SearchInside"/> count as on the level, open or closed.</summary>
+		/// <see cref="NodeVtable.SearchInside"/> count as on the level, open or closed; from one of
+		/// those lines, the level is its group's, with the group's own lines first.</summary>
 		CurrentLevel,
 
 		/// <summary>The top level of the stop, however deep the focus is, with the lines inside a
@@ -78,11 +79,19 @@ namespace OniAccess.UI.Graph {
 				return found;
 			}
 
+			// On a line inside a group marked SearchInside, the level the player is on is the
+			// group's: its lines count as on that level, and the other groups' names are there.
+			var at = focus;
+			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel) {
+				var group = SubmenuOf(focus);
+				if (group != null && group.Vtable.SearchInside) at = group;
+			}
+
 			HashSet<ControlId> filled = null;
 			int depth = fixedDepth;
 			if (depth < 0) {
 				if (scope == SearchScope.Roots) depth = 0;
-				else if (scope == SearchScope.CurrentLevel) depth = LevelOf(focus);
+				else if (scope == SearchScope.CurrentLevel) depth = LevelOf(at);
 				else {
 					filled = new HashSet<ControlId>();
 					foreach (var n in all.Order) {
@@ -96,12 +105,12 @@ namespace OniAccess.UI.Graph {
 			// lines inside that group come first. The player opened it to get at them, and the
 			// header's own level seldom holds what they are typing.
 			HashSet<GraphNode> first = null;
-			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && focus.Expandable && focus.Expanded) {
+			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && at.Expandable && at.Expanded) {
 				first = new HashSet<GraphNode>();
 				foreach (var n in all.Order) {
 					if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0 || !Equals(n.StopKey, focus.StopKey)) continue;
 					var group = SubmenuOf(n);
-					if (group == null || !group.Id.Equals(focus.Id)) continue;
+					if (group == null || !group.Id.Equals(at.Id)) continue;
 					var around = new List<GraphNode>();
 					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
 					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
@@ -125,7 +134,7 @@ namespace OniAccess.UI.Graph {
 					section = SubmenuOf(section);
 				}
 				// The level the player is on, kept inside the section they are in.
-				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(focus, section)) continue;
+				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(at, section)) continue;
 				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
 			}
 			return found;
