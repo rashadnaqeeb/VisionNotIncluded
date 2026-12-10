@@ -129,6 +129,8 @@ Built as written here until the owner says otherwise.
 - Escape inside an opened group closes the screen, as today; Left leaves the group.
 - The rocket crew screen uses headings ("Available", "Offworld") where 1.8.2 had two drill-in groups.
 - The narrower settings import (the owner's decision) gets a line in `changes.md` saying footsteps, verbosity and earcon settings return to their defaults.
+- Audio: a cursor landing made from a screen or by the scanner skips the fog test, as 1.8.2, so earcons can play on a fogged cell.
+- Audio: a move onto another world sounds once, when the camera settles; a follow's first step is silent; Vitals Enter plays the landing earcons.
 
 ## Corrections to the documents
 

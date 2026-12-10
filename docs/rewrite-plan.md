@@ -336,6 +336,13 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - E1 merged (2026-12-10, `rewrite` cff376d4, 1062 tests): notifications as events with 1.8.2's rule, the Shift+N menu read live from the game's panel, the event history on Shift+L (new key), and the events with no other home. Not tested: Demolior and the Minnow quest (no fixture). A follow-up is with E1: re-announce standing notifications when the mod is switched back on, world history lines landing where the W list lands, Right on a group line.
 - Merged since: F1's dev audio mute (a host change; `/health` prints "audio muted"), K1's prompt and typing fixes confirmed by T1, K2's recipe queue fixes confirmed by T1.
 - Wave 3 state: merged E1, M1, M2, M3, M4, S1, S2, S3, S5. In progress S4, A1, S6, S7, X1. Held: F1's host crash dialog reader, until T1 has shown the real dialog.
+- A1 merged (2026-12-10, `rewrite` 61f24937, 1115 tests): all cursor sounds (earcons, footsteps, flow tone, shape, scanner direction, follow, sweeper pickup) through FMOD, hung off K3's moved event by a tested rule per cause. T1 confirmed every step.
+  - Changed from 1.8.2: a move onto another world sounds once, when the camera settles; a follow's first step is silent; volumes are whole percents 0 to 200; a missing audio file is an error; joint plate shape connections sound only in Power; Vitals Enter plays the landing earcons.
+  - For the owner's ears: tone spacing of shape and scanner sequences, clicks at flow tone start and stop and when a new cell cuts a sequence, footsteps at 150 percent, pipe shape tones, follow tones.
+  - For X1: say volumes as percent; reuse audio's "misc" category key.
+  - For K3: T1 saw the cursor land elsewhere after a hot reload.
+- Background launch: F1's `rewrite-f1-launch` (800d518a launch, 50b1f0ff mute timing line) is held until T1 has run it (focus, Steam accepting the direct launch, cloud sync at start and exit, audio gap).
+- Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S5. In progress S4, S6, S7, X1. Held: F1's host crash dialog reader and background launch.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
