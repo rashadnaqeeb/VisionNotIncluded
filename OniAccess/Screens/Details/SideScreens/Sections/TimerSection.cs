@@ -29,9 +29,12 @@ namespace OniAccess.Screens.Details {
 		}
 
 		// In the game's formats. In cycles mode in cycles even under one cycle,
-		// where the game's own tooltip falls back to seconds: the player steps in
-		// tenths of a cycle there.
+		// where the game's own tooltip falls back to seconds, and with the two
+		// decimals the number field shows: the game's cycles format has one, which
+		// reads a step of a hundredth of a cycle as no change.
 		private static string Duration(LogicTimerSensor timer, float seconds) =>
-			timer.displayCyclesMode ? GameUtil.GetFormattedCycles(seconds, "F2", forceCycles: true) : GameUtil.GetFormattedTime(seconds);
+			timer.displayCyclesMode
+				? ((string)STRINGS.UI.FORMATDAY).Replace("{0}", (seconds / 600f).ToString("F2"))
+				: GameUtil.GetFormattedTime(seconds);
 	}
 }

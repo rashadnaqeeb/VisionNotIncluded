@@ -8,7 +8,7 @@ namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// <c>CounterSideScreen</c> (the Signal Counter): the current count with the
 	/// maximum after it, as the screen shows them side by side; the maximum,
-	/// stepped with the game's up and down buttons; its number field; Advanced
+	/// stepped with the game's up and down buttons and typed in its field; Advanced
 	/// Mode; the reset button.
 	///
 	/// The up and down buttons wrap: up from 10 is 1, down from 1 is 10. The
@@ -24,7 +24,6 @@ namespace OniAccess.Screens.Details {
 				return node;
 			});
 			b.Add(screen.incrementMaxButton, () => MaxCount(screen));
-			b.NumberField(screen.maxCountInput, () => COUNTER.DESCRIPTION);
 			// The toggle is a check box with no text; the game's name for it is beside it.
 			b.Toggle(screen.advancedModeToggle, () => screen.targetLogicCounter.advancedMode, () => COUNTER.ADVANCED_MODE);
 			b.Button(screen.resetButton);
@@ -32,13 +31,25 @@ namespace OniAccess.Screens.Details {
 			b.Button(screen.incrementModeButton);
 		}
 
-		// The game's up and down buttons as one value: Right clicks up, Left clicks
-		// down. The label is the game's text before the maximum.
+		// The maximum as one line, as the slider side screens pair a slider with
+		// its field: Right clicks the game's up button, Left its down button, and
+		// Enter types in the maximum's field. The label is the game's text before
+		// the maximum.
 		private static NodeVtable MaxCount(CounterSideScreen screen) {
+			bool typed = false; // whether the last key was Enter, which says "Editing" itself
 			var node = GraphNodes.Slider(() => COUNTER.DESCRIPTION,
 				() => screen.targetLogicCounter.maxCount.ToString(),
-				Adjust.OneSize(sign => Press.Click(sign > 0 ? screen.incrementMaxButton : screen.decrementMaxButton)),
+				Adjust.OneSize(sign => {
+					typed = false;
+					Press.Click(sign > 0 ? screen.incrementMaxButton : screen.decrementMaxButton);
+				}),
 				() => Press.Enabled(screen.incrementMaxButton));
+			var afterStep = node.StateText;
+			node.StateText = () => typed ? null : afterStep();
+			node.OnActivate = () => {
+				typed = true;
+				TextEdit.Begin(screen.maxCountInput.field);
+			};
 			node.Target = screen.incrementMaxButton;
 			return node;
 		}
