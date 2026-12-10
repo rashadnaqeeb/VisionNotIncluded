@@ -12,8 +12,9 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// buildings and are one entry each. Also the things that are in no such
 	/// list: Gravitas props and Minnow quest sites, under Buildings > Gravitas.
 	///
-	/// A building the routing tables do not know is listed under Buildings >
-	/// Other, and logged once as a warning.
+	/// Spaced Out's rocket modules are under Buildings > Rocketry. A building the
+	/// routing tables do not know is listed under Buildings > Other, and logged
+	/// once as a warning.
 	/// </summary>
 	internal sealed class BuildingSource: SourceBase {
 		private static BuildingRouter _router;
@@ -42,6 +43,12 @@ namespace OniAccess.Map.Scanner.Sources {
 				var def = building.Def;
 				if (def.isKAnimTile || def.isUtility) continue;
 				var (category, subcategory) = _router.Route(def.PrefabID);
+				// Spaced Out's rocket modules are built from the rocket's own menu, not
+				// the build menu, so the build menu's tables do not have them.
+				if (category == null && building.GetComponent<RocketModuleCluster>() != null) {
+					category = ScannerTaxonomy.Categories.Buildings;
+					subcategory = ScannerTaxonomy.Subcategories.Rocketry;
+				}
 				if (category == null) {
 					category = ScannerTaxonomy.Categories.Buildings;
 					subcategory = ScannerTaxonomy.Subcategories.Other;

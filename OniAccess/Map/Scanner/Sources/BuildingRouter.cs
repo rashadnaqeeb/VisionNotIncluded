@@ -19,6 +19,11 @@ namespace OniAccess.Map.Scanner.Sources {
 			new Dictionary<string, (string, string)> {
 				{ "HighEnergyParticleRedirector", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
 				{ "HEPBridgeTile", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				// The ports in a rocket interior's wall (Spaced Out), placed with the interior
+				{ "RocketInteriorGasInputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ "RocketInteriorGasOutputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ "RocketInteriorLiquidInputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ "RocketInteriorLiquidOutputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
 				{ "GravitasDoor", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
 				{ "GravitasBathroomStall", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
 				{ "GravitasCreatureManipulator", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
