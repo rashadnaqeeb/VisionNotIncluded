@@ -22,8 +22,12 @@ namespace OniAccess.Map.Cursor {
 		// The overlay screen listened to: a reference to the live screen, kept
 		// only to notice that a load has made another one.
 		private static OverlayScreen _screen;
-		private static HashedString _last;
+		// The last overlay the player was told about: a menu overlay, or none.
+		private static HashedString _told;
 		private static int _queueFrames;
+		// An overlay change to speak from the next frame on, or null, and the frame it came in.
+		private static string _due;
+		private static int _dueFrame;
 
 		/// <summary>The active overlay's spoken name.</summary>
 		public static string Name(HashedString overlay) => OverlayProfiles.For(overlay).Name;
@@ -41,13 +45,15 @@ namespace OniAccess.Map.Cursor {
 
 		/// <summary>Every frame of a loaded game: listen to the live overlay screen.</summary>
 		internal static void Tick() {
+			SpeakDue();
 			if (_queueFrames > 0) _queueFrames--;
 			var screen = OverlayScreen.Instance;
 			if (ReferenceEquals(screen, _screen)) return;
 			Unsubscribe();
 			if (screen == null) return;
 			_screen = screen;
-			_last = screen.GetMode();
+			var now = screen.GetMode();
+			_told = IsChoosable(now) ? now : OverlayModes.None.ID;
 			screen.OnOverlayChanged += OnOverlayChanged;
 		}
 
@@ -55,17 +61,54 @@ namespace OniAccess.Map.Cursor {
 			TileReadout.ForgetRoom();
 			// A timelapse screenshot turns the overlay off and on again by itself.
 			if (Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot) return;
-			// The game sets the overlay to None before it opens a management
-			// screen, whatever it was: a change to the same mode is no change.
-			if (mode == _last) return;
-			_last = mode;
-			string name = Name(mode);
+			if (!Tell(ref _told, mode, IsChoosable(mode))) return;
+			// Said on the next frame, after everything the key's frame said: the
+			// game's switch to the select tool changes the overlay before the
+			// tool's mode notices the tool has ended and says "canceled", and the
+			// mode then asks for this line to queue behind its own.
+			_due = Name(mode);
+			_dueFrame = UnityEngine.Time.frameCount;
+		}
+
+		private static void SpeakDue() {
+			if (_due == null || UnityEngine.Time.frameCount == _dueFrame) return;
+			string name = _due;
+			_due = null;
 			if (_queueFrames > 0) {
 				_queueFrames = 0;
 				EventDispatcher.Raise(Changed, name);
 			} else {
 				EventDispatcher.RaiseAsAnswer(Changed, name);
 			}
+		}
+
+		/// <summary>
+		/// Whether a change of the game's overlay to <paramref name="mode"/> is
+		/// spoken, given the overlay the player was last told about.
+		///
+		/// The owner's ruling: a tool's own view (the Harvest and Priorities
+		/// modes, Heat Flow, any mode that is not in the game's overlay menu) is
+		/// transparent. Going into it says nothing and changes nothing the player
+		/// was told. When the game lands on a menu overlay or on none again, that
+		/// is spoken only if it differs from what the player was last told: a
+		/// tool started from Plumbing that ends with no overlay says "default
+		/// view"; one that ends back on Plumbing says nothing. The same rule
+		/// keeps quiet the game's reset to none before a management screen opens
+		/// when no overlay was on.
+		/// </summary>
+		internal static bool Tell(ref HashedString told, HashedString mode, bool choosable) {
+			if (!choosable || mode == told) return false;
+			told = mode;
+			return true;
+		}
+
+		/// <summary>Whether the player can choose this mode: no overlay, or one of
+		/// the game's overlay menu (<c>OverlayMenu.overlayToggleInfos</c>).</summary>
+		private static bool IsChoosable(HashedString mode) {
+			if (mode == OverlayModes.None.ID) return true;
+			foreach (var info in OverlayMenu.Instance.overlayToggleInfos)
+				if (((OverlayMenu.OverlayToggleInfo)info).simView == mode) return true;
+			return false;
 		}
 
 		private static void Unsubscribe() {
@@ -77,6 +120,7 @@ namespace OniAccess.Map.Cursor {
 		internal static void Reset() {
 			Unsubscribe();
 			_queueFrames = 0;
+			_due = null;
 			Changed = null;
 		}
 	}

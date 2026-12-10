@@ -93,6 +93,9 @@ namespace OniAccess.Map.Cursor {
 		private static bool _wasTimelapsing;
 		// A world switch has put the cursor on the new world and its cell has not been spoken yet.
 		private static bool _arrivalDue;
+		// The cursor landed on the cell a jump across worlds asked for: it stays
+		// there while the game's camera settles, wherever the camera can get to.
+		private static bool _pinned;
 
 		/// <summary>The cursor's cell, or <c>Grid.InvalidCell</c> outside a game.</summary>
 		public static int Cell => _cell;
@@ -219,6 +222,7 @@ namespace OniAccess.Map.Cursor {
 				SnapCamera();
 				_wasPanning = false;
 				_arrivalDue = false;
+				_pinned = false;
 			}
 			LockMouse();
 			Raise(Moved, new CursorMoved(from, cell, cause));
@@ -296,6 +300,7 @@ namespace OniAccess.Map.Cursor {
 			_wasPanning = false;
 			_wasTimelapsing = false;
 			_arrivalDue = false;
+			_pinned = false;
 			ReturnPoint.Clear();
 			// Each colony starts with the plain cursor.
 			CursorSize.ToPlain();
@@ -346,7 +351,8 @@ namespace OniAccess.Map.Cursor {
 			_worldId = worldId;
 			int target;
 			var cause = MoveCause.WorldSwitch;
-			if (_pendingWorldId == worldId && IsInWorldBounds(_pendingCell)) {
+			_pinned = _pendingWorldId == worldId && IsInWorldBounds(_pendingCell);
+			if (_pinned) {
 				target = _pendingCell;
 				cause = _pendingCause;
 			} else {
@@ -358,9 +364,11 @@ namespace OniAccess.Map.Cursor {
 			TileReadout.ForgetRoom();
 			TileReadout.ForgetBiome();
 			TileReadout.TrackBiome(target);
-			// Not spoken here. The game puts its camera where it last was on this
-			// world, usually by a pan, and the cursor goes with the camera: the
-			// cell is said once, when the camera has settled (FollowCamera).
+			// Not spoken here: the cell is said once, when the camera has settled
+			// (FollowCamera). The game puts its camera where it last was on this
+			// world, usually by a pan, and the cursor goes with it; but a cell a
+			// jump asked for is kept, even where a small world (a rocket interior)
+			// clamps the camera short of it.
 			int from = _cell;
 			_cell = target;
 			LockMouse();
@@ -370,18 +378,39 @@ namespace OniAccess.Map.Cursor {
 
 		// While the game moves the camera itself, the cursor is the camera's
 		// centre cell. When a pan ends, the cursor has arrived and says where.
+		/// <summary>Whether the cursor goes with the camera this frame: while the
+		/// game pans or follows something, unless the cursor is pinned on the cell
+		/// a jump across worlds asked for.</summary>
+		internal static bool FollowsCamera(bool pinned, bool panning, bool following) => !pinned && (panning || following);
+
+		// How many frames running the camera has not moved while the game says
+		// it is still panning, and where it was. A pan aimed past what the game
+		// lets the camera show (the edge of a small rocket interior) is never
+		// finished by the game: its pan flag stays set. A camera that has stood
+		// still for a few frames has arrived.
+		private const int StillFramesToArrive = 3;
+		private static int _stillFrames;
+		private static Vector3 _lastCameraPos;
+
 		private static void FollowCamera() {
 			var controller = CameraController.Instance;
-			bool panning = controller.isTargetPosSet;
+			var camera = Camera.main;
 			bool following = controller.followTarget != null;
-			if (panning || following) {
-				var camera = Camera.main;
-				if (camera != null) {
-					int centre = Grid.PosToCell(camera.transform.position);
-					if (centre != _cell && IsInWorldBounds(centre))
-						MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
-				}
+			bool panning = controller.isTargetPosSet;
+			if (panning && camera != null) {
+				var position = camera.transform.position;
+				_stillFrames = position == _lastCameraPos ? _stillFrames + 1 : 0;
+				_lastCameraPos = position;
+				if (_stillFrames >= StillFramesToArrive) panning = false;
+			} else {
+				_stillFrames = 0;
 			}
+			if (FollowsCamera(_pinned, panning, following) && camera != null) {
+				int centre = Grid.PosToCell(camera.transform.position);
+				if (centre != _cell && IsInWorldBounds(centre))
+					MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
+			}
+			if (!panning) _pinned = false;
 			if (_wasPanning && !panning) {
 				_arrivalDue = false;
 				MoveTo(_cell, MoveCause.CameraPan, MoveSpeech.Readout, null);
@@ -403,6 +432,7 @@ namespace OniAccess.Map.Cursor {
 			_wasPanning = false;
 			_wasTimelapsing = false;
 			_arrivalDue = false;
+			_pinned = false;
 			Moved = null;
 			Blocked = null;
 			Stayed = null;
