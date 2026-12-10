@@ -120,6 +120,7 @@ Changed by the owner's answer:
 - Asked 2026-12-10 (wave 5): a management table keeps the game's sort between openings; door, Space Scanner and notifier type choices are one line per option; Escape inside a link list returns to its line everywhere; a key hint ending a button's tooltip is spoken, as the mod's key where the mod's differs ("speak the mod keys when differing"). The rest of wave 5's rulings are in `wave5-fixes.md`.
 - The owner, 2026-12-10: following has no repeat limit on status lines; every status gained or lost and every new errand is spoken, as 1.8.2. M4 removes the 10-second limit.
 - The owner, 2026-12-10, in their words: "dedupes, random limits on what can be said, all are wrong. if someone moves 5 blocks of wood, I should know this", and "in general deduping is almost always the wrong choice unless there's a very good reason or it's misleading somehow". Now a rule in `CLAUDE.md`. R3 (`review-R3.md`) lists every place the rewrite withholds, merges or limits a line, against 1.8.2.
+- The owner, 2026-12-10: identical event lines arriving together are merged into one line with a count ("x5"); that is reasonable and stays. A count is not a dedupe: the player hears how many.
 
 ## Provisional, not yet asked
 
