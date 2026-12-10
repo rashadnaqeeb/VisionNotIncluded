@@ -176,24 +176,10 @@ namespace OniAccess.UI {
 
 		/// <summary>A number the player changes ("label, value[, unavailable][, slider]"). Right and
 		/// Left call <paramref name="adjust"/> with +1 or -1 and one of four step sizes, before any
-		/// navigation, so a slider is never a table cell. The value is spoken after each step. A
-		/// value with fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/> or
-		/// <see cref="Adjust.TwoSizes"/>.</summary>
-		/// <remarks>For a step that cannot tell whether it moved the value: a step after which
-		/// the value reads as before counts as one at the end. It plays no boundary sound of its
-		/// own; prefer the overload below. Kept for the sandbox brush sliders until they step
-		/// through <c>Set.SliderStep</c>.</remarks>
-		public static NodeVtable Slider(Func<string> label, Func<string> value, Action<int, AdjustStep> adjust,
-			Func<bool> enabled = null, Func<string> disabledReason = null) =>
-			Slider(label, value, (sign, step) => {
-				string before = value?.Invoke();
-				adjust?.Invoke(sign, step);
-				return value?.Invoke() != before;
-			}, enabled, disabledReason);
-
-		/// <summary>A slider whose step says whether it moved the value: <paramref name="adjust"/>
-		/// answers false for a step that changed nothing (the slider at its end, where the game's
-		/// boundary sound has said so), and then nothing is spoken.</summary>
+		/// navigation, so a slider is never a table cell. <paramref name="adjust"/> answers whether
+		/// the value moved: the value is spoken after a step that moved it, and a step that did not
+		/// (the slider at its end, where the boundary sound has said so) says nothing. A value with
+		/// fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/>.</summary>
 		public static NodeVtable Slider(Func<string> label, Func<string> value, Func<int, AdjustStep, bool> adjust,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
 			bool moved = true; // whether the last step changed the value

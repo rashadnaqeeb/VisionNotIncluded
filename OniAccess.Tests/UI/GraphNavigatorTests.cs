@@ -262,6 +262,7 @@ namespace OniAccess.Tests.UI {
 				Content = b => b.AddItem(Id("volume"), GraphNodes.Slider(() => "Volume", () => value.ToString(), (sign, step) => {
 					steps.Add(sign + " " + step);
 					value += sign;
+					return true;
 				})),
 			});
 			_nav.Take();
@@ -556,21 +557,6 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
-		public void AStepThatCannotSayWhetherItMovedIsSilentWhenTheValueReadsAsBefore() {
-			int value = 9;
-			System.Action<int, AdjustStep> clamp = (sign, step) => value = Math.Max(0, Math.Min(10, value + sign));
-			_nav = new NavKit(new TestScreen {
-				Content = b => b.AddItem(Id("s"), GraphNodes.Slider(() => "Size", () => value.ToString(), clamp)),
-			});
-			_nav.Take();
-			_nav.Press("ui.right");
-			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
-			_nav.Press("ui.right");
-			_nav.Tick();
-			Assert.Empty(_nav.Take());
-		}
-
-		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;
 			_nav = new NavKit(new TestScreen {
@@ -623,7 +609,7 @@ namespace OniAccess.Tests.UI {
 			_nav = new NavKit(new TestScreen {
 				Content = b => {
 					b.AddItem(Id("p"), GraphNodes.Picker(() => "Activate if", () => options[at], sign => at = (at + sign + 2) % 2));
-					b.AddItem(Id("s"), GraphNodes.Slider(() => "Threshold", () => "50%", (sign, step) => { }));
+					b.AddItem(Id("s"), GraphNodes.Slider(() => "Threshold", () => "50%", (sign, step) => true));
 				},
 			});
 			_nav.Take();
@@ -731,9 +717,9 @@ namespace OniAccess.Tests.UI {
 		public void ALabelThatEndsInAColonLeadsIntoItsValueWithoutAComma() {
 			_nav = new NavKit(new TestScreen {
 				Content = b => {
-					b.AddItem(Id("t"), GraphNodes.Slider(() => "Threshold:", () => "1000 g", (sign, step) => { }));
-					b.AddItem(Id("m"), GraphNodes.Slider(() => "<b>Mode:</b>", () => "Below", (sign, step) => { }).WithTooltip(() => "Sends green"));
-					b.AddItem(Id("n"), GraphNodes.Slider(() => "Name", () => "5", (sign, step) => { }));
+					b.AddItem(Id("t"), GraphNodes.Slider(() => "Threshold:", () => "1000 g", (sign, step) => true));
+					b.AddItem(Id("m"), GraphNodes.Slider(() => "<b>Mode:</b>", () => "Below", (sign, step) => true).WithTooltip(() => "Sends green"));
+					b.AddItem(Id("n"), GraphNodes.Slider(() => "Name", () => "5", (sign, step) => true));
 				},
 			});
 			// The colon is judged as spoken: here, with the bold tag gone.
