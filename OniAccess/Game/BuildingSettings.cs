@@ -269,13 +269,21 @@ namespace OniAccess.GameHelpers {
 
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.SETTING_TIMER,
-				FormatDuration(timer.onDuration, timer.displayCyclesMode),
-				FormatDuration(timer.offDuration, timer.displayCyclesMode)));
+				TimerDuration(timer.onDuration, timer.displayCyclesMode),
+				TimerDuration(timer.offDuration, timer.displayCyclesMode)));
 		}
 
-		private static string FormatDuration(float seconds, bool cyclesMode) {
+		/// <summary>
+		/// A Timer Sensor's duration as its side screen shows it. In cycles mode
+		/// the number field holds cycles with two decimals, also under one
+		/// cycle ("0.03 cycles"). The game's own cycles format
+		/// (<c>GameUtil.GetFormattedCycles</c>) has one decimal whatever it is
+		/// asked for and turns short durations into seconds, so it is not used.
+		/// In seconds mode, the game's time format.
+		/// </summary>
+		public static string TimerDuration(float seconds, bool cyclesMode) {
 			return cyclesMode
-				? GameUtil.GetFormattedCycles(seconds, "F2")
+				? ((string)STRINGS.UI.FORMATDAY).Replace("{0}", (seconds / 600f).ToString("F2"))
 				: GameUtil.GetFormattedTime(seconds);
 		}
 
