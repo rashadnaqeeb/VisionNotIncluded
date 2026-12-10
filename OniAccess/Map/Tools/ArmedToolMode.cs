@@ -194,24 +194,14 @@ namespace OniAccess.Map.Tools {
 			Leave();
 		}
 
-		private static void Leave() {
-			ToolModes.Leave();
-			DetailsReturn.Quietly();
-		}
-	}
+		private static void Leave() => ToolModes.Leave();
 
-	/// <summary>
-	/// Copy settings and move to are armed from the details screen, which
-	/// closes when the tool turns on and opens again when it ends (move to
-	/// selects its duplicant again). It should come back without saying its
-	/// name, because the player has just left it.
-	/// </summary>
-	internal static class DetailsReturn {
-		/// <summary>
-		/// WAITING FOR K2: the details screen's "reopen quietly" interface is not
-		/// merged. This is the one call to replace with it.
-		/// </summary>
-		public static void Quietly() { }
+		// Copy settings and move to are armed from the details screen, which the
+		// game brings back when the tool ends. However it ended, the mode has said
+		// so ("canceled", "done", "destination set").
+		public override void Stopped() {
+			if (!(Tool is PlaceTool)) Screens.Details.DetailsReturn.Quietly();
+		}
 	}
 
 	/// <summary>Records which targets the game's copy settings applied to,
