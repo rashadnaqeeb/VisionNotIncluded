@@ -8,16 +8,16 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensTwo {
 		public static void Register() {
-			SideScreens.Pending<AccessControlSideScreen>("S2");
-			SideScreens.Pending<AssignableSideScreen>("S2");
-			SideScreens.Pending<BionicSideScreen>("S2");
+			SideScreens.Register(new AccessControlSection());
+			SideScreens.Register(new AssignableSection());
+			SideScreens.Register(new BionicSection());
 			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
 			SideScreens.Pending<DispenserSideScreen>("S2");
 			SideScreens.Pending<FilterSideScreen>("S2");
 			SideScreens.Pending<FlatTagFilterSideScreen>("S2");
 			SideScreens.Pending<IncubatorSideScreen>("S2");
 			SideScreens.Pending<LureSideScreen>("S2");
-			SideScreens.Pending<OwnablesSidescreen>("S2");
+			SideScreens.Register(new OwnablesSection());
 			SideScreens.Pending<PlanterSideScreen>("S2");
 			SideScreens.Pending<ReceptacleSideScreen>("S2");
 			SideScreens.Pending<SealedDoorSideScreen>("S2");
@@ -28,7 +28,7 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<TreeFilterableSideScreen>("S2");
 
 			SecondaryScreens.Pending<SelectedRecipeQueueScreen>("S2");
-			SecondaryScreens.Pending<OwnablesSecondSideScreen>("S2");
+			SecondaryScreens.Register<OwnablesSecondSideScreen>(view => new OwnablesSlotScreen(view));
 		}
 	}
 }
