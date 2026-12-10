@@ -52,6 +52,35 @@ namespace OniAccess.Tests {
 			Assert.Equal("There was an issue. Please submit a bug report at: https://forums.kleientertainment.com/",
 				CrashDialogReader.Plain("There was an issue.\n\nPlease submit a bug report at:\n<u>https://forums.kleientertainment.com/</u>"));
 			Assert.Equal("", CrashDialogReader.Plain(null));
+			Assert.Equal("ACTIVE MODS red line two",
+				CrashDialogReader.Plain("<b>ACTIVE MODS</b> <color=#ff0000>red</color><br><size=80%>line</size> <#00ff00>two</color>"));
+		}
+
+		// A stack trace is full of angle brackets that are not markup. Read as a
+		// tag, each would vanish from what the player hears and reports.
+		[Fact]
+		public void AStackTraceKeepsItsAngleBrackets() {
+			string trace = "at Foo.<Start>b__0 () [0x00000] in <00>:0 at Bar`1[T].Baz () in <filename unknown>:0";
+			Assert.Equal(trace, CrashDialogReader.Plain(trace));
+		}
+
+		// More Info brings up the stack trace: that line is the news of the
+		// press. The dialog as it opened is not news, and neither is a line seen before.
+		[Fact]
+		public void OnlyALineThatWasNotThereBeforeHasAppeared() {
+			var cursor = new LineList();
+			var before = new List<DialogLine> { Line(Title), Line(MoreInfo), Line(Quit) };
+			Assert.Null(cursor.Appeared(before));
+			Assert.Null(cursor.Appeared(before));
+			cursor.Last(before);
+			var after = new List<DialogLine> { Line(Title), Line(Trace), Line(MoreInfo), Line(Quit) };
+			var fresh = cursor.Appeared(after);
+			Assert.Same(Trace, fresh.Thing);
+			Assert.Null(cursor.Appeared(after));
+			Assert.Same(Trace, cursor.MoveTo(after, fresh).Thing);
+			Assert.Same(MoreInfo, cursor.Move(after, 1).Thing);
+			cursor.Reset();
+			Assert.Null(cursor.Appeared(after));
 		}
 	}
 }

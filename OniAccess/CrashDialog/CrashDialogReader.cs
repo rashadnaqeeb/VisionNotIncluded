@@ -21,9 +21,13 @@ namespace OniAccess.CrashDialog {
 	///
 	/// Up and Down move through the dialog's lines, Home and End go to the ends,
 	/// Enter presses the game's own control with a real click: a mod's
-	/// checkbox, More Info, Report Crash, Continue, Quit. Enter on the note to
-	/// the developers puts the keyboard in the game's text field; Enter or
-	/// Escape there ends the typing. What the dialog shows is read as the game
+	/// checkbox, More Info, Report Crash, Continue, Quit. A line the press
+	/// brings up (the stack trace after More Info) takes the cursor and is
+	/// read; a line the game adds by itself (the result of an upload) is said
+	/// after what is being said, and the cursor stays. Enter on the note to the
+	/// developers puts the keyboard in the game's text field and says its text;
+	/// Enter there keeps what was typed, Escape puts the old text back, and
+	/// either says the line again. What the dialog shows is read as the game
 	/// wrote it; the reader has no words of its own.
 	/// </summary>
 	internal static class CrashDialogReader {
@@ -32,7 +36,10 @@ namespace OniAccess.CrashDialog {
 		private static ReportErrorDialog _dialog;
 		private static readonly LineList _cursor = new LineList();
 		private static readonly List<DialogLine> _lines = new List<DialogLine>();
+		// The note being typed: whether the keyboard is in the game's field, and
+		// the text to put back on Escape.
 		private static bool _typing;
+		private static string _noteBefore;
 		private static int _readAgainIn;
 
 		public static void Install(Harmony harmony) {
@@ -46,10 +53,13 @@ namespace OniAccess.CrashDialog {
 			_dialog = __instance;
 			_cursor.Reset();
 			_typing = false;
+			_noteBefore = null;
 			_readAgainIn = 0;
 			Mod.CrashDialogUp = true;
 			// The crash title says what has happened; the rest is under the arrows.
-			Say(_cursor.First(Lines()));
+			var lines = Lines();
+			Say(_cursor.First(lines));
+			_cursor.Appeared(lines);
 		}
 
 		private static void Closed(ReportErrorDialog __instance) {
@@ -63,28 +73,42 @@ namespace OniAccess.CrashDialog {
 			if (_dialog == null) return;
 			HostSpeech.Tick();
 
-			// While the player types the note, every key belongs to the game's field.
 			var field = _dialog.messageInputField;
-			if (field.isFocused) {
-				_typing = true;
-				return;
-			}
 			if (_typing) {
-				_typing = false;
-				Say(_cursor.Current(Lines()));
+				Typing(field);
+				return;
+			}
+			if (field.isFocused) {
+				// Enter on the note's line, or a click in the field. The field has
+				// selected all its text: that text is what typing now replaces.
+				_typing = true;
+				_noteBefore = field.text;
+				_readAgainIn = 0;
+				HostSpeech.Speak(Plain(field.text), interrupt: true);
 				return;
 			}
 
-			// A press changes the dialog a frame later (a checkbox flips, More Info
-			// becomes Copy to Clipboard): the line is read again then.
-			if (_readAgainIn > 0 && --_readAgainIn == 0) Say(_cursor.Current(Lines()));
+			var lines = Lines();
+			var fresh = _cursor.Appeared(lines);
+			if (fresh != null) {
+				if (_readAgainIn > 0) {
+					_readAgainIn = 0;
+					Say(_cursor.MoveTo(lines, fresh));
+				} else {
+					HostSpeech.Speak(Plain(fresh.Text()), interrupt: false);
+				}
+			}
 
-			if (UnityEngine.Input.GetKeyDown(KeyCode.DownArrow)) Say(_cursor.Move(Lines(), 1));
-			else if (UnityEngine.Input.GetKeyDown(KeyCode.UpArrow)) Say(_cursor.Move(Lines(), -1));
-			else if (UnityEngine.Input.GetKeyDown(KeyCode.Home)) Say(_cursor.First(Lines()));
-			else if (UnityEngine.Input.GetKeyDown(KeyCode.End)) Say(_cursor.Last(Lines()));
-			else if (UnityEngine.Input.GetKeyDown(KeyCode.Return) || UnityEngine.Input.GetKeyDown(KeyCode.KeypadEnter)) {
-				var line = _cursor.Current(Lines());
+			// A press that brings up no line changes the one it was on a frame later
+			// (a checkbox flips, Report Crash becomes Reporting): it is read again then.
+			if (_readAgainIn > 0 && --_readAgainIn == 0) Say(_cursor.Current(lines));
+
+			if (UnityEngine.Input.GetKeyDown(KeyCode.DownArrow)) Say(_cursor.Move(lines, 1));
+			else if (UnityEngine.Input.GetKeyDown(KeyCode.UpArrow)) Say(_cursor.Move(lines, -1));
+			else if (UnityEngine.Input.GetKeyDown(KeyCode.Home)) Say(_cursor.First(lines));
+			else if (UnityEngine.Input.GetKeyDown(KeyCode.End)) Say(_cursor.Last(lines));
+			else if (EnterDown()) {
+				var line = _cursor.Current(lines);
 				if (line == null) return;
 				if (line.Press == null) {
 					Say(line);
@@ -93,6 +117,31 @@ namespace OniAccess.CrashDialog {
 				line.Press();
 				_readAgainIn = 2;
 			}
+		}
+
+		private static bool EnterDown() =>
+			UnityEngine.Input.GetKeyDown(KeyCode.Return) || UnityEngine.Input.GetKeyDown(KeyCode.KeypadEnter);
+
+		// While the player types the note, every key belongs to the game's field
+		// but the two that end the typing. This runs before the field reads the
+		// frame's keys, so Enter adds no line break and the field's own Escape
+		// never runs.
+		private static void Typing(KInputTextField field) {
+			bool enter = EnterDown();
+			bool escape = UnityEngine.Input.GetKeyDown(KeyCode.Escape);
+			if (field.isFocused) {
+				if (!enter && !escape) return;
+				if (escape) field.text = _noteBefore;
+				field.DeactivateInputField();
+			}
+			// The field is still the event system's selected object, and the game's
+			// input module sends Enter to that object, which would put the keyboard
+			// back in the field on this Enter and on every later one.
+			var events = UnityEngine.EventSystems.EventSystem.current;
+			if (events.currentSelectedGameObject == field.gameObject) events.SetSelectedGameObject(null);
+			_typing = false;
+			_noteBefore = null;
+			Say(_cursor.Current(Lines()));
 		}
 
 		private static void Say(DialogLine line) {
@@ -156,13 +205,21 @@ namespace OniAccess.CrashDialog {
 			ExecuteEvents.Execute(control.gameObject, data, ExecuteEvents.pointerClickHandler);
 		}
 
-		private static readonly Regex Tags = new Regex("<[^<>]+>", RegexOptions.Compiled);
+		// The tags the game's text component hides, by name. Anything else in
+		// angle brackets is text and stays: a stack trace is full of it
+		// ("<Start>b__0", "<filename unknown>").
+		private static readonly Regex Tags = new Regex(
+			"</?(?:#[0-9a-f]{3,8}|(?:align|allcaps|alpha|a|b|color|cspace|font-weight|font|gradient|i|indent|line-height|line-indent"
+			+ "|link|lowercase|margin-left|margin-right|margin|mark|mspace|nobr|noparse|page|pos|rotate|s|size|smallcaps|space|sprite"
+			+ "|strikethrough|style|sub|sup|u|uppercase|voffset|width)(?:[\\s=][^<>]*)?)/?>",
+			RegexOptions.Compiled | RegexOptions.IgnoreCase);
+		private static readonly Regex LineBreak = new Regex("<br\\s*/?>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
 		/// <summary>A text without its markup tags and with its line breaks as
 		/// spaces: all the cleaning the host does. The words are the game's.</summary>
 		internal static string Plain(string text) {
 			if (string.IsNullOrEmpty(text)) return "";
-			return Regex.Replace(Tags.Replace(text, ""), @"\s+", " ").Trim();
+			return Regex.Replace(Tags.Replace(LineBreak.Replace(text, " "), ""), @"\s+", " ").Trim();
 		}
 	}
 }

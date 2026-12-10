@@ -22,12 +22,14 @@ namespace OniAccess.CrashDialog {
 	/// the live dialog before every move, and the dialog changes under the
 	/// player (More Info adds the stack trace, an upload adds its progress), so
 	/// the cursor remembers the thing it is on, not its position: after a change
-	/// it is still on the same line, or on the nearest one left. No Unity and no
+	/// it is still on the same line, or on the nearest one left. It also tells
+	/// which line is new, so that what a press brings up is read. No Unity and no
 	/// game types, so it is tested offline.
 	/// </summary>
 	public sealed class LineList {
 		private object _thing;
 		private int _index = -1;
+		private HashSet<object> _seen;
 
 		/// <summary>The line the cursor is on in <paramref name="lines"/>, or null when there are none.</summary>
 		public DialogLine Current(IReadOnlyList<DialogLine> lines) {
@@ -64,9 +66,33 @@ namespace OniAccess.CrashDialog {
 			return lines[index];
 		}
 
+		/// <summary>Put the cursor on <paramref name="line"/>, one of <paramref name="lines"/>.</summary>
+		public DialogLine MoveTo(IReadOnlyList<DialogLine> lines, DialogLine line) {
+			for (int i = 0; i < lines.Count; i++)
+				if (ReferenceEquals(lines[i].Thing, line.Thing)) return Place(lines, i);
+			return Current(lines);
+		}
+
+		/// <summary>The first line of <paramref name="lines"/> that was not there
+		/// at the last call, or null. The first call after a reset only notes
+		/// what is there: the dialog as it opened is not news.</summary>
+		public DialogLine Appeared(IReadOnlyList<DialogLine> lines) {
+			DialogLine fresh = null;
+			if (_seen == null) {
+				_seen = new HashSet<object>();
+			} else {
+				for (int i = 0; i < lines.Count && fresh == null; i++)
+					if (!_seen.Contains(lines[i].Thing)) fresh = lines[i];
+				_seen.Clear();
+			}
+			for (int i = 0; i < lines.Count; i++) _seen.Add(lines[i].Thing);
+			return fresh;
+		}
+
 		public void Reset() {
 			_thing = null;
 			_index = -1;
+			_seen = null;
 		}
 	}
 }
