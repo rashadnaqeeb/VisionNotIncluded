@@ -318,7 +318,7 @@ Conventions:
 - Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). The label is the same thing in words ("Resource discovered"), a `LocString` in your strings file under `STRINGS.ONIACCESS.EVENTS`.
 - Groups. The shared groups are in `OniAccess/Events/EventGroups.cs`: notifications (0), colony (1), map (2, the map core's `MapOverlay.Group`), duplicants (3), worlds (4), story events (5). Use one of them; add a group only for a topic none covers, and then in that file, so no topic is made twice with two labels. The number is the place in the menu.
 - The text. The game's own words where it has them; a mod sentence with values is one `LocString` with `{0}`. Make the text the same for the same thing, so a burst collapses with a count: a notification's text is its title alone.
-- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world its origin cell (`GridCoordinates.OriginCell(world)`). The history lists the place and takes the cursor there.
+- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world the world with `Grid.InvalidCell` as the cell (`WorldPlace.Of(world)`): going there is switching to the world as the world list does. The history lists the place and takes the cursor there.
 - What not to raise: what a screen the player has open already says, and lines that only repeat the state of something the player is looking at.
 
 `docs/f1-notes/events.md` has the full description of the core.

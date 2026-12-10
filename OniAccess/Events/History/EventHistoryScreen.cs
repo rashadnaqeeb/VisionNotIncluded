@@ -5,6 +5,7 @@ using OniAccess.Map.Cursor;
 using OniAccess.Screens;
 using OniAccess.UI;
 using OniAccess.UI.Graph;
+using OniAccess.Util;
 using KeyCode = UnityEngine.KeyCode;
 using Screen = OniAccess.Screens.Screen;
 
@@ -77,9 +78,10 @@ namespace OniAccess.Events.History {
 			}
 		}
 
-		// Coordinates on the active world; another world by its name.
+		// Coordinates on the active world; another world, or a whole world, by its name.
 		private static string Where(EventPlace place) {
-			if (place.WorldId == ClusterManager.Instance.activeWorldId) return GridCoordinates.Format(place.Cell);
+			if (place.WorldId == ClusterManager.Instance.activeWorldId && !Worlds.WorldPlace.IsWholeWorld(place))
+				return GridCoordinates.Format(place.Cell);
 			var world = ClusterManager.Instance.GetWorld(place.WorldId);
 			return world != null ? world.GetComponent<ClusterGridEntity>().Name : null;
 		}
@@ -91,21 +93,33 @@ namespace OniAccess.Events.History {
 			}
 			var place = where.Value;
 			var world = ClusterManager.Instance.GetWorld(place.WorldId);
-			if (world == null || !world.IsDiscovered || !Grid.IsValidCell(place.Cell)) {
+			bool wholeWorld = Worlds.WorldPlace.IsWholeWorld(place);
+			if (world == null || !world.IsDiscovered || (!wholeWorld && !Grid.IsValidCell(place.Cell))) {
 				MapInput.Refuse(STRINGS.ONIACCESS.EVENTS.PLACE_UNREACHABLE);
 				return;
 			}
+			bool here = place.WorldId == ClusterManager.Instance.activeWorldId;
+			int cell = wholeWorld && here ? GridCoordinates.OriginCell() : place.Cell;
 			EventHistoryMenu.CloseForJump();
-			if (place.WorldId == ClusterManager.Instance.activeWorldId) {
+			if (here) {
 				ReturnPoint.Arm(TileCursor.Cell);
-				if (!TileCursor.JumpTo(place.Cell, MoveCause.FromScreen))
+				if (!TileCursor.JumpTo(cell, MoveCause.FromScreen))
 					MapInput.Refuse(STRINGS.ONIACCESS.EVENTS.PLACE_UNREACHABLE);
 				return;
 			}
-			// Another world: the game switches to it, and the cursor lands on the
-			// cell when it arrives. There is no control in the game that goes to a
-			// cell; GameUtil.FocusCameraOnWorld is the game's own call for it, the
-			// one its notifications make.
+			if (wholeWorld) {
+				// The world list's own way: a click on the world's row of the game's
+				// world selector, and the cursor lands as it does there. Its readout
+				// is the answer, once the game has switched.
+				ScreenManager.PromiseAnswer();
+				if (!UI.Controls.Press.Click(WorldSelector.Instance.worldRows[place.WorldId]))
+					Log.Error("Event history: the game's world selector row for world " + place.WorldId + " could not be clicked");
+				return;
+			}
+			// A cell on another world: the game switches to it, and the cursor lands
+			// on the cell when it arrives. There is no control in the game that goes
+			// to a cell; GameUtil.FocusCameraOnWorld is the game's own call for it,
+			// the one its notifications make.
 			TileCursor.SetPendingJump(place.WorldId, place.Cell, MoveCause.FromScreen);
 			GameUtil.FocusCameraOnWorld(place.WorldId, Grid.CellToPosCCC(place.Cell, Grid.SceneLayer.Move));
 		}

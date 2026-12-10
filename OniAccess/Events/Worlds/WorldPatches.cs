@@ -72,9 +72,13 @@ namespace OniAccess.Events.Worlds {
 		}
 	}
 
-	/// <summary>Where an event about a whole world happened: the world's origin
-	/// cell, the cell the cursor lands on when it arrives there.</summary>
+	/// <summary>Where an event about a whole world happened: the world, with no
+	/// cell (<see cref="EventPlace.Cell"/> is <c>Grid.InvalidCell</c>). Going
+	/// there is switching to the world, and the cursor lands where it lands when
+	/// the player picks the world from the world list.</summary>
 	internal static class WorldPlace {
-		public static EventPlace Of(WorldContainer world) => new EventPlace(world.id, GridCoordinates.OriginCell(world));
+		public static EventPlace Of(WorldContainer world) => new EventPlace(world.id, Grid.InvalidCell);
+
+		public static bool IsWholeWorld(EventPlace place) => place.Cell == Grid.InvalidCell;
 	}
 }
