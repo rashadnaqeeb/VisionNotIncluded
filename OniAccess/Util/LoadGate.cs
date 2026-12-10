@@ -15,6 +15,8 @@ namespace OniAccess.Util {
 		internal static bool IsReady { get; private set; }
 
 		private static bool _sawUnpause;
+		// The game the gate last saw: another one is a load, even one no tick saw happen.
+		private static object _game;
 		private static float _unpauseTime;
 
 		/// <summary>
@@ -22,16 +24,31 @@ namespace OniAccess.Util {
 		/// </summary>
 		internal static Func<float> TimeSource = () => UnityEngine.Time.unscaledTime;
 
+		/// <summary>The loaded game, or null outside one. Injectable for offline testing.</summary>
+		internal static Func<object> CurrentGame = () => {
+			var game = Game.Instance;
+			return game != null ? game : null;
+		};
+
 		/// <summary>
-		/// Injectable pause check for offline testing.
+		/// Whether the game is paused. A game whose speed controls do not exist yet
+		/// is still coming up, and counts as paused; outside a game nothing is.
+		/// Injectable for offline testing.
 		/// </summary>
-		internal static Func<bool> IsPaused = () =>
-			SpeedControlScreen.Instance != null && SpeedControlScreen.Instance.IsPaused;
+		internal static Func<bool> IsPaused = () => {
+			var speed = SpeedControlScreen.Instance;
+			return speed != null ? speed.IsPaused : CurrentGame() != null;
+		};
 
 		/// <summary>Injectable load check for offline testing.</summary>
 		internal static Func<bool> IsLoading = () => App.isLoading;
 
 		internal static void Tick() {
+			var game = CurrentGame();
+			if (!ReferenceEquals(game, _game)) {
+				_game = game;
+				Reset();
+			}
 			if (IsLoading()) {
 				Reset();
 				return;

@@ -8,6 +8,7 @@ namespace OniAccess.Tests {
 		// The gate asks the game whether a scene is loading; no game here.
 		static LoadGateTests() {
 			LoadGate.IsLoading = () => false;
+			LoadGate.CurrentGame = () => null;
 		}
 
 		private static void SetupLoadGate(float time, bool paused) {
@@ -135,6 +136,29 @@ namespace OniAccess.Tests {
 			CleanupLoadGate();
 			return Assert("LoadGateStartingUnpausedStillWaits", ok,
 				$"notYet={notYet}, still={still}, ready={ready}");
+		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateClosesForAnotherGame() {
+			float time = 0f;
+			object game = "first";
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => false;
+			LoadGate.CurrentGame = () => game;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool openFirst = LoadGate.IsReady;
+			// A save loaded with no tick seeing the load: the next game is new.
+			game = "second";
+			LoadGate.IsPaused = () => true;
+			time = 10f;
+			LoadGate.Tick();
+			bool closedSecond = !LoadGate.IsReady;
+			LoadGate.CurrentGame = () => null;
+			CleanupLoadGate();
+			return Assert("LoadGateClosesForAnotherGame", openFirst && closedSecond, $"open first={openFirst}, closed second={closedSecond}");
 		}
 	}
 }
