@@ -31,8 +31,8 @@ namespace OniAccess.UI.Graph {
 		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
 		public int Depth;
 
-		/// <summary>A line of the group the player is in or on, whose matches come before any
-		/// other's.</summary>
+		/// <summary>A line of the group the player is in or on: among matches equally good, it
+		/// comes first.</summary>
 		public bool First;
 
 		/// <summary>The groups the node is inside, outermost first. Empty on the top level.</summary>
