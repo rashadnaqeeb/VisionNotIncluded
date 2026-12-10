@@ -87,19 +87,16 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		// ---- the keys ----
 
 		internal static void RegisterInput() {
-			Bind("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U);
-			Bind("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O);
-			Bind("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J);
-			Bind("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L);
-			Bind("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N);
-			Bind("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period);
-			Bind("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow);
-			Bind("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow);
-			Bind("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow);
-			Bind("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow);
-			foreach (var id in new[] { "cluster_map.northwest", "cluster_map.northeast", "cluster_map.west", "cluster_map.east",
-					"cluster_map.southwest", "cluster_map.southeast", "cluster_map.up", "cluster_map.down", "cluster_map.left", "cluster_map.right" })
-				InputManager.Find(id).Repeating();
+			Bind("cluster_map.northwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHWEST), KeyCode.U).Repeating();
+			Bind("cluster_map.northeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.NORTHEAST), KeyCode.O).Repeating();
+			Bind("cluster_map.west", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.WEST), KeyCode.J).Repeating();
+			Bind("cluster_map.east", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.EAST), KeyCode.L).Repeating();
+			Bind("cluster_map.southwest", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHWEST), KeyCode.N).Repeating();
+			Bind("cluster_map.southeast", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE, () => Step(AxialI.SOUTHEAST), KeyCode.Period).Repeating();
+			Bind("cluster_map.up", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Up), KeyCode.UpArrow).Repeating();
+			Bind("cluster_map.down", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Down), KeyCode.DownArrow).Repeating();
+			Bind("cluster_map.left", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Left), KeyCode.LeftArrow).Repeating();
+			Bind("cluster_map.right", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE_ARROWS, () => Arrow(HexCursor.Arrow.Right), KeyCode.RightArrow).Repeating();
 
 			Bind("cluster_map.home", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.JUMP_HOME, JumpHome, KeyCode.H);
 			Bind("cluster_map.coordinates", () => STRINGS.ONIACCESS.CLUSTER_MAP.HELP.READ_COORDS, ReadCoordinates, KeyCode.K);
@@ -161,7 +158,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		private static void CalculatePath() {
 			if (_pathStart == null) {
-				MapInput.Refuse(STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST);
+				MapInput.Refuse(string.Format(STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST, InputManager.KeyOf("cluster_map.path_start")));
 				return;
 			}
 			var result = HexPathfinder.FindPath(_pathStart.Value, HexCursor.Location);

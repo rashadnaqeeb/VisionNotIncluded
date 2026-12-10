@@ -107,7 +107,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		internal static string RocketLabel(Spacecraft rocket) {
 			string label = rocket.GetRocketName() + ", " + StatusText(rocket);
 			if (rocket.state == Spacecraft.MissionState.Grounded) return label;
-			return $"{label}, {TimeLeft(rocket)} {STRINGS.ONIACCESS.STARMAP.REMAINING}, {Progress(rocket)} {STRINGS.ONIACCESS.STARMAP.COMPLETE}";
+			return string.Format(STRINGS.ONIACCESS.STARMAP.ROCKET_IN_FLIGHT, label, TimeLeft(rocket), Progress(rocket));
 		}
 
 		/// <summary>A launch checklist line. The game's message is the same in every state and only
@@ -144,7 +144,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			var status = new Section("status", () => STRINGS.UI.STARMAP.LISTTITLES.MISSIONSTATUS);
 			status.Add("state", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.STATUS}: {StatusText(rocket)}");
 			if (rocket.state != Spacecraft.MissionState.Grounded)
-				status.Add("time", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.TIMEREMAINING}: {TimeLeft(rocket)}, {Progress(rocket)} {STRINGS.ONIACCESS.STARMAP.COMPLETE}");
+				status.Add("time", () => string.Format(STRINGS.ONIACCESS.STARMAP.TIME_LEFT,
+					STRINGS.UI.STARMAP.ROCKETSTATUS.TIMEREMAINING, TimeLeft(rocket), Progress(rocket)));
 			sections.Add(status);
 
 			var checklist = new Section("checklist", () => STRINGS.UI.STARMAP.LISTTITLES.LAUNCHCHECKLIST);
@@ -282,7 +283,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			var resources = new Section("resources", () => STRINGS.UI.STARMAP.LISTTITLES.RESOURCES);
 			foreach (var entity in dest.GetRecoverableEntities()) {
 				var prefab = Assets.GetPrefab(entity.Key);
-				resources.Add("entity:" + entity.Key.Name, () => prefab.GetProperName() + EntityCompatibility(activeRocket));
+				resources.Add("entity:" + entity.Key.Name, () => EntityCompatibility(prefab.GetProperName(), activeRocket));
 			}
 			if (resources.Lines.Count > 0) sections.Add(resources);
 
@@ -313,7 +314,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			float total = dest.GetTotalMass();
 			float percent = total > 0f ? dest.GetResourceValue(hash, dest.recoverableElements[hash]) / total * 100f : 0f;
 			string amount = percent <= 1f ? (string)STRINGS.UI.STARMAP.COMPOSITION_SMALL_AMOUNT : GameUtil.GetFormattedPercent(percent);
-			return $"{ElementName(element)}: {amount}{CargoCompatibility(element, rocket)}";
+			return CargoCompatibility($"{ElementName(element)}: {amount}", element, rocket);
 		}
 
 		// ---- cargo ----
@@ -326,24 +327,24 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			return false;
 		}
 
-		private static string Compatibility(Spacecraft rocket, CargoBay.CargoType type, string bayPrefab) {
-			if (rocket == null || rocket.state != Spacecraft.MissionState.Grounded) return "";
+		private static string Compatibility(string line, Spacecraft rocket, CargoBay.CargoType type, string bayPrefab) {
+			if (rocket == null || rocket.state != Spacecraft.MissionState.Grounded) return line;
 			return HasBay(rocket, type)
-				? $" ({STRINGS.ONIACCESS.STARMAP.CAN_CARRY})"
-				: $" ({STRINGS.ONIACCESS.STARMAP.NEEDS_BAY}: {Assets.GetPrefab(bayPrefab.ToTag()).GetProperName()})";
+				? string.Format(STRINGS.ONIACCESS.STARMAP.LINE_CAN_CARRY, line)
+				: string.Format(STRINGS.ONIACCESS.STARMAP.LINE_NEEDS_BAY, line, Assets.GetPrefab(bayPrefab.ToTag()).GetProperName());
 		}
 
-		// " (can carry)" or " (needs: {bay})" for a grounded active rocket, by the game's cargo
-		// bay for the element's state.
-		private static string CargoCompatibility(Element element, Spacecraft rocket) {
-			if (element.IsGas) return Compatibility(rocket, CargoBay.CargoType.Gasses, "GasCargoBay");
-			if (element.IsLiquid) return Compatibility(rocket, CargoBay.CargoType.Liquids, "LiquidCargoBay");
-			if (element.IsSolid) return Compatibility(rocket, CargoBay.CargoType.Solids, "CargoBay");
-			return "";
+		// The line with "(can carry)" or "(needs: {bay})" for a grounded active rocket, by the
+		// game's cargo bay for the element's state.
+		private static string CargoCompatibility(string line, Element element, Spacecraft rocket) {
+			if (element.IsGas) return Compatibility(line, rocket, CargoBay.CargoType.Gasses, "GasCargoBay");
+			if (element.IsLiquid) return Compatibility(line, rocket, CargoBay.CargoType.Liquids, "LiquidCargoBay");
+			if (element.IsSolid) return Compatibility(line, rocket, CargoBay.CargoType.Solids, "CargoBay");
+			return line;
 		}
 
-		private static string EntityCompatibility(Spacecraft rocket) =>
-			Compatibility(rocket, CargoBay.CargoType.Entities, DlcManager.IsPureVanilla() ? "SpecialCargoBay" : "SpecialCargoBayCluster");
+		private static string EntityCompatibility(string line, Spacecraft rocket) =>
+			Compatibility(line, rocket, CargoBay.CargoType.Entities, DlcManager.IsPureVanilla() ? "SpecialCargoBay" : "SpecialCargoBayCluster");
 
 		// ---- launch ----
 

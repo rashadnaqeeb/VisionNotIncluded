@@ -30,8 +30,6 @@ namespace STRINGS {
 			public static LocString CONFIRM_BUY = "Buy {0} for {1} filaments?";
 			public static LocString CONFIRM_SELL = "Sell {0} for {1} filaments?";
 			public static LocString TRANSACTION_LOADING = "Processing";
-			public static LocString TRANSACTION_SUCCESS = "Transaction complete";
-			public static LocString TRANSACTION_FAILED = "Transaction failed";
 		}
 
 		// Wardrobe (outfit browser) screen
@@ -95,14 +93,14 @@ namespace STRINGS {
 			// Variants when a rare resource has been discovered at the destination
 			public static LocString RESEARCH_COMPLETE_RARE = "complete: rare {0}, {1} points";
 			public static LocString RESEARCH_INCOMPLETE_RARE = "incomplete: rare {0}, {1} points";
-			// Parenthetical note when the rocket has a cargo bay for this resource (e.g. "Fossil (can carry)")
-			public static LocString CAN_CARRY = "can carry";
-			// Prefix when a rocket lacks the required cargo bay. Followed by ": {bay name}"
-			public static LocString NEEDS_BAY = "needs";
-			// Suffix after a formatted cycle count for rocket travel time (e.g. "2.5 Cycles remaining")
-			public static LocString REMAINING = "remaining";
-			// Suffix after a percentage for mission/research progress (e.g. "40% complete")
-			public static LocString COMPLETE = "complete";
+			// {0} = a destination's resource line, when the rocket has a cargo bay for it (e.g. "Fossil (can carry)")
+			public static LocString LINE_CAN_CARRY = "{0} (can carry)";
+			// {0} = a destination's resource line, {1} = the cargo bay the rocket lacks for it
+			public static LocString LINE_NEEDS_BAY = "{0} (needs: {1})";
+			// {0} = rocket name and status, {1} = cycles left, {2} = percent of the trip done
+			public static LocString ROCKET_IN_FLIGHT = "{0}, {1} remaining, {2} complete";
+			// {0} = the game's "Time Remaining" label, {1} = cycles left, {2} = percent of the trip done
+			public static LocString TIME_LEFT = "{0}: {1}, {2} complete";
 			// Launch checklist status prefixes
 			public static LocString CHECK_READY = "ready";
 			public static LocString CHECK_WARNING = "warning";
@@ -128,7 +126,8 @@ namespace STRINGS {
 			// {0} = total path, {1} = fog count, {2} = visible-only path
 			public static LocString PATH_FOG_WITH_ALT = "path: {0}, {1} through fog. Without scanner: {2}";
 			public static LocString NO_PATH = "no path";
-			public static LocString SET_START_FIRST = "set start with space";
+			// {0} = the key that sets the pathfinder's start, as the player has bound it
+			public static LocString SET_START_FIRST = "set start with {0}";
 			public static LocString UNSEEN = "unseen";
 			// Ctrl+Enter on a hex with no asteroid to switch to
 			public static LocString NO_WORLD = "no asteroid";

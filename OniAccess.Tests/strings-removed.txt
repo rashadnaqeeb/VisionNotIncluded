@@ -12,3 +12,10 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST	named the key as Space; the key is now filled in from the player's binding ("set start with {0}")
+STRINGS.ONIACCESS.INVENTORY.TRANSACTION_SUCCESS	the barter's result is the game's own header and result line
+STRINGS.ONIACCESS.INVENTORY.TRANSACTION_FAILED	the barter's result is the game's own header and result line, with its reason
+STRINGS.ONIACCESS.STARMAP.CAN_CARRY	glued into a resource line; now the sentence LINE_CAN_CARRY with {0}
+STRINGS.ONIACCESS.STARMAP.NEEDS_BAY	glued into a resource line; now the sentence LINE_NEEDS_BAY with {0} and {1}
+STRINGS.ONIACCESS.STARMAP.REMAINING	glued after a cycle count; now inside the sentences ROCKET_IN_FLIGHT and TIME_LEFT
+STRINGS.ONIACCESS.STARMAP.COMPLETE	glued after a percent; now inside the sentences ROCKET_IN_FLIGHT and TIME_LEFT

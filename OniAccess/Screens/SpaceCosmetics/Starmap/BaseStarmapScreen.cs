@@ -101,7 +101,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				header.OnCollapse = () => _open.Remove(r.id);
 				string key = "rocket:" + r.id;
 				b.BeginGroup(ControlId.Referenced(r.launchConditions, key), header, expanded: _open.Contains(r.id));
-				foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
+				// A closed rocket's sections are not built: type-ahead finds rockets by name.
+				if (_open.Contains(r.id))
+					foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
 				b.EndGroup();
 			}
 			b.PopContext();

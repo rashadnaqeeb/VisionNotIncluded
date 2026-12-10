@@ -91,7 +91,6 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.BeginStop("filters");
 			var ownership = k.doublesOnlyToggle;
 			b.Add(ownership, () => {
-				// The game's toggle only steps forward through its three states.
 				// The game's toggle only steps forward through its three states
 				// (KleiInventoryScreen.FILTER_SHOW_ALL to FILTER_SHOW_DOUBLES_ONLY).
 				var node = GraphNodes.Picker(() => null, () => InventoryHelper.OwnershipFilterLabel(k.showFilterState), sign => {
