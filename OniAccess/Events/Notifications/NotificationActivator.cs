@@ -1,192 +1,159 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor;
+using OniAccess.UI.Controls;
+using OniAccess.Util;
+using UnityEngine.UI;
 
-using OniAccess.Handlers.Tiles;
-
-namespace OniAccess.Handlers.Notifications {
+namespace OniAccess.Events.Notifications {
 	/// <summary>
-	/// Replicates NotificationScreen.OnClick behavior for a single notification.
-	/// Used by both NotificationMenuHandler and NotificationSubmenuHandler to
-	/// activate a notification without coupling to NotificationScreen internals.
+	/// Opening a notification from the notification menu, and dismissing its
+	/// group.
+	///
+	/// A group of one is opened by a click on its entry's own button in the
+	/// game's notification panel: the game's sound and everything the game
+	/// does come along. One notification out of a group cannot be: the entry's
+	/// button opens its members in turn. That one is opened by doing what the
+	/// game's click does (<c>NotificationScreen.OnClick</c>) for that member
+	/// alone, with the game's own <c>NotificationScreen.ShowMessage</c> for a
+	/// message. This is the allowed direct call "opening one notification out
+	/// of a group".
+	///
+	/// Either way the tile cursor goes where the camera is sent, across worlds
+	/// too, and Backspace returns.
 	/// </summary>
 	internal static class NotificationActivator {
-		internal static List<string> PendingAchievementIds { get; set; }
+		// The Demolior notification of the Prehistoric Planet pack: a Custom
+		// notification with no click focus.
+		private const string LargeImpactId = LargeImpactorNotificationMonitor.NOTIFICATION_PREFAB_ID;
 
-		/// <summary>
-		/// Activate a notification: trigger its click behavior (custom callback,
-		/// camera focus, entity selection, or message dialog).
-		/// </summary>
-		internal static void Activate(Notification notification) {
-			try {
-				if (notification.customClickCallback != null) {
-					notification.customClickCallback(notification.customClickData);
-				} else {
-					if (notification.clickFocus != null
-						|| notification.customNotificationID == "LargeImpactNotification") {
-						FocusCamera(notification);
-					} else if (notification.Notifier != null) {
-						var selectable = notification.Notifier.GetComponent<KSelectable>();
-						if (selectable != null)
-							SelectTool.Instance.Select(selectable);
-					}
-					if (notification.Type == NotificationType.Messages
-						&& notification is MessageNotification mn) {
-						ShowMessage(mn);
-					}
-				}
-				if (notification.clearOnClick)
-					notification.Clear();
-			} catch (System.Exception ex) {
-				Util.Log.Error($"NotificationActivator.Activate failed: {ex}");
-			}
-		}
-
-		private static void FocusCamera(Notification notification) {
-			try {
-				if (notification.customNotificationID == "LargeImpactNotification") {
-					var eventInstance = GameplayEventManager.Instance
-						.GetGameplayEventInstance(Db.Get().GameplayEvents.LargeImpactor.Id);
-					var smi = (LargeImpactorEvent.StatesInstance)eventInstance.smi;
-					var stamp = smi.impactorInstance.GetComponent<LargeImpactorCrashStamp>();
-					int cell = Grid.XYToCell(stamp.stampLocation.x, stamp.stampLocation.y);
-					int midSkyCell = Grid.FindMidSkyCellAlignedWithCellInWorld(
-						cell, eventInstance.worldId);
-					GameUtil.FocusCamera(midSkyCell);
-					try {
-						if (TileCursor.Instance != null) {
-							if (eventInstance.worldId != ClusterManager.Instance.activeWorldId)
-								TileCursor.Instance.SetPendingJump(eventInstance.worldId, midSkyCell);
-							else
-								TileCursor.Instance.JumpTo(midSkyCell);
-						}
-					} catch (System.Exception ex) {
-						Util.Log.Warn($"NotificationActivator LargeImpactor cursor jump: {ex.Message}");
-					}
-					return;
-				}
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"NotificationActivator LargeImpactor focus: {ex.Message}");
-			}
-
-			var transform = notification.clickFocus;
-			var position = transform.GetPosition();
-			position.z = -40f;
-
-			int worldId = transform.gameObject.GetMyWorldId();
-			if (worldId != -1) {
-				GameUtil.FocusCameraOnWorld(worldId, position);
-				try {
-					if (TileCursor.Instance != null) {
-						int targetCell = Grid.PosToCell(position);
-						if (worldId != ClusterManager.Instance.activeWorldId)
-							TileCursor.Instance.SetPendingJump(worldId, targetCell);
-						else
-							TileCursor.Instance.JumpTo(targetCell);
-					}
-				} catch (System.Exception ex) {
-					Util.Log.Warn($"NotificationActivator clickFocus cursor jump: {ex.Message}");
-				}
-			} else if (DlcManager.FeatureClusterSpaceEnabled()) {
-				var clusterEntity = transform.GetComponent<ClusterGridEntity>();
-				if (clusterEntity != null && clusterEntity.IsVisible) {
-					ManagementMenu.Instance.OpenClusterMap();
-					ClusterMapScreen.Instance.SetTargetFocusPosition(clusterEntity.Location);
-				}
-			}
-
-			var selectable = transform.GetComponent<KSelectable>();
-			if (selectable != null) {
-				if (DlcManager.FeatureClusterSpaceEnabled()) {
-					var clusterEntity = transform.GetComponent<ClusterGridEntity>();
-					if (clusterEntity != null && clusterEntity.IsVisible)
-						ClusterMapSelectTool.Instance.Select(selectable);
-					else
-						SelectTool.Instance.Select(selectable);
-				} else {
-					SelectTool.Instance.Select(selectable);
-				}
-			}
-		}
-
-		/// <summary>
-		/// Open the message dialog for a MessageNotification, replicating
-		/// NotificationScreen.ShowMessage behavior.
-		/// </summary>
-		private static void ShowMessage(MessageNotification mn) {
-			if (!mn.message.ShowDialog()) {
-				if (mn.message is AchievementEarnedMessage) {
-					var tracker = SaveGame.Instance?.GetComponent<ColonyAchievementTracker>();
-					if (tracker != null && tracker.achievementsToDisplay.Count > 0)
-						PendingAchievementIds = new List<string>(tracker.achievementsToDisplay);
-				}
-				mn.message.OnClick();
-				Messenger.Instance.RemoveMessage(mn.message);
-				mn.Clear();
+		/// <summary>Open a group of one with its entry's button.</summary>
+		internal static void OpenGroup(NotificationGroups.Group group) {
+			var notification = group.Members[0];
+			if (notification.customNotificationID == LargeImpactId) {
+				OpenLargeImpact(notification);
 				return;
 			}
+			var jump = Prepare(notification);
+			if (!Press.Click(group.Refs.GetReference<Button>("MainButton")))
+				Log.Error("Notifications: the game's entry for '" + group.Title + "' could not be clicked");
+			Land(jump);
+		}
 
-			// Read dialogPrefabs from NotificationScreen to find a matching dialog
+		/// <summary>Open one member of a group, as the game's click does for one
+		/// notification (<c>NotificationScreen.OnClick</c>).</summary>
+		internal static void OpenOne(Notification notification) {
+			if (notification.customNotificationID == LargeImpactId) {
+				OpenLargeImpact(notification);
+				return;
+			}
 			var screen = NotificationScreen.Instance;
-			if (screen == null) {
-				Util.Log.Warn("NotificationActivator.ShowMessage: NotificationScreen.Instance is null");
-				return;
-			}
-
-			List<MessageDialog> dialogPrefabs;
-			try {
-				dialogPrefabs = HarmonyLib.Traverse.Create(screen)
-					.Field<List<MessageDialog>>("dialogPrefabs").Value;
-			} catch (System.Exception ex) {
-				Util.Log.Error($"NotificationActivator.ShowMessage: failed to read dialogPrefabs: {ex}");
-				return;
-			}
-
-			if (dialogPrefabs == null) {
-				Util.Log.Warn("NotificationActivator.ShowMessage: dialogPrefabs is null");
-				return;
-			}
-
-			for (int i = 0; i < dialogPrefabs.Count; i++) {
-				if (dialogPrefabs[i].CanDisplay(mn.message)) {
-					// Destroy any existing message dialog
-					var existingDialog = HarmonyLib.Traverse.Create(screen)
-						.Field<MessageDialogFrame>("messageDialog").Value;
-					if (existingDialog != null)
-						UnityEngine.Object.Destroy(existingDialog.gameObject);
-
-					var frame = global::Util.KInstantiateUI<MessageDialogFrame>(
-						ScreenPrefabs.Instance.MessageDialogFrame.gameObject,
-						GameScreenManager.Instance.ssOverlayCanvas.gameObject);
-					var dialog = global::Util.KInstantiateUI<MessageDialog>(
-						dialogPrefabs[i].gameObject,
-						GameScreenManager.Instance.ssOverlayCanvas.gameObject);
-					frame.SetMessage(dialog, mn.message);
-					frame.Show();
-
-					// Store the new dialog reference back on NotificationScreen
-					HarmonyLib.Traverse.Create(screen)
-						.Field<MessageDialogFrame>("messageDialog").Value = frame;
-					break;
+			KMonoBehaviour.PlaySound(GlobalAssets.GetSound("HUD_Click_Open"));
+			var jump = Prepare(notification);
+			if (notification.customClickCallback != null) {
+				notification.customClickCallback(notification.customClickData);
+			} else {
+				if (notification.clickFocus != null) {
+					var focus = notification.clickFocus;
+					var position = focus.GetPosition();
+					position.z = -40f;
+					var clusterEntity = focus.GetComponent<ClusterGridEntity>();
+					var selectable = focus.GetComponent<KSelectable>();
+					bool inSpace = DlcManager.FeatureClusterSpaceEnabled() && clusterEntity != null && clusterEntity.IsVisible;
+					int worldId = focus.gameObject.GetMyWorldId();
+					if (worldId != -1) {
+						GameUtil.FocusCameraOnWorld(worldId, position);
+					} else if (inSpace) {
+						ManagementMenu.Instance.OpenClusterMap();
+						ClusterMapScreen.Instance.SetTargetFocusPosition(clusterEntity.Location);
+					}
+					if (selectable != null) {
+						if (inSpace) ClusterMapSelectTool.Instance.Select(selectable);
+						else SelectTool.Instance.Select(selectable);
+					}
+				} else if (notification.Notifier != null) {
+					SelectTool.Instance.Select(notification.Notifier.GetComponent<KSelectable>());
 				}
+				if (notification.Type == NotificationType.Messages)
+					screen.ShowMessage((MessageNotification)notification);
 			}
-
-			Messenger.Instance.RemoveMessage(mn.message);
-			mn.Clear();
+			if (notification.clearOnClick) notification.Clear();
+			Land(jump);
 		}
 
-		/// <summary>
-		/// Dismiss an entire notification group, matching NotificationScreen's
-		/// dismiss button behavior. Iterates backward for safe removal.
-		/// For MessageNotification, also removes from Messenger.
-		/// </summary>
-		internal static void DismissGroup(NotificationGroup group) {
-			// Copy the members list since Clear() will mutate the tracker's list
-			var members = new List<Notification>(group.Members);
-			for (int i = members.Count - 1; i >= 0; i--) {
-				var n = members[i];
-				if (n is MessageNotification msgNotif)
-					Messenger.Instance.RemoveMessage(msgNotif.message);
-				n.Clear();
-			}
+		/// <summary>The game's dismiss button on the group's entry, which clears
+		/// every member of the group. False when the game shows none for it.</summary>
+		internal static bool Dismiss(NotificationGroups.Group group) {
+			var button = group.Refs.GetReference<Button>("DismissButton");
+			if (!Press.Shown(button)) return false;
+			if (!Press.Click(button))
+				Log.Error("Notifications: the game's dismiss button for '" + group.Title + "' could not be clicked");
+			return true;
+		}
+
+		// ---- the cursor ----
+
+		private readonly struct Jump {
+			public readonly int WorldId;
+			public readonly int Cell;
+			public Jump(int worldId, int cell) { WorldId = worldId; Cell = cell; }
+			public bool Any => Cell != Grid.InvalidCell;
+		}
+
+		// Before the click: where the camera will be sent, and, for another
+		// world, the cell parked for when the switch lands. Also the
+		// achievements a message is about to show, before opening it clears them.
+		private static Jump Prepare(Notification notification) {
+			if (notification is MessageNotification message && message.message is AchievementEarnedMessage)
+				AnnounceAchievements();
+			if (notification.customClickCallback != null || notification.clickFocus == null) return None;
+			int worldId = notification.clickFocus.gameObject.GetMyWorldId();
+			if (worldId == -1) return None;
+			var position = notification.clickFocus.GetPosition();
+			var jump = new Jump(worldId, Grid.PosToCell(position));
+			if (worldId != ClusterManager.Instance.activeWorldId)
+				TileCursor.SetPendingJump(worldId, jump.Cell, MoveCause.FromScreen);
+			return jump;
+		}
+
+		private static readonly Jump None = new Jump(-1, Grid.InvalidCell);
+
+		// After the click: on this world the cursor goes there now, ending the
+		// camera's pan; on another the switch takes it there.
+		private static void Land(Jump jump) {
+			if (!jump.Any || jump.WorldId != ClusterManager.Instance.activeWorldId) return;
+			ReturnPoint.Arm(TileCursor.Cell);
+			TileCursor.JumpTo(jump.Cell, MoveCause.FromScreen);
+		}
+
+		// The Demolior notification has no click focus, and the game's click
+		// only selects the impactor. The player is taken to the sky above its
+		// landing zone instead: GameUtil.FocusCamera stands in for the camera
+		// focus the notification does not have.
+		private static void OpenLargeImpact(Notification notification) {
+			KMonoBehaviour.PlaySound(GlobalAssets.GetSound("HUD_Click_Open"));
+			var eventInstance = GameplayEventManager.Instance.GetGameplayEventInstance(Db.Get().GameplayEvents.LargeImpactor.Id);
+			var smi = (LargeImpactorEvent.StatesInstance)eventInstance.smi;
+			var stamp = smi.impactorInstance.GetComponent<LargeImpactorCrashStamp>();
+			int cell = Grid.XYToCell(stamp.stampLocation.x, stamp.stampLocation.y);
+			int sky = Grid.FindMidSkyCellAlignedWithCellInWorld(cell, eventInstance.worldId);
+			if (eventInstance.worldId != ClusterManager.Instance.activeWorldId)
+				TileCursor.SetPendingJump(eventInstance.worldId, sky, MoveCause.FromScreen);
+			GameUtil.FocusCamera(sky);
+			Land(new Jump(eventInstance.worldId, sky));
+			if (notification.clearOnClick) notification.Clear();
+		}
+
+		// ---- achievements ----
+
+		// An achievement message opens the colony summary, which shows the
+		// achievements just earned. Their names are said as events.
+		// S5: hand the ids to the colony summary's achievement reader instead, once it exists.
+		private static void AnnounceAchievements() {
+			var tracker = SaveGame.Instance.ColonyAchievementTracker;
+			var ids = new List<string>(tracker.achievementsToDisplay);
+			foreach (string id in ids)
+				EventDispatcher.Raise(GameEvents.AchievementEarned,
+					string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.ACHIEVEMENT_EARNED, Db.Get().ColonyAchievements.Get(id).Name));
 		}
 	}
 }

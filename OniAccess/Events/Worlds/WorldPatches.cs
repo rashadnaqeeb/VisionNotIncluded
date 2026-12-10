@@ -1,99 +1,80 @@
-using System.Collections.Generic;
-using System.Reflection;
 using HarmonyLib;
-using OniAccess.Speech;
-using OniAccess.Util;
+using OniAccess.GameHelpers;
 
-namespace OniAccess.Patches {
+namespace OniAccess.Events.Worlds {
 	/// <summary>
-	/// Harmony patch on both public ActiveWorldStarWipe overloads to announce
-	/// the destination world name on any world switch (hotkeys, world list,
-	/// starmap clicks).
+	/// The destination's name when the player switches worlds, on both public
+	/// ActiveWorldStarWipe overloads (the world list, the game's world hotkeys,
+	/// the starmap, a diagnostic or notification click). The postfix runs
+	/// before the switch lands, so the name comes before the map core's cell
+	/// readout, which waits for the camera to settle.
+	///
+	/// Nearly every switch answers the player's key or click, and is spoken as
+	/// that answer. The game also switches by itself (a logic alarm's zoom, a
+	/// teleporter, a collapsed tile's notification going away): then the name
+	/// queues as any event does.
 	/// </summary>
 	[HarmonyPatch]
 	internal static class CameraController_ActiveWorldStarWipe_Patch {
-		static IEnumerable<MethodBase> TargetMethods() {
-			var twoArg = AccessTools.Method(typeof(CameraController),
-				"ActiveWorldStarWipe",
-				new[] { typeof(int), typeof(System.Action) });
-			if (twoArg == null)
-				Log.Error("CameraController_ActiveWorldStarWipe_Patch: 2-arg overload not found");
-			else
-				yield return twoArg;
+		[HarmonyPatch(typeof(CameraController), nameof(CameraController.ActiveWorldStarWipe), typeof(int), typeof(System.Action))]
+		[HarmonyPostfix]
+		private static void Plain(int id) => Announce(id);
 
-			var fourArg = AccessTools.Method(typeof(CameraController),
-				"ActiveWorldStarWipe",
-				new[] { typeof(int), typeof(UnityEngine.Vector3), typeof(float), typeof(System.Action) });
-			if (fourArg == null)
-				Log.Error("CameraController_ActiveWorldStarWipe_Patch: 4-arg overload not found");
-			else
-				yield return fourArg;
-		}
+		[HarmonyPatch(typeof(CameraController), nameof(CameraController.ActiveWorldStarWipe), typeof(int), typeof(UnityEngine.Vector3), typeof(float), typeof(System.Action))]
+		[HarmonyPostfix]
+		private static void Positioned(int id) => Announce(id);
 
-		private static void Postfix(int id) {
-			if (!ModToggle.IsEnabled) return;
+		private static void Announce(int id) {
 			if (ClusterManager.Instance.activeWorldId == id) return;
-			try {
-				var world = ClusterManager.Instance.GetWorld(id);
-				if (world == null) return;
-				string name = world.GetComponent<ClusterGridEntity>().Name;
-				SpeechPipeline.SpeakInterrupt(name);
-			} catch (System.Exception ex) {
-				Log.Warn($"CameraController_ActiveWorldStarWipe_Patch: {ex}");
-			}
+			var world = ClusterManager.Instance.GetWorld(id);
+			string name = world.GetComponent<ClusterGridEntity>().Name;
+			if (PlayerInput.JustActed) EventDispatcher.RaiseAsAnswer(GameEvents.WorldSwitched, name);
+			else EventDispatcher.Raise(GameEvents.WorldSwitched, name);
 		}
 	}
 
 	/// <summary>
-	/// Harmony patch on WorldSelector.TriggerVisualNotification to announce
-	/// diagnostic degradation on non-active worlds. WorldSelector only exists
-	/// in Spaced Out DLC; Harmony skips this patch if the type is absent.
+	/// A world other than the active one whose diagnostics got worse (Spaced
+	/// Out). The game checks every 4 seconds and flashes that world's row in its
+	/// world selector. "{world}: {status}, {opinion}", or "{world}: {opinion}"
+	/// when the world shows no status. The place is the world's origin, so the
+	/// history can take the player there.
 	/// </summary>
-	[HarmonyPatch(typeof(WorldSelector), "TriggerVisualNotification")]
+	[HarmonyPatch(typeof(WorldSelector), nameof(WorldSelector.TriggerVisualNotification))]
 	internal static class WorldSelector_TriggerVisualNotification_Patch {
 		private static void Postfix(int worldID, ColonyDiagnostic.DiagnosticResult.Opinion result) {
-			if (!ModToggle.IsEnabled) return;
-			if (!LoadGate.IsReady) return;
-			try {
-				var world = ClusterManager.Instance.GetWorld(worldID);
-				if (world == null) return;
-				string name = world.GetComponent<ClusterGridEntity>().Name;
-				string severity = Handlers.Tiles.TileCursorHandler.OpinionWord(result);
-				string status = world.GetStatus();
-				string speech = string.IsNullOrEmpty(status)
-					? $"{name}: {severity}"
-					: $"{name}: {status}, {severity}";
-				SpeechPipeline.SpeakInterrupt(speech);
-			} catch (System.Exception ex) {
-				Log.Warn($"WorldSelector_TriggerVisualNotification_Patch: {ex}");
-			}
+			var world = ClusterManager.Instance.GetWorld(worldID);
+			string name = world.GetComponent<ClusterGridEntity>().Name;
+			string opinion = DiagnosticOpinion.OpinionWord(result);
+			string status = world.GetStatus();
+			string line = string.IsNullOrEmpty(status)
+				? string.Format(STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_LINE, name, opinion)
+				: string.Format(STRINGS.ONIACCESS.EVENTS.WORLD_STATUS_LINE, name, status, opinion);
+			EventDispatcher.Raise(GameEvents.WorldDiagnostic, line, WorldPlace.Of(world));
 		}
 	}
 
 	/// <summary>
-	/// Harmony patch on WorldContainer.SetDiscovered to announce newly
-	/// discovered worlds. Prefix captures the pre-call state; postfix
-	/// announces only on false-to-true transitions. Spaced Out DLC only.
+	/// A newly discovered world (Spaced Out only). SetDiscovered runs again on
+	/// worlds already discovered: only the change from undiscovered counts.
 	/// </summary>
-	[HarmonyPatch(typeof(WorldContainer), "SetDiscovered")]
+	[HarmonyPatch(typeof(WorldContainer), nameof(WorldContainer.SetDiscovered))]
 	internal static class WorldContainer_SetDiscovered_Patch {
-		private static bool Prefix(WorldContainer __instance, out bool __state) {
+		private static void Prefix(WorldContainer __instance, out bool __state) {
 			__state = __instance.IsDiscovered;
-			return true;
 		}
 
 		private static void Postfix(WorldContainer __instance, bool __state) {
-			if (!ModToggle.IsEnabled) return;
-			if (!LoadGate.IsReady) return;
-			if (__state) return;
-			if (!DlcManager.FeatureClusterSpaceEnabled()) return;
-			try {
-				string name = __instance.GetComponent<ClusterGridEntity>().Name;
-				SpeechPipeline.SpeakInterrupt(
-					string.Format((string)STRINGS.ONIACCESS.WORLD_SELECTOR.DISCOVERED, name));
-			} catch (System.Exception ex) {
-				Log.Warn($"WorldContainer_SetDiscovered_Patch: {ex}");
-			}
+			if (__state || !DlcManager.FeatureClusterSpaceEnabled()) return;
+			string name = __instance.GetComponent<ClusterGridEntity>().Name;
+			EventDispatcher.Raise(GameEvents.WorldDiscovered,
+				string.Format(STRINGS.ONIACCESS.WORLD_SELECTOR.DISCOVERED, name), WorldPlace.Of(__instance));
 		}
+	}
+
+	/// <summary>Where an event about a whole world happened: the world's origin
+	/// cell, the cell the cursor lands on when it arrives there.</summary>
+	internal static class WorldPlace {
+		public static EventPlace Of(WorldContainer world) => new EventPlace(world.id, GridCoordinates.OriginCell(world));
 	}
 }

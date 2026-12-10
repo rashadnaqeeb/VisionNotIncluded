@@ -1,120 +1,89 @@
 using System.Collections;
 using System.Collections.Generic;
 using HarmonyLib;
-using OniAccess.Handlers.Tiles;
-using OniAccess.Handlers.Tiles.Scanner;
-using OniAccess.Speech;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor;
 using OniAccess.Util;
 using UnityEngine;
 
-namespace OniAccess.Patches {
+namespace OniAccess.Events.Story {
 	/// <summary>
-	/// Announcements for the Minnow quest completion sequence (Aquatic DLC).
-	/// Acknowledging a completion popup drops reward items at the site and,
-	/// for non-final quests, reveals the next site and pans the camera to it
-	/// during an input-locked cinematic. Both beats are visual-only.
+	/// The Minnow quest's completion sequence (Aquatic pack). Acknowledging a
+	/// completed site drops its rewards there and, for any but the last site,
+	/// reveals the next one and pans the camera to it while the player's input
+	/// is locked. Both are seen only.
 	/// </summary>
-	[HarmonyPatch(typeof(MinnowImperativePOIStates), "SpawnReward")]
+	[HarmonyPatch(typeof(MinnowImperativePOIStates), nameof(MinnowImperativePOIStates.SpawnReward))]
 	internal static class MinnowImperativePOIStates_SpawnReward_Patch {
-		static void Prefix(MinnowImperativePOIStates.Instance smi, out HashSet<int> __state) {
-			__state = null;
-			if (!ModToggle.IsEnabled) return;
-			try {
-				var before = new HashSet<int>();
-				foreach (int cell in RewardCells(smi))
-					CollectPickupables(cell, go => before.Add(go.GetInstanceID()));
-				__state = before;
-			} catch (System.Exception ex) {
-				Log.Error($"MinnowImperativePOIStates_SpawnReward_Patch.Prefix: {ex}");
-			}
+		private static void Prefix(MinnowImperativePOIStates.Instance smi, out HashSet<int> __state) {
+			var before = new HashSet<int>();
+			foreach (int cell in RewardCells(smi))
+				Pickupables(cell, go => before.Add(go.GetInstanceID()));
+			__state = before;
 		}
 
-		static void Postfix(MinnowImperativePOIStates.Instance smi, HashSet<int> __state) {
-			if (!ModToggle.IsEnabled || __state == null) return;
-			try {
-				Game.Instance.StartCoroutine(AnnounceAfterSpawn(smi, __state));
-			} catch (System.Exception ex) {
-				Log.Error($"MinnowImperativePOIStates_SpawnReward_Patch.Postfix: {ex}");
-			}
+		private static void Postfix(MinnowImperativePOIStates.Instance smi, HashSet<int> __state) {
+			Game.Instance.StartCoroutine(AnnounceAfterSpawn(smi, __state));
 		}
 
-		/// <summary>
-		/// Spawned pickupables register on the grid in OnSpawn, a frame after
-		/// SpawnReward instantiates them, so the diff must wait a frame.
-		/// </summary>
-		private static IEnumerator AnnounceAfterSpawn(
-			MinnowImperativePOIStates.Instance smi, HashSet<int> before) {
+		// The rewards register on the grid in their OnSpawn, a frame after
+		// SpawnReward makes them, so the difference is taken a frame later.
+		private static IEnumerator AnnounceAfterSpawn(MinnowImperativePOIStates.Instance smi, HashSet<int> before) {
 			yield return null;
-			AnnounceRewards(smi, before);
-		}
-
-		private static void AnnounceRewards(
-			MinnowImperativePOIStates.Instance smi, HashSet<int> before) {
-			try {
-				var counts = new Dictionary<string, int>();
-				foreach (int cell in RewardCells(smi))
-					CollectPickupables(cell, go => {
-						if (before.Contains(go.GetInstanceID())) return;
-						string name = DebrisNameHelper.GetDisplayName(go);
-						counts.TryGetValue(name, out int n);
-						counts[name] = n + 1;
-					});
-				if (counts.Count == 0) {
-					Log.Warn("MinnowPatches: no reward pickupables found after SpawnReward");
-					return;
-				}
-
-				var parts = new List<string>();
-				foreach (var kvp in counts)
-					parts.Add(kvp.Value > 1
-						? string.Format((string)STRINGS.ONIACCESS.MINNOW.REWARD_COUNT,
-							kvp.Value, kvp.Key)
-						: kvp.Key);
-				SpeechPipeline.SpeakInterrupt(string.Format(
-					(string)STRINGS.ONIACCESS.MINNOW.REWARDS, string.Join(", ", parts)));
-			} catch (System.Exception ex) {
-				Log.Error($"MinnowImperativePOIStates_SpawnReward_Patch.AnnounceRewards: {ex}");
+			var counts = new Dictionary<string, int>();
+			var order = new List<string>();
+			foreach (int cell in RewardCells(smi))
+				Pickupables(cell, go => {
+					if (before.Contains(go.GetInstanceID())) return;
+					string name = DebrisNameHelper.GetDisplayName(go);
+					if (!counts.TryGetValue(name, out int n)) order.Add(name);
+					counts[name] = n + 1;
+				});
+			if (order.Count == 0) {
+				// The player hears nothing of the rewards.
+				Log.Error("Minnow quest: no reward was found at the site a frame after SpawnReward");
+				yield break;
 			}
+			var parts = new List<string>();
+			foreach (string name in order)
+				parts.Add(counts[name] > 1 ? string.Format(STRINGS.ONIACCESS.MINNOW.REWARD_COUNT, counts[name], name) : name);
+			int site = Grid.PosToCell(smi.gameObject);
+			EventDispatcher.Raise(GameEvents.MinnowRewards,
+				string.Format(STRINGS.ONIACCESS.MINNOW.REWARDS, string.Join(", ", parts)),
+				new EventPlace(smi.gameObject.GetMyWorldId(), site));
 		}
 
-		/// <summary>
-		/// SpawnReward drops items at the POI's cell and one cell to each side.
-		/// </summary>
+		// SpawnReward drops the items on the site's cell and one cell to each side.
 		private static int[] RewardCells(MinnowImperativePOIStates.Instance smi) {
 			int cell = Grid.PosToCell(smi.gameObject);
 			return new[] { cell, Grid.CellLeft(cell), Grid.CellRight(cell) };
 		}
 
-		private static void CollectPickupables(int cell, System.Action<GameObject> visit) {
+		private static void Pickupables(int cell, System.Action<GameObject> visit) {
 			if (!Grid.IsValidCell(cell)) return;
 			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
 			if (go == null) return;
-			var pickupable = go.GetComponent<Pickupable>();
-			if (pickupable == null) return;
-			var listItem = pickupable.objectLayerListItem;
-			while (listItem != null) {
-				var itemGo = listItem.gameObject;
-				listItem = listItem.nextItem;
+			var item = go.GetComponent<Pickupable>().objectLayerListItem;
+			while (item != null) {
+				var itemGo = item.gameObject;
+				item = item.nextItem;
 				if (itemGo != null) visit(itemGo);
 			}
 		}
 	}
 
-	[HarmonyPatch(typeof(MinnowImperativePOIStates.Instance), "FindNextUncompletedPOIPosition")]
+	/// <summary>The next quest site, revealed: its name and its distance from
+	/// the cursor. The three sites share one name, so the first site's string
+	/// names the next one before it exists.</summary>
+	[HarmonyPatch(typeof(MinnowImperativePOIStates.Instance), nameof(MinnowImperativePOIStates.Instance.FindNextUncompletedPOIPosition))]
 	internal static class MinnowImperativePOIStates_FindNextUncompletedPOIPosition_Patch {
-		static void Postfix(bool __result, ref Vector3 position) {
-			if (!ModToggle.IsEnabled || !__result) return;
-			try {
-				string distance = AnnouncementFormatter.FormatDistance(
-					TileCursor.Instance.Cell, Grid.PosToCell(position));
-				// All three sites share one name, so site A's string covers
-				// the not-yet-spawned next site too
-				string name = STRINGS.BUILDINGS.PREFABS.MINNOW_IMPERATIVE_POI_A.NAME;
-				SpeechPipeline.SpeakQueued(string.Format(
-					(string)STRINGS.ONIACCESS.MINNOW.NEXT_SITE, name, distance));
-			} catch (System.Exception ex) {
-				Log.Error($"MinnowImperativePOIStates_FindNextUncompletedPOIPosition_Patch: {ex}");
-			}
+		private static void Postfix(bool __result, Vector3 position) {
+			if (!__result) return;
+			int cell = Grid.PosToCell(position);
+			string distance = GridDistance.FormatDistance(TileCursor.Cell, cell);
+			EventDispatcher.Raise(GameEvents.MinnowNextSite,
+				string.Format(STRINGS.ONIACCESS.MINNOW.NEXT_SITE, STRINGS.BUILDINGS.PREFABS.MINNOW_IMPERATIVE_POI_A.NAME, distance),
+				new EventPlace(Grid.WorldIdx[cell], cell));
 		}
 	}
 }

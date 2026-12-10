@@ -1,87 +1,65 @@
-using System.Reflection;
 using HarmonyLib;
-using OniAccess.Speech;
-using OniAccess.Util;
 
-namespace OniAccess.Patches {
-	[HarmonyPatch(typeof(LargeImpactorNotificationMonitor), "CompleteSequence")]
+namespace OniAccess.Events.Story {
+	/// <summary>
+	/// Demolior, the large impactor of the Prehistoric Planet pack: detected
+	/// (its notification's reveal sequence has played), the impact, its
+	/// destruction, and its health at each 10 percent step down.
+	/// </summary>
+	[HarmonyPatch(typeof(LargeImpactorNotificationMonitor), nameof(LargeImpactorNotificationMonitor.CompleteSequence))]
 	internal static class LargeImpactorNotificationMonitor_CompleteSequence_Patch {
-		static void Postfix(LargeImpactorNotificationMonitor.Instance smi) {
-			if (!ModToggle.IsEnabled) return;
-			try {
-				var status = smi.GetSMI<LargeImpactorStatus.Instance>();
-				string cycles = GameUtil.GetFormattedCycles(status.TimeRemainingBeforeCollision);
-				SpeechPipeline.SpeakInterrupt(
-					string.Format((string)STRINGS.ONIACCESS.DEMOLIOR.DISCOVERED, cycles));
-				LargeImpactorStatus_Instance_DealDamage_Patch._lastAnnouncedPercent = 100;
-			} catch (System.Exception ex) {
-				Log.Error($"LargeImpactorNotificationMonitor_CompleteSequence_Patch: {ex}");
-			}
+		private static void Postfix(LargeImpactorNotificationMonitor.Instance smi) {
+			var status = smi.GetSMI<LargeImpactorStatus.Instance>();
+			string cycles = GameUtil.GetFormattedCycles(status.TimeRemainingBeforeCollision);
+			EventDispatcher.Raise(GameEvents.DemoliorDetected, string.Format(STRINGS.ONIACCESS.DEMOLIOR.DISCOVERED, cycles));
 		}
 	}
 
-	[HarmonyPatch]
+	[HarmonyPatch(typeof(LargeImpactorEvent), nameof(LargeImpactorEvent.InitializeLandingSequence))]
 	internal static class LargeImpactorEvent_InitializeLandingSequence_Patch {
-		static MethodBase TargetMethod() {
-			var method = AccessTools.Method(typeof(LargeImpactorEvent), "InitializeLandingSequence");
-			if (method == null)
-				Log.Error("LargeImpactorEvent_InitializeLandingSequence_Patch: target method not found");
-			return method;
-		}
-
-		static void Postfix() {
-			if (!ModToggle.IsEnabled) return;
-			try {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.DEMOLIOR.IMPACTED);
-			} catch (System.Exception ex) {
-				Log.Error($"LargeImpactorEvent_InitializeLandingSequence_Patch: {ex}");
-			}
+		private static void Postfix(LargeImpactorEvent.StatesInstance smi) {
+			var stamp = smi.impactorInstance.GetComponent<LargeImpactorCrashStamp>();
+			int cell = Grid.XYToCell(stamp.stampLocation.x, stamp.stampLocation.y);
+			EventDispatcher.Raise(GameEvents.DemoliorImpacted, STRINGS.ONIACCESS.DEMOLIOR.IMPACTED,
+				new EventPlace(smi.eventInstance.worldId, cell));
 		}
 	}
 
-	[HarmonyPatch]
+	[HarmonyPatch(typeof(LargeImpactorEvent), nameof(LargeImpactorEvent.UnlockWinAchievement))]
 	internal static class LargeImpactorEvent_UnlockWinAchievement_Patch {
-		static MethodBase TargetMethod() {
-			var method = AccessTools.Method(typeof(LargeImpactorEvent), "UnlockWinAchievement");
-			if (method == null)
-				Log.Error("LargeImpactorEvent_UnlockWinAchievement_Patch: target method not found");
-			return method;
-		}
-
-		static void Postfix() {
-			if (!ModToggle.IsEnabled) return;
-			try {
-				SpeechPipeline.SpeakInterrupt(
-					(string)STRINGS.ONIACCESS.DEMOLIOR.DESTROYED);
-			} catch (System.Exception ex) {
-				Log.Error($"LargeImpactorEvent_UnlockWinAchievement_Patch: {ex}");
-			}
+		private static void Postfix() {
+			EventDispatcher.Raise(GameEvents.DemoliorDestroyed, STRINGS.ONIACCESS.DEMOLIOR.DESTROYED);
 		}
 	}
 
-	[HarmonyPatch(typeof(LargeImpactorStatus.Instance), "DealDamage")]
+	/// <summary>
+	/// Each hit: the 10 percent step the health fell to, when it crossed one.
+	/// The health before the hit is the only state, so nothing carries over
+	/// from one loaded game to the next. Reaching zero is the destroyed line's.
+	/// </summary>
+	[HarmonyPatch(typeof(LargeImpactorStatus.Instance), nameof(LargeImpactorStatus.Instance.DealDamage))]
 	internal static class LargeImpactorStatus_Instance_DealDamage_Patch {
-		internal static int _lastAnnouncedPercent = 100;
+		private static void Prefix(LargeImpactorStatus.Instance __instance, out int __state) {
+			__state = __instance.Health;
+		}
 
-		static void Postfix(LargeImpactorStatus.Instance __instance) {
-			if (!ModToggle.IsEnabled) return;
-			try {
-				int health = __instance.Health;
-				if (health <= 0) {
-					_lastAnnouncedPercent = 100;
-					return;
-				}
-				int percent = health * 100 / __instance.def.MAX_HEALTH;
-				int boundary = (percent / 10) * 10;
-				if (boundary < _lastAnnouncedPercent) {
-					_lastAnnouncedPercent = boundary;
-					SpeechPipeline.SpeakInterrupt(
-						string.Format((string)STRINGS.ONIACCESS.DEMOLIOR.HEALTH, boundary));
-				}
-			} catch (System.Exception ex) {
-				Log.Error($"LargeImpactorStatus_Instance_DealDamage_Patch: {ex}");
-			}
+		private static void Postfix(LargeImpactorStatus.Instance __instance, int __state) {
+			int after = HealthStep.Crossed(__state, __instance.Health, __instance.def.MAX_HEALTH);
+			if (after < 0) return;
+			EventDispatcher.Raise(GameEvents.DemoliorHealth, string.Format(STRINGS.ONIACCESS.DEMOLIOR.HEALTH, after));
+		}
+	}
+
+	/// <summary>The 10 percent steps of a health bar.</summary>
+	public static class HealthStep {
+		/// <summary>When a fall from <paramref name="before"/> to <paramref name="after"/>
+		/// takes the health into a lower 10 percent band, that band's floor in percent
+		/// (90 for anything from 99 down to 90); else -1. Zero is never a step.</summary>
+		public static int Crossed(int before, int after, int max) {
+			if (after <= 0 || after >= before) return -1;
+			int bandBefore = before * 100 / max / 10 * 10;
+			int bandAfter = after * 100 / max / 10 * 10;
+			return bandAfter < bandBefore ? bandAfter : -1;
 		}
 	}
 }

@@ -1,141 +1,145 @@
-using System;
 using System.Collections.Generic;
 
-namespace OniAccess.Handlers.Notifications {
+namespace OniAccess.Events.Notifications {
 	/// <summary>
-	/// Tracks active notifications by subscribing to NotificationManager events.
-	/// Maintains a grouped, sorted list of live Notification object references.
-	/// Shared between NotificationAnnouncer (live speech) and NotificationMenuHandler
-	/// (browsable menu).
+	/// Announces each notification the game adds, as an event: its title, which
+	/// the dispatcher's batch collapses into "Stress Alert x3" when several of
+	/// one title arrive together. Removals are silent.
 	///
-	/// Stores only references to live Notification objects — never caches string
-	/// values. All properties are read from the Notification at access time.
+	/// The game's NotificationManager raises <c>notificationAdded</c> when a
+	/// notification is ready to show. One restored from a save may already stand
+	/// when the colony view comes up: those are raised once, when the manager is
+	/// first seen. The event is held at a load, so what stands then is spoken
+	/// once the game runs. A module reload finds the game already running and
+	/// raises nothing for what already stands.
+	///
+	/// Holds a reference to the live manager only, to notice that a load has
+	/// made another one.
 	/// </summary>
-	internal sealed class NotificationTracker {
-		private readonly List<Notification> _notifications = new List<Notification>();
-		private readonly List<NotificationGroup> _groups = new List<NotificationGroup>();
+	internal static class NotificationTracker {
+		private static NotificationManager _manager;
 
-		internal event System.Action OnChanged;
+		/// <summary>The module starts: a manager already there belongs to a game in
+		/// progress, whose notifications have been heard.</summary>
+		internal static void Start() {
+			var manager = Live;
+			if (manager != null && !App.isLoading) Attach(manager, announceStanding: false);
+		}
 
-		/// <summary>
-		/// True when at least one notification arrived since the last ClearNew() call.
-		/// The announcer reads this to distinguish new arrivals from removals.
-		/// </summary>
-		internal bool HasNew { get; private set; }
+		/// <summary>Every frame: follow the live manager.</summary>
+		internal static void Tick() {
+			if (App.isLoading) return;
+			var manager = Live;
+			if (ReferenceEquals(manager, _manager)) return;
+			Detach();
+			if (manager != null) Attach(manager, announceStanding: true);
+		}
 
-		internal void ClearNew() => HasNew = false;
+		internal static void Dispose() => Detach();
 
-		internal IReadOnlyList<Notification> Notifications => _notifications;
-		internal IReadOnlyList<NotificationGroup> Groups => _groups;
-
-		/// <summary>
-		/// Subscribe to NotificationManager events and seed from existing notifications.
-		/// Existing notifications are added silently (HasNew stays false, OnChanged
-		/// does not fire) — they predate the player's session context.
-		/// </summary>
-		internal void Attach() {
-			if (NotificationManager.Instance == null) {
-				Util.Log.Warn("NotificationTracker.Attach: NotificationManager.Instance is null");
-				return;
-			}
-			NotificationManager.Instance.notificationAdded += OnNotificationAdded;
-			NotificationManager.Instance.notificationRemoved += OnNotificationRemoved;
-
-			// Seed from existing active notifications (e.g., restored from save).
-			// The notifications field is private; use Traverse to read it.
-			try {
-				var existing = HarmonyLib.Traverse.Create(NotificationManager.Instance)
-					.Field<List<Notification>>("notifications").Value;
-				if (existing != null) {
-					for (int i = 0; i < existing.Count; i++)
-						_notifications.Add(existing[i]);
-					SortAndRegroup();
-				}
-			} catch (Exception ex) {
-				Util.Log.Error($"NotificationTracker.Attach: failed to seed existing notifications: {ex}");
+		// The manager, or null for none and for one Unity has destroyed.
+		private static NotificationManager Live {
+			get {
+				var manager = NotificationManager.Instance;
+				return manager != null ? manager : null;
 			}
 		}
 
-		internal void Detach() {
-			if (NotificationManager.Instance != null) {
-				NotificationManager.Instance.notificationAdded -= OnNotificationAdded;
-				NotificationManager.Instance.notificationRemoved -= OnNotificationRemoved;
-			}
-			_notifications.Clear();
-			_groups.Clear();
+		private static void Attach(NotificationManager manager, bool announceStanding) {
+			_manager = manager;
+			manager.notificationAdded += OnAdded;
+			if (!announceStanding) return;
+			foreach (var notification in manager.notifications)
+				EventDispatcher.Raise(new NotificationEvent(notification));
 		}
 
-		private void OnNotificationAdded(Notification n) {
-			_notifications.Add(n);
-			HasNew = true;
-			SortAndRegroup();
-			OnChanged?.Invoke();
+		private static void Detach() {
+			if (ReferenceEquals(_manager, null)) return;
+			_manager.notificationAdded -= OnAdded;
+			_manager = null;
 		}
 
-		private void OnNotificationRemoved(Notification n) {
-			_notifications.Remove(n);
-			SortAndRegroup();
-			OnChanged?.Invoke();
+		private static void OnAdded(Notification notification) => EventDispatcher.Raise(new NotificationEvent(notification));
+
+		/// <summary>Whether a notification still stands in the live manager.</summary>
+		internal static bool Standing(Notification notification) {
+			var manager = Live;
+			return manager != null && manager.notifications.Contains(notification);
+		}
+	}
+
+	/// <summary>One notification, announced by its title. Dropped when the game
+	/// has taken it away again before it was spoken.</summary>
+	internal sealed class NotificationEvent: ModEvent {
+		private readonly Notification _notification;
+
+		public NotificationEvent(Notification notification) : base(GameEvents.Notification) {
+			_notification = notification;
 		}
 
-		/// <summary>
-		/// Sort notifications by (Type, Idx) matching game behavior, then rebuild
-		/// the grouped view. Groups are ordered by their first member's sort position.
-		/// </summary>
-		private void SortAndRegroup() {
-			_notifications.Sort((a, b) =>
-				a.Type != b.Type ? (int)a.Type - (int)b.Type : a.Idx - b.Idx);
+		public override bool Visible => NotificationTracker.Standing(_notification);
 
-			_groups.Clear();
-			// Build groups preserving sort order. Use a dictionary to find existing
-			// groups by titleText, but the groups list maintains insertion order
-			// (first occurrence order after sorting).
-			var groupIndex = new Dictionary<string, int>();
-			for (int i = 0; i < _notifications.Count; i++) {
-				var n = _notifications[i];
-				string key = n.titleText;
-				if (groupIndex.TryGetValue(key, out int idx)) {
-					_groups[idx].Members.Add(n);
-				} else {
-					groupIndex[key] = _groups.Count;
-					var group = new NotificationGroup(key);
-					group.Members.Add(n);
-					_groups.Add(group);
-				}
-			}
+		public override string GetMessage() => _notification.titleText;
+
+		public override EventPlace? Place => NotificationPlaces.Of(_notification);
+	}
+
+	/// <summary>Where a notification is about, for the history and for the
+	/// cursor when it is opened.</summary>
+	internal static class NotificationPlaces {
+		/// <summary>The cell of the notification's click focus, else of the object
+		/// that raised it; null when neither is on a world (a message, a rocket in
+		/// space).</summary>
+		public static EventPlace? Of(Notification notification) {
+			if (notification.clickFocus != null) return At(notification.clickFocus.gameObject);
+			// A message notification's notifier is a piece of the interface, not a place.
+			if (notification is MessageNotification || notification.Notifier == null) return null;
+			return At(notification.Notifier.gameObject);
+		}
+
+		private static EventPlace? At(UnityEngine.GameObject go) {
+			int worldId = go.GetMyWorldId();
+			if (worldId == -1) return null;
+			return new EventPlace(worldId, Grid.PosToCell(go));
 		}
 	}
 
 	/// <summary>
-	/// A group of notifications sharing the same titleText.
-	/// Members is a live list rebuilt on every tracker change; it contains
-	/// references to live Notification objects.
+	/// The notifications the game's notification panel shows, read live from
+	/// it: one group per title, in the panel's order (by type, then by age), each
+	/// with its members and the panel's own entry, whose buttons are pressed.
 	/// </summary>
-	internal sealed class NotificationGroup {
-		internal string TitleText { get; }
-		internal List<Notification> Members { get; } = new List<Notification>();
-		internal int Count => Members.Count;
+	internal static class NotificationGroups {
+		internal readonly struct Group {
+			public readonly string Title;
+			public readonly NotificationScreen.Entry Entry;
 
-		internal NotificationGroup(string titleText) {
-			TitleText = titleText;
-		}
-
-		/// <summary>
-		/// Evaluate one member's tooltip delegate on its own, as if it were the only
-		/// notification in the group. Automation notifiers carry their player-written
-		/// text only in the tooltip, so each member's text differs.
-		/// Returns null if no tooltip is available.
-		/// </summary>
-		internal string GetMemberTooltipText(int index) {
-			var member = Members[index];
-			if (member.ToolTip == null) return null;
-			try {
-				string raw = member.ToolTip(new List<Notification> { member }, member.tooltipData);
-				return Widgets.WidgetOps.CleanTooltipEntry(raw);
-			} catch (Exception ex) {
-				Util.Log.Warn($"NotificationGroup tooltip failed for '{TitleText}': {ex.Message}");
-				return null;
+			public Group(string title, NotificationScreen.Entry entry) {
+				Title = title;
+				Entry = entry;
 			}
+
+			public List<Notification> Members => Entry.notifications;
+			public HierarchyReferences Refs => Entry.label.GetComponent<HierarchyReferences>();
 		}
+
+		public static List<Group> Read() {
+			var groups = new List<Group>();
+			var screen = NotificationScreen.Instance;
+			if (screen == null) return groups;
+			var seen = new HashSet<string>();
+			foreach (var notification in screen.notifications) {
+				if (!seen.Add(notification.titleText)) continue;
+				if (!screen.entriesByMessage.TryGetValue(notification.titleText, out var entry) || entry == null) continue;
+				groups.Add(new Group(notification.titleText, entry));
+			}
+			return groups;
+		}
+
+		/// <summary>One member's own tooltip. The game evaluates a group's tooltip
+		/// with every member; automation notifiers carry the player's text only in
+		/// their own, so each member is evaluated alone.</summary>
+		public static string Tooltip(Notification notification) =>
+			notification.ToolTip?.Invoke(new List<Notification> { notification }, notification.tooltipData);
 	}
 }

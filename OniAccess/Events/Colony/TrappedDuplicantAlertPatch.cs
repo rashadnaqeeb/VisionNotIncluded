@@ -1,64 +1,60 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using OniAccess.Handlers;
-using OniAccess.Speech;
-using OniAccess.Util;
 
-namespace OniAccess.Patches {
+namespace OniAccess.Events.Colony {
 	/// <summary>
-	/// Fires immediately on trapped/untrapped transitions regardless of which
-	/// world is currently active. The game's own visual notification gate
-	/// drops these alerts when the player isn't viewing the affected world,
-	/// which can cost a blind player an in-game day of silent starvation.
+	/// A duplicant trapped, and freed again, on any world. The game's own alert
+	/// is a row of the diagnostics sidebar, which flashes only for the active
+	/// world and at most once in 300 game seconds: a player looking at another
+	/// world could lose a duplicant to a day of silent starvation. The game
+	/// evaluates every world's diagnostic all the same, so the change is caught
+	/// there. Rocket interiors never count as trapped (the game's own check).
+	///
+	/// The state per world belongs to one loaded game and starts afresh with
+	/// the next. It is kept up to date while a save settles, so the game
+	/// replaying its state is not news later; the trapped line itself is held
+	/// over a load, since a duplicant trapped in the save must still be told.
 	/// </summary>
 	[HarmonyPatch(typeof(TrappedDuplicantDiagnostic), nameof(TrappedDuplicantDiagnostic.CheckTrapped))]
 	internal static class TrappedDuplicantDiagnostic_CheckTrapped_Patch {
-		private static readonly Dictionary<int, ColonyDiagnostic.DiagnosticResult.Opinion> lastOpinionByWorld
-			= new Dictionary<int, ColonyDiagnostic.DiagnosticResult.Opinion>();
-		private static readonly Dictionary<int, string> lastTrappedNameByWorld
-			= new Dictionary<int, string>();
+		private static readonly Dictionary<int, bool> _trappedByWorld = new Dictionary<int, bool>();
+		// The name heard when the world's duplicant was trapped, for the freed line.
+		private static readonly Dictionary<int, string> _nameByWorld = new Dictionary<int, string>();
+		private static Game _game;
 
-		private static void Postfix(TrappedDuplicantDiagnostic __instance,
-			ref ColonyDiagnostic.DiagnosticResult __result) {
-			if (!ModToggle.IsEnabled) return;
-			if (!LoadGate.IsReady) return;
-			try {
-				int worldID = __instance.worldID;
-				var current = __result.opinion;
-				var previous = lastOpinionByWorld.TryGetValue(worldID, out var p)
-					? p : ColonyDiagnostic.DiagnosticResult.Opinion.Unset;
-				lastOpinionByWorld[worldID] = current;
+		private static void Postfix(TrappedDuplicantDiagnostic __instance, ColonyDiagnostic.DiagnosticResult __result) {
+			if (!ReferenceEquals(_game, Game.Instance)) {
+				_game = Game.Instance;
+				_trappedByWorld.Clear();
+				_nameByWorld.Clear();
+			}
+			int worldId = __instance.worldID;
+			bool trapped = __result.opinion == ColonyDiagnostic.DiagnosticResult.Opinion.Bad;
+			_trappedByWorld.TryGetValue(worldId, out bool was);
+			_trappedByWorld[worldId] = trapped;
+			if (trapped == was) return;
 
-				bool wasBad = previous == ColonyDiagnostic.DiagnosticResult.Opinion.Bad;
-				bool isBad = current == ColonyDiagnostic.DiagnosticResult.Opinion.Bad;
-
-				if (!wasBad && isBad) {
-					string name = ExtractDupeName(__result);
-					lastTrappedNameByWorld[worldID] = name;
-					SpeechPipeline.SpeakInterrupt(
-						string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, name));
-					BaseScreenHandler.PlaySound("Diagnostic_Active_Bad");
-				} else if (wasBad && !isBad) {
-					string name = lastTrappedNameByWorld.TryGetValue(worldID, out var n)
-						? n : STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
-					lastTrappedNameByWorld.Remove(worldID);
-					SpeechPipeline.SpeakInterrupt(
-						string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_UNTRAPPED, name));
-					BaseScreenHandler.PlaySound("HUD_Click");
-				}
-			} catch (System.Exception ex) {
-				Log.Warn($"TrappedDuplicantDiagnostic_CheckTrapped_Patch: {ex.Message}");
+			if (trapped) {
+				var duplicant = __result.clickThroughTarget?.second;
+				var identity = duplicant != null ? duplicant.GetComponent<MinionIdentity>() : null;
+				string name = identity != null ? identity.GetProperName() : (string)STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
+				_nameByWorld[worldId] = name;
+				EventPlace? place = duplicant != null ? new EventPlace(worldId, Grid.PosToCell(duplicant)) : (EventPlace?)null;
+				EventDispatcher.Raise(new SoundEvent(GameEvents.DupeTrapped,
+					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, name), "Diagnostic_Active_Bad", place));
+			} else {
+				if (!_nameByWorld.TryGetValue(worldId, out string name))
+					name = STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
+				_nameByWorld.Remove(worldId);
+				EventDispatcher.Raise(new SoundEvent(GameEvents.DupeFreed,
+					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_UNTRAPPED, name), "HUD_Click", null));
 			}
 		}
 
-		private static string ExtractDupeName(ColonyDiagnostic.DiagnosticResult result) {
-			var target = result.clickThroughTarget;
-			if (target == null || target.second == null)
-				return STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
-			var identity = target.second.GetComponent<MinionIdentity>();
-			return identity != null
-				? identity.GetProperName()
-				: STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;
+		internal static void Reset() {
+			_trappedByWorld.Clear();
+			_nameByWorld.Clear();
+			_game = null;
 		}
 	}
 }

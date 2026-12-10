@@ -1,15 +1,10 @@
 using HarmonyLib;
-using OniAccess.Speech;
-using OniAccess.Util;
 
-namespace OniAccess.Patches {
+namespace OniAccess.Events.Colony {
 	/// <summary>
-	/// Announce newly discovered resources via speech.
-	/// DiscoveredResources.Discover(Tag, Tag) is the two-arg overload that
-	/// all discovery paths funnel through. The method itself guards new
-	/// discoveries with Discovered.Add returning true, and fires OnDiscover
-	/// only for genuinely new tags. We use a prefix to capture whether the
-	/// tag was already known, and only announce in the postfix if it was new.
+	/// A newly discovered resource. DiscoveredResources.Discover(Tag, Tag) is
+	/// the overload every discovery funnels through, and it runs again for tags
+	/// already known, so the prefix notes whether the tag was new.
 	/// </summary>
 	[HarmonyPatch(typeof(DiscoveredResources), nameof(DiscoveredResources.Discover),
 		new[] { typeof(Tag), typeof(Tag) })]
@@ -20,11 +15,8 @@ namespace OniAccess.Patches {
 
 		private static void Postfix(Tag tag, bool __state) {
 			if (!__state) return;
-			if (!ModToggle.IsEnabled) return;
-			if (!LoadGate.IsReady) return;
-			string name = tag.ProperNameStripLink();
-			SpeechPipeline.SpeakQueued(string.Format(
-				(string)STRINGS.ONIACCESS.RESOURCES.DISCOVERED, name));
+			EventDispatcher.Raise(GameEvents.ResourceDiscovered,
+				string.Format(STRINGS.ONIACCESS.RESOURCES.DISCOVERED, tag.ProperNameStripLink()));
 		}
 	}
 }
