@@ -182,6 +182,10 @@ namespace OniAccess.UI {
 		/// <summary>Speaks one line. The navigator names the kind and nothing else.</summary>
 		internal static Action<string, SpeechKind> Say = Tts.Speak;
 
+		/// <summary>A typed character is about to be acted on, as a key of its own: the speech
+		/// layer then lets its answer replace an earlier key's in the same frame.</summary>
+		internal static System.Action KeyPressed = SpeechManager.KeyPressed;
+
 		/// <summary>The step size the keys held with Left or Right ask for: none, Shift, Ctrl and
 		/// Ctrl+Shift, smallest to largest. It is read off the binding that is down, so it follows
 		/// the Mac's keys and a rebound key.</summary>

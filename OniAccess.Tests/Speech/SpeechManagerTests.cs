@@ -157,6 +157,35 @@ namespace OniAccess.Tests.Speech {
 				SpeechBatch.Join(new[] { "Oxygen", "Pressure:", "2 kg,", "Building?", "Yes!", "Done." }));
 		}
 
+		// One key, two answers: both, in order.
+		[Fact]
+		public void OneKeysAnswersAreAllKept() {
+			var batch = new SpeechBatch();
+			batch.NextKey();
+			batch.Add("Liquid Valve", interrupt: true);
+			batch.Add("Copper Ore", interrupt: true);
+			Assert.True(batch.Take(out string text, out _));
+			Assert.Equal("Liquid Valve. Copper Ore", text);
+		}
+
+		// Two keys in one frame (fast typing, a hitch): the second key's answer only, as it
+		// would have cut the first off a frame later. An event between them goes with the
+		// first; one after the last key's first answer stays.
+		[Fact]
+		public void ALaterKeysAnswerReplacesAnEarlierKeysInTheSameFrame() {
+			var batch = new SpeechBatch();
+			batch.NextKey();
+			batch.Add("Liquids, Plumbing", interrupt: true);
+			batch.Add("an event between", interrupt: false);
+			batch.NextKey();
+			batch.Add("Pathogen Diagnostics", interrupt: true);
+			batch.Add("an event after", interrupt: false);
+			batch.NextKey(); // a key with no answer leaves the last answer standing
+			Assert.True(batch.Take(out string text, out bool interrupt));
+			Assert.Equal("Pathogen Diagnostics. an event after", text);
+			Assert.True(interrupt);
+		}
+
 		[Fact]
 		public void OnlyTheFirstInterruptingLineOfAFrameClearsIt() {
 			var batch = new SpeechBatch();
