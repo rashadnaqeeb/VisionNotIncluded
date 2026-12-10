@@ -7,6 +7,7 @@ namespace OniAccess.Map.Cursor.Readout {
 	/// their mass is never read. The Pickupables layer holds only the first
 	/// item: the rest are reached through its linked list. Duplicants and
 	/// critters are on that list too and belong to <see cref="EntitySection"/>.
+	/// An item an earlier section has claimed is not said again.
 	///
 	/// In the Temperature overlay an item also says its own temperature when
 	/// it is a degree or more off the cell's (or the cell is a vacuum, which
@@ -24,6 +25,7 @@ namespace OniAccess.Map.Cursor.Readout {
 			for (var item = head.GetComponent<Pickupable>().objectLayerListItem; item != null; item = item.nextItem) {
 				var go = item.gameObject;
 				if (go.GetComponent<MinionIdentity>() != null || go.GetComponent<CreatureBrain>() != null) continue;
+				if (ctx.IsClaimed(go)) continue;
 				string name = DebrisNameHelper.GetDisplayName(go);
 				into.Add(temperatures ? WithTemperature(name, item.pickupable.PrimaryElement, Grid.Temperature[cell]) : name);
 			}
