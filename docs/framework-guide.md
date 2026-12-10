@@ -344,7 +344,7 @@ ModSettings.Root.Add(category);
 
 `OniAccess/Screens/Details/`. The details screen is one screen over the game's `DetailsScreen` (`EntityDetailsScreen.cs`). The game shows three parts at once: the main panel, the side screen panel and the user menu. Each tab the game is showing is a Tab stop, so at most three are declared at a time.
 
-- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four and Backslash (copy settings) are the screen's own keys, in the `details` category.
+- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four, Backslash (copy settings) and Ctrl+B (copy building) are the screen's own keys, in the `details` category. The last two press the game's own buttons for those shortcuts. None is a bare letter: letters are the screen's type-ahead search.
 - A tab is a `DetailsTab` (`DetailsTab.cs`): whether the game offers it, whether the game shows it, how to press its tab button, and what it contains. It declares through a `TabWriter`: `w.Section(id, header)`, then `w.Line(id, node)`. In the main panel's tabs a section is a line the player goes into; in the others it is a heading.
 - A new subject starts on the Status tab, and a tab is entered at its top. The tab's name has just been spoken, so a first line that only repeats it (the Status tab's own "STATUS" header) is landed on without being read.
 
