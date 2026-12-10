@@ -75,6 +75,7 @@ How a game screen comes and goes:
 
 - A screen that closed and opens again starts at its top and says its name, unless it says `KeepStateOnPop`.
 - Some game screens hide themselves while a dialog of their own is up (the pause menu behind its "quit?" question). That is covered, not closed: while another game screen is over its place the screen keeps its focus, and when it comes back the line the player left is read, without the screen's name.
+- A screen that says its name when focus comes back to it (the map, which has nothing focused to read) does not say it when the key that closed the screen over it was answered in words in the meantime: after a jump from a menu the player hears the cursor's readout, not the map's name after it. With nothing else spoken the name is said as before.
 - When a screen leaves, the screen under it does not get the focus at once. The game's flows close one screen and open the next a frame or two later; the screen underneath is given the focus, its name and its focused line only if nothing new has opened after three frames. A screen that opens new takes the focus the frame it counts.
 
 A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
@@ -311,6 +312,7 @@ ModSettings.Root.Add(category);
 
 - Keep the setting in a static field and read `.Value` when you need it; set the field to null in `Dispose`.
 - The saved name is the path of keys (`map.lock_zoom`): do not rename a key once released. Only values that differ from the default are saved.
+- A category keeps its children in the order they are shown: by `SortPriority`, lower first, then in the order added. Set it before adding. An event group's number is its category's priority.
 - Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), the nullable ones (follow another setting until changed), and `CategorySetting` for a group.
 - The settings live in `settings.json` in the mod's data folder. The released mod's `oni-access-config.yml` is read once, on the first run, for the speech choices and the custom scanner categories, and is never written.
 

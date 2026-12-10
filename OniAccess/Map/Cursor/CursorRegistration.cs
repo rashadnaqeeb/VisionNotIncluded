@@ -112,6 +112,10 @@ namespace OniAccess.Map.Cursor {
 			if (!TileCursor.GameReady) return;
 			MapOverlay.Tick();
 			if (MapInput.Live) TileCursor.Tick();
+			// Under a menu the cursor stands still but keeps the mouse on its
+			// cell whenever no menu control holds it: the frame a menu closes,
+			// the map's keys are not live yet and the lock would be down.
+			else TileCursor.HoldLock();
 		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
