@@ -24,6 +24,14 @@ namespace OniAccess.Map.Tools {
 
 		public ArmedToolMode(InterfaceTool tool) : base(tool) { }
 
+		// Copy settings' source, kept from the start: the game forgets it as the
+		// tool turns off.
+		private GameObject _copySource;
+
+		public override void Started() {
+			if (Tool is CopySettingsTool copy) _copySource = copy.sourceGameObject;
+		}
+
 		public static ArmedToolMode Active => ToolModes.Current as ArmedToolMode;
 
 		public override IReadOnlyList<InputCategory> Categories => KeysOnly;
@@ -199,8 +207,20 @@ namespace OniAccess.Map.Tools {
 		// Copy settings and move to are armed from the details screen, which the
 		// game brings back when the tool ends. However it ended, the mode has said
 		// so ("canceled", "done", "destination set").
+		//
+		// Move to selects its duplicant again by itself
+		// (MoveToLocationTool.OnDeactivateTool). Copy settings selects nothing, so
+		// its source is selected again the same way, unless another tool has
+		// taken over.
 		public override void Stopped() {
-			if (!(Tool is PlaceTool)) Screens.Details.DetailsReturn.Quietly();
+			if (Tool is PlaceTool) return;
+			Screens.Details.DetailsReturn.Quietly();
+			var active = PlayerController.Instance.ActiveTool;
+			bool backToSelect = active is SelectTool || ReferenceEquals(active, Tool);
+			if (Tool is CopySettingsTool && backToSelect && _copySource != null) {
+				var selectable = _copySource.GetComponent<KSelectable>();
+				if (selectable != null) SelectTool.Instance.SelectNextFrame(selectable, skipSound: true);
+			}
 		}
 	}
 
