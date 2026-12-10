@@ -130,8 +130,7 @@ namespace OniAccess.Screens.Knowledge {
 					bool others = global::Research.Instance.GetResearchQueue().Count > 1;
 					// The game's toggle on a queued tech cancels it, and with it the whole queue.
 					Press.Click(entry.toggle);
-					answer = string.Format(STRINGS.ONIACCESS.RESEARCH.CANCELED, tech.Name);
-					if (others) answer += ", " + STRINGS.ONIACCESS.RESEARCH.QUEUE_CLEARED;
+					answer = string.Format(others ? STRINGS.ONIACCESS.RESEARCH.CANCELED_QUEUE_CLEARED : STRINGS.ONIACCESS.RESEARCH.CANCELED, tech.Name);
 				};
 				node.StateText = () => answer;
 				node.Target = view.entryMap.TryGetValue(tech, out var shown) ? shown.toggle : null;

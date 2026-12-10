@@ -17,16 +17,21 @@ namespace OniAccess.Screens.Knowledge {
 		/// </summary>
 		private static void AppendItemList(StringBuilder sb, int count,
 				Func<int, Tag> getTag, Func<int, string> getFormatted,
+				Func<int, bool> skip = null) =>
+			sb.Append(ItemList(count, getTag, getFormatted, skip));
+
+		// "name, amount; name, amount": the items of a recipe or a conversion.
+		private static string ItemList(int count, Func<int, Tag> getTag, Func<int, string> getFormatted,
 				Func<int, bool> skip = null) {
-			bool first = true;
+			var sb = new StringBuilder();
 			for (int i = 0; i < count; i++) {
 				if (skip != null && skip(i)) continue;
-				if (!first) sb.Append("; ");
-				first = false;
+				if (sb.Length > 0) sb.Append("; ");
 				sb.Append(getTag(i).ProperName());
 				sb.Append(", ");
 				sb.Append(getFormatted(i));
 			}
+			return sb.ToString();
 		}
 
 		/// <summary>
@@ -164,31 +169,22 @@ namespace OniAccess.Screens.Knowledge {
 			}
 
 			sb.Append(". ");
-			sb.Append((string)STRINGS.ONIACCESS.CODEX.REQUIRES);
-			sb.Append(' ');
-			AppendItemList(sb, recipe.ingredients.Length,
+			sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.REQUIRES_FMT, ItemList(recipe.ingredients.Length,
 				i => recipe.ingredients[i].material,
-				i => GameUtil.GetFormattedByTag(recipe.ingredients[i].material, recipe.ingredients[i].amount));
+				i => GameUtil.GetFormattedByTag(recipe.ingredients[i].material, recipe.ingredients[i].amount))));
 
 			sb.Append(". ");
-			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-			sb.Append(' ');
-			AppendItemList(sb, recipe.results.Length,
+			sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT, ItemList(recipe.results.Length,
 				i => recipe.results[i].material,
-				i => GameUtil.GetFormattedByTag(recipe.results[i].material, recipe.results[i].amount));
+				i => GameUtil.GetFormattedByTag(recipe.results[i].material, recipe.results[i].amount))));
 
 			if (fab != null) {
 				bool sameArticle = entryId != null && recipe.fabricators[0].Name.ToUpper() == entryId;
+				string time = GameUtil.GetFormattedTime(recipe.time);
 				sb.Append(". ");
-				if (!sameArticle && !useFabTitle) {
-					sb.Append((string)STRINGS.ONIACCESS.CODEX.MADE_IN);
-					sb.Append(' ');
-					sb.Append(fab.GetProperName());
-					sb.Append(", ");
-				}
-				sb.Append((string)STRINGS.ONIACCESS.CODEX.TIME);
-				sb.Append(' ');
-				sb.Append(GameUtil.GetFormattedTime(recipe.time));
+				sb.Append(!sameArticle && !useFabTitle
+					? string.Format(STRINGS.ONIACCESS.CODEX.MADE_IN_TIME_FMT, fab.GetProperName(), time)
+					: string.Format(STRINGS.ONIACCESS.CODEX.TIME_FMT, time));
 			}
 			return sb.ToString();
 		}
@@ -244,9 +240,8 @@ namespace OniAccess.Screens.Knowledge {
 
 			if (outs != null && outs.Length > 0) {
 				if (sb.Length > 0) sb.Append(". ");
-				sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-				sb.Append(' ');
-				AppendItemList(sb, outs.Length, i => outs[i].tag, i => UsageAmount(outs[i]), skip: i => outs[i].tag == Tag.Invalid);
+				sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT,
+					ItemList(outs.Length, i => outs[i].tag, i => UsageAmount(outs[i]), skip: i => outs[i].tag == Tag.Invalid)));
 			}
 
 			if (converterName != null && !IsConverterOfArticle(converter, entryId)) {
@@ -321,9 +316,7 @@ namespace OniAccess.Screens.Knowledge {
 						var result = ElementLoader.FindElementByHash(source.sublimateId);
 						if (result != null) {
 							sb.Append(". ");
-							sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-							sb.Append(' ');
-							sb.Append(result.name);
+							sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT, result.name));
 						}
 						break;
 					}
@@ -333,15 +326,10 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static void AppendTransitionResult(StringBuilder sb, Element primary, SimHashes secondaryHash) {
 			if (primary == null) return;
-			sb.Append(". ");
-			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-			sb.Append(' ');
-			sb.Append(primary.name);
 			var secondary = ElementLoader.FindElementByHash(secondaryHash);
-			if (secondary != null) {
-				sb.Append(", ");
-				sb.Append(secondary.name);
-			}
+			sb.Append(". ");
+			sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT,
+				secondary != null ? primary.name + ", " + secondary.name : primary.name));
 		}
 
 		// ---- configurable consumer recipe panel ----
@@ -420,35 +408,20 @@ namespace OniAccess.Screens.Knowledge {
 			bool byproductSpoken = false;
 			var groupedItems = new List<string>();
 			foreach (var (inputs, outputs) in groups) {
-				var sb = new StringBuilder();
-				sb.Append((string)STRINGS.ONIACCESS.CODEX.TAKES);
-				sb.Append(' ');
+				var taken = new List<string>();
+				foreach (var input in inputs)
+					taken.Add(input.Name + ", " + GameUtil.GetFormattedMass(input.MassConsumptionRate, GameUtil.TimeSlice.PerSecond));
 
-				bool first = true;
-				foreach (var input in inputs) {
-					if (!first) sb.Append(". ");
-					first = false;
-					sb.Append(input.Name);
-					sb.Append(", ");
-					sb.Append(GameUtil.GetFormattedMass(input.MassConsumptionRate, GameUtil.TimeSlice.PerSecond));
-				}
-
-				bool firstOutput = true;
+				var made = new List<string>();
 				foreach (var output in outputs) {
 					var element = ElementLoader.FindElementByHash(output.elementHash);
 					if (element == null) continue;
-					AppendOutputLead(sb, ref firstOutput);
-					sb.Append(element.tag.ProperName());
-					sb.Append(", ");
-					sb.Append(GameUtil.GetFormattedMass(output.massGenerationRate, GameUtil.TimeSlice.PerSecond));
-					sb.Append(", ");
-					if (output.useEntityTemperature)
-						sb.Append((string)STRINGS.ONIACCESS.CODEX.BUILDING_TEMPERATURE);
-					else if (output.minOutputTemperature > 0f)
-						sb.Append(string.Format(STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE,
-							GameUtil.GetFormattedTemperature(output.minOutputTemperature)));
-					else
-						sb.Append((string)STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE);
+					string temperature = output.useEntityTemperature ? (string)STRINGS.ONIACCESS.CODEX.BUILDING_TEMPERATURE
+						: output.minOutputTemperature > 0f ? string.Format(STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE,
+							GameUtil.GetFormattedTemperature(output.minOutputTemperature))
+						: (string)STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE;
+					made.Add(element.tag.ProperName() + ", "
+						+ GameUtil.GetFormattedMass(output.massGenerationRate, GameUtil.TimeSlice.PerSecond) + ", " + temperature);
 				}
 
 				// A byproduct (the Gleaner's Caviar) is another output of the conversion
@@ -457,31 +430,22 @@ namespace OniAccess.Screens.Knowledge {
 				if (byproduct != null && !byproductSpoken && byproduct.ByproductRate > 0f) {
 					foreach (var input in inputs) {
 						if (input.Tag != byproduct.ByproductAssociatedInputTag) continue;
-						AppendOutputLead(sb, ref firstOutput);
-						sb.Append(byproduct.ByproductTag.ProperName());
-						sb.Append(", ");
-						sb.Append(GameUtil.GetFormattedMass(byproduct.ByproductRate, GameUtil.TimeSlice.PerSecond));
-						sb.Append(", ");
-						sb.Append((string)STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE);
+						made.Add(byproduct.ByproductTag.ProperName() + ", "
+							+ GameUtil.GetFormattedMass(byproduct.ByproductRate, GameUtil.TimeSlice.PerSecond) + ", "
+							+ STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE);
 						byproductSpoken = true;
 						break;
 					}
 				}
-				groupedItems.Add(sb.ToString());
+				string line = string.Format(STRINGS.ONIACCESS.CODEX.TAKES_FMT, string.Join(". ", taken));
+				if (made.Count > 0) line += ". " + string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT, string.Join(". ", made));
+				groupedItems.Add(line);
 			}
 
 			return new ConverterSummary {
 				GroupedItems = groupedItems,
 				SuppressedRows = BuildSuppressedRows(buildingDef.BuildingComplete, converters),
 			};
-		}
-
-		private static void AppendOutputLead(StringBuilder sb, ref bool firstOutput) {
-			sb.Append(". ");
-			if (!firstOutput) return;
-			sb.Append((string)STRINGS.ONIACCESS.CODEX.PRODUCES);
-			sb.Append(' ');
-			firstOutput = false;
 		}
 
 		/// <summary>

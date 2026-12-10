@@ -277,7 +277,7 @@ namespace OniAccess.Screens.Knowledge {
 			}
 			if (header == null || names.Count < 2) return false;
 
-			string text = (string)STRINGS.ONIACCESS.CODEX.SUBENTRIES + ": " + string.Join(", ", names);
+			string text = string.Format(STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT, string.Join(", ", names));
 			lines.Add(new CodexLine {
 				Id = ControlId.Referenced(cc, key + "/entries"),
 				Text = text,
