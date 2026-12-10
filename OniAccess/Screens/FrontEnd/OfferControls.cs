@@ -119,9 +119,8 @@ namespace OniAccess.Screens.FrontEnd {
 	/// The title's edit button turns the name into its input field at the end
 	/// of the frame (<c>EditableTitleBar.PreToggleNameEditingRoutine</c>); the
 	/// random name button, which the game shows only while the name is being
-	/// edited, puts a new name in at once and opens the field again. The title
-	/// bar raises <c>OnStartedEditing</c> with the field shown, filled with the
-	/// name and holding the keyboard. Rename types there; when the edit ends,
+	/// edited, puts a new name in at once and opens the field again, filled
+	/// with the name and holding the keyboard. Rename types there; when the edit ends,
 	/// focus is back on the line it started from, which says the name. Shuffle
 	/// name ends the game's edit at once, keeping the new name, and says it.
 	/// </summary>
@@ -167,17 +166,44 @@ namespace OniAccess.Screens.FrontEnd {
 			Tts.Speak(CharacterReader.Name(c), SpeechKind.KeyAnswer);
 		}
 
-		// Run once when the title bar next starts an edit, if the screen still has the keyboard.
+		// What to do once the title bar has opened its name field: the edit
+		// button opens it at the end of the frame. Watched from the screen's
+		// update (Tick), not by a listener on the game's title bar.
+		private static EditableTitleBar _bar;
+		private static System.Action _then;
+		private static int _frames;
+		private const int MaxFrames = 10;
+
 		private static void WhenEditing(EditableTitleBar bar, Screen screen, System.Action then) {
-			System.Action started = null;
-			started = () => {
-				bar.OnStartedEditing -= started;
-				// The edit is a child of the screen that has the keyboard, and that
-				// has to be the screen the player renamed from.
-				if (ScreenManager.Current != screen) return;
+			_bar = bar;
+			_then = then;
+			_frames = 0;
+		}
+
+		/// <summary>From the duplicant selection screen's update, while it has the keyboard.</summary>
+		public static void Tick() {
+			if (_then == null) return;
+			if (_bar == null) { // the container went away
+				Reset();
+				return;
+			}
+			if (_bar.inputField.gameObject.activeInHierarchy) {
+				var then = _then;
+				Reset();
 				then();
-			};
-			bar.OnStartedEditing += started;
+				return;
+			}
+			if (++_frames < MaxFrames) return;
+			// The game ignores its edit button for a few frames after an edit ends
+			// (EditableTitleBar.PostOnEndEditRoutine).
+			Reset();
+			Press.Refused();
+			Log.Warn("The duplicant's name field did not open after its edit button was pressed");
+		}
+
+		public static void Reset() {
+			_bar = null;
+			_then = null;
 		}
 
 		private static void Begin(CharacterContainer c, Screen screen) {

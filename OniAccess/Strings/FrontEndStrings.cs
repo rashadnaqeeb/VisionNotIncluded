@@ -2,7 +2,10 @@ namespace STRINGS {
 	public partial class ONIACCESS {
 		// Colony setup / destination select screen
 		public partial class COLONY_SETUP {
-			public static LocString CLUSTER_SELECTOR_HINT = "left and right to switch, enter for details";
+			// On the cluster line. {0} = how many world traits the cluster's worlds have
+			public static LocString TRAIT_COUNT = "{0} World Traits";
+			// On the cluster line. {0} = how many planetoids besides the start world
+			public static LocString PLANETOID_COUNT = "{0} Planetoids";
 		}
 
 		// Panel/tab names announced when switching UI sections
@@ -12,7 +15,6 @@ namespace STRINGS {
 			public static LocString VICTORY_CONDITIONS = "Victory conditions";
 			public static LocString STATS = "Stats";
 			public static LocString BUTTONS = "Buttons";
-			public static LocString PLANETOIDS = "Planetoids";
 			public static LocString DLC = "DLC";
 			public static LocString NEWS = "News";
 			public static LocString NO_NEWS = "No news available";

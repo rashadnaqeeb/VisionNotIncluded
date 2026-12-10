@@ -116,7 +116,7 @@ namespace OniAccess.Screens.FrontEnd {
 				});
 			cluster.SearchText = () => ClusterReadout.Name(Belt(view));
 			cluster.OnActivate = () => PushChild(new DestinationInfoScreen(this));
-			b.AddItem(ClusterId, cluster.WithTooltip(() => STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT));
+			b.AddItem(ClusterId, cluster);
 
 			// The game rerolls the seed at once; the answer is the new traits.
 			var shuffle = b.Button(view.shuffleButton);

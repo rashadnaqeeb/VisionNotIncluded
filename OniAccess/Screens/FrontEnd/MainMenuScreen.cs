@@ -67,7 +67,7 @@ namespace OniAccess.Screens.FrontEnd {
 				foreach (var logo in made)
 					if (logo != view.logoDLC1 && logo.HasReference("icon") && logo.GetReference<UnityEngine.UI.Image>("icon").sprite == sprite) found = logo;
 				if (found != null) logos.Add(new KeyValuePair<string, HierarchyReferences>(pack.id, found));
-				else if (Warned.Add(pack.id)) Log.Warn("MainMenuScreen: no logo shows the pack " + pack.id + "; it is not listed");
+				else if (Warned.Add(pack.id)) Log.Error("MainMenuScreen: no logo shows the pack " + pack.id + "; it is not listed");
 			}
 			return logos;
 		}

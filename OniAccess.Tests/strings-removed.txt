@@ -12,3 +12,5 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT	named rebindable keys and was a navigation hint on an ordinary picker (review R2 5)
+STRINGS.ONIACCESS.PANELS.PLANETOIDS	glued after a number; replaced by COLONY_SETUP.PLANETOID_COUNT with {0} (review R2 17)

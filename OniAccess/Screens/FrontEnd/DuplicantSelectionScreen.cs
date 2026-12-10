@@ -47,6 +47,16 @@ namespace OniAccess.Screens.FrontEnd {
 			return null;
 		}
 
+		public override void OnUpdate() {
+			base.OnUpdate();
+			CharacterNaming.Tick();
+		}
+
+		public override void OnPop() {
+			base.OnPop();
+			CharacterNaming.Reset();
+		}
+
 		public override bool IsActive() {
 			var view = Live();
 			return view != null && view.isActiveAndEnabled;

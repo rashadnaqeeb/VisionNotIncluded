@@ -49,16 +49,4 @@ namespace OniAccess.Screens.FrontEnd {
 			b.Button(view.quitButton);
 		}
 	}
-
-	/// <summary>
-	/// The game's loading overlay, a modal screen with nothing to read, shown
-	/// for the frame or two before a save loads. Covered by a screen that says
-	/// and shows nothing, so the screen manager does not report it as a modal
-	/// screen the mod cannot read.
-	/// </summary>
-	public sealed class LoadingOverlayScreen: GameScreen<LoadingOverlay> {
-		public LoadingOverlayScreen(LoadingOverlay view) : base(view) { }
-
-		protected override void Build(GraphBuilder b, LoadingOverlay view) { }
-	}
 }
