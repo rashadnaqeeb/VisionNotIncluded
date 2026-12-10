@@ -19,7 +19,7 @@ namespace OniAccess.Map.Cursor {
 	/// rows, so the mod shows them as a list and clicks the row the player
 	/// picks.
 	/// </summary>
-	internal static class WorldList {
+	public static class WorldList {
 		/// <summary>Whether the player has the list open. The mod's own state:
 		/// nothing in the game says so.</summary>
 		internal static bool IsOpen { get; private set; }
@@ -33,13 +33,30 @@ namespace OniAccess.Map.Cursor {
 		internal static void RegisterScreens() => ScreenManager.Register(new WorldListScreen());
 
 		private static void Open() {
-			// The base game has one world and destroys its world selector.
-			if (!DlcManager.FeatureClusterSpaceEnabled() || Rows().Count < 2) {
+			// The base game has one world and destroys its world selector. In
+			// Spaced Out the list opens with one world too: its row is where the
+			// start world's opinion and status are read.
+			if (!DlcManager.FeatureClusterSpaceEnabled()) {
 				MapInput.Refuse(STRINGS.ONIACCESS.WORLD_SELECTOR.ONLY_WORLD);
 				return;
 			}
 			IsOpen = true;
 			MapInput.PlaySound("HUD_Click_Open");
+		}
+
+		/// <summary>
+		/// Show another world, as the player does by clicking its row in the game's
+		/// world selector: a real click on that row, so the game's own refusal of
+		/// an undiscovered world and its sounds come along. The cursor lands as it
+		/// does on any switch, and its readout on the new world, which comes when
+		/// the game has switched, answers the key: the screen being closed for it
+		/// does not let the map say its name in the wait. The world already shown
+		/// switches nothing.
+		/// </summary>
+		public static void SwitchTo(int worldId) {
+			if (worldId != ClusterManager.Instance.activeWorldId) ScreenManager.PromiseAnswer();
+			if (!Press.Click(WorldSelector.Instance.worldRows[worldId]))
+				Log.Error("The game's world selector row for world " + worldId + " could not be clicked: the world selector is not showing it");
 		}
 
 		internal static void Close() {
@@ -92,7 +109,7 @@ namespace OniAccess.Map.Cursor {
 			foreach (var pair in WorldList.Rows()) {
 				int worldId = pair.Key;
 				var row = pair.Value;
-				var node = GraphNodes.Button(() => Line(worldId), () => Pick(worldId, row));
+				var node = GraphNodes.Button(() => Line(worldId), () => Pick(worldId));
 				// Type-ahead finds a world by its name, not by "active" or its type.
 				node.SearchText = () => Name(worldId);
 				b.AddItem(ControlNodes.Id(row), node);
@@ -101,14 +118,8 @@ namespace OniAccess.Map.Cursor {
 
 		// A real click on the game's row: its own sound, and the game's
 		// OnWorldRowClicked, which refuses a world that is not discovered.
-		private static void Pick(int worldId, MultiToggle row) {
-			// The answer to this Enter is the cursor's readout on the new world,
-			// which comes when the game has switched, up to a few seconds on:
-			// the map does not say its name in the wait. The world already
-			// shown switches nothing and has no answer to wait for.
-			if (worldId != ClusterManager.Instance.activeWorldId) ScreenManager.PromiseAnswer();
-			if (!Press.Click(row))
-				Log.Error("The world list could not click the game's row for world " + worldId + ": the world selector is not showing it");
+		private static void Pick(int worldId) {
+			WorldList.SwitchTo(worldId);
 			WorldList.Close();
 		}
 
