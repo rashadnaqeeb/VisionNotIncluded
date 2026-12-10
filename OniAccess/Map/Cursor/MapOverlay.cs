@@ -25,6 +25,9 @@ namespace OniAccess.Map.Cursor {
 		// The last overlay the player was told about: a menu overlay, or none.
 		private static HashedString _told;
 		private static int _queueFrames;
+		// An overlay change to speak from the next frame on, or null, and the frame it came in.
+		private static string _due;
+		private static int _dueFrame;
 
 		/// <summary>The active overlay's spoken name.</summary>
 		public static string Name(HashedString overlay) => OverlayProfiles.For(overlay).Name;
@@ -42,6 +45,7 @@ namespace OniAccess.Map.Cursor {
 
 		/// <summary>Every frame of a loaded game: listen to the live overlay screen.</summary>
 		internal static void Tick() {
+			SpeakDue();
 			if (_queueFrames > 0) _queueFrames--;
 			var screen = OverlayScreen.Instance;
 			if (ReferenceEquals(screen, _screen)) return;
@@ -58,7 +62,18 @@ namespace OniAccess.Map.Cursor {
 			// A timelapse screenshot turns the overlay off and on again by itself.
 			if (Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot) return;
 			if (!Tell(ref _told, mode, IsChoosable(mode))) return;
-			string name = Name(mode);
+			// Said on the next frame, after everything the key's frame said: the
+			// game's switch to the select tool changes the overlay before the
+			// tool's mode notices the tool has ended and says "canceled", and the
+			// mode then asks for this line to queue behind its own.
+			_due = Name(mode);
+			_dueFrame = UnityEngine.Time.frameCount;
+		}
+
+		private static void SpeakDue() {
+			if (_due == null || UnityEngine.Time.frameCount == _dueFrame) return;
+			string name = _due;
+			_due = null;
 			if (_queueFrames > 0) {
 				_queueFrames = 0;
 				EventDispatcher.Raise(Changed, name);
@@ -105,6 +120,7 @@ namespace OniAccess.Map.Cursor {
 		internal static void Reset() {
 			Unsubscribe();
 			_queueFrames = 0;
+			_due = null;
 			Changed = null;
 		}
 	}
