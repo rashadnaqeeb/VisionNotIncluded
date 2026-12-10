@@ -141,7 +141,7 @@ namespace OniAccess.Tests {
 			Wait(2);
 			Assert.Empty(_spoken);
 			_settling = false;
-			Wait(1);
+			Wait(2);
 			EventTestKit.AssertLines(_spoken, "Stress x2");
 		}
 
@@ -154,8 +154,13 @@ namespace OniAccess.Tests {
 			Add("Lacks resources");
 			Wait(1);
 			_settling = false;
-			Wait(1);
-			EventTestKit.AssertLines(_spoken, "Lacks resources x3");
+			// Once the game runs it goes on adding them, a little apart.
+			Wait(0.5);
+			Add("Lacks resources");
+			Wait(0.5);
+			Add("Lacks resources");
+			Wait(2);
+			EventTestKit.AssertLines(_spoken, "Lacks resources x5");
 		}
 
 		[Fact]
