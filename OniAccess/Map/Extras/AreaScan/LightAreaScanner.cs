@@ -1,28 +1,25 @@
-using System;
 using System.Collections.Generic;
+using OniAccess.Map.Cursor;
 
-namespace OniAccess.Handlers.Tiles.AreaScan {
-	public class LightAreaScanner: IAreaScanner {
-		public string Scan(int[] cells, int totalCells, int unexploredCount) {
-			try {
-				var tokens = new List<string>();
-				AreaScanUtil.AddUnexploredToken(tokens, totalCells, unexploredCount);
+namespace OniAccess.Map.Extras.AreaScan {
+	/// <summary>Area scan for the Light overlay: the integer mean lux.</summary>
+	internal static class LightAreaScanner {
+		internal static string Scan(CursorArea area) {
+			var tokens = new List<string>();
+			AreaScanUtil.AddUnexploredToken(tokens, area);
 
-				if (cells.Length == 0) return string.Join(", ", tokens);
+			var cells = area.Cells;
+			if (cells.Count == 0) return string.Join(", ", tokens);
 
-				long sum = 0;
-				for (int i = 0; i < cells.Length; i++)
-					sum += Grid.LightIntensity[cells[i]];
-				int avg = (int)(sum / cells.Length);
+			long sum = 0;
+			for (int i = 0; i < cells.Count; i++)
+				sum += Grid.LightIntensity[cells[i]];
+			int avg = (int)(sum / cells.Count);
 
-				tokens.Add(string.Format(
-					STRINGS.ONIACCESS.BIG_CURSOR.AVG_LUX,
-					GameUtil.GetFormattedLux(avg)));
-				return string.Join(", ", tokens);
-			} catch (Exception ex) {
-				Util.Log.Error($"LightAreaScanner.Scan: {ex}");
-				return (string)STRINGS.ONIACCESS.BIG_CURSOR.SCAN_ERROR;
-			}
+			tokens.Add(string.Format(
+				STRINGS.ONIACCESS.BIG_CURSOR.AVG_LUX,
+				GameUtil.GetFormattedLux(avg)));
+			return string.Join(", ", tokens);
 		}
 	}
 }

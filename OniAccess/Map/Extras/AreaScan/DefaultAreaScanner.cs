@@ -1,28 +1,25 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using OniAccess.Handlers.Tiles.Scanner.Routing;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor;
 
-namespace OniAccess.Handlers.Tiles.AreaScan {
+namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
-	/// Area scan for the default overlay and utility overlays.
+	/// Area scan for the default overlay and every overlay without its own.
 	/// Reports: unexplored %, solid/liquid/gas/vacuum breakdown,
 	/// building count by type, dupe count, critter count,
 	/// pending order count by type.
 	/// </summary>
-	public class DefaultAreaScanner: IAreaScanner {
-		public string Scan(int[] cells, int totalCells, int unexploredCount) {
-			try {
-				return ScanCore(cells, totalCells, unexploredCount);
-			} catch (Exception ex) {
-				Util.Log.Error($"DefaultAreaScanner.Scan: {ex}");
-				return (string)STRINGS.ONIACCESS.BIG_CURSOR.SCAN_ERROR;
-			}
-		}
+	internal static class DefaultAreaScanner {
+		// The orders the scan counts, in the order a cell's orders are first met.
+		private static readonly OrderKind[] CountedOrders = {
+			OrderKind.Dig, OrderKind.Mop, OrderKind.Build, OrderKind.Deconstruct,
+			OrderKind.Harvest, OrderKind.Uproot, OrderKind.Sweep,
+		};
 
-		private static string ScanCore(int[] cells, int totalCells, int unexploredCount) {
+		internal static string Scan(CursorArea area) {
 			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, totalCells, unexploredCount);
+			AreaScanUtil.AddUnexploredToken(tokens, area);
 
 			int solid = 0, liquid = 0, gas = 0, vacuum = 0;
 			var buildings = new Dictionary<string, int>();
@@ -30,9 +27,11 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 			int dupeCount = 0;
 			int critterCount = 0;
 			var orders = new Dictionary<string, int>();
-			var seenOrderBuildings = new HashSet<UnityEngine.GameObject>();
+			var seenOrders = new HashSet<(OrderKind, UnityEngine.GameObject)>();
+			var hits = new List<OrderHit>();
 
-			for (int i = 0; i < cells.Length; i++) {
+			var cells = area.Cells;
+			for (int i = 0; i < cells.Count; i++) {
 				int cell = cells[i];
 				var element = Grid.Element[cell];
 				if (element.IsSolid)
@@ -44,19 +43,16 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 				else if (element.IsVacuum)
 					vacuum++;
 
-				CountBuilding(cell, buildings, seenBuildings);
+				CountBuildingOnLayer(cell, ObjectLayer.Building, buildings, seenBuildings);
+				CountBuildingOnLayer(cell, ObjectLayer.AttachableBuilding, buildings, seenBuildings);
 				CountEntities(cell, ref dupeCount, ref critterCount);
-				CountOrders(cell, orders, seenOrderBuildings);
+				CountOrders(cell, hits, orders, seenOrders);
 			}
 
-			AddStatePercent(tokens, (string)STRINGS.ONIACCESS.BIG_CURSOR.SOLID,
-				solid, totalCells);
-			AddStatePercent(tokens, (string)STRINGS.ONIACCESS.BIG_CURSOR.LIQUID,
-				liquid, totalCells);
-			AddStatePercent(tokens, (string)STRINGS.ONIACCESS.BIG_CURSOR.GAS,
-				gas, totalCells);
-			AddStatePercent(tokens, (string)STRINGS.ONIACCESS.BIG_CURSOR.VACUUM,
-				vacuum, totalCells);
+			AddStatePercent(tokens, STRINGS.ONIACCESS.BIG_CURSOR.SOLID, solid, area.TotalCells);
+			AddStatePercent(tokens, STRINGS.ONIACCESS.BIG_CURSOR.LIQUID, liquid, area.TotalCells);
+			AddStatePercent(tokens, STRINGS.ONIACCESS.BIG_CURSOR.GAS, gas, area.TotalCells);
+			AddStatePercent(tokens, STRINGS.ONIACCESS.BIG_CURSOR.VACUUM, vacuum, area.TotalCells);
 
 			foreach (var kv in buildings.OrderByDescending(kv => kv.Value))
 				tokens.Add(string.Format(
@@ -89,18 +85,13 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 		private static void AddStatePercent(List<string> tokens, string label,
 				int count, int total) {
 			if (count == 0) return;
-			int pct = (int)Math.Round(100.0 * count / total);
-			if (pct == 0) pct = 1;
 			tokens.Add(string.Format(
-				STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_PCT, label, pct));
+				STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_PCT, label, AreaScanUtil.Percent(count, total)));
 		}
 
-		private static void CountBuilding(int cell, Dictionary<string, int> buildings,
-				HashSet<UnityEngine.GameObject> seen) {
-			CountBuildingOnLayer(cell, ObjectLayer.Building, buildings, seen);
-			CountBuildingOnLayer(cell, ObjectLayer.AttachableBuilding, buildings, seen);
-		}
-
+		// Each building is counted once however many cells it covers. Plants
+		// are left to the Crops scan, and buried objects not yet uncovered
+		// (a buried geyser) are not counted.
 		private static void CountBuildingOnLayer(int cell, ObjectLayer layer,
 				Dictionary<string, int> buildings, HashSet<UnityEngine.GameObject> seen) {
 			var go = Grid.Objects[cell, (int)layer];
@@ -117,7 +108,9 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 				buildings[name] = 1;
 		}
 
-		internal static string GetBuildingName(UnityEngine.GameObject go) {
+		// A building under construction counts under the same name as a
+		// finished one. Other objects on the building layers are not buildings.
+		private static string GetBuildingName(UnityEngine.GameObject go) {
 			var bc = go.GetComponent<BuildingComplete>();
 			if (bc != null) return bc.Def.Name;
 			var buc = go.GetComponent<BuildingUnderConstruction>();
@@ -125,6 +118,8 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 			return null;
 		}
 
+		// The Minion layer holds one object per cell, so two duplicants on one
+		// cell count as one.
 		private static void CountEntities(int cell, ref int dupeCount,
 				ref int critterCount) {
 			if (Grid.Objects[cell, (int)ObjectLayer.Minion] != null)
@@ -132,76 +127,44 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 
 			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
 			if (go == null) return;
-			var pickupable = go.GetComponent<Pickupable>();
-			if (pickupable == null) return;
-			for (var item = pickupable.objectLayerListItem;
+			for (var item = go.GetComponent<Pickupable>().objectLayerListItem;
 				item != null; item = item.nextItem) {
 				if (item.gameObject.GetComponent<CreatureBrain>() != null)
 					critterCount++;
 			}
 		}
 
-		private static void CountOrders(int cell, Dictionary<string, int> orders,
-				HashSet<UnityEngine.GameObject> seen) {
-			if (Grid.Objects[cell, (int)ObjectLayer.DigPlacer] != null)
-				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.DIG.TOOLNAME"));
-			if (Grid.Objects[cell, (int)ObjectLayer.MopPlacer] != null)
-				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.MOP.TOOLNAME"));
-
-			// Build and deconstruct orders sit on whichever object layer the
-			// building occupies. Pipes, wires, conduit bridges, and logic wires
-			// each have their own layer, so checking only the Building layers
-			// would miss them. OrderRouter scans every building layer and returns
-			// the order's GameObject, deduped here so a multi-cell building or a
-			// two-cell bridge counts once, not once per occupied cell.
-			var buildGo = OrderRouter.GetSameTypeOrderObject(cell, "Build");
-			if (buildGo != null && seen.Add(buildGo))
-				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.BUILD.TOOLNAME"));
-
-			var deconGo = OrderRouter.GetSameTypeOrderObject(cell, "Deconstruct");
-			if (deconGo != null && seen.Add(deconGo))
-				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.DECONSTRUCT.TOOLNAME"));
-
-			CountPlantOrders(cell, ObjectLayer.Building, orders, seen);
-			CountPlantOrders(cell, ObjectLayer.AttachableBuilding, orders, seen);
-			CountSweepOrder(cell, orders);
-		}
-
-		private static void CountPlantOrders(int cell, ObjectLayer layer,
-				Dictionary<string, int> orders, HashSet<UnityEngine.GameObject> seen) {
-			var go = Grid.Objects[cell, (int)layer];
-			if (go == null || !seen.Add(go)) return;
-			var harvest = go.GetComponent<HarvestDesignatable>();
-			if (harvest != null && harvest.MarkedForHarvest)
-				Increment(orders,
-					Strings.Get("STRINGS.UI.TOOLS.HARVEST.TOOLNAME"));
-			var uproot = go.GetComponent<Uprootable>();
-			if (uproot != null && uproot.IsMarkedForUproot)
-				Increment(orders,
-					Strings.Get("STRINGS.UI.TOOLS.UPROOT.TOOLNAME"));
-		}
-
-		private static void CountSweepOrder(int cell, Dictionary<string, int> orders) {
-			var pickGo = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-			if (pickGo == null) return;
-			var pickupable = pickGo.GetComponent<Pickupable>();
-			if (pickupable == null) return;
-			for (var item = pickupable.objectLayerListItem;
-				item != null; item = item.nextItem) {
-				var clearable = item.gameObject.GetComponent<Clearable>();
-				if (clearable != null && clearable.HasTag(GameTags.Garbage)) {
-					Increment(orders,
-						Strings.Get("STRINGS.UI.TOOLS.MARKFORSTORAGE.TOOLNAME"));
-					break;
+		// Each order object is counted once, so a multi-cell building or a
+		// two-cell bridge is one order, not one per occupied cell.
+		private static void CountOrders(int cell, List<OrderHit> hits,
+				Dictionary<string, int> orders, HashSet<(OrderKind, UnityEngine.GameObject)> seen) {
+			for (int k = 0; k < CountedOrders.Length; k++) {
+				hits.Clear();
+				Orders.Collect(cell, CountedOrders[k], hits);
+				for (int h = 0; h < hits.Count; h++) {
+					if (!seen.Add((CountedOrders[k], hits[h].Target))) continue;
+					string label = OrderName(CountedOrders[k]);
+					if (orders.ContainsKey(label))
+						orders[label]++;
+					else
+						orders[label] = 1;
 				}
 			}
 		}
 
-		private static void Increment(Dictionary<string, int> dict, string key) {
-			if (dict.ContainsKey(key))
-				dict[key]++;
-			else
-				dict[key] = 1;
+		// The game's tool names. Uproot has no tool of its own; it is the
+		// game's user menu action.
+		private static string OrderName(OrderKind kind) {
+			switch (kind) {
+				case OrderKind.Dig: return STRINGS.UI.TOOLS.DIG.TOOLNAME;
+				case OrderKind.Mop: return STRINGS.UI.TOOLS.MOP.TOOLNAME;
+				case OrderKind.Build: return STRINGS.UI.TOOLS.BUILD.TOOLNAME;
+				case OrderKind.Deconstruct: return STRINGS.UI.TOOLS.DECONSTRUCT.TOOLNAME;
+				case OrderKind.Harvest: return STRINGS.UI.TOOLS.HARVEST.TOOLNAME;
+				case OrderKind.Uproot: return STRINGS.UI.USERMENUACTIONS.UPROOT.NAME;
+				case OrderKind.Sweep: return STRINGS.UI.TOOLS.MARKFORSTORAGE.TOOLNAME;
+				default: throw new System.ArgumentOutOfRangeException(nameof(kind), kind, null);
+			}
 		}
 	}
 }
