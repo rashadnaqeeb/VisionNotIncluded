@@ -64,6 +64,7 @@ namespace OniAccess.Map.Scanner.Core {
 		private readonly IScanHost _host;
 		private readonly List<IScanSource> _sources = new List<IScanSource>();
 		private readonly List<ScanEntry> _entries = new List<ScanEntry>();
+		private readonly List<string> _categoryKeys = new List<string>();
 		private readonly SnapBuilder _builder = new SnapBuilder();
 
 		// Where the player is. The keys find it again in a rebuilt list; the
@@ -159,12 +160,11 @@ namespace OniAccess.Map.Scanner.Core {
 			_hasOrigin = true;
 		}
 
-		private List<string> CategoryKeys(Dictionary<string, ScanCustomDef> custom) {
-			var keys = new List<string>();
-			foreach (var def in _host.CustomCategories()) {
-				custom[def.Key] = def;
-				keys.Add(def.Key);
-			}
+		// The categories in spoken order: the player's own, then the taxonomy's.
+		private List<string> CategoryKeys() {
+			var keys = _categoryKeys;
+			keys.Clear();
+			foreach (var def in _host.CustomCategories()) keys.Add(def.Key);
 			foreach (var def in _taxonomy.Categories) keys.Add(def.Key);
 			return keys;
 		}
@@ -380,8 +380,7 @@ namespace OniAccess.Map.Scanner.Core {
 		// player has chosen any. Its name is said first, since the player did not.
 		private SnapCategory EnsureCategory(ScanAnswer answer) {
 			if (_category != null) return null;
-			var custom = new Dictionary<string, ScanCustomDef>();
-			var keys = CategoryKeys(custom);
+			var keys = CategoryKeys();
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, -1, 1, i => {
 				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false, narrow: false);
@@ -417,8 +416,7 @@ namespace OniAccess.Map.Scanner.Core {
 				_preSearchCategory = null;
 			}
 			ResortFromCursor();
-			var custom = new Dictionary<string, ScanCustomDef>();
-			var keys = CategoryKeys(custom);
+			var keys = CategoryKeys();
 			int start = _category != null ? keys.IndexOf(_category) : -1;
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, start, direction, i => {
