@@ -19,6 +19,12 @@ namespace OniAccess.Screens.FrontEnd {
 		public static void RegisterScreens() {
 			ScreenManager.RegisterGame<MainMenu>(view => new MainMenuScreen(view));
 			ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
+			ScreenManager.RegisterGame<VideoScreen>(view => new VideoPlayerScreen(view));
+			ScreenManager.RegisterGame<WattsonMessage>(view => new WelcomeMessageScreen(view));
+			ScreenManager.RegisterGame<StoryMessageScreen>(view => new StoryMessagePopupScreen(view));
+			ScreenManager.RegisterGame<EventInfoScreen>(view => new EventPopupScreen(view));
+			ScreenManager.RegisterGame<MessageDialogFrame>(view => new MessageDialogScreen(view));
+			ScreenManager.Register(new CrashDialogScreen());
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
@@ -29,6 +35,8 @@ namespace OniAccess.Screens.FrontEnd {
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() { }
+		public static void Dispose() {
+			CrashDialogScreen.Dialog = null;
+		}
 	}
 }
