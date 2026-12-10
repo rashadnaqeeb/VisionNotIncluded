@@ -12,8 +12,6 @@ namespace STRINGS {
 			public static LocString LOCKED = "locked";
 			public static LocString COMPLETED = "completed";
 			public static LocString ACTIVE = "active";
-			// After a tech's state while it is in the research queue: "available, queued"
-			public static LocString IN_QUEUE = "queued";
 			// {0} = comma-joined prerequisite names (research techs or skills)
 			public static LocString NEEDS_FMT = "needs {0}";
 			// {0} = comma-joined names of buildings/items unlocked
@@ -26,7 +24,8 @@ namespace STRINGS {
 			public static LocString QUEUED = "{0} queued";
 			// {0} = tech name
 			public static LocString CANCELED = "{0} canceled";
-			public static LocString QUEUE_CLEARED = "queue cleared";
+			// {0} = tech name; the game's cancel clears the whole queue
+			public static LocString CANCELED_QUEUE_CLEARED = "{0} canceled, queue cleared";
 			public static LocString QUEUE_EMPTY = "no research queued";
 			public static LocString NO_BANKED_POINTS = "no banked research points";
 			public static LocString DEAD_END = "no further techs";
@@ -42,6 +41,8 @@ namespace STRINGS {
 			public static LocString CANCEL_HELP = "Cancel selected research";
 			// {0} = current points (float), {1} = required points (float), {2} = research type name
 			public static LocString PROGRESS_ENTRY = "{0} of {1} {2}";
+			// {0} = research points (whole number), {1} = research type name: "15 Novice Research"
+			public static LocString POINTS_ENTRY = "{0} {1}";
 			// Tree grid. {0} = tier number (int); techs of tier 1 need no other tech
 			public static LocString TIER_FMT = "Tier {0}";
 			// {0} = comma-joined names of the techs or skills this one leads to
@@ -145,14 +146,14 @@ namespace STRINGS {
 			public static LocString NO_ARTICLE = "no article selected";
 			// Announced for codex entries that haven't been unlocked yet
 			public static LocString LOCKED_CONTENT = "locked content";
-			// Recipe input label, spoken before ingredient list (e.g. "requires 100 kg Dirt")
-			public static LocString REQUIRES = "requires";
-			// Recipe output label, spoken before result list (e.g. "produces 100 kg Fertilizer")
-			public static LocString PRODUCES = "produces";
-			// Recipe crafting duration label, spoken before a formatted time value (e.g. "time: 30 s")
-			public static LocString TIME = "time:";
-			// Prefix before the fabricator building name for a recipe (e.g. "made in Rock Crusher")
-			public static LocString MADE_IN = "made in";
+			// {0} = a recipe's ingredients, "name, amount" joined by "; " (e.g. "requires Dirt, 75 kg; Water, 75 kg")
+			public static LocString REQUIRES_FMT = "requires {0}";
+			// {0} = what a recipe or a conversion makes, "name, amount" (e.g. "produces Mush Bar, 800 kcal")
+			public static LocString PRODUCES_FMT = "produces {0}";
+			// {0} = a recipe's duration (e.g. "time: 40s")
+			public static LocString TIME_FMT = "time: {0}";
+			// {0} = the fabricator, {1} = a recipe's duration (e.g. "made in Rock Crusher, time: 40s")
+			public static LocString MADE_IN_TIME_FMT = "made in {0}, time: {1}";
 			// {0} = number of hyperlinks in the article (int)
 			public static LocString LINK_MENU = "{0} links";
 			// Help entries
@@ -160,12 +161,11 @@ namespace STRINGS {
 			public static LocString NO_BACK = "nothing to go back to";
 			public static LocString NO_FORWARD = "nothing to go forward to";
 			public static LocString HISTORY_FORWARD_HELP = "Go forward";
-			// Label for the sub-entries line. Followed by a comma-separated list of entry names.
-			// Example: "entries: Sweetle, Grubgrub"
-			public static LocString SUBENTRIES = "entries";
-			// Spoken before the input element in a grouped converter line.
-			// Full example: "takes Salt Water, 5 kg/s. produces Water, 4.65 kg/s, input temperature"
-			public static LocString TAKES = "takes";
+			// {0} = comma-separated names of an article's sub-entries (e.g. "entries: Sweetle, Grubgrub")
+			public static LocString SUBENTRIES_FMT = "entries: {0}";
+			// {0} = a converter's inputs, "name, rate" (e.g. "takes Salt Water, 5 kg/s").
+			// Full line: "takes Salt Water, 5 kg/s. produces Water, 4.65 kg/s, input temperature"
+			public static LocString TAKES_FMT = "takes {0}";
 			// Output temperature mode: element is emitted at the same temperature as the input
 			// Example: "produces Water, 4.65 kg/s, input temperature"
 			public static LocString INPUT_TEMPERATURE = "input temperature";

@@ -12,8 +12,30 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.CODEX.MADE_IN	made one sentence with the recipe time: CODEX.MADE_IN_TIME_FMT
+STRINGS.ONIACCESS.CODEX.PRODUCES	a word glued before a list; now the whole phrase CODEX.PRODUCES_FMT
+STRINGS.ONIACCESS.CODEX.REQUIRES	a word glued before a list; now the whole phrase CODEX.REQUIRES_FMT
+STRINGS.ONIACCESS.CODEX.SUBENTRIES	a word glued before a list; now the whole phrase CODEX.SUBENTRIES_FMT
+STRINGS.ONIACCESS.CODEX.TAKES	a word glued before a list; now the whole phrase CODEX.TAKES_FMT
+STRINGS.ONIACCESS.CODEX.TIME	a word glued before the time; now the whole phrase CODEX.TIME_FMT
+STRINGS.ONIACCESS.RESEARCH.QUEUE_CLEARED	glued after the cancel line; now one sentence, RESEARCH.CANCELED_QUEUE_CLEARED
 STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE	A word glued to a number; now COLONY_STATS.LAST_CYCLE_VALUE, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.COLONY_STATS.PEAK	A word glued to a number; now COLONY_STATS.PEAK_VALUE, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.RESOURCES.RESERVED	A word glued to an amount; now RESOURCES.RESERVED_AMOUNT, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.RESOURCES.AVAILABLE	A word glued to an amount; now RESOURCES.AVAILABLE_AMOUNT, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.RESOURCES.OVERDRAWN	A word glued to an amount; now RESOURCES.OVERDRAWN_AMOUNT, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT	named rebindable keys and was a navigation hint on an ordinary picker (review R2 5)
+STRINGS.ONIACCESS.PANELS.PLANETOIDS	glued after a number; replaced by COLONY_SETUP.PLANETOID_COUNT with {0} (review R2 17)
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT	the build info panel reads the game's own room category rows
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER	the build info panel reads the game's own panel text
+STRINGS.ONIACCESS.BUILD_MENU.EFFECTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS	the build info panel reads the game's own descriptor rows
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT	the material slots are read by the shared material picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT	the blueprint is read by the shared blueprint picker
+STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT	the blueprint is read by the shared blueprint picker

@@ -64,6 +64,12 @@ These apply to mod-authored text only. Users are experienced screen reader users
 - Put the distinguishing word first: "anchored cursor" and "unanchored cursor", not "cursor anchored".
 - No em dash. Screen readers say "dash".
 
+### Nothing is withheld from speech
+
+The owner's rule: deduping is almost always the wrong choice. Do not skip a line because it equals the last one, do not put a repeat window, cooldown or cap on what is spoken, and do not collapse several events into one. If a duplicant delivers five loads, the player hears five. A limit loses information, and it can leave a wrong picture: a status gained, ended and gained again inside a repeat window is heard as ended.
+
+An exception needs a very good reason, such as a repeat that would itself mislead, stated in a comment at the place and recorded in `docs/rewrite-inventory/rulings.md`. Merging identical lines that arrive together into one line with a count ("x5") is allowed: the player still hears how many. What 1.8.2 already did stays until the owner says otherwise.
+
 ### Hotkeys
 
 The game's hotkeys can be rebound by the player; never name them as fixed letters. Every overwrite of a game hotkey is a deliberate decision, documented with what the original did. See `docs/hotkey-reference.md`.
