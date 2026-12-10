@@ -718,7 +718,7 @@ namespace OniAccess.UI {
 		private bool Answered(GraphNode node, string text, SpeechKind kind = SpeechKind.KeyAnswer) {
 			if (string.IsNullOrEmpty(text)) return false;
 			var line = new StringBuilder(text);
-			var also = node != null ? _live.Poll(node, Navigation.Now()) : null;
+			var also = node != null ? _live.Poll(node, Navigation.Now(), answered: true) : null;
 			if (also != null)
 				foreach (string part in also)
 					if (!GraphAnnouncer.Says(text, part) && !Extends(part, text)) line.Append(GraphAnnouncer.Joint(line)).Append(part);
