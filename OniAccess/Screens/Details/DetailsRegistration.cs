@@ -31,6 +31,7 @@ namespace OniAccess.Screens.Details {
 			// not act while the details screen owns the keyboard.
 			InputManager.Register("details.copy_settings", () => STRINGS.ONIACCESS.HELP.COPY_SETTINGS, Keys,
 				() => EntityDetailsScreen.Instance.CopySettings()).AddBinding(KeyCode.Backslash);
+			RecipeQueueScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
