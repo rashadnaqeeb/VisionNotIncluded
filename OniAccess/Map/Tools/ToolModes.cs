@@ -237,7 +237,11 @@ namespace OniAccess.Map.Tools {
 	/// what it says comes before what the same key goes on to open.</summary>
 	[HarmonyLib.HarmonyPatch(typeof(PlayerController), nameof(PlayerController.ActivateTool))]
 	internal static class PlayerController_ActivateTool_Patch {
-		private static void Postfix() => ToolModes.Sync();
+		private static void Postfix() {
+			// With the mod off or the crash dialog up, nothing of the mod acts.
+			if (ModToggle.StandsAside) return;
+			ToolModes.Sync();
+		}
 	}
 
 	/// <summary>The sounds the tool modes play that the game plays for a mouse.</summary>

@@ -114,7 +114,9 @@ namespace OniAccess.GameHelpers {
 		///
 		/// One hit per carrying object, except sweep, of which only the first
 		/// marked item on the cell is reported (a pile is one order to the
-		/// player). The caller clears the list.
+		/// player). Every build, replace and deconstruct order on the cell is
+		/// reported: a building, a pipe and a wire can each carry one. The
+		/// caller clears the list.
 		/// </summary>
 		public static void Collect(int cell, List<OrderHit> into) {
 			for (int i = 0; i < All.Count; i++) Collect(cell, All[i].Kind, into);
@@ -124,13 +126,13 @@ namespace OniAccess.GameHelpers {
 		public static void Collect(int cell, OrderKind kind, List<OrderHit> into) {
 			switch (kind) {
 				case OrderKind.Build:
-					AddFirst(Build, FindConstructable(cell, BuildingLayers), into);
+					AddEach(Build, cell, BuildingLayers, go => go.GetComponent<Constructable>() != null, into);
 					break;
 				case OrderKind.Replace:
-					AddFirst(Replace, FindConstructable(cell, ReplacementLayers), into);
+					AddEach(Replace, cell, ReplacementLayers, go => go.GetComponent<Constructable>() != null, into);
 					break;
 				case OrderKind.Deconstruct:
-					AddFirst(Deconstruct, FindMarkedForDeconstruction(cell), into);
+					AddEach(Deconstruct, cell, BuildingLayers, IsMarkedForDeconstruction, into);
 					break;
 				case OrderKind.Dig: {
 					var go = Grid.Objects[cell, (int)ObjectLayer.DigPlacer];
@@ -204,8 +206,17 @@ namespace OniAccess.GameHelpers {
 		// One list for the single-kind lookups, which run for every cell of a scan.
 		private static readonly List<OrderHit> _scratch = new List<OrderHit>();
 
-		private static void AddFirst(OrderType type, GameObject go, List<OrderHit> into) {
-			if (go != null) into.Add(new OrderHit(type, go));
+		// One hit for each object on the layers that carries the order; an
+		// object on two of the layers (a bridge) is one hit.
+		private static void AddEach(OrderType type, int cell, IReadOnlyList<int> layers, System.Func<GameObject, bool> carries, List<OrderHit> into) {
+			int first = into.Count;
+			for (int i = 0; i < layers.Count; i++) {
+				var go = Grid.Objects[cell, layers[i]];
+				if (go == null || !carries(go)) continue;
+				bool seen = false;
+				for (int j = first; j < into.Count && !seen; j++) seen = into[j].Target == go;
+				if (!seen) into.Add(new OrderHit(type, go));
+			}
 		}
 
 		private static ObjectLayerListItem FirstPickupable(int cell) {
@@ -215,22 +226,14 @@ namespace OniAccess.GameHelpers {
 			return pickupable != null ? pickupable.objectLayerListItem : null;
 		}
 
-		private static GameObject FindConstructable(int cell, IReadOnlyList<int> layers) {
-			for (int i = 0; i < layers.Count; i++) {
-				var go = Grid.Objects[cell, layers[i]];
-				if (go != null && go.GetComponent<Constructable>() != null) return go;
-			}
-			return null;
-		}
-
-		private static GameObject FindMarkedForDeconstruction(int cell) {
-			for (int i = 0; i < BuildingLayers.Count; i++) {
-				var go = Grid.Objects[cell, BuildingLayers[i]];
-				if (go == null) continue;
-				var deconstructable = go.GetComponent<Deconstructable>();
-				if (deconstructable != null && deconstructable.IsMarkedForDeconstruction()) return go;
-			}
-			return null;
+		/// <summary>A deconstruct order: a building marked for deconstruction, or a
+		/// Gravitas building marked for demolition, which the deconstruct tool
+		/// also marks (<c>DeconstructTool.DeconstructCell</c>).</summary>
+		public static bool IsMarkedForDeconstruction(GameObject go) {
+			var deconstructable = go.GetComponent<Deconstructable>();
+			if (deconstructable != null && deconstructable.IsMarkedForDeconstruction()) return true;
+			var demolishable = go.GetComponent<Demolishable>();
+			return demolishable != null && demolishable.chore != null;
 		}
 
 		private static void AddDisinfect(GameObject go, List<OrderHit> into) {

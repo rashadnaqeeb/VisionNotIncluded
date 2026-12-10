@@ -140,6 +140,10 @@ namespace STRINGS {
 			public static LocString SAMPLE = "sampled";
 			// Sampling with a sandbox tool the game does not sample in
 			public static LocString NO_SAMPLE = "no sampling";
+			// The spawner took the entity on the cell. {0} = its name
+			public static LocString SAMPLE_ENTITY = "sampled {0}";
+			// The spawner's sample on a cell with nothing to take
+			public static LocString NOTHING_TO_SAMPLE = "nothing to sample";
 			// A sandbox slider's value and its unit. {0} = number, {1} = unit
 			public static LocString SLIDER_VALUE = "{0} {1}";
 			public static LocString TOOL_FALLBACK = "sandbox tool";
