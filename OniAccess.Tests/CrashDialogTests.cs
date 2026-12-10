@@ -70,17 +70,28 @@ namespace OniAccess.Tests {
 		public void OnlyALineThatWasNotThereBeforeHasAppeared() {
 			var cursor = new LineList();
 			var before = new List<DialogLine> { Line(Title), Line(MoreInfo), Line(Quit) };
-			Assert.Null(cursor.Appeared(before));
-			Assert.Null(cursor.Appeared(before));
+			Assert.Empty(cursor.Appeared(before));
+			Assert.Empty(cursor.Appeared(before));
 			cursor.Last(before);
 			var after = new List<DialogLine> { Line(Title), Line(Trace), Line(MoreInfo), Line(Quit) };
 			var fresh = cursor.Appeared(after);
-			Assert.Same(Trace, fresh.Thing);
-			Assert.Null(cursor.Appeared(after));
-			Assert.Same(Trace, cursor.MoveTo(after, fresh).Thing);
+			Assert.Single(fresh);
+			Assert.Same(Trace, fresh[0].Thing);
+			Assert.Empty(cursor.Appeared(after));
+			Assert.Same(Trace, cursor.MoveTo(after, fresh[0]).Thing);
 			Assert.Same(MoreInfo, cursor.Move(after, 1).Thing);
 			cursor.Reset();
-			Assert.Null(cursor.Appeared(after));
+			Assert.Empty(cursor.Appeared(after));
+		}
+
+		// An upload brings up its progress and its message in one frame: both are news, in order.
+		[Fact]
+		public void EveryLineThatCameUpInOneFrameIsReportedInOrder() {
+			object progress = "progress", message = "message";
+			var cursor = new LineList();
+			cursor.Appeared(new List<DialogLine> { Line(Title), Line(Quit) });
+			var fresh = cursor.Appeared(new List<DialogLine> { Line(Title), Line(progress), Line(message), Line(Quit) });
+			Assert.Equal(new[] { progress, message }, fresh.ConvertAll(l => l.Thing).ToArray());
 		}
 	}
 }
