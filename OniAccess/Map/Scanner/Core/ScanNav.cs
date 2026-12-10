@@ -42,6 +42,11 @@ namespace OniAccess.Map.Scanner.Core {
 	/// - Stepping items and instances keeps the origin, so the order holds
 	///   while the cursor moves and the scanner never jumps off the thing it is on.
 	/// - Distance is spoken from the cursor, or with auto-move from the origin.
+	/// - A list built from everything (a search, a category of the player's with
+	///   keywords) is built in full when it is entered; its item, instance and
+	///   Home keys rebuild only the parts of the taxonomy its things came from.
+	///   Those stay current; something new elsewhere is found by the next search
+	///   or category key.
 	///
 	/// When the thing the player was on is gone, its place in the list is kept:
 	/// the next step goes on from there, and Home says "gone".
@@ -65,6 +70,12 @@ namespace OniAccess.Map.Scanner.Core {
 		private bool _hasOrigin;
 		private ScanPos? _autoMovedTo;
 		private string _query;
+		// For a list built from everything (a search, a category of the player's
+		// with keywords): the parts of the taxonomy its things came from when it
+		// was last built in full. The steps through it rebuild only those, so they
+		// do not read the whole map each time.
+		private readonly List<KeyValuePair<string, string>> _narrowParts = new List<KeyValuePair<string, string>>();
+		private string _narrowFor;
 		private string _preSearchCategory;
 		private int _mapId = int.MinValue;
 
@@ -165,8 +176,15 @@ namespace OniAccess.Map.Scanner.Core {
 			return null;
 		}
 
-		private ScanRequest RequestFor(string category, string sub) {
-			if (category == ScanSnap.SearchKey) return ScanRequest.Everything();
+		// What a list needs scanned. A step (narrow) through a list built from
+		// everything scans only the parts its things came from.
+		private ScanRequest RequestFor(string category, string sub, bool narrow) {
+			if (category == ScanSnap.SearchKey) {
+				var found = new List<KeyValuePair<string, string>>();
+				foreach (var part in _narrowParts)
+					if (sub == ScanTaxonomy.All || sub == part.Key) found.Add(part);
+				return ScanRequest.For(found);
+			}
 			var custom = FindCustom(category);
 			if (custom == null) return ScanRequest.For(category, sub);
 			var parts = new List<KeyValuePair<string, string>>();
@@ -175,9 +193,23 @@ namespace OniAccess.Map.Scanner.Core {
 					parts.Add(new KeyValuePair<string, string>(selector.Category, selector.Subcategory));
 			}
 			// A keyword can match anything anywhere.
-			if (custom.Keywords.Count > 0 && (sub == ScanTaxonomy.All || parts.Count == 0))
+			if (custom.Keywords.Count > 0 && (sub == ScanTaxonomy.All || parts.Count == 0)) {
+				if (narrow && _narrowFor == category) return ScanRequest.For(_narrowParts);
 				return ScanRequest.Everything();
+			}
 			return ScanRequest.For(parts);
+		}
+
+		// The parts of the taxonomy a list's things came from.
+		private void RememberParts(SnapCategory view) {
+			_narrowParts.Clear();
+			foreach (var item in view.Subcategories[0].Items) {
+				foreach (var instance in item.Instances) {
+					var part = new KeyValuePair<string, string>(instance.Entry.Category, instance.Entry.Subcategory);
+					if (!_narrowParts.Contains(part)) _narrowParts.Add(part);
+				}
+			}
+			_narrowFor = view.Key;
 		}
 
 		// Every needed source's entries; null when one threw.
@@ -201,8 +233,8 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// The category's lists, or null when the scan failed. A category that is
 		// no more (a deleted custom one, a search that now finds nothing) is empty.
-		private SnapCategory Build(string category, string sub, bool fromCursor) {
-			var request = RequestFor(category, sub);
+		private SnapCategory Build(string category, string sub, bool fromCursor, bool narrow) {
+			var request = RequestFor(category, sub, narrow);
 			request.Origin = _origin;
 			request.Reference = Reference(fromCursor);
 			var entries = Gather(request);
@@ -220,6 +252,7 @@ namespace OniAccess.Map.Scanner.Core {
 				}
 			}
 			View = view ?? Empty(category);
+			if (request.IsEverything) RememberParts(View);
 			return View;
 		}
 
@@ -356,7 +389,7 @@ namespace OniAccess.Map.Scanner.Core {
 			var keys = CategoryKeys(custom);
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, -1, 1, i => {
-				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false);
+				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false, narrow: false);
 				if (view == null) return null;
 				if (!view.HasItems) return false;
 				found = view;
@@ -394,7 +427,7 @@ namespace OniAccess.Map.Scanner.Core {
 			int start = _category != null ? keys.IndexOf(_category) : -1;
 			SnapCategory found = null;
 			int index = NextMatching(keys.Count, start, direction, i => {
-				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false);
+				var view = Build(keys[i], ScanTaxonomy.All, fromCursor: false, narrow: false);
 				if (view == null) return null;
 				if (!view.HasItems) return false;
 				found = view;
@@ -419,7 +452,7 @@ namespace OniAccess.Map.Scanner.Core {
 			if (_category == null) {
 				if (EnsureCategory(answer) == null) return answer;
 			}
-			var view = Build(_category, ScanTaxonomy.All, fromCursor: false);
+			var view = Build(_category, ScanTaxonomy.All, fromCursor: false, narrow: false);
 			if (view == null) return Failed(answer);
 			if (!view.HasItems) return NoResults(answer);
 			int start = Math.Max(0, view.IndexOfSub(_sub));
@@ -441,7 +474,7 @@ namespace OniAccess.Map.Scanner.Core {
 				if (EnsureCategory(answer) == null) return answer;
 			}
 			EnsureOrigin();
-			var view = Build(_category, _sub, fromCursor: false);
+			var view = Build(_category, _sub, fromCursor: false, narrow: true);
 			if (view == null) return Failed(answer);
 			var sub = CurrentSub(view);
 			if (sub == null || sub.Items.Count == 0) return NoResults(answer);
@@ -469,7 +502,7 @@ namespace OniAccess.Map.Scanner.Core {
 				if (EnsureCategory(answer) == null) return answer;
 			}
 			EnsureOrigin();
-			var view = Build(_category, _sub, fromCursor: false);
+			var view = Build(_category, _sub, fromCursor: false, narrow: true);
 			if (view == null) return Failed(answer);
 			var sub = CurrentSub(view);
 			if (sub == null || sub.Items.Count == 0) return NoResults(answer);
@@ -502,7 +535,7 @@ namespace OniAccess.Map.Scanner.Core {
 			Begin();
 			if (_category == null || _itemKey == null) return NoResults(answer);
 			EnsureOrigin();
-			var view = Build(_category, _sub, fromCursor: true);
+			var view = Build(_category, _sub, fromCursor: true, narrow: true);
 			if (view == null) return Failed(answer);
 			var sub = CurrentSub(view);
 			int itemIndex = sub != null ? IndexOfItem(sub, _itemKey) : -1;
@@ -560,6 +593,8 @@ namespace OniAccess.Map.Scanner.Core {
 			}
 			if (_query == null) _preSearchCategory = _category;
 			_query = query;
+			RememberParts(view);
+			_narrowFor = ScanSnap.SearchKey;
 			_category = ScanSnap.SearchKey;
 			_sub = ScanTaxonomy.All;
 			_autoMovedTo = null;

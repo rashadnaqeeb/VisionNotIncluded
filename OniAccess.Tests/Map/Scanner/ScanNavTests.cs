@@ -216,10 +216,28 @@ namespace OniAccess.Tests.Map.Scanner {
 			nav.CycleCategory(1); // Solids
 			// A wild and a tame critter of one species are one item in the search.
 			Assert.Equal("hatch | Hatch, 2 0, 1 of 2", Line(nav.Search("hatch")));
+			int solidScans = _solids.Scans;
 			Assert.Equal("Hatch, 6 0, 2 of 2", Line(nav.CycleInstance(1)));
+			// A step through the results scans only where the matches came from.
+			Assert.Equal(solidScans, _solids.Scans);
 			Assert.Equal("Life | Hatch, 2 0, 1 of 2", Line(nav.CycleSubcategory(1)));
 			Assert.Equal("Buildings | Electrolyzer, 3 0, 1 of 1", Line(nav.CycleCategory(1)));
 			Assert.False(nav.InSearch);
+		}
+
+		[Fact]
+		public void AKeywordCategoryIsReadInFullOnEntryAndItsStepsReadOnlyWhereItsThingsAre() {
+			_solids.Add(C.Solids, S.Ores, "Copper Ore", 1, 0);
+			_solids.Add(C.Solids, S.Ores, "Copper Ore", 3, 0);
+			_buildings.Add(C.Buildings, S.Oxygen, "Electrolyzer", 5, 0);
+			var def = new ScanCustomDef { Key = "custom:a", Name = "Metals" };
+			def.Keywords.Add("copper");
+			_host.Custom.Add(def);
+			var nav = Nav();
+			Assert.Equal("Metals | Copper Ore, 1 0, 1 of 2", Line(nav.CycleCategory(1)));
+			int buildingScans = _buildings.Scans;
+			Assert.Equal("Copper Ore, 3 0, 2 of 2", Line(nav.CycleInstance(1)));
+			Assert.Equal(buildingScans, _buildings.Scans);
 		}
 
 		[Fact]

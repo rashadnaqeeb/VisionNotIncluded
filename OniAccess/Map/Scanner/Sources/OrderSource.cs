@@ -39,6 +39,8 @@ namespace OniAccess.Map.Scanner.Sources {
 		private readonly Dictionary<(int, string), int> _sameKeys = new Dictionary<(int, string), int>();
 		private readonly List<(int Type, string Prefab)> _sameKinds = new List<(int, string)>();
 		private readonly Dictionary<GameObject, int> _flags = new Dictionary<GameObject, int>();
+		private readonly HashSet<GameObject> _complete = new HashSet<GameObject>();
+		private readonly List<BuildingComplete> _buildings = new List<BuildingComplete>();
 		private readonly HashSet<GameObject> _distinct = new HashSet<GameObject>();
 		private readonly List<Pickupable> _pickupables = new List<Pickupable>();
 
@@ -50,6 +52,10 @@ namespace OniAccess.Map.Scanner.Sources {
 			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders)) return;
 			int worldId = TileScan.WorldId;
 			_flags.Clear();
+			_complete.Clear();
+			_buildings.Clear();
+			Components.BuildingCompletes.GetWorldItems(_buildings, worldId);
+			foreach (var building in _buildings) _complete.Add(building.gameObject);
 			_pickupables.Clear();
 			Components.Pickupables.GetWorldItems(_pickupables, worldId);
 			ScanBoxOrders(request, worldId, into);
@@ -81,7 +87,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			}
 			foreach (int layer in new[] { (int)ObjectLayer.Building, (int)ObjectLayer.FoundationTile }) {
 				foreach (var pair in Grid.ObjectLayers[layer]) {
-					if ((FlagsOf(pair.Value) & Disinfect) != 0 && TileScan.Seen(pair.Key, worldId))
+					if (TileScan.Seen(pair.Key, worldId) && FlagsOf(pair.Value, Disinfect) != 0)
 						_boxCells[3][pair.Key] = 1;
 				}
 			}
@@ -119,13 +125,13 @@ namespace OniAccess.Map.Scanner.Sources {
 			_sameKinds.Clear();
 			foreach (int layer in Orders.BuildingLayers)
 				foreach (var pair in Grid.ObjectLayers[layer])
-					if ((FlagsOf(pair.Value) & Constructable) != 0) Claim(0, pair.Key, pair.Value, worldId);
+					if (Open(pair.Key, worldId) && FlagsOf(pair.Value, Constructable) != 0) Claim(0, pair.Key, pair.Value, worldId);
 			foreach (int layer in Orders.ReplacementLayers)
 				foreach (var pair in Grid.ObjectLayers[layer])
-					if (pair.Value.GetComponent<global::Constructable>() != null) Claim(1, pair.Key, pair.Value, worldId);
+					if (Open(pair.Key, worldId) && pair.Value.GetComponent<global::Constructable>() != null) Claim(1, pair.Key, pair.Value, worldId);
 			foreach (int layer in Orders.BuildingLayers)
 				foreach (var pair in Grid.ObjectLayers[layer])
-					if ((FlagsOf(pair.Value) & Deconstruct) != 0) Claim(2, pair.Key, pair.Value, worldId);
+					if (Open(pair.Key, worldId) && FlagsOf(pair.Value, Deconstruct) != 0) Claim(2, pair.Key, pair.Value, worldId);
 			foreach (var harvest in Components.HarvestDesignatables.Items)
 				if (harvest.MarkedForHarvest) Claim(3, TileScan.CellOf(harvest.gameObject), harvest.gameObject, worldId);
 			foreach (var uproot in Components.Uprootables.Items)
@@ -145,6 +151,9 @@ namespace OniAccess.Map.Scanner.Sources {
 			});
 		}
 
+		// A seen cell no order of these kinds has taken yet.
+		private bool Open(int cell, int worldId) => !_sameCells.ContainsKey(cell) && TileScan.Seen(cell, worldId);
+
 		private void Claim(int typeIndex, int cell, GameObject go, int worldId) {
 			if (_sameCells.ContainsKey(cell) || !TileScan.Seen(cell, worldId)) return;
 			string prefab = Orders.SameTypeKey(new OrderHit(SameTypes[typeIndex], go));
@@ -157,16 +166,35 @@ namespace OniAccess.Map.Scanner.Sources {
 			_sameObjects[cell] = go;
 		}
 
-		// What an object on a building layer carries, read once per object per scan.
-		private int FlagsOf(GameObject go) {
-			if (_flags.TryGetValue(go, out int flags)) return flags;
-			flags = 0;
-			if (go.GetComponent<global::Constructable>() != null) flags |= Constructable;
-			var deconstructable = go.GetComponent<Deconstructable>();
-			if (deconstructable != null && deconstructable.IsMarkedForDeconstruction()) flags |= Deconstruct;
-			if (Orders.IsMarkedForDisinfect(go)) flags |= Disinfect;
-			_flags[go] = flags;
-			return flags;
+		// What an object on a building layer carries, each read at most once per
+		// object per scan, and only when asked: the walk over the building layers
+		// meets every piece of every building, most of them complete and unmarked.
+		// A complete building is never a construction site, and only a complete
+		// one can be marked for deconstruction.
+		private int FlagsOf(GameObject go, int flag) {
+			_flags.TryGetValue(go, out int packed);
+			int known = packed >> 8, flags = packed & 0xff;
+			if ((known & flag) == 0) {
+				known |= flag;
+				bool complete = _complete.Contains(go);
+				bool on;
+				switch (flag) {
+					case Constructable:
+						on = !complete && go.GetComponent<global::Constructable>() != null;
+						break;
+					case Deconstruct: {
+						var deconstructable = complete ? go.GetComponent<Deconstructable>() : null;
+						on = deconstructable != null && deconstructable.IsMarkedForDeconstruction();
+						break;
+					}
+					default:
+						on = Orders.IsMarkedForDisinfect(go);
+						break;
+				}
+				if (on) flags |= flag;
+				_flags[go] = (known << 8) | flags;
+			}
+			return flags & flag;
 		}
 
 		// ---- attack, capture, empty pipe ----
