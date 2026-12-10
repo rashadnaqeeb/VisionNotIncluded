@@ -303,6 +303,9 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Started: S4 (front end) and A1 (audio). Still to start: S6, then S7 after M3, then X1.
 - A1's wiring, to add when M3 and M4 are in `rewrite` (tell A1 at each merge): `TileScanner.Landed += ScannerDirectionEarcon.Play;` and `Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;` in `AudioRegistration.Start`. The follow earcon needs no hook.
 - Held: K1's 321104ba (digits and punctuation join a running type-ahead search) until F1 adds the rule that a live bare-key mod action wins and stays out of the search.
+- Merged since M2: K2's copy-building key (Ctrl+B on the details screen), F1's rule that a bound bare key acts and stays out of type-ahead, K1's type-ahead taking digits and punctuation (`rewrite` bcb5cfec, 852 tests).
+- S3's first T1 pass: most sections pass. Sent on: a press that changes the focused line's label speaks nothing (K1); the return after Build in the module picker, an extra "INFORMATION", Up wrapping inside an open category (K2).
+- More for S7, from S3: Escape in the cluster map's destination mode also closed the details screen and said "Colony View" with the map still open; the base game starmap opened from Show Starmap and the telescope has no mod screen yet.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
