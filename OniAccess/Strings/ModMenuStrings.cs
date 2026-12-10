@@ -93,6 +93,7 @@ namespace STRINGS {
 			public static LocString ARMED_TOOL = "Copy settings and move to";
 			public static LocString SANDBOX = "Sandbox tools";
 			public static LocString BUILD = "Building placement";
+			public static LocString KNOWLEDGE_TREE = "Research and skill trees";
 		}
 	}
 }
