@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using OniAccess.Events;
 using OniAccess.Input;
@@ -57,13 +58,13 @@ namespace OniAccess.Map.Extras {
 				default: next = screen.fastButton; break;
 			}
 			KeyPressed();
-			Press.Click(next);
+			if (!Press.Click(next)) Log.Error("GameStateMonitor: the game's speed button could not be pressed");
 		}
 
 		// The red alert button beside the colony's meters, for the world looked at.
 		private static void ToggleRedAlert() {
 			KeyPressed();
-			Press.Click(MeterScreen.Instance.RedAlertButton);
+			if (!Press.Click(MeterScreen.Instance.RedAlertButton)) Log.Error("GameStateMonitor: the red alert button could not be pressed");
 		}
 
 		/// <summary>Every frame while a game is loaded.</summary>
@@ -87,16 +88,16 @@ namespace OniAccess.Map.Extras {
 				_yellow = yellow;
 				return;
 			}
-			// Another world's alerts are not a change, but arriving on a world
-			// under alert says so: after the world's name, which the switch
-			// raised before it landed, and after the cell, as 1.8.2 said them
-			// (the cell, then the alert, on the frame the world landed).
+			// Arriving on another world says its alert, and that the alert of the
+			// world left is off where this one has none: after the world's name,
+			// which the switch raised before it landed, and after the cell, as
+			// 1.8.2 said them (the cell, then the alert, on the frame the world landed).
 			if (world.id != _worldId) {
 				_worldId = world.id;
+				foreach (string line in ArrivalAlerts(_red, _yellow, red, yellow))
+					EventDispatcher.Raise(ExtrasEvents.WorldAlert, line);
 				_red = red;
 				_yellow = yellow;
-				string alert = ArrivalAlert(red, yellow);
-				if (alert != null) EventDispatcher.Raise(ExtrasEvents.WorldAlert, alert);
 			}
 
 			if (paused != _paused) {
@@ -122,12 +123,19 @@ namespace OniAccess.Map.Extras {
 			_yellow = yellow;
 		}
 
-		/// <summary>What arriving on a world says of its alert: red alert over
-		/// yellow, nothing when calm.</summary>
-		internal static string ArrivalAlert(bool red, bool yellow) {
-			if (red) return STRINGS.MISC.NOTIFICATIONS.REDALERT.NAME;
-			if (yellow) return STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME;
-			return null;
+		/// <summary>
+		/// What arriving on a world says of the alerts, from the world left to
+		/// the world arrived on: the alert the new world is under (red over
+		/// yellow), and an alert of the old world that the new one does not have
+		/// as "off", first.
+		/// </summary>
+		internal static List<string> ArrivalAlerts(bool wasRed, bool wasYellow, bool red, bool yellow) {
+			var lines = new List<string>();
+			if (wasRed && !red) lines.Add(STRINGS.ONIACCESS.GAME_STATE.RED_ALERT_OFF);
+			else if (wasYellow && !yellow && !red) lines.Add(STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF);
+			if (red) lines.Add(STRINGS.MISC.NOTIFICATIONS.REDALERT.NAME);
+			else if (yellow) lines.Add(STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME);
+			return lines;
 		}
 
 		private static void Announce(EventDef def, string text) {

@@ -12,6 +12,7 @@
 # The test also fails on a line whose key is still in the code with the same
 # English, or is not in the template at all: delete such a line.
 # Lines that start with # and empty lines are ignored.
+STRINGS.ONIACCESS.DISINFECT_SETTINGS.THRESHOLD_INPUT	the disinfect threshold's slider and number field are one line now, named by the game's own "Disinfect At:"
 STRINGS.ONIACCESS.CODEX.MADE_IN	made one sentence with the recipe time: CODEX.MADE_IN_TIME_FMT
 STRINGS.ONIACCESS.CODEX.PRODUCES	a word glued before a list; now the whole phrase CODEX.PRODUCES_FMT
 STRINGS.ONIACCESS.CODEX.REQUIRES	a word glued before a list; now the whole phrase CODEX.REQUIRES_FMT

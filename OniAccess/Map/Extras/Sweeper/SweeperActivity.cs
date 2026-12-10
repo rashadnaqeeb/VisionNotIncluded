@@ -113,7 +113,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 				Assets.IsTagCountable(item.KPrefabID.PrefabTag) && massPerUnit > 0f
 					? GameUtil.GetFormattedUnits(massAmount / massPerUnit)
 					: GameUtil.GetFormattedMass(massAmount);
-			return $"{item.gameObject.GetProperName()}, {amount}";
+			return string.Format(STRINGS.ONIACCESS.SWEEPER.ITEM_AMOUNT, item.gameObject.GetProperName(), amount);
 		}
 
 		/// <summary>
@@ -135,7 +135,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 		/// </summary>
 		internal static string DescribeBuilding(GameObject go) {
 			string name = go.GetComponent<KSelectable>().GetName();
-			return $"{name}, {GridCoordinates.Format(Grid.PosToCell(go))}";
+			return string.Format(STRINGS.ONIACCESS.SWEEPER.BUILDING_AT, name, GridCoordinates.Format(Grid.PosToCell(go)));
 		}
 	}
 }

@@ -36,7 +36,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			var parts = new List<string>();
 			foreach (var kv in roomNames) {
 				if (kv.Value > 1)
-					parts.Add($"{kv.Value} {kv.Key}");
+					parts.Add(string.Format(STRINGS.ONIACCESS.BIG_CURSOR.ROOM_COUNT, kv.Value, kv.Key));
 				else
 					parts.Add(kv.Key);
 			}
