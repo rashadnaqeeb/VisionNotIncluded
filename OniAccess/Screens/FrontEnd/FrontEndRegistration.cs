@@ -10,10 +10,14 @@ namespace OniAccess.Screens.FrontEnd {
 	/// </summary>
 	internal static class FrontEndRegistration {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public static void RegisterInput() {
+			DestinationScreen.RegisterInput();
+		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() { }
+		public static void RegisterSettings() {
+			WorldGenProgress.RegisterEvent();
+		}
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
 		public static void RegisterScreens() {
@@ -34,18 +38,26 @@ namespace OniAccess.Screens.FrontEnd {
 			// Duplicant selection and the Printing Pod: not on the game's screen stack.
 			ScreenManager.Register(new DuplicantSelectionScreen());
 			ScreenManager.Register(new PrintingPodScreen());
+			// Group A: colony setup and world generation.
+			ScreenManager.RegisterGame<ModeSelectScreen>(view => new GameModeScreen(view));
+			ScreenManager.RegisterGame<ClusterCategorySelectionScreen>(view => new ClusterCategoryScreen(view));
+			ScreenManager.RegisterGame<ColonyDestinationSelectScreen>(view => new DestinationScreen(view));
+			ScreenManager.RegisterGame<WorldGenScreen>(view => new WorldGenProgressScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }
 
 		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() { }
+		public static void Tick() {
+			WorldGenProgress.Tick();
+		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
 			CrashDialogScreen.Dialog = null;
+			WorldGenProgress.Reset();
 		}
 	}
 }
