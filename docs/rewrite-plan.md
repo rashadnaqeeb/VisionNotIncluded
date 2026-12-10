@@ -289,6 +289,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - Cleanup owed to the owner at the end, with the owner's word: T1's `fixture-*` and `wip-*` saves, their records under `RetiredColonies/` (they show in the owner's Colony Summary), and the cloud copies. T1 keeps the list in the rig notes.
 - T1's queue is the bottleneck (15 requests waiting at 01:30 on 2026-12-10). T1 was told to keep the game running between requests and skip the restore until the orchestrator says the queue is empty; the orchestrator then tells it to close and restore. No new threads until the queue drains: A1, S2, S3, S4, S6 wait.
 - To tell the owner: the main menu's Resume Game now points at a test save (`SaveFilenameKey` in `kplayerprefs.yaml`); the owner's own value was lost before the baseline copy was taken. At cleanup it is set to one of the owner's saves (The Lunar League or The Galactic Trainwreck), on the owner's word.
+- S1's pilot passed (thresholds, sliders, smart ranges on nine buildings): the section registry works as designed. Its gaps went to K1 (the announcer's join after a colon, a `TextEdit` typing fault, three helpers into `UI/Controls`, one line for a slider and its number field) and K3 (slider units, merged). S2 and S3 started from its report.
+- Merged since: F1's rule that a regained screen drops its name after a key answer, and settings order; K3's readout claims and slider units (`rewrite` 804 tests).
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
@@ -303,5 +305,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - S5 management: `mcp:launch:5f5a7a605180bab3f2090e3304df4d22067184ea5d630f4cd6f595c5e43a4e7b` (branch `rewrite-s5`)
   - S1 side screens one: `mcp:launch:be761e36e77d44c54666608fe042ff53514ab7153435b6d70b5793e8dd348ccd` (branch `rewrite-s1`)
   - M4 map extras: `mcp:launch:78ee06c6bfa96334d4a35aebd1d4a59ed8d79469c37cb6da842b3f4f474a9c2f` (branch `rewrite-m4`)
+  - S2 side screens two: `mcp:launch:f772c1f35908113302b03853624eb479f63f6a9b536178453ec1909063846c71` (branch `rewrite-s2`)
+  - S3 side screens three: `mcp:launch:4c13fcff01f37f5e9746ec0b182c177bf12cdb749a88c4436c0b0b358bbb8d8b` (branch `rewrite-s3`)
 - Game slot messages: F1 sends "F1 needs the game"; the orchestrator steers T1 "stand down", waits for "game free", sends F1 "game is yours"; F1 sends "F1 released the game"; the orchestrator sends T1 "resume".
 - F1 may edit the build, dev server and structure sections of `CLAUDE.md`, and writes `docs/framework-guide.md` and `docs/rewrite-f1-report.md`. F2 may edit `rewrite-must-not-lose.md` and writes `docs/rewrite-inventory/`.

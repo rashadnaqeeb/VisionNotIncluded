@@ -172,14 +172,20 @@ namespace OniAccess.GameHelpers {
 				return;
 			}
 
-			string value = slider.GetSliderValue(0)
-				.ToString("F" + slider.SliderDecimalPlaces(0));
-			if (!string.IsNullOrEmpty(slider.SliderUnits))
-				value = value + " " + slider.SliderUnits;
+			string value = SliderValue(slider.GetSliderValue(0), slider.SliderDecimalPlaces(0), slider.SliderUnits);
 
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.SETTING_SLIDER, title.String, value));
 		}
+
+		/// <summary>
+		/// A slider's value with its units, as the game writes them: the units
+		/// follow the number directly. The game's unit strings carry their own
+		/// leading space where one belongs (" s", " kg") and none where it does
+		/// not ("%").
+		/// </summary>
+		internal static string SliderValue(float value, int decimalPlaces, string units) =>
+			value.ToString("F" + decimalPlaces) + units;
 
 		/// <summary>
 		/// Valve throughput. DesiredFlow is the player's setting; MaxFlow is the

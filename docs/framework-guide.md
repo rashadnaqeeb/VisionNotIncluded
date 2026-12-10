@@ -123,6 +123,10 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.Dropdown(unityDropdown, label)`: a picker. Left and Right pick the previous and next option and go round.
 - `b.DropDown(gameDropDown, label)`: the game's own `DropDown` (side screens). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
 - `b.TextField(field, label)`: a `KInputTextField`, `KInputField` or `KNumberInputField`. Enter starts typing (see "Text entry").
+- `b.NumberField(numberField, label, units)`: a number field with the units text the game shows after it: "Capacity, 500 kg". `units` reads the label beside the field, for a field whose own text has none.
+- `b.SliderWithField(slider, numberField, label, units)`: one line for a slider and the number field beside it, which are two views of one value. Left and Right step the slider with the four sizes; Enter types in the field; the value is the field's text with its units. Pass `value` where the field's text is not the setting. Declare this, not a slider line and a field line that read alike.
+- `b.SliderSet(set, () => fallbackName)`: one of the game's `SliderSet`s (the slider side screens) as that one line, named by the game's title over the slider. `ControlNodes.SliderText(value, decimals, units)` writes a setting as the game writes its minimum and maximum.
+- `b.Picker(label, toggles, () => chosenIndex)`: two or more of the game's toggles of which one is chosen (Above and Below), as one picker: "Send Green Signal if: Below". Left and Right click the neighbour, going round. `chosenIndex` reads the game's own state; pass `value` where the game names the choice somewhere other than on the toggle.
 - `b.Line(locText)`, `b.Line(rowObject)`, `b.Line("key", () => text)`: a line of text: one of the game's texts, every text under an object, or text the screen composes. Left out while blank.
 
 Each returns the node, to adjust in the same line:
@@ -143,6 +147,7 @@ Rules the nodes follow, so a screen does not have to:
 - A disabled control says "unavailable". The game's reason is nearly always its tooltip, which is spoken anyway; pass `disabledReason` only for a reason the game shows somewhere else.
 - A press on a disabled control is still sent. The control refuses it with the game's own sound, and "unavailable" is said again.
 - A value that changes while focused is spoken by itself: the value part of a node is live.
+- A label that ends in a colon, as many of the game's do, leads into its value with a space, not a comma: "Threshold: 1000 g". Pass the game's label as it is.
 - After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
 - Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 

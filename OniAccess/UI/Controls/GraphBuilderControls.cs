@@ -81,6 +81,25 @@ namespace OniAccess.UI.Controls {
 		public static NodeVtable TextField(this GraphBuilder b, KInputField field, Func<string> label = null)
 			=> field == null ? Detached() : b.TextField(field.field, label);
 
+		/// <summary>See <see cref="ControlNodes.NumberField"/>. The identity is the inner field's.</summary>
+		public static NodeVtable NumberField(this GraphBuilder b, KNumberInputField field, Func<string> label, Func<string> units = null)
+			=> field == null ? Detached() : b.Add(field.field, () => ControlNodes.NumberField(field, label, units));
+
+		/// <summary>See <see cref="ControlNodes.SliderWithField"/>. The identity is the slider's.</summary>
+		public static NodeVtable SliderWithField(this GraphBuilder b, Slider slider, KNumberInputField field, Func<string> label,
+			Func<string> units = null, Func<string> value = null, bool appliesOnRelease = false)
+			=> b.Add(slider, () => ControlNodes.SliderWithField(slider, field, label, units, value, appliesOnRelease));
+
+		/// <summary>See <see cref="ControlNodes.SliderSet"/>. Left out while the game hides the set's slider.</summary>
+		public static NodeVtable SliderSet(this GraphBuilder b, SliderSet set, Func<string> fallbackName)
+			=> b.Add(set.valueSlider, () => ControlNodes.SliderSet(set, fallbackName));
+
+		/// <summary>See <see cref="ControlNodes.Picker"/>. The identity is the first toggle's;
+		/// left out while the game hides it.</summary>
+		public static NodeVtable Picker(this GraphBuilder b, Func<string> label, System.Collections.Generic.IReadOnlyList<Component> toggles,
+			Func<int> chosen, Func<string> value = null)
+			=> b.Add(toggles[0], () => ControlNodes.Picker(label, toggles, chosen, value));
+
 		/// <summary>A line of one of the game's texts, read live. Left out while
 		/// the text is hidden or blank.</summary>
 		public static NodeVtable Line(this GraphBuilder b, LocText text) {
