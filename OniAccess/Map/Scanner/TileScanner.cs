@@ -192,8 +192,9 @@ namespace OniAccess.Map.Scanner {
 				return;
 			}
 			if (answer.Wrapped) MapInput.PlaySound("HUD_Click");
-			// One line: the category, subcategory or query, then the entry.
-			Tts.Speak(string.Join(", ", answer.Lines), SpeechKind.KeyAnswer);
+			// The category, subcategory or query, then the entry: one key's answers,
+			// which the speech layer joins into one utterance.
+			foreach (string line in answer.Lines) Tts.Speak(line, SpeechKind.KeyAnswer);
 		}
 	}
 }
