@@ -195,9 +195,17 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static string SubKey(string entryKey, SubEntry sub) => entryKey + "//" + sub.id;
 
-		// Categories inside categories are few levels deep; this stops a category that lists
-		// itself, directly or not, from nesting without end.
-		private const int MaxDepth = 4;
+		// Categories nest as deep as the game's data makes them, with no limit. A category
+		// that lists itself, directly or through others, would nest without end: that is a
+		// fault in the data, reported once, and the repeat is not listed again inside itself.
+		private static readonly HashSet<string> s_loopsReported = new HashSet<string>();
+
+		private static bool Loops(CodexEntry entry, HashSet<CodexEntry> ancestors) {
+			if (!ancestors.Contains(entry)) return false;
+			if (s_loopsReported.Add(entry.id))
+				Log.Error("Codex: the category '" + entry.id + "' lists itself among its own entries");
+			return true;
+		}
 
 		protected override void Build(GraphBuilder b, CodexScreen view) {
 			if (_reveal != null) {
@@ -216,23 +224,29 @@ namespace OniAccess.Screens.Knowledge {
 				var top = category;
 				var id = CategoryId(top);
 				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(top), foundByName: true));
-				if (b.IsExpanded(id))
+				if (b.IsExpanded(id)) {
+					var ancestors = new HashSet<CodexEntry> { top };
 					foreach (var entry in tree.EntriesIn(top))
-						DeclareEntry(b, tree, entry, (string)id.StructuralKey, 1);
+						DeclareEntry(b, tree, entry, (string)id.StructuralKey, ancestors);
+				}
 				b.EndGroup();
 			}
 			b.PopContext();
 		}
 
-		private void DeclareEntry(GraphBuilder b, CodexTree tree, CodexEntry entry, string parentKey, int depth) {
+		private void DeclareEntry(GraphBuilder b, CodexTree tree, CodexEntry entry, string parentKey, HashSet<CodexEntry> ancestors) {
 			string key = EntryKey(parentKey, entry);
 			var id = ControlId.Referenced(entry, key);
 			if (tree.IsCategory(entry)) {
-				if (depth >= MaxDepth) return;
+				if (Loops(entry, ancestors)) return;
 				b.BeginGroup(id, GraphNodes.Group(() => CodexHelper.EntryName(entry), foundByName: true));
-				if (b.IsExpanded(id))
+				if (b.IsExpanded(id)) {
+					ancestors.Add(entry);
+					// A category's own entry among its entries is the category itself, its group line.
 					foreach (var child in tree.EntriesIn(entry))
-						if (child != entry) DeclareEntry(b, tree, child, key, depth + 1);
+						if (child != entry) DeclareEntry(b, tree, child, key, ancestors);
+					ancestors.Remove(entry);
+				}
 				b.EndGroup();
 				return;
 			}
@@ -310,7 +324,7 @@ namespace OniAccess.Screens.Knowledge {
 					return;
 				}
 				path.Add(id);
-				var found = FindEntry(tree, top, (string)id.StructuralKey, target, path, 1);
+				var found = FindEntry(tree, top, (string)id.StructuralKey, target, path, new HashSet<CodexEntry>());
 				if (found != null) {
 					_reveal = path;
 					Navigation.FocusNode(found, byKey: true, on: this);
@@ -323,21 +337,26 @@ namespace OniAccess.Screens.Knowledge {
 
 		// The line of an entry with this id under a category, with the groups on the way added
 		// to path; null when it is not there. The ids are the ones DeclareEntry gives.
-		private static ControlId FindEntry(CodexTree tree, CodexEntry category, string categoryKey, string target, List<ControlId> path, int depth) {
-			foreach (var entry in tree.EntriesIn(category)) {
-				if (entry == category) continue;
-				string key = EntryKey(categoryKey, entry);
-				var id = ControlId.Referenced(entry, key);
-				bool isCategory = tree.IsCategory(entry);
-				if (isCategory && depth >= MaxDepth) continue;
-				if (entry.id == target) return id;
-				if (!isCategory) continue;
-				path.Add(id);
-				var found = FindEntry(tree, entry, key, target, path, depth + 1);
-				if (found != null) return found;
-				path.RemoveAt(path.Count - 1);
+		private static ControlId FindEntry(CodexTree tree, CodexEntry category, string categoryKey, string target, List<ControlId> path, HashSet<CodexEntry> ancestors) {
+			ancestors.Add(category);
+			try {
+				foreach (var entry in tree.EntriesIn(category)) {
+					if (entry == category) continue;
+					string key = EntryKey(categoryKey, entry);
+					var id = ControlId.Referenced(entry, key);
+					bool isCategory = tree.IsCategory(entry);
+					if (isCategory && Loops(entry, ancestors)) continue;
+					if (entry.id == target) return id;
+					if (!isCategory) continue;
+					path.Add(id);
+					var found = FindEntry(tree, entry, key, target, path, ancestors);
+					if (found != null) return found;
+					path.RemoveAt(path.Count - 1);
+				}
+				return null;
+			} finally {
+				ancestors.Remove(category);
 			}
-			return null;
 		}
 
 		// ---- the content ----
@@ -379,8 +398,11 @@ namespace OniAccess.Screens.Knowledge {
 				return;
 			}
 			Press.Sound("HUD_Click_Open");
-			LinkList.Open(this, () => string.Format(STRINGS.ONIACCESS.CODEX.LINK_MENU, links.Count), links,
-				link => string.IsNullOrEmpty(link.Text) ? link.Id : link.Text, link => "codex.link:" + link.Id, link => Follow(link.Id));
+			// Each link of the line, also two to the same article, as the line shows them.
+			var numbered = new List<(int at, TextLink link)>();
+			for (int i = 0; i < links.Count; i++) numbered.Add((i, links[i]));
+			LinkList.Open(this, () => string.Format(STRINGS.ONIACCESS.CODEX.LINK_MENU, links.Count), numbered,
+				x => string.IsNullOrEmpty(x.link.Text) ? x.link.Id : x.link.Text, x => "codex.link:" + x.at + ":" + x.link.Id, x => Follow(x.link.Id));
 		}
 
 		/// <summary>

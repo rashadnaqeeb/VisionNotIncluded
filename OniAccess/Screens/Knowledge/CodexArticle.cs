@@ -179,15 +179,13 @@ namespace OniAccess.Screens.Knowledge {
 			return null;
 		}
 
-		/// <summary>The links of a line that lead to an entry or a sub-entry, each id once.</summary>
+		/// <summary>The links of a line that lead to an entry or a sub-entry, every one in
+		/// the line's order, also two to the same article.</summary>
 		public static List<TextLink> FollowableLinks(CodexLine line) {
 			var result = new List<TextLink>();
 			if (line.Links == null) return result;
-			var seen = new HashSet<string>();
-			foreach (var link in line.Links()) {
-				if (!CodexHelper.IsLinkTarget(link.Id)) continue;
-				if (seen.Add(link.Id)) result.Add(link);
-			}
+			foreach (var link in line.Links())
+				if (CodexHelper.IsLinkTarget(link.Id)) result.Add(link);
 			return result;
 		}
 
