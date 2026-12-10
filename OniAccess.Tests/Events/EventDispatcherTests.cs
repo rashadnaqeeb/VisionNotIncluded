@@ -71,7 +71,7 @@ namespace OniAccess.Tests {
 
 		[Fact]
 		public void An_event_is_spoken_after_the_batch_window() {
-			EventDispatcher.Raise(_stress, "Stress", new EventPlace(2, 314));
+			EventDispatcher.Raise(_stress, "Stress");
 			EventDispatcher.Tick();
 			Assert.Empty(_spoken);
 			_now += EventPipeline.BatchSeconds;

@@ -58,10 +58,8 @@ namespace OniAccess.Events {
 		}
 
 		/// <summary>Announce an event whose text is known now. <paramref name="text"/> is already
-		/// localized: the game's text, or a <c>LocString</c> of the mod. <paramref name="place"/> is
-		/// where it happened, for the event's repeat rule.</summary>
-		public static void Raise(EventDef def, string text, EventPlace? place = null)
-			=> Raise(new TextEvent(def, text, place));
+		/// localized: the game's text, or a <c>LocString</c> of the mod.</summary>
+		public static void Raise(EventDef def, string text) => Raise(new TextEvent(def, text));
 
 		/// <summary>The speech of an event that answers a key the player just pressed (the game's
 		/// pause or speed hotkey, cancelling a tool). Must interrupt. Set before <see cref="Start"/>.</summary>
@@ -117,9 +115,7 @@ namespace OniAccess.Events {
 				if (!EventRegistry.Enabled(e.Def) || !e.Visible) return;
 				string text = e.GetMessage();
 				if (string.IsNullOrEmpty(text)) return;
-				_pipeline.Raise(new EventLine(e.Def, text) {
-					Place = e.Place,
-				}, now);
+				_pipeline.Raise(new EventLine(e.Def, text), now);
 			} catch (Exception ex) {
 				// The player loses this announcement.
 				Log.Error("[events] " + e.Def.Key + " could not be announced: " + ex);
@@ -144,13 +140,11 @@ namespace OniAccess.Events {
 		private sealed class TextEvent: ModEvent {
 			private readonly string _text;
 
-			public TextEvent(EventDef def, string text, EventPlace? place) : base(def) {
+			public TextEvent(EventDef def, string text) : base(def) {
 				_text = text;
-				Place = place;
 			}
 
 			public override string GetMessage() => _text;
-			public override EventPlace? Place { get; }
 		}
 	}
 }

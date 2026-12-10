@@ -3,7 +3,7 @@ using OniAccess.Events;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The event pipeline's rules: batching, collapsing, order and repeats.</summary>
+	/// <summary>The event pipeline's rules: batching, collapsing and order.</summary>
 	public class EventPipelineTests {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly EventPipeline _pipeline;
@@ -11,7 +11,7 @@ namespace OniAccess.Tests {
 		private static readonly EventDef Research = EventTestKit.Def("research");
 		private static readonly EventDef Trapped = EventTestKit.Def("trapped", priority: -10);
 		private static readonly EventDef Discovery = EventTestKit.Def("discovery", priority: 20);
-		private static readonly EventDef Alert = EventTestKit.Def("alerts", priority: 10, repeatSeconds: 60);
+		private static readonly EventDef Alert = EventTestKit.Def("alerts", priority: 10);
 
 		public EventPipelineTests() {
 			_pipeline = new EventPipeline {
@@ -19,8 +19,8 @@ namespace OniAccess.Tests {
 			};
 		}
 
-		private void Raise(EventDef def, string text, double now, EventPlace? place = null)
-			=> _pipeline.Raise(new EventLine(def, text) { Place = place }, now);
+		private void Raise(EventDef def, string text, double now)
+			=> _pipeline.Raise(new EventLine(def, text), now);
 
 		[Fact]
 		public void A_line_waits_for_the_batch_window_then_is_spoken() {
@@ -43,8 +43,8 @@ namespace OniAccess.Tests {
 		[Fact]
 		public void Identical_lines_of_one_event_become_one_with_a_count() {
 			Raise(Alert, "Stress", 0);
-			Raise(Alert, "Stress", 0, new EventPlace(0, 45));
-			Raise(Alert, "Stress", 0, new EventPlace(1, 99));
+			Raise(Alert, "Stress", 0);
+			Raise(Alert, "Stress", 0);
 			_pipeline.Flush(1);
 			EventTestKit.AssertLines(_spoken, "Stress x3");
 		}
@@ -88,59 +88,24 @@ namespace OniAccess.Tests {
 			EventTestKit.AssertLines(_spoken, "trapped", "research one", "research two", "alert", "discovery");
 		}
 
+		// The owner's rule: nothing is withheld; the same line again is spoken again.
 		[Fact]
-		public void A_repeat_within_the_events_repeat_time_is_dropped() {
+		public void The_same_line_in_a_later_batch_is_spoken_again() {
 			Raise(Alert, "Low food", 0);
 			_pipeline.Flush(0);
-			Raise(Alert, "Low food", 30);
-			_pipeline.Flush(30);
-			Raise(Alert, "Low oxygen", 31);
-			_pipeline.Flush(31);
-			Raise(Alert, "Low food", 61);
-			_pipeline.Flush(61);
-			EventTestKit.AssertLines(_spoken, "Low food", "Low oxygen", "Low food");
-		}
-
-		[Fact]
-		public void The_repeat_time_is_per_place() {
-			Raise(Alert, "Building broken", 0, new EventPlace(0, 11));
-			_pipeline.Flush(0);
-			Raise(Alert, "Building broken", 30, new EventPlace(0, 88));
-			Raise(Alert, "Building broken", 30.1, new EventPlace(0, 11));
-			_pipeline.Flush(31);
-			Assert.Equal(2, _spoken.Count);
-		}
-
-		[Fact]
-		public void An_event_without_a_repeat_time_repeats_freely() {
-			Raise(Research, "Research complete", 0);
-			_pipeline.Flush(0);
-			Raise(Research, "Research complete", 1);
+			Raise(Alert, "Low food", 1);
 			_pipeline.Flush(1);
-			Assert.Equal(2, _spoken.Count);
-		}
-
-		[Fact]
-		public void Clear_drops_what_is_waiting_and_forgets_repeats() {
-			Raise(Alert, "Low food", 0);
-			_pipeline.Flush(0);
-			Raise(Alert, "pending", 1);
-			_pipeline.Clear();
-			_pipeline.Flush(2);
-			Raise(Alert, "Low food", 3);
-			_pipeline.Flush(3);
 			EventTestKit.AssertLines(_spoken, "Low food", "Low food");
 		}
 
 		[Fact]
-		public void Dropping_what_waits_keeps_the_repeat_memory() {
-			Raise(Alert, "Low food", 0);
-			_pipeline.Flush(0);
+		public void Clear_and_dropping_what_waits_drop_it_unspoken() {
+			Raise(Alert, "pending", 0);
+			_pipeline.Clear();
 			Raise(Research, "waiting", 1);
 			_pipeline.DropPending();
-			Raise(Alert, "Low food", 2);
 			_pipeline.Flush(2);
-			EventTestKit.AssertLines(_spoken, "Low food");
+			Assert.Empty(_spoken);
 		}
 	}
 }
