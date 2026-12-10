@@ -364,6 +364,7 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - F1's host crash dialog reader merged (8f3b914e, 1148 tests) after T1's re-test. Not tested, the owner's: Report Crash, a real keyboard, the keys with the module dead. When `rewrite-f1-s4items` is merged, the `ScreenManager.Suspended` line in `ModuleMain.cs` conflicts; the result is `ScreenManager.Suspended = () => !ModToggle.IsEnabled || Mod.CrashDialogUp;`.
 - M3's scanner Home and End merged (8fe864f2, 1149 tests), passed by T1: Home jumps to the entry or says "here"; End says distance and name without moving; Shift+Home is unbound. For D1: README "Scanner" (Shift+Home), getting-started's End refresh, the hotkey reference's End and Shift+Home rows; `SCANNER.REFRESHED` and `HELP.REFRESH` unused.
 - Models: F1 moved to Opus 5.5. The orchestrator stays on Fable 5.2.
+- M4's world alert merged (1150 tests), passed by T1: arriving on a world under alert says "Red Alert" or "Yellow Alert" after the name and the cell; its own event `world_alert` in the game state group ("Alert on arriving at a world").
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
