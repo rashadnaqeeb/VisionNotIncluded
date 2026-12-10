@@ -19,6 +19,8 @@ namespace OniAccess.UI.Graph {
 		private GraphNode _mergedFor;
 		private IReadOnlyList<NodeAnnouncement> _mergedFrom;
 		private List<NodeAnnouncement> _merged;
+		// The object the watched node stood over at the last poll (its control).
+		private object _target;
 
 		/// <summary>Forget the baseline: the next <see cref="Poll"/> records the current values in
 		/// silence.</summary>
@@ -45,6 +47,13 @@ namespace OniAccess.UI.Graph {
 			// button that became a line of text, a line that gained a counter). The parts cannot be
 			// compared one by one, so the node is read again as a whole, if what it says changed.
 			bool reshaped = _key != null && _key.Equals(node.Id) && _values.Count != anns.Count;
+			// The same line over a control the game has just made anew (a panel rebuilt around a
+			// save). Until its first frame has run, the new control shows its prefab's text, not
+			// the setting: it is compared from the next poll on, with what the old one said.
+			object target = node.Vtable?.Target;
+			bool remade = _key != null && _key.Equals(node.Id) && !reshaped && !ReferenceEquals(target, _target);
+			_target = target;
+			if (remade) return null;
 			bool baseline = _key == null || !_key.Equals(node.Id) || reshaped;
 			string whole = baseline ? Whole(node) : null;
 			string before = _whole;

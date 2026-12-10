@@ -80,6 +80,27 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void AControlMadeAnewIsComparedFromItsSecondFrameWithWhatTheOldOneSaid() {
+			var c = Make();
+			c.Node.Vtable.Target = new object();
+			c.Value = "10000 Germs";
+			var watch = new LiveWatch();
+			watch.Poll(c.Node, 0f);
+			// The game makes the control again: for one frame it shows its prefab's text.
+			c.Node.Vtable.Target = new object();
+			c.Value = "45699.";
+			Assert.Null(watch.Poll(c.Node, 0.1f));
+			c.Value = "10000 Germs";
+			Assert.Null(watch.Poll(c.Node, 0.2f));
+			// A setting that did change across the rebuild is still said.
+			c.Node.Vtable.Target = new object();
+			c.Value = "45699.";
+			watch.Poll(c.Node, 0.3f);
+			c.Value = "20000 Germs";
+			Assert.Equal<IEnumerable<string>>(new[] { "20000 Germs" }, watch.Poll(c.Node, 0.4f));
+		}
+
+		[Fact]
 		public void MovingToAnotherNodeBaselinesInSilence() {
 			var a = Make("a");
 			var b = Make("b");
