@@ -148,6 +148,11 @@ namespace STRINGS {
 			public static LocString CURRENT_TASK = "Current task";
 			public static LocString ACTIONS_TAB = "Actions";
 			public static LocString NO_ACTIONS = "No actions";
+			// Help line of the key that starts building a copy of the selected building
+			public static LocString COPY_BUILDING = "Copy building";
+			// Spoken when that key is pressed on something the game cannot copy
+			// (not a building, or a building the build menu does not offer)
+			public static LocString COPY_BUILDING_UNAVAILABLE = "cannot be copied";
 			// The header of one errand of a building. {0} = the errand's name as the game
 			// gives it, {1} = the item being delivered, or the recipe being made
 			public static LocString ERRAND_DETAIL = "{0}: {1}";
