@@ -106,7 +106,9 @@ namespace OniAccess.Map.Tools {
 		// The game's menu applies a slider's value from its onMove (SetVal in
 		// SandboxToolParameterMenu.SpawnSlider: rounded, stored, shown in the
 		// field), which the move event Set sends fires, with the slider's own sounds.
-		private static void Step(SliderValue value, int sign, AdjustStep step) =>
+		// Answers whether the value moved: at an end of the range the slider's
+		// boundary sound is the whole answer.
+		private static bool Step(SliderValue value, int sign, AdjustStep step) =>
 			Set.SliderStep(value.slider, sign, step);
 
 		// ---- the target layer ----
