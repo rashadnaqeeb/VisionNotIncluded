@@ -127,13 +127,15 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		internal static void CycleCategory(int direction) => Speak(Nav.CycleCategory(direction));
 		internal static void CycleItem(int direction) => Speak(Nav.CycleItem(direction));
 		internal static void CycleInstance(int direction) => Speak(Nav.CycleInstance(direction));
+		/// <summary>End: distance and name, without moving the cursor.</summary>
 		internal static void Orient() => Speak(Nav.Orient());
 
-		/// <summary>Home: the cursor to the entry, and its readout. Backspace comes
-		/// back to where the cursor was, once.</summary>
+		/// <summary>Home: the cursor to the entry, and its readout; "here" when the
+		/// cursor is on it already, which moves nothing and keeps the earlier
+		/// Backspace point. Backspace comes back to where the cursor was, once.</summary>
 		internal static void Teleport() {
-			var answer = Nav.Current();
-			if (answer.Entry == null) {
+			var answer = Nav.Teleport();
+			if (answer.Entry == null || answer.Here) {
 				Speak(answer);
 				return;
 			}
