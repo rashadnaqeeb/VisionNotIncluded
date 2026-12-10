@@ -111,6 +111,7 @@ Changed by the owner's answer:
 - A switch with a toggle waiting for a duplicant says the state it will have, plus that it is pending.
 - Receptacles' "1 items" is fixed, by rewording `RECEPTACLE.ITEM_COUNT` or adding a singular form. Its translations are redone at the end.
 - Boosters on the skills screen use Assign and Unassign buttons on the row, reached with Left and Right. No Plus and Minus anywhere.
+- The event history has no screen or key of its own. It is a second part of the notification menu on Shift+N, after the game's notifications, reached with Tab.
 
 ## Provisional, not yet asked
 
@@ -121,7 +122,6 @@ Built as written here until the owner says otherwise. The owner was told of the 
 - Threshold sensors keep the four step sizes that set the slider, and do not use the game's two step buttons.
 - Skills: moving along the duplicant list selects that duplicant, as today (commit 98c095f).
 - The ruler's and bookmark sounds get no setting.
-- The event history is new, on Shift+L on the map: spoken events newest first, with Enter jumping to the place.
 - The scanner has no rescan key; End is unbound. Ctrl+PageUp and PageDown leave a scanner search.
 - On the details screen a condition line reads "text, met", and folded lines are joined with commas.
 - A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
