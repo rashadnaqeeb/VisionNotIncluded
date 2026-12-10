@@ -168,3 +168,21 @@ Kept, with the reason (the owner can overrule any of these):
 - R3 18, 20, 21, 22, 23, 26, 27, 29, 34, 35, 36, 38, 39, 40: how the navigator and the screen manager read a landing. 34's empty group and 35's Tab on one part are the owner's decisions.
 - R3 42, 43, 44, 46, 47, 48, 51, 54, 57, 58: no information a player needs is lost, or the case is fixed elsewhere (47 is now an error; 43 leaves out a stale row rather than read it wrong).
 - List 2 (counts and delays): the 0.2 second wait and the count on identical lines are what make "x5" possible, which the owner accepted.
+
+## R4: the confirming review
+
+`review-R4.md`: about 120 assigned findings closed; what is left, by thread. The same rules as above.
+
+- M1: `Orders` returns every build, replace and deconstruct order on a cell, and the demolish order (the first regression, and the plan's open item); the tool switch patch does nothing while the mod stands aside; the sandbox spawner's sample copies the cell's entity as the game does; R1b 13's remainder (a marked sweep item's temperature and warnings in the Temperature overlay); `Placement.DragSound` calls `ToolSounds.Drag`.
+- K1: a press that blanks a live part says the line once; a material's stock and "insufficient" are live again; a failed interface sound in `Press` is `Log.Error`.
+- S4: Shuffle name says the new name once; the cluster line's trait count uses the game's translated header.
+- K3: an overlay change made while the mod stood aside is not spoken on its return.
+- S7: the refused launch with no failing condition logs `Log.Error` again.
+- S1: one shared `LiveLabel` (`SideScreenNodes.cs` goes; `StatusPanelRows` uses the shared one).
+- F1: `GameReceives` and its summary agree, with a test: a mod menu that owns the keyboard for the moment does not count, so a hint read in a menu is kept. The `IsEssential` summary goes back where it belongs.
+- E1: `EventPipeline.Collapse` merges only identical lines that follow each other, so "gained, ended, gained" is never heard as "x2, ended"; the two stale comments in `EventsCore.cs`.
+- M4: following has no same-chore skip: an errand taken up again is spoken, as 1.8.2.
+
+Ruled: the save screen's time and date are spoken as two parts ("17:22:25, 10 / Dec / 2026"); the game writes them with nothing between, which reads as one number. Recorded, not a rule break.
+
+Recorded, not fixed before release: the rectangle summary's own walk; the sweeper's fetch-chore walk per render; the germ area scan's own copy of the source walk (fix with a per-source callback when `GermSources` is next touched).
