@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Map.Building;
 using OniAccess.Tests.GameHelpers;
 using Xunit;
@@ -75,41 +76,41 @@ namespace OniAccess.Tests.Map {
 
 		[Fact]
 		public void TwoCornersMakeARectangle() {
-			var rects = new BuildRectangles();
+			var rects = new RectangleSelection();
 			Assert.Null(rects.SetCorner(Grid.XYToCell(1, 1), hollow: false));
 			Assert.Equal(Grid.XYToCell(1, 1), rects.PendingCorner);
 			Assert.True(rects.HasSelection);
 			var rect = rects.SetCorner(Grid.XYToCell(3, 2), hollow: false);
 			Assert.NotNull(rect);
 			Assert.Equal(Grid.InvalidCell, rects.PendingCorner);
-			Assert.Equal(6, rects.SelectedCells().Count);
+			Assert.Equal(6, rects.Cells(cell => true).Count);
 		}
 
 		[Fact]
 		public void ClearingInTheMiddleOfAHollowRectangleLeavesItsFrame() {
-			var rects = new BuildRectangles();
+			var rects = new RectangleSelection();
 			rects.SetCorner(Grid.XYToCell(0, 0), hollow: true);
 			rects.SetCorner(Grid.XYToCell(4, 4), hollow: true);
 			int middle = Grid.XYToCell(2, 2);
 			Assert.False(rects.IsSelected(middle));
 			Assert.True(rects.IsWithinBounds(middle));
 			Assert.False(rects.ClearAt(middle));
-			Assert.Equal(16, rects.SelectedCells().Count);
+			Assert.Equal(16, rects.Cells(cell => true).Count);
 			Assert.True(rects.ClearAt(Grid.XYToCell(0, 2)));
 			Assert.False(rects.HasSelection);
 		}
 
 		[Fact]
 		public void OverlappingRectanglesBuildEachCellOnce() {
-			var rects = new BuildRectangles();
+			var rects = new RectangleSelection();
 			rects.SetCorner(Grid.XYToCell(0, 0), hollow: false);
 			rects.SetCorner(Grid.XYToCell(2, 0), hollow: false);
 			rects.SetCorner(Grid.XYToCell(1, 0), hollow: false);
 			rects.SetCorner(Grid.XYToCell(3, 0), hollow: false);
-			Assert.Equal(4, rects.SelectedCells().Count);
+			Assert.Equal(4, rects.Cells(cell => true).Count);
 			// The later rectangle is cleared first where they overlap.
 			Assert.True(rects.ClearAt(Grid.XYToCell(2, 0)));
-			Assert.Equal(3, rects.SelectedCells().Count);
+			Assert.Equal(3, rects.Cells(cell => true).Count);
 		}
 	}
 }

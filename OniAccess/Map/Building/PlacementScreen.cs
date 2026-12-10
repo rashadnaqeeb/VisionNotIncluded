@@ -71,12 +71,9 @@ namespace OniAccess.Map.Building {
 			BuildKey("build.rectangle_mode", () => STRINGS.ONIACCESS.BUILD_MENU.HELP_RECT_MODE, Placement.CycleRectangleMode)
 				.AddBinding(KeyCode.G, ctrl: true);
 			// 0 to 9: the game's build category hotkeys, which the mod blocks.
-			for (int digit = 0; digit <= 9; digit++) {
-				int value = digit;
-				BuildKey("build.priority_" + digit, () => STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY, () => Placement.SetPriority(value))
-					.Grouped("build.priority")
-					.AddBinding(KeyCode.Alpha0 + digit).AddBinding(KeyCode.Keypad0 + digit);
-			}
+			Tools.PriorityKeys.Register("build.priority", Category, d => {
+				if (Placement.Current) Placement.SetPriority(d);
+			});
 		}
 
 		// A placement key acts only while the game's tool is still the one the

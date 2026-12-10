@@ -48,11 +48,11 @@ namespace OniAccess.Map.Tools {
 
 		public bool HasSelection => _selection.HasSelection;
 
-		public void ClearSelection() => _selection.ClearAll();
+		public void ClearSelection() => _selection.Clear();
 
-		public override int PendingCorner => _singleMode ? Grid.InvalidCell : _selection.PendingFirstCorner;
+		public override int PendingCorner => _singleMode ? Grid.InvalidCell : _selection.PendingCorner;
 
-		public override bool IsCellSelected(int cell) => _selection.IsCellSelected(cell);
+		public override bool IsCellSelected(int cell) => _selection.IsSelected(cell);
 
 		public override void Started() {
 			if (Tool is FilteredDragTool filtered) _filters = filtered.currentFilters;
@@ -117,7 +117,7 @@ namespace OniAccess.Map.Tools {
 			if (ReferenceEquals(filters, _filters)) return;
 			_filters = filters;
 			bool hadSelection = _selection.HasSelection;
-			_selection.ClearAll();
+			_selection.Clear();
 			string line;
 			if (filtered.isOverlayDriven) line = STRINGS.ONIACCESS.TOOLS.FILTERED;
 			else if (filtered.IsActiveLayer(ToolParameterMenu.FILTERLAYERS.ALL)) line = STRINGS.ONIACCESS.TOOLS.FILTER_REMOVED;
@@ -128,12 +128,7 @@ namespace OniAccess.Map.Tools {
 
 		// ---- rectangle selection ----
 
-		public override void CursorMoved(int cell) {
-			int corner = PendingCorner;
-			if (corner == Grid.InvalidCell || cell == _selection.LastDragCell) return;
-			_selection.LastDragCell = cell;
-			PlayDrag(RectangleGeometry.TileCountBetween(corner, cell));
-		}
+		public override void CursorMoved(int cell) => _selection.DragTo(cell, PlayDrag);
 
 		private void PlayDrag(int tileCount) => ToolSounds.Drag(Drag.GetDragSound(), tileCount);
 
@@ -159,13 +154,8 @@ namespace OniAccess.Map.Tools {
 				return;
 			}
 			if (!LineAllows(cell)) return;
-			if (_selection.SetCorner(cell, out var rect) == RectangleSelection.SetCornerResult.FirstCornerSet) {
-				PlayDrag(1);
-				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CORNER_SET, SpeechKind.KeyAnswer);
-				return;
-			}
-			PlayDrag(RectangleGeometry.ComputeArea(rect.Cell1, rect.Cell2));
-			Tts.Speak(Summary(rect.Cell1, rect.Cell2), SpeechKind.KeyAnswer);
+			var rect = _selection.Corner(cell, false, PlayDrag);
+			Tts.Speak(rect == null ? (string)STRINGS.ONIACCESS.TOOLS.CORNER_SET : Summary(rect.Value.Cell1, rect.Value.Cell2), SpeechKind.KeyAnswer);
 		}
 
 		private string Summary(int c1, int c2) =>
@@ -173,7 +163,7 @@ namespace OniAccess.Map.Tools {
 
 		// A line tool's second corner is the first's neighbour in a row or column.
 		private bool LineAllows(int cell) {
-			int first = _selection.PendingFirstCorner;
+			int first = _selection.PendingCorner;
 			if (!IsLineMode || first == Grid.InvalidCell) return true;
 			int dx = Math.Abs(Grid.CellColumn(cell) - Grid.CellColumn(first));
 			int dy = Math.Abs(Grid.CellRow(cell) - Grid.CellRow(first));
@@ -193,7 +183,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Ctrl+G: single cells or rectangles.</summary>
 		public void ToggleSingleMode() {
 			_singleMode = !_singleMode;
-			if (_singleMode && _selection.PendingFirstCorner != Grid.InvalidCell) _selection.ClearAll();
+			if (_singleMode && _selection.PendingCorner != Grid.InvalidCell) _selection.Clear();
 			Tts.Speak(_singleMode ? STRINGS.ONIACCESS.TOOLS.SINGLE_MODE_ON : STRINGS.ONIACCESS.TOOLS.SINGLE_MODE_OFF, SpeechKind.KeyAnswer);
 		}
 
@@ -212,16 +202,16 @@ namespace OniAccess.Map.Tools {
 					var (c1, c2) = CursorSize.Corners();
 					_selection.AddRectangle(c1, c2);
 				} else {
-					_selection.AutoSelectSingle(cell);
+					_selection.AddRectangle(cell, cell);
 				}
 			}
-			if (_selection.PendingFirstCorner != Grid.InvalidCell) {
+			if (_selection.PendingCorner != Grid.InvalidCell) {
 				if (!Fog.IsRevealed(cell)) {
 					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 					return;
 				}
 				if (!LineAllows(cell)) return;
-				_selection.SetCorner(cell, out _);
+				_selection.SetCorner(cell);
 			}
 			Submit();
 		}
@@ -235,7 +225,7 @@ namespace OniAccess.Map.Tools {
 				ToolModes.Leave();
 				return;
 			}
-			var rects = _selection.GetRectangles();
+			var rects = _selection.Rectangles;
 			try {
 				for (int i = 0; i < rects.Count; i++) {
 					// The game's confirm sound for the last rectangle only.
@@ -253,22 +243,16 @@ namespace OniAccess.Map.Tools {
 		// Cells are counted once across overlapping rectangles, and only
 		// revealed ones, which are the only ones the game's drag acts on.
 		private string ConfirmSummary(out int total) {
-			var cells = new HashSet<int>();
+			var cells = _selection.Cells(Fog.IsRevealed);
 			int count = 0;
 			int plants = 0;
 			var seenPlants = new HashSet<GameObject>();
 			bool uproot = ToolCounts.DigUproots();
-			foreach (var r in _selection.GetRectangles()) {
-				r.GetBounds(out int minX, out int maxX, out int minY, out int maxY);
-				for (int y = minY; y <= maxY; y++)
-					for (int x = minX; x <= maxX; x++) {
-						int cell = Grid.XYToCell(x, y);
-						if (!Grid.IsValidCell(cell) || !Grid.IsVisible(cell) || !cells.Add(cell)) continue;
-						count += _info?.CountTargets != null ? _info.CountTargets(cell) : 1;
-						if (uproot) plants += ToolCounts.Uproot(cell, seenPlants);
-					}
+			foreach (int cell in cells) {
+				count += _info?.CountTargets != null ? _info.CountTargets(cell) : 1;
+				if (uproot) plants += ToolCounts.Uproot(cell, seenPlants);
 			}
-			if (_info?.CountTargetsInCells != null) count = _info.CountTargetsInCells(cells);
+			if (_info?.CountTargetsInCells != null) count = _info.CountTargetsInCells(new HashSet<int>(cells));
 			total = count + plants;
 
 			string priority = "";
@@ -338,7 +322,7 @@ namespace OniAccess.Map.Tools {
 		/// selectable: the selection is cleared, and whether there was one is said.</summary>
 		public bool ClearSelectionForFilter() {
 			bool had = _selection.HasSelection;
-			_selection.ClearAll();
+			_selection.Clear();
 			return had;
 		}
 	}
