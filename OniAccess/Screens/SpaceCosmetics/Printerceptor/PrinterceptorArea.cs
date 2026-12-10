@@ -4,7 +4,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// Called from <see cref="SpaceCosmeticsRegistration"/>, with the same six entry points.
 	/// </summary>
 	internal static class PrinterceptorArea {
-		public static void RegisterInput() { }
+		public static void RegisterInput() => PrinterceptorChoiceScreen.RegisterInput();
 
 		public static void RegisterSettings() { }
 
@@ -14,8 +14,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		public static void Start() { }
 
-		public static void Tick() => PrinterceptorReturn.Tick();
+		public static void Tick() { }
 
-		public static void Dispose() => PrinterceptorReturn.Reset();
+		public static void Dispose() { }
 	}
 }

@@ -101,7 +101,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				header.OnCollapse = () => _open.Remove(r.id);
 				string key = "rocket:" + r.id;
 				b.BeginGroup(ControlId.Referenced(r.launchConditions, key), header, expanded: _open.Contains(r.id));
-				foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
+				// A closed rocket's sections are not built: type-ahead finds rockets by name.
+				if (_open.Contains(r.id))
+					foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
 				b.EndGroup();
 			}
 			b.PopContext();
@@ -188,10 +190,11 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				b.Line("details.none", () => STRINGS.ONIACCESS.STARMAP.NO_DESTINATION_SELECTED);
 			} else {
 				string key = "destination:" + dest.id;
-				foreach (var section in StarmapHelper.DestinationSections(dest, active)) Section(b, dest, key, section);
 				// The game names the button by what a press does now: analyse, pause analysis, or
-				// analysis complete (no click then).
+				// analysis complete (no click then). Enter on any line of the details presses it too.
 				var analyze = view.analyzeButton;
+				foreach (var section in StarmapHelper.DestinationSections(dest, active))
+					Section(b, dest, key, section, () => AnalyzeFromLine(analyze, dest));
 				b.Button(analyze, () => analyze.onClick != null);
 			}
 			b.PopContext();
@@ -199,12 +202,29 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		// ---- shared ----
 
-		private static void Section(GraphBuilder b, object owner, string key, StarmapHelper.Section section) {
+		private static void Section(GraphBuilder b, object owner, string key, StarmapHelper.Section section, System.Action activate = null) {
 			string sectionKey = key + ":" + section.Key;
 			b.BeginGroup(ControlId.Referenced(owner, sectionKey), GraphNodes.Group(section.Name));
-			foreach (var line in section.Lines)
-				b.AddItem(ControlId.Referenced(line.Ref ?? owner, sectionKey + ":" + line.Key), GraphNodes.Text(line.Text));
+			foreach (var line in section.Lines) {
+				var node = GraphNodes.Text(line.Text);
+				if (activate != null) node.OnActivate = activate;
+				b.AddItem(ControlId.Referenced(line.Ref ?? owner, sectionKey + ":" + line.Key), node);
+			}
 			b.EndGroup();
+		}
+
+		// Enter on a line of a destination's details: the game's analyze button, as from the
+		// button itself. The press is answered from where it left the analysis, since the
+		// focused line is not the button.
+		private static void AnalyzeFromLine(MultiToggle analyze, SpaceDestination dest) {
+			if (StarmapHelper.IsAnalyzed(dest)) {
+				Press.Refused();
+				Tts.Speak(STRINGS.UI.STARMAP.ANALYSIS_COMPLETE, SpeechKind.KeyAnswer);
+				return;
+			}
+			Press.Click(analyze);
+			bool analyzing = SpacecraftManager.instance.GetStarmapAnalysisDestinationID() == dest.id;
+			Tts.Speak(analyzing ? STRINGS.ONIACCESS.STARMAP.ANALYSIS_STARTED : STRINGS.ONIACCESS.STARMAP.ANALYSIS_SUSPENDED, SpeechKind.KeyAnswer);
 		}
 
 		// ---- launch ----

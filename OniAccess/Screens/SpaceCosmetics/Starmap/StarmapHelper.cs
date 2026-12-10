@@ -107,7 +107,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		internal static string RocketLabel(Spacecraft rocket) {
 			string label = rocket.GetRocketName() + ", " + StatusText(rocket);
 			if (rocket.state == Spacecraft.MissionState.Grounded) return label;
-			return $"{label}, {TimeLeft(rocket)} {STRINGS.ONIACCESS.STARMAP.REMAINING}, {Progress(rocket)} {STRINGS.ONIACCESS.STARMAP.COMPLETE}";
+			return string.Format(STRINGS.ONIACCESS.STARMAP.ROCKET_IN_FLIGHT, label, TimeLeft(rocket), Progress(rocket));
 		}
 
 		/// <summary>A launch checklist line. The game's message is the same in every state and only
@@ -130,6 +130,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			return network;
 		}
 
+		// A game label and its value. Some of the game's labels end in a colon of their own.
+		private static string Labelled(string label, string value) =>
+			label.TrimEnd().EndsWith(":") ? label.TrimEnd() + " " + value : label + ": " + value;
+
 		private static string Tonnes(float kg) => GameUtil.GetFormattedMass(kg, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Tonne);
 
 		/// <summary>The rocket's details, in the game's list titles and order: mission status,
@@ -142,9 +146,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			var stats = cmd.rocketStats;
 
 			var status = new Section("status", () => STRINGS.UI.STARMAP.LISTTITLES.MISSIONSTATUS);
-			status.Add("state", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.STATUS}: {StatusText(rocket)}");
+			status.Add("state", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATUS.STATUS, StatusText(rocket)));
 			if (rocket.state != Spacecraft.MissionState.Grounded)
-				status.Add("time", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.TIMEREMAINING}: {TimeLeft(rocket)}, {Progress(rocket)} {STRINGS.ONIACCESS.STARMAP.COMPLETE}");
+				status.Add("time", () => string.Format(STRINGS.ONIACCESS.STARMAP.TIME_LEFT,
+					STRINGS.UI.STARMAP.ROCKETSTATUS.TIMEREMAINING, TimeLeft(rocket), Progress(rocket)));
 			sections.Add(status);
 
 			var checklist = new Section("checklist", () => STRINGS.UI.STARMAP.LISTTITLES.LAUNCHCHECKLIST);
@@ -158,19 +163,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			sections.Add(checklist);
 
 			var range = new Section("range", () => STRINGS.UI.STARMAP.LISTTITLES.MAXRANGE);
-			range.Add("oxidizable", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_OXIDIZABLE_FUEL}: {GameUtil.GetFormattedMass(stats.GetTotalOxidizableFuel())}");
-			range.Add("engine", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.ENGINE_EFFICIENCY}: {GameUtil.GetFormattedEngineEfficiency(stats.GetEngineEfficiency())}");
-			range.Add("oxidizer", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.OXIDIZER_EFFICIENCY}: {GameUtil.GetFormattedPercent(stats.GetAverageOxidizerEfficiency())}");
+			range.Add("oxidizable", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_OXIDIZABLE_FUEL, GameUtil.GetFormattedMass(stats.GetTotalOxidizableFuel())));
+			range.Add("engine", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.ENGINE_EFFICIENCY, GameUtil.GetFormattedEngineEfficiency(stats.GetEngineEfficiency())));
+			range.Add("oxidizer", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.OXIDIZER_EFFICIENCY, GameUtil.GetFormattedPercent(stats.GetAverageOxidizerEfficiency())));
 			if (stats.GetBoosterThrust() != 0f)
-				range.Add("booster", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.SOLID_BOOSTER}: {GameUtil.GetFormattedDistance(stats.GetBoosterThrust() * 1000f)}");
-			range.Add("thrust", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_THRUST}: {GameUtil.GetFormattedDistance(stats.GetTotalThrust() * 1000f)}");
-			range.Add("total", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_RANGE}: {GameUtil.GetFormattedDistance(stats.GetRocketMaxDistance() * 1000f)}");
+				range.Add("booster", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.SOLID_BOOSTER, GameUtil.GetFormattedDistance(stats.GetBoosterThrust() * 1000f)));
+			range.Add("thrust", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_THRUST, GameUtil.GetFormattedDistance(stats.GetTotalThrust() * 1000f)));
+			range.Add("total", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.TOTAL_RANGE, GameUtil.GetFormattedDistance(stats.GetRocketMaxDistance() * 1000f)));
 			sections.Add(range);
 
 			var mass = new Section("mass", () => STRINGS.UI.STARMAP.LISTTITLES.MASS);
-			mass.Add("dry", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.DRY_MASS}: {Tonnes(stats.GetDryMass())}");
-			mass.Add("wet", () => $"{STRINGS.UI.STARMAP.ROCKETSTATS.WET_MASS}: {Tonnes(stats.GetWetMass())}");
-			mass.Add("total", () => $"{STRINGS.UI.STARMAP.ROCKETSTATUS.TOTAL}: {Tonnes(stats.GetTotalMass())}");
+			mass.Add("dry", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.DRY_MASS, Tonnes(stats.GetDryMass())));
+			mass.Add("wet", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATS.WET_MASS, Tonnes(stats.GetWetMass())));
+			mass.Add("total", () => Labelled(STRINGS.UI.STARMAP.ROCKETSTATUS.TOTAL, Tonnes(stats.GetTotalMass())));
 			sections.Add(mass);
 
 			var modules = Modules(cmd);
@@ -258,10 +263,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			}
 
 			var mass = new Section("mass", () => STRINGS.UI.STARMAP.LISTTITLES.MASS);
-			mass.Add("current", () => $"{STRINGS.UI.STARMAP.CURRENT_MASS}: {Tonnes(dest.CurrentMass)}");
-			mass.Add("maximum", () => $"{STRINGS.UI.STARMAP.MAXIMUM_MASS}: {Tonnes(type.maxiumMass)}");
-			mass.Add("minimum", () => $"{STRINGS.UI.STARMAP.MINIMUM_MASS}: {Tonnes(type.minimumMass)}");
-			mass.Add("replenish", () => $"{STRINGS.UI.STARMAP.REPLENISH_RATE}: {GameUtil.GetFormattedMass(type.replishmentPerCycle, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Kilogram)}");
+			mass.Add("current", () => Labelled(STRINGS.UI.STARMAP.CURRENT_MASS, Tonnes(dest.CurrentMass)));
+			mass.Add("maximum", () => Labelled(STRINGS.UI.STARMAP.MAXIMUM_MASS, Tonnes(type.maxiumMass)));
+			mass.Add("minimum", () => Labelled(STRINGS.UI.STARMAP.MINIMUM_MASS, Tonnes(type.minimumMass)));
+			mass.Add("replenish", () => Labelled(STRINGS.UI.STARMAP.REPLENISH_RATE, GameUtil.GetFormattedMass(type.replishmentPerCycle, GameUtil.TimeSlice.None, GameUtil.MetricMassFormat.Kilogram)));
 			sections.Add(mass);
 
 			var composition = new Section("composition", () => STRINGS.UI.STARMAP.LISTTITLES.WORLDCOMPOSITION);
@@ -275,14 +280,14 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var opportunity in dest.researchOpportunities) {
 				if (opportunity.completed || opportunity.discoveredRareResource == SimHashes.Void) continue;
 				var o = opportunity;
-				composition.Add("undiscovered", () => $"{STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED}: {STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED_AMOUNT}", o);
+				composition.Add("undiscovered", () => Labelled(STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED, STRINGS.UI.STARMAP.COMPOSITION_UNDISCOVERED_AMOUNT), o);
 			}
 			if (composition.Lines.Count > 0) sections.Add(composition);
 
 			var resources = new Section("resources", () => STRINGS.UI.STARMAP.LISTTITLES.RESOURCES);
 			foreach (var entity in dest.GetRecoverableEntities()) {
 				var prefab = Assets.GetPrefab(entity.Key);
-				resources.Add("entity:" + entity.Key.Name, () => prefab.GetProperName() + EntityCompatibility(activeRocket));
+				resources.Add("entity:" + entity.Key.Name, () => EntityCompatibility(prefab.GetProperName(), activeRocket));
 			}
 			if (resources.Lines.Count > 0) sections.Add(resources);
 
@@ -313,7 +318,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			float total = dest.GetTotalMass();
 			float percent = total > 0f ? dest.GetResourceValue(hash, dest.recoverableElements[hash]) / total * 100f : 0f;
 			string amount = percent <= 1f ? (string)STRINGS.UI.STARMAP.COMPOSITION_SMALL_AMOUNT : GameUtil.GetFormattedPercent(percent);
-			return $"{ElementName(element)}: {amount}{CargoCompatibility(element, rocket)}";
+			return CargoCompatibility($"{ElementName(element)}: {amount}", element, rocket);
 		}
 
 		// ---- cargo ----
@@ -326,62 +331,71 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			return false;
 		}
 
-		private static string Compatibility(Spacecraft rocket, CargoBay.CargoType type, string bayPrefab) {
-			if (rocket == null || rocket.state != Spacecraft.MissionState.Grounded) return "";
+		private static string Compatibility(string line, Spacecraft rocket, CargoBay.CargoType type, string bayPrefab) {
+			if (rocket == null || rocket.state != Spacecraft.MissionState.Grounded) return line;
 			return HasBay(rocket, type)
-				? $" ({STRINGS.ONIACCESS.STARMAP.CAN_CARRY})"
-				: $" ({STRINGS.ONIACCESS.STARMAP.NEEDS_BAY}: {Assets.GetPrefab(bayPrefab.ToTag()).GetProperName()})";
+				? string.Format(STRINGS.ONIACCESS.STARMAP.LINE_CAN_CARRY, line)
+				: string.Format(STRINGS.ONIACCESS.STARMAP.LINE_NEEDS_BAY, line, Assets.GetPrefab(bayPrefab.ToTag()).GetProperName());
 		}
 
-		// " (can carry)" or " (needs: {bay})" for a grounded active rocket, by the game's cargo
-		// bay for the element's state.
-		private static string CargoCompatibility(Element element, Spacecraft rocket) {
-			if (element.IsGas) return Compatibility(rocket, CargoBay.CargoType.Gasses, "GasCargoBay");
-			if (element.IsLiquid) return Compatibility(rocket, CargoBay.CargoType.Liquids, "LiquidCargoBay");
-			if (element.IsSolid) return Compatibility(rocket, CargoBay.CargoType.Solids, "CargoBay");
-			return "";
+		// The line with "(can carry)" or "(needs: {bay})" for a grounded active rocket, by the
+		// game's cargo bay for the element's state.
+		private static string CargoCompatibility(string line, Element element, Spacecraft rocket) {
+			if (element.IsGas) return Compatibility(line, rocket, CargoBay.CargoType.Gasses, "GasCargoBay");
+			if (element.IsLiquid) return Compatibility(line, rocket, CargoBay.CargoType.Liquids, "LiquidCargoBay");
+			if (element.IsSolid) return Compatibility(line, rocket, CargoBay.CargoType.Solids, "CargoBay");
+			return line;
 		}
 
-		private static string EntityCompatibility(Spacecraft rocket) =>
-			Compatibility(rocket, CargoBay.CargoType.Entities, DlcManager.IsPureVanilla() ? "SpecialCargoBay" : "SpecialCargoBayCluster");
+		private static string EntityCompatibility(string line, Spacecraft rocket) =>
+			Compatibility(line, rocket, CargoBay.CargoType.Entities, DlcManager.IsPureVanilla() ? "SpecialCargoBay" : "SpecialCargoBayCluster");
 
 		// ---- launch ----
 
-		private static readonly ProcessCondition.ProcessConditionType[] LaunchConditionTypes = {
-			ProcessCondition.ProcessConditionType.RocketPrep,
-			ProcessCondition.ProcessConditionType.RocketStorage,
-			ProcessCondition.ProcessConditionType.RocketFlight,
-		};
+		/// <summary>The launch conditions that fail or warn now, as the game lists them: each
+		/// module's preparation and storage conditions (<c>GetLaunchConditionList</c>, which
+		/// <c>CheckReadyToLaunch</c> checks), then each module's flight conditions
+		/// (<c>CheckAbleToFly</c>). A condition the game lists twice is listed twice. A
+		/// warning does not block a launch; it is listed with the failures so nothing the
+		/// game shows is left out.</summary>
+		internal static List<LaunchProblem> LaunchProblems(LaunchConditionManager lcm) {
+			var problems = new List<LaunchProblem>();
+			var conditions = lcm.GetLaunchConditionList();
+			foreach (var module in lcm.rocketModules)
+				module.PopulateConditionSet(ProcessCondition.ProcessConditionType.RocketFlight, conditions);
+			foreach (var condition in conditions) {
+				var status = condition.EvaluateCondition();
+				if (status == ProcessCondition.Status.Ready) continue;
+				problems.Add(new LaunchProblem {
+					Warning = status == ProcessCondition.Status.Warning,
+					Message = condition.GetStatusMessage(status),
+					Tooltip = condition.GetStatusTooltip(status),
+				});
+			}
+			return problems;
+		}
 
-		/// <summary>Every condition of every kind <c>LaunchConditionManager.Launch</c> checks
-		/// (<c>CheckReadyToLaunch</c>'s and <c>CheckAbleToFly</c>'s) that fails now, as its
-		/// message and tooltip. A warning does not block a launch and is not listed.</summary>
-		internal static List<KeyValuePair<string, string>> FailingConditions(LaunchConditionManager lcm) {
-			var failing = new List<KeyValuePair<string, string>>();
-			var seen = new HashSet<ProcessCondition>();
-			var conditions = new List<ProcessCondition>();
-			foreach (var type in LaunchConditionTypes)
-				foreach (var module in lcm.rocketModules) {
-					conditions.Clear();
-					module.PopulateConditionSet(type, conditions);
-					foreach (var condition in conditions) {
-						if (!seen.Add(condition)) continue;
-						var status = condition.EvaluateCondition();
-						if (status != ProcessCondition.Status.Failure) continue;
-						failing.Add(new KeyValuePair<string, string>(condition.GetStatusMessage(status), condition.GetStatusTooltip(status)));
-					}
-				}
-			return failing;
+		internal struct LaunchProblem {
+			public bool Warning;
+			public string Message;
+			public string Tooltip;
 		}
 
 		/// <summary>Why a launch was refused: each failing condition as "{message}: {tooltip}"
-		/// (the message alone where the tooltip is empty), joined with commas. Null when there
-		/// is none.</summary>
-		internal static string RefusalText(IEnumerable<KeyValuePair<string, string>> failing) {
+		/// (the message alone where the tooltip is empty), and each warning as the checklist
+		/// says it, joined with commas in the game's order. Null when nothing fails.</summary>
+		internal static string RefusalText(IEnumerable<LaunchProblem> problems) {
 			var parts = new List<string>();
-			foreach (var condition in failing)
-				parts.Add(string.IsNullOrEmpty(condition.Value) ? condition.Key : condition.Key + ": " + condition.Value);
-			return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : null;
+			bool failing = false;
+			foreach (var p in problems) {
+				if (p.Warning) {
+					parts.Add(ChecklistLine(ProcessCondition.Status.Warning, p.Message, p.Tooltip));
+					continue;
+				}
+				failing = true;
+				parts.Add(string.IsNullOrEmpty(p.Tooltip) ? p.Message : p.Message + ": " + p.Tooltip);
+			}
+			return failing ? string.Join(", ", parts.ToArray()) : null;
 		}
 
 		// ---- formatting ----
