@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 
-namespace OniAccess.Handlers.Tiles {
+namespace OniAccess.Map.Building {
 	/// <summary>
 	/// SupportBuilding's range test, usable for a building that exists and
-	/// for one still being placed: a rectangle around the origin cell
+	/// for one still being placed (the placement readout and the details
+	/// screen's list of what a support building reaches): a rectangle around the origin cell
 	/// shifted by OriginOffset, cut by line of sight through solid tiles
 	/// with the blocking tile itself counted as visible
 	/// (SupportBuilding.UpdateCellsInRange and IsCellInRange).
