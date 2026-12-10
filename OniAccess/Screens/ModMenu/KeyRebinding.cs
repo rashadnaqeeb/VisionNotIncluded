@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OniAccess.Input;
 using OniAccess.Settings;
+using OniAccess.Speech;
 using OniAccess.Util;
 using UnityEngine;
 
@@ -85,24 +86,33 @@ namespace OniAccess.Screens.ModMenu {
 		/// <summary>After the saved keys have loaded: a default combo of one action
 		/// that the player has given to another gives way
 		/// (<see cref="KeyClashes.GiveWay"/>). Rebinding never leaves such a pair, so
-		/// it only comes with a new version's new default.</summary>
-		public static void GiveWay() {
+		/// it only comes with a new version's new default. Each combo that changes
+		/// hands is said once, queued ("Shift+K kept for Pin, removed from Read
+		/// coordinates"): the player's keys changed without a key of theirs.
+		/// Answers the lines.</summary>
+		public static List<string> GiveWay() {
 			var all = InputManager.Actions.Select(a => new KeyClashes.ActionKeys {
 				Action = a.Key, Category = a.Category, Essential = a.IsEssential,
 				Changed = SettingOf(a)?.IsDefault == false,
 				Chords = a.Bindings.Select(b => b.Chord).ToList(),
 			}).ToList();
+			var lines = new List<string>();
 			var losses = KeyClashes.GiveWay(all);
-			if (losses.Count == 0) return;
+			if (losses.Count == 0) return lines;
 			ModSettings.Batch(() => {
 				foreach (var (key, chord) in losses) {
 					var action = InputManager.Find(key);
 					var binding = action.Bindings.FirstOrDefault(b => b.Chord == chord);
 					if (binding == null) continue;
 					action.RemoveBinding(binding);
-					Log.Info("Keys: " + key + " gives up " + binding.Serialize() + ", which another key has too");
+					var keepers = Owners(action, binding);
+					Log.Info("Keys: " + key + " gives up " + binding.Serialize() + " to " + string.Join(", ", keepers.Select(k => k.Key)));
+					lines.Add(string.Format(STRINGS.ONIACCESS.MOD_MENU.KEY_GIVEN_WAY, binding.DisplayName,
+						string.Join(", ", keepers.Select(k => k.Label)), action.Label));
 				}
 			});
+			foreach (var line in lines) Tts.Speak(line, SpeechKind.Event);
+			return lines;
 		}
 
 		/// <summary>Whether a binding is one of the action's Shift and Ctrl variants
