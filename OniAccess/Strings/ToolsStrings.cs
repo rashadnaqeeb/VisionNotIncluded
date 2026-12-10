@@ -77,7 +77,7 @@ namespace STRINGS {
 			public static LocString MARKED_DECONSTRUCT = "marked for deconstruct";
 			public static LocString MARKED_DECONSTRUCT_PRIORITY = "marked for deconstruct, {0}";
 			// Disinfect tool: object with disease info.
-			// {0} = object name, {1} = disease name, {2} = disease germ count (int)
+			// {0} = object name, {1} = disease name, {2} = germ count as the game formats it ("5,000 germs")
 			public static LocString DISINFECT_OBJECT = "{0}, {1}, {2}";
 			// Empty pipe tool: pipe with no contents.
 			// {0} = pipe type name (e.g. "liquid", "gas")

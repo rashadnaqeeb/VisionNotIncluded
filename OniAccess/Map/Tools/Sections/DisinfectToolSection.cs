@@ -31,7 +31,7 @@ namespace OniAccess.Map.Tools.Sections {
 			var pe = go.GetComponent<PrimaryElement>();
 			if (pe == null || pe.DiseaseCount <= 0 || sel == null) return false;
 			into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.DISINFECT_OBJECT,
-				sel.GetName(), GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx), pe.DiseaseCount));
+				sel.GetName(), GameUtil.GetFormattedDiseaseName(pe.DiseaseIdx), GameUtil.GetFormattedDiseaseAmount(pe.DiseaseCount)));
 			return true;
 		}
 	}
