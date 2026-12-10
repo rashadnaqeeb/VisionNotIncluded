@@ -63,6 +63,14 @@ namespace OniAccess.Screens.Details {
 		// The game closes the panel when the recipe's own toggle is pressed again.
 		protected override void Close(SelectedRecipeQueueScreen view) => Press.Click(view.ownerScreen.selectedToggle);
 
+		// The recipe's row on the fabricator's side screen, as ComplexFabricatorSection
+		// declares it: cycling moves on to another recipe, and focus goes back
+		// to the row of the one shown last.
+		protected override ControlId ReturnsTo(SelectedRecipeQueueScreen view) {
+			var toggle = view.ownerScreen.selectedToggle;
+			return toggle == null ? null : ControlId.Referenced(toggle.gameObject, ("recipe", view.selectedRecipeCategoryID));
+		}
+
 		// The keys are live only while this screen is focused, which is while the
 		// details screen shows it.
 		private static SelectedRecipeQueueScreen Showing() => (SelectedRecipeQueueScreen)DetailsScreen.Instance.activeSideScreen2;
