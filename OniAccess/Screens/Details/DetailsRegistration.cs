@@ -30,13 +30,13 @@ namespace OniAccess.Screens.Details {
 			// Backslash by default) presses the same user menu button, and does
 			// not act while the details screen owns the keyboard.
 			InputManager.Register("details.copy_settings", () => STRINGS.ONIACCESS.HELP.COPY_SETTINGS, Keys,
-				() => EntityDetailsScreen.Instance.CopySettings()).AddBinding(KeyCode.Backslash);
+				() => EntityDetailsScreen.Instance.CopySettings()).AddBinding(KeyCode.Backslash).StandsFor(Action.BuildingUtility1);
 			// The game's own Copy Building shortcut (Action.CopyBuilding, B by
 			// default) presses the same build menu button, and does not act while
 			// the details screen owns the keyboard. A bare letter cannot be a key
 			// here: letters are this screen's type-ahead search. So Ctrl+B.
 			InputManager.Register("details.copy_building", () => STRINGS.ONIACCESS.DETAILS.COPY_BUILDING, Keys,
-				() => EntityDetailsScreen.Instance.CopyBuilding()).AddBinding(KeyCode.B, ctrl: true);
+				() => EntityDetailsScreen.Instance.CopyBuilding()).AddBinding(KeyCode.B, ctrl: true).StandsFor(Action.CopyBuilding);
 			RecipeQueueScreen.RegisterInput();
 		}
 
