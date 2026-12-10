@@ -37,6 +37,7 @@ namespace OniAccess.Screens.Details {
 			// here: letters are this screen's type-ahead search. So Ctrl+B.
 			InputManager.Register("details.copy_building", () => STRINGS.ONIACCESS.DETAILS.COPY_BUILDING, Keys,
 				() => EntityDetailsScreen.Instance.CopyBuilding()).AddBinding(KeyCode.B, ctrl: true);
+			RecipeQueueScreen.RegisterInput();
 		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
