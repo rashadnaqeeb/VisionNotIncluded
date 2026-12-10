@@ -12,18 +12,19 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Pending<AssignableSideScreen>("S2");
 			SideScreens.Pending<BionicSideScreen>("S2");
 			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
-			SideScreens.Pending<DispenserSideScreen>("S2");
+			SideScreens.Register(new DispenserSection());
 			SideScreens.Pending<FilterSideScreen>("S2");
 			SideScreens.Pending<FlatTagFilterSideScreen>("S2");
-			SideScreens.Pending<IncubatorSideScreen>("S2");
-			SideScreens.Pending<LureSideScreen>("S2");
+			SideScreens.Register(new IncubatorSection());
+			SideScreens.Register(new LureSection());
 			SideScreens.Pending<OwnablesSidescreen>("S2");
-			SideScreens.Pending<PlanterSideScreen>("S2");
-			SideScreens.Pending<ReceptacleSideScreen>("S2");
-			SideScreens.Pending<SealedDoorSideScreen>("S2");
+			SideScreens.Register(new PlanterSection());
+			SideScreens.Register(new ReceptacleSection());
+			SideScreens.Register(new SealedDoorSection());
 			SideScreens.Pending<SingleItemSelectionSideScreen>("S2");
-			SideScreens.Pending<SpecialCargoBayClusterSideScreen>("S2");
-			SideScreens.Pending<SuitLockerSideScreen>("S2");
+			// Adds only the folding away of its description while occupied.
+			SideScreens.ReadByBase<SpecialCargoBayClusterSideScreen>();
+			SideScreens.Register(new SuitLockerSection());
 			SideScreens.Pending<TagFilterScreen>("S2");
 			SideScreens.Pending<TreeFilterableSideScreen>("S2");
 
