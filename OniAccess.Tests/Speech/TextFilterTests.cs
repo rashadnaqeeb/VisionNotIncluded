@@ -158,6 +158,8 @@ namespace OniAccess.Tests.Speech {
 		[InlineData("Done.\nNext", "Done. Next")]
 		[InlineData("\u2022 dig here\n\u2022 mop there", "dig here. mop there")]
 		[InlineData("Line\r\n\r\nOther\n", "Line. Other")]
+		// A key hint in brackets at the end of a line does not take the break with it.
+		[InlineData("Halt the use of this building <b><color=#F44A4A>[ENTER]</b></color>\n\nDisabled buildings consume no energy", "Halt the use of this building. Disabled buildings consume no energy")]
 		public static void LineBreaksAndBulletsArePauses(string text, string spoken) {
 			Xunit.Assert.Equal(spoken, TextFilter.FilterForSpeech(text));
 		}

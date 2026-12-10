@@ -43,6 +43,8 @@ namespace OniAccess.Tests.Controls {
 		[InlineData("  \n", true)]
 		// Zero-width characters, which the game uses as placeholders.
 		[InlineData("\u200B\u200B", true)]
+		// What TextMeshPro gives for a label it has not laid out.
+		[InlineData("\0\0\0", true)]
 		[InlineData("\u200Ba", false)]
 		public void BlankText(string text, bool blank) {
 			Assert.Equal(blank, Spoken.IsBlank(text));
