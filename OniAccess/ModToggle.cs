@@ -9,6 +9,11 @@ namespace OniAccess {
 	public static class ModToggle {
 		public static bool IsEnabled { get; private set; } = true;
 
+		/// <summary>Whether the mod stands aside: switched off, or the game's crash
+		/// dialog is up (read by the host). Nothing of the mod reads a screen, takes
+		/// a key, speaks an event, holds the mouse or ticks the map then.</summary>
+		public static bool StandsAside => !IsEnabled || Mod.CrashDialogUp;
+
 		public static void Toggle() {
 			if (IsEnabled) {
 				Speech.Tts.Speak(STRINGS.ONIACCESS.SPEECH.MOD_OFF, Speech.SpeechKind.KeyAnswer);

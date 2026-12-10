@@ -86,18 +86,6 @@ namespace OniAccess.Speech {
 		/// must find untouched.</summary>
 		internal static System.Func<KKeyCode, string> KeyName = key => GameUtil.GetKeycodeLocalized(key);
 
-		/// <summary>
-		/// Register a sprite name to spoken text mapping.
-		/// Meaningful sprites (e.g., "warning") are converted to words;
-		/// unregistered sprites are silently stripped (but logged).
-		/// </summary>
-		/// <param name="spriteName">The sprite name as it appears in markup (case-insensitive)</param>
-		/// <param name="spokenText">The text to speak instead of the sprite</param>
-		public static void RegisterSprite(string spriteName, string spokenText) {
-			if (!string.IsNullOrEmpty(spriteName))
-				_spriteTextMap[spriteName.ToLowerInvariant()] = () => spokenText ?? "";
-		}
-
 		/// <summary>The suffix to strip for the game's "original plant" label <paramref name="label"/>.</summary>
 		private static string OriginalMutationSuffix(string label) {
 			if (!ReferenceEquals(label, _originalMutationLabel)) {
@@ -220,22 +208,27 @@ namespace OniAccess.Speech {
 		}
 
 		/// <summary>
-		/// One line of the game's text without the key hint that ends it, seen past the
-		/// markup around it, which is left for the speech filter ("Halt the use of this
-		/// building [ENTER]" in bold and colour is spoken "Halt the use of this
-		/// building"). For a caller that joins a text's lines
-		/// before it is spoken, which hides where each line ended: the hint is dropped
-		/// line by line first. A key name in the middle of the line stays.
+		/// The key hint that ends one line of the game's text, seen past the markup
+		/// around it ("Halt the use of this building [ENTER]" in bold and colour):
+		/// <paramref name="rest"/> is the line without it, its markup left for the
+		/// speech filter, and <paramref name="keyName"/> the key as the game wrote it
+		/// ("ENTER", "SHIFT + Z"). False for a line with no such hint; a key name in
+		/// the middle of a line is part of a sentence, not a hint. For a caller that
+		/// joins a text's lines before it is spoken, which hides where each ended.
 		/// </summary>
-		public static string WithoutKeyHint(string line) {
-			if (string.IsNullOrEmpty(line) || line.IndexOf('[') < 0) return line;
+		public static bool SplitKeyHint(string line, out string rest, out string keyName) {
+			rest = line;
+			keyName = null;
+			if (string.IsNullOrEmpty(line) || line.IndexOf('[') < 0) return false;
 			var match = BracketRegex.Match(line);
 			Match last = null;
 			for (; match.Success; match = match.NextMatch()) last = match;
-			if (last == null || !IsKeyName(last.Groups[1].Value)) return line;
+			if (last == null || !IsKeyName(last.Groups[1].Value)) return false;
 			int end = last.Index + last.Length;
-			if (!EndsItsLine(line, end) || !HasWordsBefore(line, last.Index)) return line;
-			return (line.Substring(0, last.Index) + line.Substring(end)).TrimEnd();
+			if (!EndsItsLine(line, end) || !HasWordsBefore(line, last.Index)) return false;
+			rest = (line.Substring(0, last.Index) + line.Substring(end)).TrimEnd();
+			keyName = last.Groups[1].Value;
+			return true;
 		}
 
 		// Whether only white space and markup tags follow until the line ends.

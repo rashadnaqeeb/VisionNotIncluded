@@ -50,6 +50,16 @@ namespace OniAccess.Screens.Management {
 		// A confirmation over this screen hides it; it is the same screen when it comes back.
 		public override bool KeepStateOnPop => true;
 
+		// In game, the record the game's screen shows: the game makes it once, when the screen
+		// opens (LoadColony), and so is it read here. Making it again on every render would copy
+		// every building and every cycle's statistics twice a second.
+		private RetiredColonyData _shown;
+
+		public override void OnPush() {
+			base.OnPush();
+			if (InGame) _shown = RetireColonyUtility.GetCurrentColonyRetiredColonyData();
+		}
+
 		public override void OnFocus() {
 			base.OnFocus();
 			AchievementsEarned.ScreenShown();
@@ -62,8 +72,8 @@ namespace OniAccess.Screens.Management {
 
 		/// <summary>The colony the detail shows: the one being played, or the retired colony
 		/// whose name and cycle count the game's header shows.</summary>
-		private static RetiredColonyData DetailData(RetiredColonyInfoScreen view) {
-			if (InGame) return RetireColonyUtility.GetCurrentColonyRetiredColonyData();
+		private RetiredColonyData DetailData(RetiredColonyInfoScreen view) {
+			if (InGame) return _shown;
 			if (view.retiredColonyData == null) return null;
 			string cycles = view.cycleCount.text;
 			foreach (var data in view.retiredColonyData)
@@ -166,8 +176,8 @@ namespace OniAccess.Screens.Management {
 			float latest = stat.value[stat.value.Length - 1].second;
 			float peak = stat.GetByMaxValue().second;
 			string unit = string.IsNullOrEmpty(stat.nameY) ? "" : " " + stat.nameY;
-			string text = stat.name + ", " + STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE + " " + latest.ToString("N0") + unit;
-			if (peak > latest && peak > 0) text += ", " + STRINGS.ONIACCESS.COLONY_STATS.PEAK + " " + peak.ToString("N0") + unit;
+			string text = stat.name + ", " + string.Format(STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE_VALUE, latest.ToString("N0") + unit);
+			if (peak > latest && peak > 0) text += ", " + string.Format(STRINGS.ONIACCESS.COLONY_STATS.PEAK_VALUE, peak.ToString("N0") + unit);
 			return text;
 		}
 
@@ -191,9 +201,17 @@ namespace OniAccess.Screens.Management {
 				}
 				var shown = achievement;
 				b.AddItem(ControlId.Referenced(widget, "achievement:" + achievement.Id),
-					GraphNodes.Text(() => AchievementLabel(view, shown, data, widget)));
+					Achievement(() => AchievementLabel(view, shown, data, widget), shown));
 			}
 			b.PopContext();
+		}
+
+		// Found by its name: type-ahead reads a search text for every line on each letter, and
+		// the label reads the game's progress widget.
+		private static NodeVtable Achievement(Func<string> label, ColonyAchievement achievement) {
+			var node = GraphNodes.Text(label);
+			node.SearchText = () => achievement.Name;
+			return node;
 		}
 
 		private static string AchievementLabel(RetiredColonyInfoScreen view, ColonyAchievement achievement, RetiredColonyData data, GameObject widget) {
@@ -235,13 +253,9 @@ namespace OniAccess.Screens.Management {
 			var list = new List<string>();
 			foreach (var requirement in achievement.requirementChecklist) {
 				if (!(requirement is VictoryColonyAchievementRequirement victory)) continue;
-				string text = null;
-				try {
-					text = victory.Description();
-				} catch (Exception e) {
-					// Some descriptions read game singletons that are not there on the main menu.
-					Log.Warn("Victory requirement description unavailable for " + achievement.Id + ", reading its name: " + e.Message);
-				}
+				// A description reads the colony being played; outside the game there is none, and
+				// the requirement's name is read.
+				string text = InGame ? victory.Description() : null;
 				if (string.IsNullOrEmpty(text)) text = victory.Name();
 				if (!string.IsNullOrEmpty(text)) list.Add(text);
 			}

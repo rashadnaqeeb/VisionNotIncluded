@@ -151,12 +151,16 @@ namespace OniAccess.Screens.Details {
 		}
 
 		/// <summary>The parts that have something to say, with commas between.</summary>
+		/// <summary>The texts of one row as one line: each with the white space at
+		/// its ends left out, joined with commas, a blank one skipped. The game
+		/// writes a space after a stored item's name before its icons, which are
+		/// pictures and not spoken.</summary>
 		public static string Join(params string[] parts) {
 			var sb = new StringBuilder();
 			foreach (string part in parts) {
 				if (Spoken.IsBlank(part)) continue;
 				if (sb.Length > 0) sb.Append(", ");
-				sb.Append(part);
+				sb.Append(part.Trim());
 			}
 			return sb.ToString();
 		}

@@ -112,6 +112,25 @@ namespace OniAccess.Tests.UI {
 			Assert.Empty(_nav.TakeSounds());
 		}
 
+		// With the verbose interface on, Tab says where the part stands among the screen's parts,
+		// after the line it lands on, as 1.8.2 did.
+		[Fact]
+		public void VerboseTabSaysThePartsPosition() {
+			var screen = new TestScreen {
+				Content = b => {
+					b.BeginStop("left").AddItem(Id("a"), Line("alpha"));
+					b.BeginStop("right").AddItem(Id("b"), Line("beta"));
+				},
+			};
+			_nav = new NavKit(screen) { Verbose = true };
+			_nav.Take();
+			_nav.Press("ui.next");
+			Assert.Equal(new[] { "KeyAnswer: beta", "KeyAnswer: " + string.Format(STRINGS.ONIACCESS.VERBOSE.TAB_OF, 2, 2) }, _nav.Take());
+			_nav.Verbose = false;
+			_nav.Press("ui.next");
+			Assert.Equal(new[] { "KeyAnswer: alpha" }, _nav.Take());
+		}
+
 		// ---- groups ----
 
 		[Fact]

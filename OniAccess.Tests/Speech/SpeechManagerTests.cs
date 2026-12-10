@@ -61,6 +61,26 @@ namespace OniAccess.Tests.Speech {
 			Assert.True(_interrupted[0]);
 		}
 
+		// A screen the player's key opened answers that key; one the game opened queues.
+		[Fact]
+		public void AScreenOpenedByAKeyInterruptsAndOneTheGameOpenedQueues() {
+			bool acted = true;
+			SpeechManager.PlayerJustActed = () => acted;
+			try {
+				SpeechManager.Output("Research", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+				// Its first line, a frame later: it follows the name, it does not cut it off.
+				SpeechManager.Output("Oxygen", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+				acted = false;
+				SpeechManager.Output("Notification", SpeechKind.ScreenChange);
+				SpeechManager.Flush();
+			} finally {
+				SpeechManager.PlayerJustActed = null;
+			}
+			Assert.Equal(new[] { true, false, false }, _interrupted.ToArray());
+		}
+
 		[Fact]
 		public void AFrameThatSaidNothingSpeaksNothing() {
 			SpeechManager.Flush();

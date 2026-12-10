@@ -63,34 +63,25 @@ namespace OniAccess.Screens.Management {
 			return schedule.GetBlocks().Count / 24;
 		}
 
+		// A missing sound is an error: the paint is heard, not seen.
 		internal static void PlayPaintSound(int dragCount) {
-			try {
-				var pos = SoundListenerController.Instance.transform.GetPosition();
-				string sound = GlobalAssets.GetSound("ScheduleMenu_Select");
-				if (sound == null) {
-					Log.Warn("The schedule paint sound is missing");
-					return;
-				}
-				var instance = SoundEvent.BeginOneShot(sound, pos);
-				instance.setParameterByName("Drag_Count", dragCount);
-				SoundEvent.EndOneShot(instance);
-			} catch (System.Exception ex) {
-				Log.Warn($"PlayPaintSound failed: {ex.Message}");
+			string sound = GlobalAssets.GetSound("ScheduleMenu_Select");
+			if (sound == null) {
+				Log.Error("The schedule paint sound ScheduleMenu_Select is missing");
+				return;
 			}
+			var instance = SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition());
+			instance.setParameterByName("Drag_Count", dragCount);
+			SoundEvent.EndOneShot(instance);
 		}
 
 		internal static void PlayPaintNoneSound() {
-			try {
-				var pos = SoundListenerController.Instance.transform.GetPosition();
-				string sound = GlobalAssets.GetSound("ScheduleMenu_Select_none");
-				if (sound == null) {
-					Log.Warn("The schedule paint-nothing sound is missing");
-					return;
-				}
-				SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, pos));
-			} catch (System.Exception ex) {
-				Log.Warn($"PlayPaintNoneSound failed: {ex.Message}");
+			string sound = GlobalAssets.GetSound("ScheduleMenu_Select_none");
+			if (sound == null) {
+				Log.Error("The schedule sound ScheduleMenu_Select_none is missing");
+				return;
 			}
+			SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition()));
 		}
 	}
 }

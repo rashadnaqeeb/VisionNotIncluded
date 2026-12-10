@@ -162,6 +162,9 @@ namespace STRINGS {
 			public static LocString DIRECTION_BOTH = "both";
 			// {0} = direction word (e.g. "both", "left", "right")
 			public static LocString CURRENT_DIRECTION = "Current direction: {0}.";
+			// A building's direction button. {0} = CURRENT_DIRECTION filled in,
+			// {1} = the button's own text, which names the next direction
+			public static LocString DIRECTION_BUTTON = "{0} {1}";
 			public static LocString PRIORITY = "Priority";
 			public static LocString PIN_RESOURCE = "Pin resource";
 			// {0} = duplicant name, {1} = hat/role name, {2} = skills subtitle

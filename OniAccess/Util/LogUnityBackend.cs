@@ -5,10 +5,14 @@ namespace OniAccess.Util {
 	/// unless this class is actually used (enables standalone test runs).
 	/// </summary>
 	internal static class LogUnityBackend {
-		public static void Install() {
-			Log.LogFn = msg => UnityEngine.Debug.Log(msg);
-			Log.WarnFn = msg => UnityEngine.Debug.LogWarning(msg);
-			Log.ErrorFn = msg => UnityEngine.Debug.LogError(msg);
+		public static void Install() => Install(UnityEngine.Debug.Log, UnityEngine.Debug.LogWarning, UnityEngine.Debug.LogError);
+
+		// The sinks by level. An error must reach Unity's error sink: the game's
+		// crash reporter acts on it, and that is how a lost feature is found.
+		internal static void Install(System.Action<object> log, System.Action<object> warning, System.Action<object> error) {
+			Log.LogFn = msg => log(msg);
+			Log.WarnFn = msg => warning(msg);
+			Log.ErrorFn = msg => error(msg);
 		}
 	}
 }

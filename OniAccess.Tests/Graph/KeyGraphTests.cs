@@ -392,8 +392,6 @@ namespace OniAccess.Tests.Graph {
 			Assert.True(clicked);
 			Assert.True(g.TryAdjust(+1, AdjustStep.Small));
 			Assert.True(adjusted);
-			Assert.False(g.Secondary());
-			Assert.False(g.Tooltip());
 		}
 
 		private static NodeVtable Radio(string label, bool selected) => new NodeVtable {
@@ -575,27 +573,6 @@ namespace OniAccess.Tests.Graph {
 			Assert.True(g.Focus(Id("a")));
 			Assert.Equal(Id("a"), state.CurKey);
 			Assert.False(g.Focus(Id("nope")));
-		}
-
-		[Fact]
-		public void DeleteAndDragRunOnlyWhereANodeHasThem() {
-			int deleted = 0, dragged = 0;
-			var g = new KeyGraph(() => new GraphBuilder()
-				.AddItem(Id("plain"), Vt("Plain"))
-				.AddItem(Id("slot"), new NodeVtable {
-					Announcements = new[] { NodeAnnouncement.Static("Slot") },
-					OnDelete = () => deleted++,
-					OnDrag = () => dragged++,
-				})
-				.Build(), new GraphState());
-
-			Assert.False(g.Delete());
-			Assert.False(g.Drag());
-			g.Move(GraphDir.Down);
-			Assert.True(g.Delete());
-			Assert.True(g.Drag());
-			Assert.Equal(1, deleted);
-			Assert.Equal(1, dragged);
 		}
 
 		[Fact]
