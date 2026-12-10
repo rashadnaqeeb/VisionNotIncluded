@@ -46,6 +46,10 @@ namespace OniAccess.Tests {
 		[InlineData("pine wood", "wood", 2, 5)]       // mid-string whole word
 		[InlineData("a wooden thing", "wood", 3, 2)]  // mid-string word prefix
 		[InlineData("plywood", "wood", 4, 3)]         // substring
+		[InlineData("mini-pod", "pod", 2, 5)]         // the second half of a joined name is a word
+		[InlineData("mini-pod", "mini", 0, 0)]        // and the first half a whole one
+		[InlineData("mini-pod", "mini-p", 1, 0)]      // a hyphen in the query matches the name's
+		[InlineData("russell's teapot", "russell's", 0, 0)]
 		[InlineData("banana", "wood", -1, -1)]
 		[InlineData("gas pipe", "ga pi", 5, 0)]       // word-prefix abbreviation
 		[InlineData("gas pipe", "pi ga", -1, -1)]     // tokens are consumed in order

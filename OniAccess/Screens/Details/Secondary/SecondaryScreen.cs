@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
+using OniAccess.UI.Graph;
+using UnityEngine;
 
 namespace OniAccess.Screens.Details {
 	/// <summary>
@@ -18,8 +20,19 @@ namespace OniAccess.Screens.Details {
 	/// again within a frame: this screen is not closed and opened again, and
 	/// nothing is stacked. Return what the instance is showing from
 	/// <see cref="GameScreen{T}.Subject"/> (the recipe, the module slot), and the
-	/// screen starts afresh in place when it changes: its name is spoken again
-	/// and focus goes to the top.
+	/// screen starts afresh in place when it changes: focus goes to the top and
+	/// that line is read, without the screen's name again. Where the details
+	/// screen has a line for each thing the secondary screen can show (a recipe
+	/// row for each recipe), say which one stands for the current subject with
+	/// <see cref="ReturnsTo"/>: focus goes back to that line, not to the one
+	/// that first opened the screen.
+	///
+	/// Where the game selects another thing while the secondary screen is up
+	/// (the module picker's Build selects the new module), the details screen
+	/// starts afresh for the new subject when focus comes back: it says the new
+	/// name and lands on the control the player opened the secondary screen
+	/// from, where the game shows that same control for the new subject, else
+	/// at the top of that tab.
 	///
 	/// The instance keeps its rows from the last time it was shown: declare from
 	/// the game's data for the current subject, not from rows that may be stale
@@ -63,5 +76,43 @@ namespace OniAccess.Screens.Details {
 		/// <summary>Close the secondary screen by pressing the game's own control
 		/// for it (the selected recipe's toggle, the screen's close button).</summary>
 		protected abstract void Close(T view);
+
+		/// <summary>The identity of the details screen's line that stands for what
+		/// this screen shows now, as the side screen section declares it. Focus
+		/// returns there when this screen closes. Null (the default): focus
+		/// returns to the line that opened it.</summary>
+		protected virtual ControlId ReturnsTo(T view) => null;
+
+		public override void OnUpdate() {
+			base.OnUpdate();
+			// Read while the screen is up: once the game has closed it, what it
+			// showed last may be gone.
+			EntityDetailsScreen.Instance.ReturnTo(ReturnsTo(View));
+		}
+
+		// A change of subject starts the screen afresh in place: it leaves and
+		// enters the stack within one frame. The player has not left the screen,
+		// so its name is not said again; the top line, read as focus lands,
+		// says what it shows now.
+		private int _leftFrame = -1;
+		private bool _subjectChanged;
+
+		public override void OnPop() {
+			base.OnPop();
+			_leftFrame = Time.frameCount;
+		}
+
+		public override void OnPush() {
+			base.OnPush();
+			_subjectChanged = _leftFrame == Time.frameCount;
+		}
+
+		public override void OnFocus() {
+			if (_subjectChanged) {
+				_subjectChanged = false;
+				return;
+			}
+			base.OnFocus();
+		}
 	}
 }

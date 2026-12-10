@@ -8,27 +8,28 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensTwo {
 		public static void Register() {
-			SideScreens.Pending<AccessControlSideScreen>("S2");
-			SideScreens.Pending<AssignableSideScreen>("S2");
-			SideScreens.Pending<BionicSideScreen>("S2");
-			SideScreens.Pending<ComplexFabricatorSideScreen>("S2");
-			SideScreens.Pending<DispenserSideScreen>("S2");
-			SideScreens.Pending<FilterSideScreen>("S2");
-			SideScreens.Pending<FlatTagFilterSideScreen>("S2");
-			SideScreens.Pending<IncubatorSideScreen>("S2");
-			SideScreens.Pending<LureSideScreen>("S2");
-			SideScreens.Pending<OwnablesSidescreen>("S2");
-			SideScreens.Pending<PlanterSideScreen>("S2");
-			SideScreens.Pending<ReceptacleSideScreen>("S2");
-			SideScreens.Pending<SealedDoorSideScreen>("S2");
-			SideScreens.Pending<SingleItemSelectionSideScreen>("S2");
-			SideScreens.Pending<SpecialCargoBayClusterSideScreen>("S2");
-			SideScreens.Pending<SuitLockerSideScreen>("S2");
-			SideScreens.Pending<TagFilterScreen>("S2");
-			SideScreens.Pending<TreeFilterableSideScreen>("S2");
+			SideScreens.Register(new AccessControlSection());
+			SideScreens.Register(new AssignableSection());
+			SideScreens.Register(new BionicSection());
+			SideScreens.Register(new ComplexFabricatorSection());
+			SideScreens.Register(new DispenserSection());
+			SideScreens.Register(new FilterSection());
+			SideScreens.Register(new FlatTagFilterSection());
+			SideScreens.Register(new IncubatorSection());
+			SideScreens.Register(new LureSection());
+			SideScreens.Register(new OwnablesSection());
+			SideScreens.Register(new PlanterSection());
+			SideScreens.Register(new ReceptacleSection());
+			SideScreens.Register(new SealedDoorSection());
+			SideScreens.Register(new SingleItemSelectionSection());
+			// Adds only the folding away of its description while occupied.
+			SideScreens.ReadByBase<SpecialCargoBayClusterSideScreen>();
+			SideScreens.Register(new SuitLockerSection());
+			SideScreens.NeverShown<TagFilterScreen>("not among the details screen's side screens; only ScreenPrefabs holds its prefab");
+			SideScreens.Register(new TreeFilterableSection());
 
-			SecondaryScreens.Pending<SelectedRecipeQueueScreen>("S2");
-			SecondaryScreens.Pending<OwnablesSecondSideScreen>("S2");
+			SecondaryScreens.Register<SelectedRecipeQueueScreen>(view => new RecipeQueueScreen(view));
+			SecondaryScreens.Register<OwnablesSecondSideScreen>(view => new OwnablesSlotScreen(view));
 		}
 	}
 }

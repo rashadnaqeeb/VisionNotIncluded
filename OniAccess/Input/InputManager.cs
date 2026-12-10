@@ -32,10 +32,13 @@ namespace OniAccess.Input {
 		/// the mod's keys stand down, and the keys reach the field.</summary>
 		public static System.Func<bool> TypingInGameField;
 
-		/// <summary>Whether printable keys are the mod's right now (the type-ahead
+		/// <summary>Whether typed keys are the mod's right now (the type-ahead
 		/// search of a focused menu), so the game must not act on them. While it
 		/// holds, a bare letter is search text: no action bound to a bare letter
-		/// fires, as when the search itself had bound it.</summary>
+		/// fires, as when the search itself had bound it. Every other key that
+		/// types a character joins a search that is under way, unless a mod action
+		/// is live on it: then the action has the key, and its character never
+		/// reaches the search.</summary>
 		public static System.Func<bool> TakesTypedText;
 
 		/// <summary>Whether a type-ahead search is under way. Space and Backspace are
@@ -135,14 +138,55 @@ namespace OniAccess.Input {
 		public static bool Claims(KeyCode key, bool ctrl, bool shift, bool alt) {
 			for (int i = 0; i < _liveKeys.Count; i++)
 				if (_liveKeys[i].IsGameChord(key, ctrl, shift, alt)) return true;
-			if (!ctrl && !alt && IsTextKey(key) && TakesTypedText != null && TakesTypedText()) return true;
-			return false;
+			if (ctrl || alt || TakesTypedText == null || !TakesTypedText()) return false;
+			if (IsTextKey(key)) return true;
+			// Any other key that types a character joins a search that is under way.
+			return TypesCharacter(key) && Searching != null && Searching();
 		}
 
+		// Keys the type-ahead owns whenever a menu takes typed text: the letters,
+		// which start a search, and the keys a search has always edited with.
 		private static bool IsTextKey(KeyCode key) =>
 			(key >= KeyCode.A && key <= KeyCode.Z) || (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
 			|| (key >= KeyCode.Keypad0 && key <= KeyCode.Keypad9) || key == KeyCode.Space || key == KeyCode.Backspace
 			|| key == KeyCode.Minus || key == KeyCode.Period || key == KeyCode.Comma || key == KeyCode.Quote;
+
+		// Keys that type a character: Unity numbers the main block as the
+		// characters themselves (Space to Tilde), and the number pad's digits and
+		// signs follow in a block of their own.
+		private static bool TypesCharacter(KeyCode key) =>
+			(key >= KeyCode.Space && key <= KeyCode.Tilde)
+			|| (key >= KeyCode.Keypad0 && key <= KeyCode.KeypadPlus) || key == KeyCode.KeypadEquals;
+
+		// Whether a key that types a character is down this frame and a mod action
+		// is live on it (0 to 5 on the priorities table, Backslash on the details
+		// screen). Letters never get here: a letter with a mod action on it is not
+		// live while a menu takes typed text, and neither are Space and Backspace
+		// while a search runs.
+		private static bool LiveKeyTyped() {
+			for (int i = 0; i < _liveKeys.Count; i++) {
+				var k = _liveKeys[i];
+				if (k.Ctrl || k.Alt || k.Cmd || !TypesCharacter(k.Key)) continue;
+				if (IsDown(k)) return true;
+			}
+			return false;
+		}
+
+		/// <summary>Whether a binding's key is down with its modifiers. A seam: the
+		/// offline tests have no keyboard.</summary>
+		internal static System.Func<KeyboardBinding, bool> IsDown = LiveIsDown;
+
+		private static bool LiveIsDown(KeyboardBinding binding) => binding.JustPressed() || binding.Held();
+
+		/// <summary>The start of a frame: this frame's typed characters, then which
+		/// keys are live. A mod action that is live on a key that types a character
+		/// has that key: the action acts, and what the key typed is withheld from
+		/// the typed text, so the type-ahead never sees it and need not ask.</summary>
+		internal static void BeginFrame() {
+			TypedText.Tick(); // before any handler may spend a character
+			RebuildLive();
+			if (LiveKeyTyped()) TypedText.SpendKey();
+		}
 
 		/// <summary>The actions that have a live key this frame, in priority order:
 		/// what the context help lists.</summary>
@@ -228,8 +272,7 @@ namespace OniAccess.Input {
 		private const float MaxRepeatStep = 0.1f;
 
 		public static void Tick() {
-			TypedText.Tick(); // this frame's typed characters, before any handler may spend one
-			RebuildLive();
+			BeginFrame();
 
 			// Repeat while held: fire once, pause, then repeat, at the player's own
 			// keyboard delay and rate. The pause is counted in held time, a frame at
@@ -282,6 +325,7 @@ namespace OniAccess.Input {
 			TypingInGameField = null;
 			TakesTypedText = null;
 			Searching = null;
+			IsDown = LiveIsDown;
 		}
 	}
 }

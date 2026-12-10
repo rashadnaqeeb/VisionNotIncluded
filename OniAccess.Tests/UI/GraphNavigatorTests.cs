@@ -450,6 +450,72 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void APressThatRelabelsItsButtonSaysTheNewLabelOnce() {
+			bool enabled = true;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("power"), GraphNodes.Button(() => enabled ? "Disable Building" : "Enable Building", () => enabled = !enabled)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: Enable Building" }, _nav.Take());
+			_nav.Tick();
+			_nav.Tick(0.6f);
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
+		public void APressThatChangesItsLinesValueSaysItOnceAsTheKeysAnswer() {
+			string colour = "Red";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("cell"), GraphNodes.Button(() => "Pixel 1", () => colour = "Blue").WithValue(() => colour)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: Blue" }, _nav.Take());
+			_nav.Tick();
+			_nav.Tick(0.6f);
+			Assert.Empty(_nav.Take()); // the live watch does not say it again
+		}
+
+		[Fact]
+		public void AChangeTheGameMakesAFewFramesAfterThePressIsStillItsAnswer() {
+			string label = "Wrangle";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("w"), GraphNodes.Button(() => label, () => { })),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			label = "Cancel Wrangle";
+			_nav.Tick();
+			Assert.Equal(new[] { "KeyAnswer: Cancel Wrangle" }, _nav.Take());
+		}
+
+		[Fact]
+		public void APressThatChangesNothingLeavesTheLiveWatchAlone() {
+			string stock = "5";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("buy"), GraphNodes.Button(() => "Buy", () => { }).WithValue(() => stock)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick(0.7f); // the moment for the press's own answer has passed
+			stock = "4";
+			_nav.Tick();
+			Assert.Equal(new[] { "LiveChange: 4" }, _nav.Take());
+		}
+
+		[Fact]
+		public void ALabelThatChangesWithNoPressIsNotSpoken() {
+			string label = "Uptime 5%";
+			_nav = new NavKit(new TestScreen { Content = b => b.AddItem(Id("u"), GraphNodes.Button(() => label, () => { })) });
+			_nav.Take();
+			label = "Uptime 6%";
+			_nav.Tick(0.6f);
+			Assert.Empty(_nav.Take());
+		}
+
+		[Fact]
 		public void AScreensOwnKeyRunsOnTheFocusedLineAndSaysItsState() {
 			var pinned = new HashSet<string>();
 			_nav = new NavKit(new TestScreen {

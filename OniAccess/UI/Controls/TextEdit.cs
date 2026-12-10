@@ -35,10 +35,7 @@ namespace OniAccess.UI.Controls {
 		private static string _original;
 		private static System.Action<bool> _onEnd;
 
-		private static string _lastText;
-		private static int _lastCaret;
-		private static int _lastAnchor;
-		private static bool _skipNextDiff;
+		private static readonly TextChanges _changes = new TextChanges();
 		private static bool _hadFocus;
 
 		/// <summary>Whether an edit is under way.</summary>
@@ -128,12 +125,11 @@ namespace OniAccess.UI.Controls {
 				Finish(confirmed: !cancelled);
 				return;
 			}
-			if (_skipNextDiff) {
-				Baseline();
-				_skipNextDiff = false;
-				return;
-			}
-			SayChange();
+			// The key that moves by a word: Ctrl, or Option on a Mac (see
+			// TMP_InputField_KeyPressed_Patch). Only the wording depends on it.
+			bool byWord = InputUtil.IsMac ? KeyboardBinding.AltHeld : KeyboardBinding.CtrlHeld;
+			string say = _changes.Observe(_field.text, _field.caretPosition, _field.selectionAnchorPosition, byWord);
+			if (say != null) Tts.Speak(say, SpeechKind.KeyAnswer);
 		}
 
 #if DEBUG
@@ -206,7 +202,6 @@ namespace OniAccess.UI.Controls {
 			_field = null;
 			_onEnd = null;
 			_original = null;
-			_lastText = null;
 			if (deactivate != null) deactivate.DeactivateInputField();
 			if (tell) onEnd?.Invoke(confirmed);
 		}
@@ -214,36 +209,73 @@ namespace OniAccess.UI.Controls {
 		// What the next change is measured against. The frame after it is not
 		// compared: the field settles its caret and selection then (on taking
 		// the focus, after a paste), and that is not the player's doing.
-		private static void Baseline() {
-			_lastText = _field.text;
-			_lastCaret = _field.caretPosition;
-			_lastAnchor = _field.selectionAnchorPosition;
-			_skipNextDiff = true;
-		}
+		private static void Baseline() =>
+			_changes.Baseline(_field.text, _field.caretPosition, _field.selectionAnchorPosition);
 
-		private static void SayChange() {
-			string text = _field.text;
-			int caret = _field.caretPosition;
-			int anchor = _field.selectionAnchorPosition;
-			if (text == _lastText && caret == _lastCaret && anchor == _lastAnchor) return;
+		/// <summary>
+		/// What changed in a field from one frame to the next, and what that says.
+		/// It holds the text, caret and selection of the last frame and nothing
+		/// else, and has no game or Unity type, so the offline tests drive it.
+		///
+		/// - A deletion says what went; typing and replacing are silent.
+		/// - A selection that grew or shrank says the text gained or lost.
+		/// - A caret that moved says the character to its right, or the word when
+		///   it moved by a word.
+		/// - After the text changed, the field moves its caret and gives up its
+		///   selection over the next frames (it reports them from the laid-out
+		///   text, a frame or two behind the text itself). Those moves are the
+		///   edit's own, not a key of the player's, and say nothing: without this
+		///   a character typed over a selection was answered with "blank".
+		/// </summary>
+		internal sealed class TextChanges {
+			// Frames after a change of the text in which the caret and the selection settle.
+			private const int SettleFrames = 2;
 
-			string say = null;
-			if (text != _lastText) {
-				say = Changed(_lastText, text, _lastAnchor, _lastCaret); // typing and replacing are silent
-			} else if (anchor != caret) {
-				say = SelectionChange(_lastAnchor, _lastCaret, anchor, caret, text);
-			} else if (_lastAnchor != _lastCaret) {
-				say = CharAt(text, caret); // a selection collapsed: where the caret landed
-			} else {
-				// The key that moves by a word: Ctrl, or Option on a Mac (see
-				// TMP_InputField_KeyPressed_Patch). Only the wording depends on it.
-				bool byWord = InputUtil.IsMac ? KeyboardBinding.AltHeld : KeyboardBinding.CtrlHeld;
-				say = byWord ? WordAt(text, caret) : CharAt(text, caret);
+			private string _text;
+			private int _caret;
+			private int _anchor;
+			private int _skip;    // frames in which nothing is compared
+			private int _settle;  // frames in which a caret or selection move says nothing
+
+			/// <summary>Start afresh from this state; the next frame is not compared.</summary>
+			public void Baseline(string text, int caret, int anchor) {
+				Keep(text, caret, anchor);
+				_skip = 1;
+				_settle = 0;
 			}
-			_lastText = text;
-			_lastCaret = caret;
-			_lastAnchor = anchor;
-			if (say != null) Tts.Speak(say, SpeechKind.KeyAnswer);
+
+			/// <summary>This frame's state: what to say, or null.</summary>
+			public string Observe(string text, int caret, int anchor, bool byWord) {
+				if (_skip > 0) {
+					_skip--;
+					Keep(text, caret, anchor);
+					return null;
+				}
+				string say = null;
+				if (text != _text) {
+					say = Changed(_text, text, _anchor, _caret);
+					_settle = SettleFrames;
+				} else if (caret == _caret && anchor == _anchor) {
+					if (_settle > 0) _settle--;
+					return null;
+				} else if (_settle > 0) {
+					_settle--;
+				} else if (anchor != caret) {
+					say = SelectionChange(_anchor, _caret, anchor, caret, text);
+				} else if (_anchor != _caret) {
+					say = CharAt(text, caret); // a selection collapsed: where the caret landed
+				} else {
+					say = byWord ? WordAt(text, caret) : CharAt(text, caret);
+				}
+				Keep(text, caret, anchor);
+				return say;
+			}
+
+			private void Keep(string text, int caret, int anchor) {
+				_text = text;
+				_caret = caret;
+				_anchor = anchor;
+			}
 		}
 
 		// ---- what a change says; no game or Unity type below, so the offline tests cover it ----

@@ -151,6 +151,7 @@ Rules the nodes follow, so a screen does not have to:
 - A value that changes while focused is spoken by itself: the value part of a node is live.
 - A label that ends in a colon, as many of the game's do, leads into its value with a space, not a comma: "Threshold: 1000 g". Pass the game's label as it is.
 - After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
+- A press that changes its own line (a button the game relabels when pressed, a value the click sets) is answered with the changed part, once, when the game changes it in the click or within half a second. Nothing for the screen to write: do not give such a button a state line of its own. A label that changes with no press is not spoken; make it a value (`.WithValue`) if the player should hear it change.
 - Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 
 Moving focus from a handler: `Navigation.FocusNode(id)`, `Navigation.FocusStop(stopKey)` or `Navigation.FocusRow(rowObject)`; it is applied and read on the next frame. With `byKey: true` the landing is spoken as the answer to the key that asked for it.
@@ -245,6 +246,7 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
+- A screen may bind a mod action to a bare key that types a character (0 to 5 on the priorities table, Backslash on the details screen). While that action is live the key is its own: it acts, and its character never reaches the search. Any other such key joins a search that is under way, and the game does not get it. Letters always belong to the search.
 
 Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
 
@@ -276,7 +278,7 @@ public static void RegisterInput() {
 A key of one screen, and a menu key with another meaning on one screen:
 
 - Give the screen a category of its own and list it before the menu's: `InputCategories => new[] { MyScreenKeys, InputCategory.UI }`. A chord bound in both goes to the earlier one, so Tab registered in `MyScreenKeys` is the screen's while that screen is focused and the menu's everywhere else.
-- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. A screen may bind Space; it acts whenever no search is running.
+- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. So are digits and the marks names are written with (a hyphen, an apostrophe): they join a search that is running and never start one. A screen may bind Space; it acts whenever no search is running.
 - A key that acts on the focused line (pin this row, set this cell): register it once with a handler that calls `Navigation.RunKey("my.key")`, and declare on each node what it does there with `.On("my.key", () => Press.Click(row.pinButton), () => stateText)`. The state text is spoken at once as the key's answer. `RunKey` answers false when the focused line has nothing for the key, and the handler then says so.
 - `Navigation.FocusedReference` is the game object behind the focused line, for a handler that needs it.
 
@@ -344,7 +346,7 @@ ModSettings.Root.Add(category);
 
 `OniAccess/Screens/Details/`. The details screen is one screen over the game's `DetailsScreen` (`EntityDetailsScreen.cs`). The game shows three parts at once: the main panel, the side screen panel and the user menu. Each tab the game is showing is a Tab stop, so at most three are declared at a time.
 
-- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four and Backslash (copy settings) are the screen's own keys, in the `details` category.
+- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four, Backslash (copy settings) and Ctrl+B (copy building) are the screen's own keys, in the `details` category. The last two press the game's own buttons for those shortcuts. None is a bare letter: letters are the screen's type-ahead search.
 - A tab is a `DetailsTab` (`DetailsTab.cs`): whether the game offers it, whether the game shows it, how to press its tab button, and what it contains. It declares through a `TabWriter`: `w.Section(id, header)`, then `w.Line(id, node)`. In the main panel's tabs a section is a line the player goes into; in the others it is a heading.
 - A new subject starts on the Status tab, and a tab is entered at its top. The tab's name has just been spoken, so a first line that only repeats it (the Status tab's own "STATUS" header) is landed on without being read.
 
@@ -393,15 +395,16 @@ The panels the game opens beside the details screen with `DetailsScreen.SetSecon
 
 1. Derive from `SecondaryScreen<T>` (`Secondary/SecondaryScreen.cs`) with the game's class. Declare its content in `Build(GraphBuilder b, T view)` as for any screen over a game screen.
 2. Implement `Close(view)`: press the control the game closes it with. The game has no Escape for these.
-3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot).
+3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot). Where the details screen has a line for each thing the secondary screen can show (a recipe row per recipe), override `ReturnsTo(view)` with the identity of the line for what it shows now, as the section declares it: focus then returns to that line, not to the one that first opened the screen.
 4. In your family's file, replace `SecondaryScreens.Pending<T>(...)` with `SecondaryScreens.Register<T>(view => new MyScreen(view));`.
 
 What the base class does:
 
 - Opening is the section's business: a line presses the game's control that opens the secondary screen. Nothing else is called.
 - The screen is active only while it is the secondary screen the details screen shows, and sits on top of the details screen. Its name is the title the game shows over it.
-- The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place and says its name again.
+- The game clears the secondary screen before every open and reuses one instance per prefab. When the player cycles (the next recipe, the module picker reopened after Build), the instance is hidden and shown again within a frame: the screen is not popped and nothing is stacked. Its subject changes, so it starts afresh in place: focus goes to the top and that line is read, without the screen's name again.
 - When the game hides it, focus is back on the control of the details screen that opened it, and that control alone is read. No thread sets anything on the details screen for this.
+- If the game selected another thing while it was up (Build in the module picker selects the new module), the details screen starts afresh for the new subject: it says the new name with the tab, and lands on the same control (the side screen object is the same one, so its Add Module button is too), or at the top of that tab when the control is not there.
 - The instance keeps its rows from the last time it was shown, and its labels may be filled after it opens. Declare from the game's data for the current subject.
 
 ### A section in the Properties tab

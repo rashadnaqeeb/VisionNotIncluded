@@ -10,22 +10,43 @@ namespace OniAccess.Screens.Management {
 	/// </summary>
 	internal static class ManagementRegistration {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public static void RegisterInput() {
+			DupeTables.RegisterInput();
+			PrioritiesScreen.RegisterInput();
+			DailyReportScreen.RegisterInput();
+			DiagnosticsScreen.RegisterInput();
+			ResourcesScreen.RegisterInput();
+			ColonyMapKeys.RegisterInput();
+			SchedulesScreen.RegisterInput();
+		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
 		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() { }
+		public static void RegisterScreens() {
+			ScreenManager.RegisterGame<JobsTableScreen>(view => new PrioritiesScreen(view));
+			ScreenManager.RegisterGame<VitalsTableScreen>(view => new VitalsScreen(view));
+			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
+			ScreenManager.RegisterGame<global::ReportScreen>(view => new DailyReportScreen(view));
+			ScreenManager.RegisterGame<RetiredColonyInfoScreen>(view => new ColonySummaryScreen(view));
+			ScreenManager.RegisterGame<AllDiagnosticsScreen>(view => new DiagnosticsScreen(view));
+			ScreenManager.RegisterGame<AllResourcesScreen>(view => new ResourcesScreen(view));
+			ScreenManager.RegisterGame<ScheduleScreen>(view => new SchedulesScreen(view));
+		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }
 
 		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() { }
+		public static void Tick() {
+			AchievementsEarned.Tick();
+		}
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() { }
+		public static void Dispose() {
+			AchievementsEarned.Reset();
+		}
 	}
 }
