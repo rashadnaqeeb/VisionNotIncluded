@@ -19,6 +19,11 @@ namespace OniAccess.Screens.FrontEnd {
 		public static void RegisterScreens() {
 			ScreenManager.RegisterGame<MainMenu>(view => new MainMenuScreen(view));
 			ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
+			// Group C: save and load, mods, translations.
+			ScreenManager.RegisterGame<LoadScreen>(view => new SaveLoadScreen(view));
+			ScreenManager.RegisterGame<SaveScreen>(view => new SaveGameScreen(view));
+			ScreenManager.RegisterGame<ModsScreen>(view => new ModsMenuScreen(view));
+			ScreenManager.RegisterGame<LanguageOptionsScreen>(view => new TranslationsScreen(view));
 		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
