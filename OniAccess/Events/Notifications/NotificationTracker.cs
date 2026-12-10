@@ -23,12 +23,11 @@ namespace OniAccess.Events.Notifications {
 		/// progress, whose notifications have been heard.</summary>
 		internal static void Start() {
 			var manager = Live;
-			if (manager != null && !App.isLoading) Attach(manager, announceStanding: false);
+			if (manager != null) Attach(manager, announceStanding: false);
 		}
 
 		/// <summary>Every frame: follow the live manager, and let the announcer speak.</summary>
 		internal static void Tick() {
-			if (App.isLoading) return;
 			var manager = Live;
 			if (!ReferenceEquals(manager, _manager)) {
 				Detach();

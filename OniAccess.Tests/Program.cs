@@ -41,7 +41,27 @@ namespace OniAccess.Tests {
 			return Run(filter, excludeEvaluator, evaluatorOnly);
 		}
 
+		// The game's key names, as far as the tests use them. The game's own table
+		// (GameUtil.GetKeycodeLocalized) cannot be used here: the first call to
+		// GameUtil brings up GameTags, which registers an empty name for every tag
+		// it defines, and tests that read a tag's name would then depend on which
+		// test ran first.
+		static string OfflineKeyName(KKeyCode key) {
+			switch (key) {
+				case KKeyCode.Return: return STRINGS.INPUT.ENTER;
+				case KKeyCode.Escape: return STRINGS.INPUT.ESCAPE;
+				case KKeyCode.Space: return STRINGS.INPUT.SPACE;
+				case KKeyCode.Tab: return STRINGS.INPUT.TAB;
+				case KKeyCode.MouseScrollUp: return "Mouse Scroll Up";
+				case KKeyCode.MouseScrollDown: return "Mouse Scroll Down";
+				case KKeyCode.KeypadPlus: return "Num +";
+				case KKeyCode.KeypadMinus: return "Num -";
+				default: return key.ToString();
+			}
+		}
+
 		static int Run(string filter, bool excludeEvaluator, bool evaluatorOnly) {
+			OniAccess.Speech.TextFilter.KeyName = OfflineKeyName;
 			int passed = 0;
 			var failures = new List<string>();
 			var types = typeof(Program).Assembly.GetTypes().OrderBy(t => t.FullName, StringComparer.Ordinal);

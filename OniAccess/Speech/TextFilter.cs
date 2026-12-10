@@ -32,10 +32,16 @@ namespace OniAccess.Speech {
 		private static readonly Regex NumericBracketRegex =
 			new Regex(@"\[(\d[^\]]*)\]", RegexOptions.Compiled);
 
-		// TextMeshPro shorthand sprite tags like [icon_name], with the spaces after
-		// them but not a line break, which is a pause of its own
+		// A sprite token like [icon_name]: an identifier in lower case with an
+		// underscore, with the spaces after it but not a line break, which is a
+		// pause of its own. Nothing else in brackets is a token: the game writes
+		// words in them ("[REDACTED]", "[LOG BEGINS]") and its key names.
 		private static readonly Regex TmpSpriteTagRegex =
-			new Regex(@"\[[^\]]+\][ \t]*", RegexOptions.Compiled);
+			new Regex(@"\[[a-z0-9]+(?:_[a-z0-9]+)+\][ \t]*", RegexOptions.Compiled);
+
+		// Any other bracketed text on one line, looked at for a key name
+		private static readonly Regex BracketRegex =
+			new Regex(@"\[([^\[\]\r\n]+)\]", RegexOptions.Compiled);
 
 		// Temperature unit suffixes (°C, °F). Kelvin (" K") skipped — too
 		// likely to false-match. Players pick a unit once; repeating it on
@@ -69,6 +75,17 @@ namespace OniAccess.Speech {
 		private static string _originalMutationLabel;
 		private static string _originalMutationSuffix;
 
+		// The names the game gives keys ("ENTER", "MOUSE SCROLL UP", "NUM +"),
+		// in upper case as it writes them in a hotkey, built from its own table
+		// and rebuilt when its words change (a translation loading).
+		private static string _keyNamesFor;
+		private static HashSet<string> _keyNames;
+
+		/// <summary>The game's name for a key. Injectable for the offline tests:
+		/// the game's own table brings up its tag registry, which other tests
+		/// must find untouched.</summary>
+		internal static System.Func<KKeyCode, string> KeyName = key => GameUtil.GetKeycodeLocalized(key);
+
 		/// <summary>
 		/// Register a sprite name to spoken text mapping.
 		/// Meaningful sprites (e.g., "warning") are converted to words;
@@ -100,7 +117,9 @@ namespace OniAccess.Speech {
 		/// 3. Strip hotkey placeholders
 		/// 4. Strip all remaining rich text tags
 		/// 5. Extract numeric bracket content (e.g., [45%] -> 45%)
-		/// 6. Strip TMP bracket sprites
+		/// 6. Strip bracket sprite tokens; a key name in brackets loses the
+		///    brackets, or goes altogether where it is a hint after a label;
+		///    other bracketed text is the game's and stays
 		/// 7. Clean up empty brackets/parens
 		/// 8. Line breaks and bullets become pauses; normalize whitespace
 		/// 9. Trim, and close a gap left in front of a comma
@@ -165,8 +184,9 @@ namespace OniAccess.Speech {
 			// 5. Extract numeric bracket content (e.g., [45%] -> 45%)
 			text = NumericBracketRegex.Replace(text, "$1");
 
-			// 6. Strip TMP bracket sprites
+			// 6. Strip bracket sprite tokens, then see to the key names
 			text = TmpSpriteTagRegex.Replace(text, "");
+			if (text.IndexOf('[') >= 0) text = KeyNames(text);
 
 			// 7. Clean up empty brackets/parens left behind
 			text = text.Replace("[]", "");
@@ -178,6 +198,97 @@ namespace OniAccess.Speech {
 
 			// 9. Trim
 			return Tidy(text);
+		}
+
+		/// <summary>
+		/// The game writes a hotkey as its key name in brackets ("[ENTER]",
+		/// "[CTRL + Z]"). Where one ends a line that has words before it, it is
+		/// the hint the game hangs on a label or the first line of a tooltip
+		/// ("Halt the use of this building [ENTER]") and is dropped. Anywhere
+		/// else it is part of a sentence ("I can use [A] and [D] to pan my
+		/// view") and the name is spoken, without the brackets. Bracketed text
+		/// that is not a key name is left as it is.
+		/// </summary>
+		private static string KeyNames(string text) {
+			string source = text;
+			return BracketRegex.Replace(source, match => {
+				if (!IsKeyName(match.Groups[1].Value)) return match.Value;
+				return EndsItsLine(source, match.Index + match.Length) && HasWordsBefore(source, match.Index)
+					? ""
+					: match.Groups[1].Value;
+			});
+		}
+
+		/// <summary>
+		/// One line of the game's text without the key hint that ends it, seen past the
+		/// markup around it, which is left for the speech filter ("Halt the use of this
+		/// building [ENTER]" in bold and colour is spoken "Halt the use of this
+		/// building"). For a caller that joins a text's lines
+		/// before it is spoken, which hides where each line ended: the hint is dropped
+		/// line by line first. A key name in the middle of the line stays.
+		/// </summary>
+		public static string WithoutKeyHint(string line) {
+			if (string.IsNullOrEmpty(line) || line.IndexOf('[') < 0) return line;
+			var match = BracketRegex.Match(line);
+			Match last = null;
+			for (; match.Success; match = match.NextMatch()) last = match;
+			if (last == null || !IsKeyName(last.Groups[1].Value)) return line;
+			int end = last.Index + last.Length;
+			if (!EndsItsLine(line, end) || !HasWordsBefore(line, last.Index)) return line;
+			return (line.Substring(0, last.Index) + line.Substring(end)).TrimEnd();
+		}
+
+		// Whether only white space and markup tags follow until the line ends.
+		private static bool EndsItsLine(string text, int from) {
+			for (int i = from; i < text.Length; i++) {
+				char c = text[i];
+				if (c == '\n' || c == '\r') return true;
+				if (c == '<') {
+					int close = text.IndexOf('>', i);
+					if (close < 0) return false;
+					i = close;
+					continue;
+				}
+				if (c != ' ' && c != '\t') return false;
+			}
+			return true;
+		}
+
+		// Whether the line has words before this point, markup tags aside.
+		private static bool HasWordsBefore(string text, int before) {
+			for (int i = before - 1; i >= 0; i--) {
+				char c = text[i];
+				if (c == '\n' || c == '\r') return false;
+				if (c == '>') {
+					int open = text.LastIndexOf('<', i);
+					if (open < 0) return true;
+					i = open;
+					continue;
+				}
+				if (!char.IsWhiteSpace(c) && c != '\u2022') return true;
+			}
+			return false;
+		}
+
+		/// <summary>Whether <paramref name="token"/> is how the game writes a
+		/// key: a key's name, or a modifier, " + " and a key's name.</summary>
+		private static bool IsKeyName(string token) {
+			string names = STRINGS.INPUT.ENTER;
+			if (_keyNames == null || !ReferenceEquals(names, _keyNamesFor)) {
+				_keyNamesFor = names;
+				_keyNames = new HashSet<string> {
+					((string)STRINGS.INPUT.SHIFT).ToUpper(),
+					((string)STRINGS.INPUT.CTRL).ToUpper(),
+					((string)STRINGS.INPUT.ALT).ToUpper(),
+				};
+				foreach (KKeyCode key in System.Enum.GetValues(typeof(KKeyCode)))
+					_keyNames.Add(KeyName(key).ToUpper());
+			}
+			token = token.ToUpper();
+			int plus = token.IndexOf(" + ", System.StringComparison.Ordinal);
+			return plus > 0
+				? _keyNames.Contains(token.Substring(0, plus)) && _keyNames.Contains(token.Substring(plus + 3))
+				: _keyNames.Contains(token);
 		}
 
 		/// <summary>

@@ -1,6 +1,8 @@
 using System;
 using OniAccess.Events;
+using OniAccess.Speech;
 using OniAccess.UI.Graph;
+using OniAccess.Util;
 
 namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
@@ -20,6 +22,12 @@ namespace OniAccess.Screens.FrontEnd {
 	/// event of its own: it queues behind what is being said and has a switch
 	/// in the settings. Read every frame from the game's generator
 	/// (<c>OfflineWorldGen.currentPercent</c>, 0 to 1, written by its thread).
+	///
+	/// The completion is said when the game itself ends the generation and
+	/// asks for the colony's scene (<see cref="SceneLoading"/>), and is sent to
+	/// speech at once: an event raised then would wait in the dispatcher's
+	/// batch through the load and be heard after the name of the screen that
+	/// follows, or be dropped with everything else of the scene being left.
 	///
 	/// What is kept is the mod's own: the step last announced, for the
 	/// generator it was announced for.
@@ -47,11 +55,22 @@ namespace OniAccess.Screens.FrontEnd {
 				_lastStep = 0;
 			}
 			int step = NextStep(generator.currentPercent, _lastStep);
-			if (step < 0) return;
+			if (step < 0 || step == Complete) return; // the end is said by SceneLoading
 			_lastStep = step;
-			EventDispatcher.Raise(Progress, step == Complete
-				? (string)STRINGS.ONIACCESS.WORLD_GEN.COMPLETE
-				: string.Format(STRINGS.ONIACCESS.WORLD_GEN.PERCENT, step));
+			EventDispatcher.Raise(Progress, string.Format(STRINGS.ONIACCESS.WORLD_GEN.PERCENT, step));
+		}
+
+		/// <summary>The game is about to swap scenes. If that is the world
+		/// generator loading the colony it has made, the generation is complete:
+		/// said now, and sent to speech before the load holds the game up.</summary>
+		internal static void SceneLoading() {
+			var screen = WorldGenScreen.Instance; // null outside world generation
+			// A failed generation leaves for the main menu instead.
+			if (screen == null || App.loadingSceneName != screen.offlineWorldGen.mainGameLevel) return;
+			if (!ModToggle.IsEnabled || !EventRegistry.Enabled(Progress)) return;
+			_lastStep = Complete;
+			Tts.Speak(STRINGS.ONIACCESS.WORLD_GEN.COMPLETE, SpeechKind.Event);
+			SpeechManager.Flush();
 		}
 
 		internal static void Reset() {

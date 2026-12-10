@@ -205,6 +205,11 @@ namespace OniAccess.UI.Graph {
 		/// changed by it. Null = texts are compared as they are.</summary>
 		public static Func<string, string> SpokenForm;
 
+		/// <summary>Pluggable: one line of a tooltip as it is to be kept once the tooltip's lines
+		/// are joined (installed by the module: the key hint that ends a line is dropped, since
+		/// after the join it no longer ends one). Null = lines are kept as they are.</summary>
+		public static Func<string, string> LineForm;
+
 		/// <summary>
 		/// What goes between a line's text so far and its next part: a comma and a space, or only
 		/// a space after text that ends in a colon, which leads into what follows by itself
@@ -250,7 +255,7 @@ namespace OniAccess.UI.Graph {
 			var said = Spoken(own ?? "").Split(SegmentBreak, StringSplitOptions.None);
 			StringBuilder novel = null;
 			foreach (string sentence in tooltip.Split(SentenceBreak, StringSplitOptions.None)) {
-				string kept = sentence.Trim().TrimEnd('.', ' ');
+				string kept = (LineForm != null ? LineForm(sentence) : sentence).Trim().TrimEnd('.', ' ');
 				string spoken = Comparable(kept);
 				if (spoken.Length == 0) continue;
 				if (string.Equals(spoken, ownSpoken, StringComparison.OrdinalIgnoreCase)) continue;
