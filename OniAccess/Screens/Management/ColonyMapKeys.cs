@@ -63,7 +63,7 @@ namespace OniAccess.Screens.Management {
 		private static void OpenDiagnostics() {
 			var panel = ColonyDiagnosticScreen.Instance;
 			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
-			// Allowed direct call (pending the orchestrator's list): with the sidebar gone there is
+			// Allowed direct call (the end state's list): with the sidebar gone (screenshot mode) there is
 			// no control to press. Stands in for ColonyDiagnosticScreen.seeAllButton, whose onClick
 			// runs exactly this.
 			Log.Warn("The diagnostics panel's see-all toggle cannot be pressed; opening the diagnostics browser directly");
@@ -73,7 +73,7 @@ namespace OniAccess.Screens.Management {
 		private static void OpenResources() {
 			var panel = PinnedResourcesPanel.Instance;
 			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
-			// Allowed direct call (pending the orchestrator's list): with the sidebar gone there is
+			// Allowed direct call (the end state's list): with the sidebar gone (screenshot mode) there is
 			// no control to press. Stands in for PinnedResourcesPanel.seeAllButton, whose onClick
 			// runs exactly this.
 			Log.Warn("The pinned resources panel's see-all toggle cannot be pressed; opening the resource browser directly");
