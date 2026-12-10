@@ -8,7 +8,11 @@ namespace OniAccess.UI.Controls {
 	/// <summary>
 	/// One line per control: <c>b.Button(view.closeButton)</c> adds the node for
 	/// a live game control to the screen being built, under the control's own
-	/// identity, so focus follows the control.
+	/// identity, so focus follows the control. Every method takes an optional
+	/// <c>id</c> for a control the game makes anew while what it stands for
+	/// stays (a panel the game rebuilds): pass
+	/// <c>ControlId.Referenced(thingItStandsFor, key)</c> and focus stays put
+	/// through the rebuild.
 	///
 	/// Every method leaves out a control that is null or that the game is not
 	/// showing, so a screen lists all the controls its view has and each appears
@@ -24,98 +28,98 @@ namespace OniAccess.UI.Controls {
 	public static class GraphBuilderControls {
 		/// <summary>Add a node over a live control, under the control's own
 		/// identity, while the game shows the control.</summary>
-		public static NodeVtable Add(this GraphBuilder b, Component control, Func<NodeVtable> node) {
+		public static NodeVtable Add(this GraphBuilder b, Component control, Func<NodeVtable> node, ControlId id = null) {
 			if (!Press.Shown(control)) return Detached();
 			var made = node();
-			b.AddItem(ControlNodes.Id(control), made);
+			b.AddItem(id ?? ControlNodes.Id(control), made);
 			return made;
 		}
 
 		private static NodeVtable Detached() => new NodeVtable { Announcements = new List<NodeAnnouncement>() };
 
 		/// <summary>See <see cref="ControlNodes.Button(Component, Func{string}, Func{string})"/>.</summary>
-		public static NodeVtable Button(this GraphBuilder b, Component control, Func<string> label = null, Func<string> disabledReason = null)
-			=> b.Add(control, () => ControlNodes.Button(control, label, disabledReason));
+		public static NodeVtable Button(this GraphBuilder b, Component control, Func<string> label = null, Func<string> disabledReason = null, ControlId id = null)
+			=> b.Add(control, () => ControlNodes.Button(control, label, disabledReason), id);
 
 		/// <summary>See <see cref="ControlNodes.Button(Component, Func{bool}, Func{string}, Func{string})"/>.</summary>
-		public static NodeVtable Button(this GraphBuilder b, Component control, Func<bool> enabled, Func<string> label = null, Func<string> disabledReason = null)
-			=> b.Add(control, () => ControlNodes.Button(control, enabled, label, disabledReason));
+		public static NodeVtable Button(this GraphBuilder b, Component control, Func<bool> enabled, Func<string> label = null, Func<string> disabledReason = null, ControlId id = null)
+			=> b.Add(control, () => ControlNodes.Button(control, enabled, label, disabledReason), id);
 
 		/// <summary>See <see cref="ControlNodes.Toggle(KToggle, Func{string}, bool)"/>.</summary>
-		public static NodeVtable Toggle(this GraphBuilder b, KToggle toggle, Func<string> label = null, bool settlesLater = false)
-			=> b.Add(toggle, () => ControlNodes.Toggle(toggle, label, settlesLater));
+		public static NodeVtable Toggle(this GraphBuilder b, KToggle toggle, Func<string> label = null, bool settlesLater = false, ControlId id = null)
+			=> b.Add(toggle, () => ControlNodes.Toggle(toggle, label, settlesLater), id);
 
 		/// <summary>See <see cref="ControlNodes.Toggle(MultiToggle, Func{string}, bool)"/>.</summary>
-		public static NodeVtable Toggle(this GraphBuilder b, MultiToggle toggle, Func<string> label = null, bool settlesLater = false)
-			=> b.Add(toggle, () => ControlNodes.Toggle(toggle, label, settlesLater));
+		public static NodeVtable Toggle(this GraphBuilder b, MultiToggle toggle, Func<string> label = null, bool settlesLater = false, ControlId id = null)
+			=> b.Add(toggle, () => ControlNodes.Toggle(toggle, label, settlesLater), id);
 
 		/// <summary>See <see cref="ControlNodes.Toggle(Component, Func{bool}, Func{string}, bool)"/>.</summary>
-		public static NodeVtable Toggle(this GraphBuilder b, Component control, Func<bool> isOn, Func<string> label = null, bool settlesLater = false)
-			=> b.Add(control, () => ControlNodes.Toggle(control, isOn, label, settlesLater));
+		public static NodeVtable Toggle(this GraphBuilder b, Component control, Func<bool> isOn, Func<string> label = null, bool settlesLater = false, ControlId id = null)
+			=> b.Add(control, () => ControlNodes.Toggle(control, isOn, label, settlesLater), id);
 
 		/// <summary>See <see cref="ControlNodes.Tab"/>.</summary>
-		public static NodeVtable Tab(this GraphBuilder b, Component control, Func<bool> selected, Func<string> label = null)
-			=> b.Add(control, () => ControlNodes.Tab(control, selected, label));
+		public static NodeVtable Tab(this GraphBuilder b, Component control, Func<bool> selected, Func<string> label = null, ControlId id = null)
+			=> b.Add(control, () => ControlNodes.Tab(control, selected, label), id);
 
 		/// <summary>See <see cref="ControlNodes.Choice"/>.</summary>
-		public static NodeVtable Choice(this GraphBuilder b, Component control, Func<bool> selected, Func<string> label = null)
-			=> b.Add(control, () => ControlNodes.Choice(control, selected, label));
+		public static NodeVtable Choice(this GraphBuilder b, Component control, Func<bool> selected, Func<string> label = null, ControlId id = null)
+			=> b.Add(control, () => ControlNodes.Choice(control, selected, label), id);
 
 		/// <summary>See <see cref="ControlNodes.Slider"/>.</summary>
-		public static NodeVtable Slider(this GraphBuilder b, Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false)
-			=> b.Add(slider, () => ControlNodes.Slider(slider, label, value, appliesOnRelease));
+		public static NodeVtable Slider(this GraphBuilder b, Slider slider, Func<string> label, Func<string> value = null, bool appliesOnRelease = false, ControlId id = null)
+			=> b.Add(slider, () => ControlNodes.Slider(slider, label, value, appliesOnRelease), id);
 
 		/// <summary>See <see cref="ControlNodes.Dropdown(Dropdown, Func{string})"/>.</summary>
-		public static NodeVtable Dropdown(this GraphBuilder b, Dropdown dropdown, Func<string> label)
-			=> b.Add(dropdown, () => ControlNodes.Dropdown(dropdown, label));
+		public static NodeVtable Dropdown(this GraphBuilder b, Dropdown dropdown, Func<string> label, ControlId id = null)
+			=> b.Add(dropdown, () => ControlNodes.Dropdown(dropdown, label), id);
 
 		/// <summary>See <see cref="ControlNodes.Dropdown(TMPro.TMP_Dropdown, Func{string})"/>.</summary>
-		public static NodeVtable Dropdown(this GraphBuilder b, TMPro.TMP_Dropdown dropdown, Func<string> label)
-			=> b.Add(dropdown, () => ControlNodes.Dropdown(dropdown, label));
+		public static NodeVtable Dropdown(this GraphBuilder b, TMPro.TMP_Dropdown dropdown, Func<string> label, ControlId id = null)
+			=> b.Add(dropdown, () => ControlNodes.Dropdown(dropdown, label), id);
 
 		/// <summary>See <see cref="ControlNodes.TextField(KInputTextField, Func{string}, Func{string})"/>.</summary>
-		public static NodeVtable TextField(this GraphBuilder b, KInputTextField field, Func<string> label = null, Func<string> currentText = null)
-			=> b.Add(field, () => ControlNodes.TextField(field, label, currentText));
+		public static NodeVtable TextField(this GraphBuilder b, KInputTextField field, Func<string> label = null, Func<string> currentText = null, ControlId id = null)
+			=> b.Add(field, () => ControlNodes.TextField(field, label, currentText), id);
 
 		/// <summary>See <see cref="ControlNodes.TextField(KInputField, Func{string})"/>. The identity is the inner field's.</summary>
-		public static NodeVtable TextField(this GraphBuilder b, KInputField field, Func<string> label = null)
-			=> field == null ? Detached() : b.TextField(field.field, label);
+		public static NodeVtable TextField(this GraphBuilder b, KInputField field, Func<string> label = null, ControlId id = null)
+			=> field == null ? Detached() : b.TextField(field.field, label, id: id);
 
 		/// <summary>See <see cref="ControlNodes.NumberField"/>. The identity is the inner field's.</summary>
-		public static NodeVtable NumberField(this GraphBuilder b, KNumberInputField field, Func<string> label, Func<string> units = null)
-			=> field == null ? Detached() : b.Add(field.field, () => ControlNodes.NumberField(field, label, units));
+		public static NodeVtable NumberField(this GraphBuilder b, KNumberInputField field, Func<string> label, Func<string> units = null, ControlId id = null)
+			=> field == null ? Detached() : b.Add(field.field, () => ControlNodes.NumberField(field, label, units), id);
 
 		/// <summary>See <see cref="ControlNodes.SliderWithField"/>. The identity is the slider's.</summary>
 		public static NodeVtable SliderWithField(this GraphBuilder b, Slider slider, KNumberInputField field, Func<string> label,
-			Func<string> units = null, Func<string> value = null, bool appliesOnRelease = false)
-			=> b.Add(slider, () => ControlNodes.SliderWithField(slider, field, label, units, value, appliesOnRelease));
+			Func<string> units = null, Func<string> value = null, bool appliesOnRelease = false, ControlId id = null)
+			=> b.Add(slider, () => ControlNodes.SliderWithField(slider, field, label, units, value, appliesOnRelease), id);
 
 		/// <summary>See <see cref="ControlNodes.SliderSet"/>. Left out while the game hides the set's slider.</summary>
-		public static NodeVtable SliderSet(this GraphBuilder b, SliderSet set, Func<string> fallbackName)
-			=> b.Add(set.valueSlider, () => ControlNodes.SliderSet(set, fallbackName));
+		public static NodeVtable SliderSet(this GraphBuilder b, SliderSet set, Func<string> fallbackName, ControlId id = null)
+			=> b.Add(set.valueSlider, () => ControlNodes.SliderSet(set, fallbackName), id);
 
 		/// <summary>See <see cref="ControlNodes.Picker"/>. The identity is the first toggle's;
 		/// left out while the game hides it.</summary>
 		public static NodeVtable Picker(this GraphBuilder b, Func<string> label, System.Collections.Generic.IReadOnlyList<Component> toggles,
-			Func<int> chosen, Func<string> value = null)
-			=> b.Add(toggles[0], () => ControlNodes.Picker(label, toggles, chosen, value));
+			Func<int> chosen, Func<string> value = null, ControlId id = null)
+			=> b.Add(toggles[0], () => ControlNodes.Picker(label, toggles, chosen, value), id);
 
 		/// <summary>A line of one of the game's texts, read live. Left out while
 		/// the text is hidden or blank.</summary>
-		public static NodeVtable Line(this GraphBuilder b, LocText text) {
+		public static NodeVtable Line(this GraphBuilder b, LocText text, ControlId id = null) {
 			if (!Press.Shown(text) || Spoken.IsBlank(Spoken.Text(text))) return Detached();
 			var node = ControlNodes.Line(text);
-			b.AddItem(ControlNodes.Id(text), node);
+			b.AddItem(id ?? ControlNodes.Id(text), node);
 			return node;
 		}
 
 		/// <summary>A line of every text the game shows under one object that is
 		/// not a control (a row, a panel), under that object's identity, with its
 		/// tooltip. Left out while the object is hidden or shows no text.</summary>
-		public static NodeVtable Line(this GraphBuilder b, Component owner) {
+		public static NodeVtable Line(this GraphBuilder b, Component owner, ControlId id = null) {
 			if (!Press.Shown(owner) || Spoken.IsBlank(Spoken.Texts(owner))) return Detached();
 			var node = ControlNodes.Line(owner);
-			b.AddItem(ControlNodes.Id(owner), node);
+			b.AddItem(id ?? ControlNodes.Id(owner), node);
 			return node;
 		}
 
@@ -142,9 +146,9 @@ namespace OniAccess.UI.Controls {
 		/// The dropdown shows its chosen entry where a name would be, so
 		/// <paramref name="label"/> is needed.
 		/// </summary>
-		public static NodeVtable DropDown(this GraphBuilder b, DropDown dropdown, Func<string> label) {
+		public static NodeVtable DropDown(this GraphBuilder b, DropDown dropdown, Func<string> label, ControlId id = null) {
 			if (dropdown == null || !Press.Shown(dropdown.openButton)) return Detached();
-			var id = ControlNodes.Id(dropdown);
+			if (id == null) id = ControlNodes.Id(dropdown);
 			var header = new NodeVtable {
 				ControlType = ControlTypes.Group,
 				Announcements = new List<NodeAnnouncement> {
@@ -166,7 +170,9 @@ namespace OniAccess.UI.Controls {
 				for (int i = 0; i < rows.childCount; i++) {
 					var entry = rows.GetChild(i).GetComponent<DropDownEntry>();
 					if (entry == null || !Press.Shown(entry.button)) continue;
-					b.AddItem(ControlNodes.Id(entry), GraphNodes.Button(
+					// A row is the option it stands for, under this dropdown: the game may
+					// make the dropdown and its rows anew while the option stays.
+					b.AddItem(RowId(id, entry), GraphNodes.Button(
 						() => Spoken.Text(entry.label),
 						() => {
 							Press.Click(entry.button);
@@ -178,6 +184,31 @@ namespace OniAccess.UI.Controls {
 			}
 			b.EndGroup();
 			return header;
+		}
+
+		// The identity of a dropdown's row: the option's own data (null for the game's
+		// empty row) under the dropdown's identity.
+		internal static ControlId RowId(ControlId dropdown, DropDownEntry entry) =>
+			ControlId.Referenced(entry.gameObject, new DropDownRowKey(dropdown, entry.entryData));
+
+		internal sealed class DropDownRowKey: IEquatable<DropDownRowKey> {
+			private readonly ControlId _dropdown;
+			private readonly object _option;
+
+			public DropDownRowKey(ControlId dropdown, object option) {
+				_dropdown = dropdown;
+				_option = option;
+			}
+
+			public bool Equals(DropDownRowKey other) =>
+				other != null && _dropdown.Equals(other._dropdown) && ReferenceEquals(_option, other._option);
+
+			public override bool Equals(object obj) => Equals(obj as DropDownRowKey);
+
+			public override int GetHashCode() => _dropdown.GetHashCode() * 31
+				+ (_option == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(_option));
+
+			public override string ToString() => _dropdown + " option(" + _option + ")";
 		}
 	}
 }

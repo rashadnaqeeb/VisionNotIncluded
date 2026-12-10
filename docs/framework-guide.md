@@ -129,6 +129,8 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.Picker(label, toggles, () => chosenIndex)`: two or more of the game's toggles of which one is chosen (Above and Below), as one picker: "Send Green Signal if: Below". Left and Right click the neighbour, going round. `chosenIndex` reads the game's own state; pass `value` where the game names the choice somewhere other than on the toggle.
 - `b.Line(locText)`, `b.Line(rowObject)`, `b.Line("key", () => text)`: a line of text: one of the game's texts, every text under an object, or text the screen composes. Left out while blank.
 
+Each takes an optional `id:` for a control the game makes anew while what it stands for stays (a panel the game rebuilds on every change): `b.DropDown(dropdown, label, id: ControlId.Referenced(module, "crew"))`. Without it the identity is the control's own object, and a rebuilt control is a new line.
+
 Each returns the node, to adjust in the same line:
 
 - `.WithTooltip(() => text)` replaces the tooltip, `.WithoutTooltip()` removes it.
