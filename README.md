@@ -8,6 +8,8 @@ On Mac, Ctrl is Control, except with an arrow key or Space, where it is Option. 
 
 **?** (Shift+/) opens an interactive help list tailored to whatever screen you're on. The list changes depending on context -- the help you see in the colony view is different from the help inside a details screen or while building a building. The list supports type-ahead search, so you can type part of a key name to jump to it.
 
+Every mod key can be changed in Settings (F12), under Key bindings at the end. Help always names the keys you have.
+
 **Ctrl+Shift+F12** toggles the entire mod off. All speech stops and every key passes through to the game as if the mod weren't installed. Press it again to re-enable. This is the only key that works while the mod is disabled.
 
 ## Tile cursor
@@ -33,7 +35,7 @@ Skip also stops at the alignment ruler if one is placed, and at world boundaries
 
 ### Big cursor
 
-**Shift+Up/Down** cycles the cursor size: 1x1 (default), 3x3, 5x5, 9x9, 21x21. **Ctrl+Shift+Down** resets to 1x1. The size also resets on world load.
+**Shift+Up/Down** steps the cursor size up or down: 1x1 (default), 3x3, 5x5, 9x9, 21x21. **Ctrl+Shift+Down** resets to 1x1. The size also resets on world load.
 
 When the cursor is larger than 1x1, arrow keys move by the full cursor width (e.g., 5 tiles at 5x5), tiling areas edge-to-edge. The cursor stops where the full area fits inside the world. Ctrl+Arrow skip is unaffected by cursor size.
 
@@ -67,15 +69,16 @@ If a tile has multiple selectable objects, **Enter** opens a picker listing them
 
 The scanner catalogs everything on the current asteroid into a four-level hierarchy: category, subcategory, item, instance.
 
-- **End** -- perform a full scan. Results are organized into categories (Solids, Liquids, Gases, Buildings, Networks, Automation, Debris, Zones, Life, Warnings), each with subcategories and an "all" subcategory. Each item announces its name, distance from you, and list position, sorted by distance from the cursor. Destroyed entities are silently pruned.
-- **Ctrl+PageUp/Down** -- cycle categories
+Results are organized into categories (Solids, Liquids, Gases, Buildings, Networks, Automation, Debris, Zones, Geysers, Life, Warnings), each with subcategories and an "all" subcategory. The scanner is always up to date. Each item announces its name, distance from you, and list position, sorted by distance from the cursor.
+
+- **Ctrl+PageUp/Down** -- cycle categories, or leave a search
 - **Shift+PageUp/Down** -- cycle subcategories
 - **PageUp/Down** -- cycle items
 - **Alt+PageUp/Down** -- cycle instances of the current item
-- **Home** -- teleport the cursor to the current instance
+- **Home** -- teleport the cursor to the current instance, or say "here" if it is already there
 - **Backspace** -- return to your position before the last teleport (one position saved)
-- **Shift+Home** -- announce distance from the cursor to the current item
-- **Shift+End** -- toggle auto-move. When on, the cursor teleports automatically as you cycle, and distances are measured from where you scanned rather than the cursor's current position
+- **End** -- announce distance and direction from the cursor to the current item, without moving
+- **Shift+End** -- toggle auto-move. When on, the cursor teleports automatically as you cycle, and distances are measured from where you started cycling rather than the cursor's current position
 
 ### Clustering
 
@@ -87,7 +90,7 @@ Utility networks (Power, Plumbing, Ventilation, Conveyor, Automation) cluster di
 
 ### Scanner search
 
-**Ctrl+F** opens a text input. Type a query and press Enter. Results are grouped in an all category and under their original categories as subcategories, sorted by match quality (prefix matches rank highest). Escape cancels the search.
+**Ctrl+F** opens a text input. Type a query and press Enter. Results are grouped in an all category and under their original categories as subcategories, sorted by match quality (prefix matches rank highest). Escape closes the prompt; Ctrl+PageUp/Down leaves the search.
 
 The scanner clears automatically when you switch asteroids.
 
@@ -150,7 +153,7 @@ Selecting a building enters placement mode:
 - **Tab** -- return to the building list at the same position
 - **I** -- read building description, effects, and material requirements. Material and facade can be changed from here
 - **Shift+P** -- announce port layout (input/output positions for pipes, wires, automation, etc.)
-- **Ctrl+G** -- toggle rectangle mode (single-cell buildings only). Space sets corners, Enter fills the rectangle
+- **Ctrl+G** -- cycle rectangle mode: single, filled, hollow (single-cell buildings only). Space sets corners, Enter fills the rectangle
 - **0-9** -- set construction priority
 - **Shift+Space** -- cancel existing construction at the cursor
 
@@ -164,7 +167,7 @@ These readouts are available from the colony view:
 
 - **Q** -- cycle number, current schedule block, and alert state (red/yellow alert if active)
 - **Shift+Q** -- total hours played
-- **S** -- colony summary: duplicant count (local and cluster-wide if Spaced Out), sick count (if any), rations with trend, max stress with trend, and electrobank energy with trend (only if bionic duplicants are present). Trends are "rising" or "falling" based on 10-minute history
+- **S** -- colony summary: duplicant count (local and cluster-wide if Spaced Out), sick count (if any), rations with trend, max stress with trend, and electrobank energy with trend (only if bionic duplicants are present). Trends are "rising" or "falling", comparing the last 30 seconds with the last 150
 - **Shift+P** -- all pinned resource amounts
 - **Backtick (`)** -- cycle game speed (1x, 2x, 3x)
 - **D** -- diagnostic alerts sorted by severity (worst first). Only diagnostics pinned to the sidebar are included. Each announces name, status, and current value
@@ -204,7 +207,7 @@ New notifications are batched over a short window and collapsed by title (e.g., 
 - **Ctrl+1-0** -- save the current position as a bookmark (uses the game's native bookmark system)
 - **Shift+1-0** -- jump to a saved bookmark
 - **Alt+1-0** -- report direction and distance to a bookmark without moving
-- **Shift+V** -- open the fast travel menu, a named-bookmark list scoped to the current colony and asteroid. Enter on an entry jumps the cursor; right-arrow into an entry to rename or delete it; the last row creates a new bookmark at the cursor
+- **Shift+V** -- open the fast travel menu, a named-bookmark list scoped to the current colony and asteroid. Enter on an entry jumps the cursor; right-arrow into an entry to rename, relocate or delete it; the last row creates a new bookmark at the cursor
 - **H** -- teleport the cursor to the Printing Pod
 
 ## Details screen
@@ -212,6 +215,8 @@ New notifications are batched over a short window and collapsed by title (e.g., 
 The details screen has three sections: main tabs, side screens, and action buttons. **Tab/Shift+Tab** cycles within the current section. **Ctrl+Tab/Ctrl+Shift+Tab** jumps between sections.
 
 Main tabs vary by entity but include: Status (vitals, storage, process conditions, status items), Personality (bio, traits, attributes, resume, equipment), Chores (pending errands with assigned dupes), and Properties (germs, immune system, power generators/consumers/batteries). Side screens hold building-specific config panels -- sliders, toggles, dropdowns, and material selection. The action buttons section has context actions (e.g., cancel building, empty storage), priority adjustment, and links to the codex entry or rename.
+
+**Ctrl+B** copies the building, and **Backslash** copies its settings to other buildings: move the cursor to one and press Space, or Enter to apply and finish.
 
 ### Sliders
 
@@ -234,7 +239,7 @@ From an entity's details, the move-to command enters a cursor mode. Navigate to 
 
 ### Recipe queue
 
-When a fabricator has a recipe queue side screen, it shows the recipe info, material slots, and queue. Tab/Shift+Tab cycles recipes. Left/Right adjusts the queue count using the same step sizes as sliders.
+When a fabricator has a recipe queue side screen, it shows the recipe info, material slots, and queue. Tab/Shift+Tab cycles recipes. Left/Right adjusts the queue count by 1, with Shift by 5, Ctrl by 10, Ctrl+Shift by 25.
 
 ## Priority screen
 
@@ -245,6 +250,8 @@ The priority screen is a 2D grid with duplicants as rows and chore groups as col
 - **Shift+Up/Down** -- adjust priority of the current cell by 1
 - **Ctrl+Left/Right** -- adjust all priorities in the current row by 1
 - **Ctrl+Up/Down** -- adjust all priorities in the current column by 1
+- **Ctrl+R** -- reset all priorities
+- **Tab/Shift+Tab** -- switch worlds (Spaced Out DLC). The Consumables and Vitals screens do this too
 
 A toolbar row at the top provides Reset Settings and an Advanced (proximity) Mode toggle.
 
@@ -276,7 +283,7 @@ The research screen has three tabs: Browse, Queue, and Tree.
 
 ### Browse tab
 
-Techs grouped into three buckets: Available, Locked, and Completed. Each tech announces its name, state, research cost (or progress if partially complete), what it unlocks, and prerequisites if locked. Enter selects a tech for research. Space jumps to it in the Tree tab.
+Techs grouped into three buckets: Available, Locked, and Completed. Each tech announces its name, state, research cost (or progress if partially complete), what it unlocks, and prerequisites if locked. Enter selects a tech for research.
 
 ### Queue tab
 
@@ -284,13 +291,13 @@ Shows banked research points at the top, then queued techs in order. The queue a
 
 ### Tree tab
 
-Navigates the tech tree as a graph. Up moves to a prerequisite, Down to a dependent, Left/Right cycles siblings. Enter selects a tech. Announces "root node" or "dead end" at boundaries.
+Shows the tech tree as a grid: each row is a tier, each column one of the game's categories. Left/Right walk the tier, Up/Down stay in the category, Ctrl+Up/Down change tier. Shift+Up goes to a prerequisite and Shift+Down to what it leads to. Enter selects a tech. The skills tree works the same way.
 
 All three tabs support type-ahead search across the full tech database.
 
 ## Resource and diagnostics browsers
 
-Both browsers use the same nested navigation: Up/Down moves within a level, Enter drills in, Backspace goes back, Ctrl+Up/Down jumps between groups, and type-ahead search filters items at the current level.
+Both browsers use the same nested navigation: Up/Down moves within a level, Enter drills in, Left goes back, Ctrl+Up/Down jumps between groups, and type-ahead search jumps to a match.
 
 **Shift+I** opens the resource browser. Categories are listed at the top level, with a synthetic "Pinned" category if any resources are pinned. Each category shows its total amount and trend. Drill into a category to see individual resources with total, reserved, available (or overdrawn), and trend. **Space** toggles pin status. **Shift+C** clears all pins. **Enter** on a resource lists all world instances with amount and location; Enter on an instance jumps the cursor there.
 
@@ -302,7 +309,7 @@ Both browsers use the same nested navigation: Up/Down moves within a level, Ente
 
 Six keys map to hex directions matching the keyboard layout: **U** (northwest), **O** (northeast), **J** (west), **L** (east), **N** (southwest), **.** (southeast). Arrow keys also work: Left/Right are always west/east, Up/Down alternate diagonals based on row parity so they zigzag north or south. Each hex announces its entities and fog-of-war state (unexplored, unknown object detected, or entity names).
 
-**K** reads hex distance and compass direction from the starting asteroid. **I** reads detailed entity status items, only available on rockets and showers.
+**K** reads hex distance and compass direction from the starting asteroid. **I** reads each entity's status items (most useful on rockets and meteor showers).
 
 **Enter** selects an entity (or opens a picker if multiple share the hex). **Ctrl+Enter** switches your active world to the asteroid at the cursor. When the map is in destination-selection mode (from a rocket's "Select Destination" side screen), Enter confirms the destination and Escape cancels.
 
@@ -312,24 +319,30 @@ Six keys map to hex directions matching the keyboard layout: **U** (northwest), 
 
 ### Scanner
 
-The cluster map has its own scanner with the same keys as the tile scanner (End, PageUp/Down, etc.) but a simpler three-level hierarchy: category (Asteroids, Rockets, POIs, Meteor Showers, Unknown), item, instance. Peeked entities that the game deliberately hides are grouped under "Unknown." Ctrl+F searches across all entities.
+The cluster map has its own scanner with the same keys as the tile scanner (End, PageUp/Down, etc.) but a simpler three-level hierarchy: category (All, Asteroids, Rockets, Points of interest, Meteor showers, Unknown), item, instance. Peeked entities that the game deliberately hides are grouped under "Unknown." Ctrl+F searches across all entities.
 
 ## Type-ahead search
 
-Most menu screens support type-ahead: start typing to filter. Matches are ranked in five tiers from start-of-string exact matches down to substring matches. Typing a single letter repeatedly cycles through items starting with that letter. Backspace edits the query. Escape clears the search.
+Most menu screens support type-ahead: start typing to jump to a match. Matches are ranked from start-of-string exact matches down to substring matches and abbreviations ("ga pi" for gas pipe), with matches in your current group first. Typing a single letter repeatedly cycles through items starting with that letter. Backspace edits the query. Escape clears the search.
 
 ## Settings (F12)
 
-**F12** opens the settings screen. All settings persist across sessions. Navigate with Up/Down, toggle with Enter or Left/Right. Type-ahead search works here too. Settings are organized into seven sections.
+**F12** opens the settings screen; F12 again or Escape closes it. All settings persist across sessions. Navigate with Up/Down, switch with Enter, change choices and numbers with Left/Right. Type-ahead search works here too. Settings are organized into eight sections, followed by your key bindings.
 
 ### Speech
 
 - **Speech output** (screen reader / system voice) -- determines whether the mod speaks through your screen reader or the system voice. Helpful for Mac users, where VoiceOver has no ability to queue speech
-- **Voice**, **Voice rate** (0-100), **Voice volume** (0-100) -- shown only while the system voice is selected. Start configured with your default system voice, changeable in the Windows control panel or in Mac System Settings, Accessibility, Reading and Speaking
+- **Voice**, **Voice rate** (0-100), **Voice volume** (0-100) -- shown only while the system voice is speaking. Start configured with your default system voice, changeable in the Windows control panel or in Mac System Settings, Accessibility, Reading and Speaking
+
+### Interface
+
+- **Verbose interface** -- says more about where you are in menus, such as the part of a screen you move to. Off by default
+- **Check for updates at launch** -- tells you when a new version is out. Not shown for a Steam Workshop copy, which Steam updates. On by default
 
 ### Tile cursor settings
 
 - **Tile cursor coordinate mode** (Off / Append / Prepend) -- controls whether X,Y coordinates are included in every tile announcement. Off by default
+- **Rectangle size while selecting** (Off / Append / Prepend) -- controls whether the size of a rectangle being selected is included in tile announcements. Off by default
 - **Lock zoom level when moving tile cursor** -- locks the camera zoom to level 10, which is the best level for audio. On by default
 - **Announce biome changes** -- speaks the biome name when the tile cursor crosses into a different biome. On by default
 - **Passability earcons** -- plays a warning sound on tiles duplicants can't walk through. See Earcons below. Off by default
@@ -343,6 +356,10 @@ Most menu screens support type-ahead: start typing to filter. Matches are ranked
 
 - **Stop skips at bridge middles** -- in utility overlays, Ctrl+Arrow stops on the middle of any bridge it reaches, whether it is following the bridge or the line underneath. Off by default
 - **Stop skips at building ports** -- in utility overlays, a building's input or output on a pipe or wire counts as a branch, so a port partway along a line is a junction where Ctrl+Arrow stops. Off by default
+
+### Game events
+
+One switch for each thing the mod announces on its own, such as pause, speed changes, new cycles, alerts and notifications, grouped by topic. All are on by default.
 
 ### Scanner settings
 
@@ -365,10 +382,12 @@ Most menu screens support type-ahead: start typing to filter. Matches are ranked
 
 - **Follow movement earcons** -- plays a directional tone matching the dupe or bot's movement direction during follow mode. See Earcons below. Off by default
 - **Follow movement volume** -- volume for follow movement earcons (0-200%)
+- **Auto-Sweeper pickup earcons** -- plays a sound when an Auto-Sweeper picks something up. On by default
+- **Auto-Sweeper pickup volume** -- volume for Auto-Sweeper pickup earcons (0-200%)
 
 ## Earcons
 
-Earcons are short non-speech audio cues that convey spatial information faster than speech alone. Most are off by default (footstep earcons are the exception). All can be toggled in Settings (F12), and each has an adjustable volume slider. Multiple earcon types can be active at once; they play in sequence with short gaps between them.
+Earcons are short non-speech audio cues that convey spatial information faster than speech alone. Most are off by default (footstep and Auto-Sweeper pickup earcons are the exceptions). All can be toggled in Settings (F12), and each has an adjustable volume slider. Multiple earcon types can be active at once; they play in sequence with short gaps between them.
 
 ### Footstep earcons
 
@@ -396,7 +415,7 @@ Active in the Power, Plumbing, Ventilation, and Conveyor overlays. Plays a conti
 
 ### Scanner direction earcons
 
-Active when cycling scanner entries (PageUp/Down, Alt+PageUp/Down, Home). Plays a short tone indicating the direction from the cursor to the scanner target. Uses the same pitch and pan scheme as pipe shape earcons: high pitch for up, low for down, mid for horizontal with left/right panning. Diagonal directions play a two-tone sequence -- vertical pitch first, then horizontal. Volume decreases with distance, giving a sense of how far away the target is. When the target is on the same cell, a centered horizontal tone plays.
+Active when cycling scanner entries with any of the Page keys. Plays a short tone indicating the direction from the cursor to the scanner target. Uses the same pitch and pan scheme as pipe shape earcons: high pitch for up, low for down, mid for horizontal with left/right panning. Diagonal directions play a two-tone sequence -- vertical pitch first, then horizontal. Volume decreases with distance, giving a sense of how far away the target is. When the target is on the same cell, a centered horizontal tone plays.
 
 ### Follow movement earcons
 
@@ -406,7 +425,7 @@ Active during follow mode (Ctrl+Backslash). Plays a short tone on each tile the 
 
 ### Management screens
 
-These are base game hotkeys that open management screens from the colony view. They are not mod keys, so the game allows remapping them.
+These are base game hotkeys that open management screens from the colony view. They are game keys, remapped in the game's own Input Bindings menu.
 
 - **L** -- Priorities
 - **F** -- Consumables
