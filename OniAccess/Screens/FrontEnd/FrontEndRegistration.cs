@@ -28,8 +28,7 @@ namespace OniAccess.Screens.FrontEnd {
 			ScreenManager.RegisterGame<SaveScreen>(view => new SaveGameScreen(view));
 			ScreenManager.RegisterGame<ModsScreen>(view => new ModsMenuScreen(view));
 			ScreenManager.RegisterGame<LanguageOptionsScreen>(view => new TranslationsScreen(view));
-			// Group D: videos and messages. The crash dialog is read by the host (F1);
-			// CrashDialogScreen.cs is kept, unregistered, for F1 to read.
+			// Group D: videos and messages. The crash dialog is the host's.
 			ScreenManager.RegisterGame<VideoScreen>(view => new VideoPlayerScreen(view));
 			ScreenManager.RegisterGame<WattsonMessage>(view => new WelcomeMessageScreen(view));
 			ScreenManager.RegisterGame<StoryMessageScreen>(view => new StoryMessagePopupScreen(view));
