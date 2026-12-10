@@ -37,8 +37,7 @@ namespace OniAccess.Events.Worlds {
 	/// A world other than the active one whose diagnostics got worse (Spaced
 	/// Out). The game checks every 4 seconds and flashes that world's row in its
 	/// world selector. "{world}: {status}, {opinion}", or "{world}: {opinion}"
-	/// when the world shows no status. The place is the world's origin, so the
-	/// history can take the player there.
+	/// when the world shows no status.
 	/// </summary>
 	[HarmonyPatch(typeof(WorldSelector), nameof(WorldSelector.TriggerVisualNotification))]
 	internal static class WorldSelector_TriggerVisualNotification_Patch {
@@ -50,7 +49,7 @@ namespace OniAccess.Events.Worlds {
 			string line = string.IsNullOrEmpty(status)
 				? string.Format(STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_LINE, name, opinion)
 				: string.Format(STRINGS.ONIACCESS.EVENTS.WORLD_STATUS_LINE, name, status, opinion);
-			EventDispatcher.Raise(GameEvents.WorldDiagnostic, line, WorldPlace.Of(world));
+			EventDispatcher.Raise(GameEvents.WorldDiagnostic, line);
 		}
 	}
 
@@ -68,17 +67,7 @@ namespace OniAccess.Events.Worlds {
 			if (__state || !DlcManager.FeatureClusterSpaceEnabled()) return;
 			string name = __instance.GetComponent<ClusterGridEntity>().Name;
 			EventDispatcher.Raise(GameEvents.WorldDiscovered,
-				string.Format(STRINGS.ONIACCESS.WORLD_SELECTOR.DISCOVERED, name), WorldPlace.Of(__instance));
+				string.Format(STRINGS.ONIACCESS.WORLD_SELECTOR.DISCOVERED, name));
 		}
-	}
-
-	/// <summary>Where an event about a whole world happened: the world, with no
-	/// cell (<see cref="EventPlace.Cell"/> is <c>Grid.InvalidCell</c>). Going
-	/// there is switching to the world, and the cursor lands where it lands when
-	/// the player picks the world from the world list.</summary>
-	internal static class WorldPlace {
-		public static EventPlace Of(WorldContainer world) => new EventPlace(world.id, Grid.InvalidCell);
-
-		public static bool IsWholeWorld(EventPlace place) => place.Cell == Grid.InvalidCell;
 	}
 }

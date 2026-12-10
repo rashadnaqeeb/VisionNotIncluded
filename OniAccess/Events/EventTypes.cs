@@ -2,7 +2,8 @@ using System;
 
 namespace OniAccess.Events {
 	/// <summary>Where on the map an event happened: the id of the world and the cell of the
-	/// game's grid. Plain numbers, so the event core needs no game type.</summary>
+	/// game's grid. Plain numbers, so the event core needs no game type. The repeat rule of an
+	/// event is per place (<see cref="EventDef.RepeatSeconds"/>).</summary>
 	public readonly struct EventPlace: IEquatable<EventPlace> {
 		public readonly int WorldId;
 		public readonly int Cell;
@@ -64,13 +65,18 @@ namespace OniAccess.Events {
 		public double RepeatSeconds { get; }
 
 		/// <summary>What happens to this event when it is raised just after a save has loaded,
-		/// before the game has run (<see cref="EventDispatcher.Settling"/>). False, the default:
-		/// it is dropped, because the game restores its state through the code that otherwise
-		/// raises events, and none of that is news. True: it waits and is spoken once the game
-		/// runs, for what the player must still be told (the notifications standing at load).</summary>
+		/// before the game has run (<see cref="EventDispatcher.Settling"/>), when
+		/// <see cref="GatedAtLoad"/> is not set: true, it waits and is spoken once the game runs,
+		/// for what the player must still be told (the notifications standing at load); false, the
+		/// default, it is spoken whenever it happens, paused or not.</summary>
 		public bool HeldAtLoad { get; }
 
-		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, double repeatSeconds = 0, bool heldAtLoad = false) {
+		/// <summary>Dropped while a save settles: the game restores this state through the code
+		/// that raises the event, and none of it is news. Only for the events 1.8.2 gated
+		/// (discoveries, diagnostics, the sweeper's activity); nothing else is withheld.</summary>
+		public bool GatedAtLoad { get; }
+
+		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, double repeatSeconds = 0, bool heldAtLoad = false, bool gatedAtLoad = false) {
 			Key = key;
 			Group = group;
 			Label = label;
@@ -78,29 +84,19 @@ namespace OniAccess.Events {
 			Priority = priority;
 			RepeatSeconds = repeatSeconds;
 			HeldAtLoad = heldAtLoad;
+			GatedAtLoad = gatedAtLoad;
 		}
 	}
 
-	/// <summary>One thing that happened, on its way to speech and to the history.</summary>
+	/// <summary>One thing that happened, on its way to speech.</summary>
 	public sealed class EventLine {
 		public EventDef Event { get; }
 
 		/// <summary>The spoken text, already localized.</summary>
 		public string Text { get; }
 
-		/// <summary>More about it, kept in the history after the text and not spoken when it
-		/// happens (a notification's tooltip).</summary>
-		public string Detail { get; set; }
-
-		/// <summary>Where it happened, when it has a place.</summary>
+		/// <summary>Where it happened, when it has a place, for the repeat rule.</summary>
 		public EventPlace? Place { get; set; }
-
-		/// <summary>Kept in the history without being spoken.</summary>
-		public bool Silent { get; set; }
-
-		/// <summary>Spoken without being kept in the history (a summary of lines that are kept one
-		/// by one).</summary>
-		public bool Unrecorded { get; set; }
 
 		/// <summary>How many identical lines this one stands for.</summary>
 		public int Count { get; internal set; } = 1;
@@ -108,23 +104,6 @@ namespace OniAccess.Events {
 		public EventLine(EventDef def, string text) {
 			Event = def;
 			Text = text;
-		}
-	}
-
-	/// <summary>One line of the history: what was said, when, and where it happened.</summary>
-	public readonly struct EventRecord {
-		public readonly string Text;
-
-		/// <summary>The dispatcher's clock when the line was spoken, in seconds.</summary>
-		public readonly double Time;
-
-		/// <summary>Where it happened, when it has a place.</summary>
-		public readonly EventPlace? Place;
-
-		public EventRecord(string text, double time, EventPlace? place) {
-			Text = text;
-			Time = time;
-			Place = place;
 		}
 	}
 }

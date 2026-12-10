@@ -237,5 +237,29 @@ namespace OniAccess.Tests {
 			return Assert("LoadGateClosesAtASceneSwapNoTickSawLoading", open && closed && told == 1 && stillClosed && reopened,
 				$"open={open} closed={closed} told={told} stillClosed={stillClosed} reopened={reopened}");
 		}
+
+		[Fact]
+		public static (string, bool, string) LoadGateOpensASecondAfterTheFirstUnpauseEvenIfPausedAgain() {
+			float time = 0f;
+			bool paused = true;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => paused;
+			LoadGate.Tick();
+			time = 10f;
+			paused = false;
+			LoadGate.Tick();
+			time = 10.5f;
+			paused = true;
+			LoadGate.Tick();
+			time = 10.9f;
+			LoadGate.Tick();
+			bool closed = !LoadGate.IsReady;
+			time = 11f;
+			LoadGate.Tick();
+			bool open = LoadGate.IsReady;
+			CleanupLoadGate();
+			return Assert("LoadGateOpensASecondAfterTheFirstUnpauseEvenIfPausedAgain", closed && open, $"{closed} {open}");
+		}
 	}
 }

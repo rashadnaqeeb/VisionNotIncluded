@@ -17,11 +17,8 @@ namespace OniAccess.Events.Story {
 
 	[HarmonyPatch(typeof(LargeImpactorEvent), nameof(LargeImpactorEvent.InitializeLandingSequence))]
 	internal static class LargeImpactorEvent_InitializeLandingSequence_Patch {
-		private static void Postfix(LargeImpactorEvent.StatesInstance smi) {
-			var stamp = smi.impactorInstance.GetComponent<LargeImpactorCrashStamp>();
-			int cell = Grid.XYToCell(stamp.stampLocation.x, stamp.stampLocation.y);
-			EventDispatcher.Raise(GameEvents.DemoliorImpacted, STRINGS.ONIACCESS.DEMOLIOR.IMPACTED,
-				new EventPlace(smi.eventInstance.worldId, cell));
+		private static void Postfix() {
+			EventDispatcher.Raise(GameEvents.DemoliorImpacted, STRINGS.ONIACCESS.DEMOLIOR.IMPACTED);
 		}
 	}
 

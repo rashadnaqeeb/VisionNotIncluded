@@ -5,9 +5,11 @@ namespace OniAccess.Util {
 	/// Keeps a loading save from being announced. During a save load the game
 	/// restores state through the same code paths it uses for live events, which
 	/// would all be spoken. The gate closes when a scene starts loading, when
-	/// the mod is switched on and when the module starts, and opens once the
-	/// game has run for one second without a pause. The module ticks it every frame;
-	/// the event dispatcher asks it.
+	/// the mod is switched on and when the module starts. It opens one second
+	/// after the player first unpauses a game that has been seen paused, even
+	/// if they pause again (as 1.8.2), or once the game has run for one second
+	/// without a pause (a game that was never paused: a module reload while it
+	/// runs). The module ticks it every frame; the event dispatcher asks it.
 	///
 	/// A load is seen two ways, neither of them the game's own flag:
 	/// <c>App.isLoading</c> is set by the Update that asks for a scene and
@@ -28,10 +30,16 @@ namespace OniAccess.Util {
 
 		private static bool _ready;
 
+		// The game has been seen paused since the gate closed.
+		private static bool _sawPause;
+		// The player's first unpause after that, and when.
 		private static bool _sawUnpause;
+		private static float _unpauseTime;
+		// Running without a pause since when.
+		private static bool _running;
+		private static float _runStart;
 		// The game the gate last saw: another one is a load, even one no tick saw happen.
 		private static object _game;
-		private static float _unpauseTime;
 
 		/// <summary>
 		/// Injectable time source for offline testing.
@@ -62,19 +70,24 @@ namespace OniAccess.Util {
 				Log.Debug("[load gate] closed: " + (game == null ? "no game" : "a game was loaded"));
 			}
 			if (_ready) return;
-			// The second must be one of running: paused again before it is out,
-			// the count starts over. A game coming up can answer "running" for a
-			// frame or two (the speed controls of the game being left) before
-			// it settles paused.
+			// Running before the game was ever seen paused does not count as an
+			// unpause: a game coming up can answer "running" for a frame or two
+			// before it settles paused.
+			float now = TimeSource();
 			if (IsPaused()) {
-				_sawUnpause = false;
-				return;
+				_sawPause = true;
+				_running = false;
+			} else {
+				if (!_running) {
+					_running = true;
+					_runStart = now;
+				}
+				if (_sawPause && !_sawUnpause) {
+					_sawUnpause = true;
+					_unpauseTime = now;
+				}
 			}
-			if (!_sawUnpause) {
-				_sawUnpause = true;
-				_unpauseTime = TimeSource();
-			}
-			if (TimeSource() - _unpauseTime >= DelayAfterUnpause) {
+			if ((_sawUnpause && now - _unpauseTime >= DelayAfterUnpause) || (_running && now - _runStart >= DelayAfterUnpause)) {
 				_ready = true;
 				Log.Debug("[load gate] open");
 			}
@@ -94,8 +107,11 @@ namespace OniAccess.Util {
 
 		internal static void Reset() {
 			_ready = false;
+			_sawPause = false;
 			_sawUnpause = false;
 			_unpauseTime = 0f;
+			_running = false;
+			_runStart = 0f;
 		}
 	}
 }
