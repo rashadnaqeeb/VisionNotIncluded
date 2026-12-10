@@ -123,7 +123,7 @@ namespace OniAccess.Map.Extras {
 				string name = entry.GetName();
 				// A status the game shows with no name says nothing.
 				if (Skipped(category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name);
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name, Place());
 			} catch (Exception e) {
 				Log.Error("Following: a status added to " + _target + " could not be announced: " + e);
 			}
@@ -133,7 +133,7 @@ namespace OniAccess.Map.Extras {
 			try {
 				string name = entry.GetName();
 				if (Skipped(entry.category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name));
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name), Place());
 			} catch (Exception e) {
 				Log.Error("Following: a status removed from " + _target + " could not be announced: " + e);
 			}
@@ -141,10 +141,11 @@ namespace OniAccess.Map.Extras {
 
 		private static void ErrandBegun(object data) {
 			try {
-				// No errand: the game's own Idle status says so.
+				// Every errand begun is said, as 1.8.2 did ("idle" when there is
+				// none), except the same chore beginning again.
 				var driver = _target.GetComponent<ChoreDriver>();
 				var chore = driver == null ? null : driver.GetCurrentChore();
-				if (chore == null || chore == _lastChore) return;
+				if (chore != null && chore == _lastChore) return;
 				_lastChore = chore;
 				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target), Place());
 			} catch (Exception e) {
