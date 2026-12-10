@@ -3,9 +3,28 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace OniAccess.GameHelpers {
+	/// <summary>
+	/// The spoken names of the Pixel Pack's colours: every swatch of the game's
+	/// palette (<c>PixelPackSideScreen.colorSwatch</c>) has one.
+	/// </summary>
 	public static class ColorNameUtil {
 		private static Dictionary<Color, Func<string>> colorNames;
 
+		// Colours already reported as having no name, so each is reported once.
+		private static readonly HashSet<Color> _reported = new HashSet<Color>();
+
+		/// <summary>The colour's name. A colour the table does not know (a game
+		/// update added a swatch) is its code, "#RRGGBB", so the player can still
+		/// tell it from its neighbours, and is reported once as an error.</summary>
+		public static string Name(Color color) {
+			string name = GetColorName(color);
+			if (name != null) return name;
+			string code = "#" + ColorUtility.ToHtmlStringRGB(color);
+			if (_reported.Add(color)) OniAccess.Util.Log.Error("ColorNameUtil: no name for the colour " + code);
+			return code;
+		}
+
+		/// <summary>The colour's name, or null for a colour that is not in the palette.</summary>
 		public static string GetColorName(Color color) {
 			if (colorNames == null) Initialize();
 			Func<string> nameFunc;
@@ -73,6 +92,9 @@ namespace OniAccess.GameHelpers {
 				{ new Color(0.972549f, 72f / 85f, 0.47058824f), () => (string)STRINGS.ONIACCESS.COLORS.LIGHT_GOLD },
 				{ new Color(72f / 85f, 0.972549f, 0.47058824f), () => (string)STRINGS.ONIACCESS.COLORS.LIGHT_LIME },
 				{ new Color(0.72156864f, 0.972549f, 0.72156864f), () => (string)STRINGS.ONIACCESS.COLORS.PALE_GREEN },
+				{ new Color(184f / 255f, 248f / 255f, 216f / 255f), () => (string)STRINGS.ONIACCESS.COLORS.MINT },
+				{ new Color(0f, 252f / 255f, 252f / 255f), () => (string)STRINGS.ONIACCESS.COLORS.AQUA },
+				{ new Color(216f / 255f, 216f / 255f, 216f / 255f), () => (string)STRINGS.ONIACCESS.COLORS.LIGHT_GRAY },
 			};
 		}
 	}
