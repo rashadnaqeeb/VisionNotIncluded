@@ -43,7 +43,7 @@ namespace OniAccess.Map.Cursor.Readout {
 				AddWarnings(sel, ref warnings);
 			}
 			var replacement = Grid.Objects[cell, (int)_network.ReplacementLayer];
-			if (replacement != null)
+			if (replacement != null && !ctx.IsClaimed(replacement))
 				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
 					replacement.GetComponent<KSelectable>().GetName()));
 
