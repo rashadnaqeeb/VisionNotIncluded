@@ -222,6 +222,9 @@ namespace OniAccess.Map.Building {
 		/// </summary>
 		public static string MaterialSummary() {
 			var panel = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel;
+			// The game makes the panel the first time it shows a building; a build
+			// tool turned on some other way has none to read.
+			if (panel == null) return null;
 			var parts = new List<string>();
 			foreach (var selector in MaterialPanelNodes.Slots(panel)) {
 				var chosen = selector.CurrentSelectedElement;
