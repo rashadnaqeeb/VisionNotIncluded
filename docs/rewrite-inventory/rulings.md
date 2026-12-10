@@ -92,6 +92,8 @@ Built as written here until the owner says otherwise.
 - Cluster choice in colony setup: press the game's arrows, which stop at the ends. The old wrap is lost.
 - The crash dialog reader stays in the module. Whether a minimal reader belongs in the host, so it still speaks when the module has failed, is a question for the owner.
 - The ruler's and bookmark sounds get no setting.
+- A slider step that changes nothing (at its limit) repeats the value. 1.8.2 was silent.
+- A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
 - Tab or Shift+Tab on a screen with one part re-reads the focused line. Today it does nothing. Up and Down in a one-line list stay silent, as today.
 - The map says "Colony View" each time focus returns to it from a menu.
 - Temperatures are spoken with "°" and no unit letter, as 1.8.2 does. Whether that is wanted is the owner's call.

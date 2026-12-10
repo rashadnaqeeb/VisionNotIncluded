@@ -273,6 +273,10 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Open: 1.8.2 may have cut a status name at a line break ("Growth Halted"), the rewrite speaks the rest; vacuum skips as the coldest temperature band, as 1.8.2's code does, though the parity file says otherwise; "Colony View" is said on each return to the map.
 - K2 is built and through T1 once; final report pending retests. Its section files for S1 to S3 are `OniAccess/Screens/Details/SideScreens/SideScreensOne.cs`, `Two`, `Three`, `Space`; it wrote ProgressBar, SingleCheckbox and ButtonMenu as proofs.
 - Wave 3 started (2026-12-10): M3, M1, M2, E1 and S5 (S5 pilots the priorities table first). Next as slots free: S1 pilot when K2 merges, then M4, A1, S2, S3, S4, S6; S7 after M3.
+- K1 merged in full (2026-12-10, `rewrite` 238dcce0, 760 tests). Not tested in the game: its last two commits, `GraphSheet` sort headers and column search, the side-screen `DropDown`, text links (no host screen yet: S5, S1 to S3 and S6 are the first users), the game over and victory readers, the two-material panel. A label made under an inactive parent still reads blank.
+  - For X1: recheck that the settings and help keys stay silent during a text edit. For D1: `HANDLERS.GRAPHICS_OPTIONS`, `DATA_OPTIONS`, `FEEDBACK` are unused.
+  - Sent to K3: the map cursor must not re-take the mouse lock while `FocusPointer.Holding`.
+- M2 defined the action menu's registration point (`ActionMenu.RegisterGroup`); M1 codes against it. E1 adds one read-only accessor to `EventHistory`.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
