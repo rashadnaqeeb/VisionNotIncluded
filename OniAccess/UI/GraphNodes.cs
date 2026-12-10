@@ -180,7 +180,18 @@ namespace OniAccess.UI {
 		/// value with fewer step sizes wraps its handler with <see cref="Adjust.OneSize"/> or
 		/// <see cref="Adjust.TwoSizes"/>.</summary>
 		public static NodeVtable Slider(Func<string> label, Func<string> value, Action<int, AdjustStep> adjust,
+			Func<bool> enabled = null, Func<string> disabledReason = null) =>
+			Slider(label, value, (sign, step) => {
+				adjust?.Invoke(sign, step);
+				return true;
+			}, enabled, disabledReason);
+
+		/// <summary>A slider whose step says whether it moved the value: <paramref name="adjust"/>
+		/// answers false for a step that changed nothing (the slider at its end, where the game's
+		/// boundary sound has said so), and then nothing is spoken.</summary>
+		public static NodeVtable Slider(Func<string> label, Func<string> value, Func<int, AdjustStep, bool> adjust,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			bool moved = true; // whether the last step changed the value
 			return new NodeVtable {
 				ControlType = ControlTypes.Slider,
 				Announcements = new List<NodeAnnouncement> {
@@ -189,14 +200,13 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
-				// Spoken after each step, so a held key reads the value as it goes, and a step
-				// that changed nothing (an end of the range, a value the game refused) says so
-				// by saying the same value again.
-				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
+				// Spoken after each step, so a held key reads the value as it goes. A step at the
+				// end of the range says nothing: the game's boundary sound is the answer.
+				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : moved ? value?.Invoke() : null,
 				// A disabled control gets the step too: its handler refuses it with the game's sound.
-				OnAdjust = (sign, step) => adjust?.Invoke(sign, step),
+				OnAdjust = (sign, step) => moved = adjust == null || adjust(sign, step),
 				// Enter reads the value again, as 1.8.2 (its state line is the value).
-				OnActivate = () => { },
+				OnActivate = () => moved = true,
 			};
 		}
 

@@ -532,6 +532,30 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AStepAtTheEndOfASliderSaysNothing() {
+			int value = 9;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("s"), GraphNodes.Slider(() => "Volume", () => value.ToString(), (sign, step) => {
+					int to = Math.Max(0, Math.Min(10, value + sign));
+					bool moved = to != value;
+					value = to;
+					return moved; // the boundary sound is the caller's, as Set.Slider plays it
+				})),
+			});
+			_nav.Take();
+			_nav.Press("ui.right");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.right");
+			_nav.Tick();
+			Assert.Empty(_nav.Take());
+			// Enter still reads the value, and a step back says it.
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: 10" }, _nav.Take());
+			_nav.Press("ui.left");
+			Assert.Equal(new[] { "KeyAnswer: 9" }, _nav.Take());
+		}
+
+		[Fact]
 		public void EnterOnADisabledDropdownSaysUnavailable() {
 			bool opened = false;
 			_nav = new NavKit(new TestScreen {

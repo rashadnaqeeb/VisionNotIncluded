@@ -29,6 +29,7 @@ namespace OniAccess.Screens.Common.Options {
 				(sign, step) => {
 					bool changed = Set.Slider(slider, Mathf.Floor(slider.value + 0.001f) + sign * Set.WholeStep(step));
 					if (changed && appliesOnRelease) Set.SliderRelease(slider);
+					return changed;
 				},
 				() => Press.Enabled(slider)).WithTooltip(() => Spoken.Tooltip(slider)));
 	}
