@@ -475,6 +475,32 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void ALabelThatEndsInAColonLeadsIntoItsValueWithoutAComma() {
+			_nav = new NavKit(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("t"), GraphNodes.Slider(() => "Threshold:", () => "1000 g", (sign, step) => { }));
+					b.AddItem(Id("m"), GraphNodes.Slider(() => "<b>Mode:</b>", () => "Below", (sign, step) => { }).WithTooltip(() => "Sends green"));
+					b.AddItem(Id("n"), GraphNodes.Slider(() => "Name", () => "5", (sign, step) => { }));
+				},
+			});
+			// The colon is judged as spoken: here, with the bold tag gone.
+			GraphAnnouncer.SpokenForm = OniAccess.Speech.TextFilter.FilterForSpeech;
+			try {
+				_nav.Press("ui.down");
+				_nav.Press("ui.down");
+				Assert.Equal(new[] {
+					"ScreenChange: Threshold: 1000 g",
+					"KeyAnswer: <b>Mode:</b> Below, Sends green",
+					"KeyAnswer: Name, 5",
+				}, _nav.Take());
+				_nav.Press("ui.up");
+				Assert.Equal("<b>Mode:</b> Below. Sends green", _nav.Nav.FocusedText()); // line review joins the same way
+			} finally {
+				GraphAnnouncer.SpokenForm = null;
+			}
+		}
+
+		[Fact]
 		public void ATooltipGivenToANodeReplacesTheOneItHad() {
 			_nav = new NavKit(new TestScreen {
 				Content = b => b.AddItem(Id("dig"), GraphNodes.Button(() => "Dig", () => { })

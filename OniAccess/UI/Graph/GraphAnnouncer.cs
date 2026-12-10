@@ -66,7 +66,7 @@ namespace OniAccess.UI.Graph {
 			if (parts.Count == 0) return null;
 			var sb = new StringBuilder();
 			for (int p = 0; p < parts.Count; p++) {
-				if (p > 0) sb.Append(", ");
+				if (p > 0) sb.Append(Joint(sb));
 				sb.Append(parts[p]);
 			}
 			return sb.ToString();
@@ -173,7 +173,7 @@ namespace OniAccess.UI.Graph {
 					if (own.Length > 0) own.Append(", ");
 					own.Append(t);
 				}
-				if (sb.Length > 0) sb.Append(", ");
+				if (sb.Length > 0) sb.Append(Joint(sb));
 				sb.Append(t);
 			}
 			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && (SubmenuText != null || ExpandedStateText != null)) {
@@ -204,6 +204,19 @@ namespace OniAccess.UI.Graph {
 		/// the module from its speech filter). Only used to compare two texts; nothing spoken is
 		/// changed by it. Null = texts are compared as they are.</summary>
 		public static Func<string, string> SpokenForm;
+
+		/// <summary>
+		/// What goes between a line's text so far and its next part: a comma and a space, or only
+		/// a space after text that ends in a colon, which leads into what follows by itself
+		/// ("Threshold: 1000 g", not "Threshold:, 1000 g"). Many of the game's labels end in one.
+		/// The text is judged as it will be spoken, so a colon inside closing markup counts.
+		/// </summary>
+		public static string Joint(StringBuilder soFar) {
+			// Only the tail matters; a tag after the colon is short.
+			int from = Math.Max(0, soFar.Length - 64);
+			string tail = Spoken(soFar.ToString(from, soFar.Length - from)).TrimEnd();
+			return tail.Length > 0 && (tail[tail.Length - 1] == ':' || tail[tail.Length - 1] == '\uFF1A') ? " " : ", ";
+		}
 
 		/// <summary>Whether a part of this kind is the control's own text (its label, its value,
 		/// its state), which a tooltip may only repeat. A role word and a position are not: a
