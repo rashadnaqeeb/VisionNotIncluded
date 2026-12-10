@@ -102,6 +102,11 @@ namespace OniAccess.Map.Cursor {
 		// A real click on the game's row: its own sound, and the game's
 		// OnWorldRowClicked, which refuses a world that is not discovered.
 		private static void Pick(int worldId, MultiToggle row) {
+			// The answer to this Enter is the cursor's readout on the new world,
+			// which comes when the game has switched, up to a few seconds on:
+			// the map does not say its name in the wait. The world already
+			// shown switches nothing and has no answer to wait for.
+			if (worldId != ClusterManager.Instance.activeWorldId) ScreenManager.PromiseAnswer();
 			if (!Press.Click(row))
 				Log.Error("The world list could not click the game's row for world " + worldId + ": the world selector is not showing it");
 			WorldList.Close();
