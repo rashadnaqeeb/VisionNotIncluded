@@ -22,7 +22,8 @@ namespace OniAccess.Map.Cursor {
 		// The overlay screen listened to: a reference to the live screen, kept
 		// only to notice that a load has made another one.
 		private static OverlayScreen _screen;
-		private static HashedString _last;
+		// The last overlay the player was told about: a menu overlay, or none.
+		private static HashedString _told;
 		private static int _queueFrames;
 
 		/// <summary>The active overlay's spoken name.</summary>
@@ -47,7 +48,8 @@ namespace OniAccess.Map.Cursor {
 			Unsubscribe();
 			if (screen == null) return;
 			_screen = screen;
-			_last = screen.GetMode();
+			var now = screen.GetMode();
+			_told = IsChoosable(now) ? now : OverlayModes.None.ID;
 			screen.OnOverlayChanged += OnOverlayChanged;
 		}
 
@@ -55,17 +57,7 @@ namespace OniAccess.Map.Cursor {
 			TileReadout.ForgetRoom();
 			// A timelapse screenshot turns the overlay off and on again by itself.
 			if (Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot) return;
-			// The game sets the overlay to None before it opens a management
-			// screen, whatever it was: a change to the same mode is no change.
-			if (mode == _last) return;
-			var before = _last;
-			_last = mode;
-			// The owner's ruling: a tool's own view (the Harvest and Priorities
-			// modes, and any mode that is not in the game's overlay menu) is not
-			// the player's choice, so the game's switch into it and back out of it
-			// says nothing about the view. A change between overlays the player can
-			// pick from the menu, or turning one off, is always spoken.
-			if (!IsChoosable(before) || !IsChoosable(mode)) return;
+			if (!Tell(ref _told, mode, IsChoosable(mode))) return;
 			string name = Name(mode);
 			if (_queueFrames > 0) {
 				_queueFrames = 0;
@@ -73,6 +65,26 @@ namespace OniAccess.Map.Cursor {
 			} else {
 				EventDispatcher.RaiseAsAnswer(Changed, name);
 			}
+		}
+
+		/// <summary>
+		/// Whether a change of the game's overlay to <paramref name="mode"/> is
+		/// spoken, given the overlay the player was last told about.
+		///
+		/// The owner's ruling: a tool's own view (the Harvest and Priorities
+		/// modes, Heat Flow, any mode that is not in the game's overlay menu) is
+		/// transparent. Going into it says nothing and changes nothing the player
+		/// was told. When the game lands on a menu overlay or on none again, that
+		/// is spoken only if it differs from what the player was last told: a
+		/// tool started from Plumbing that ends with no overlay says "default
+		/// view"; one that ends back on Plumbing says nothing. The same rule
+		/// keeps quiet the game's reset to none before a management screen opens
+		/// when no overlay was on.
+		/// </summary>
+		internal static bool Tell(ref HashedString told, HashedString mode, bool choosable) {
+			if (!choosable || mode == told) return false;
+			told = mode;
+			return true;
 		}
 
 		/// <summary>Whether the player can choose this mode: no overlay, or one of
