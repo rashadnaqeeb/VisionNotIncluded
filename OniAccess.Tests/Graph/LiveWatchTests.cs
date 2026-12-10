@@ -80,7 +80,7 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void AControlMadeAnewIsComparedFromItsSecondFrameWithWhatTheOldOneSaid() {
+		public void AControlMadeAnewWithTheSameValueIsSilent() {
 			var c = Make();
 			c.Node.Vtable.Target = new object();
 			c.Value = "10000 Germs";
@@ -92,12 +92,33 @@ namespace OniAccess.Tests.Graph {
 			Assert.Null(watch.Poll(c.Node, 0.1f));
 			c.Value = "10000 Germs";
 			Assert.Null(watch.Poll(c.Node, 0.2f));
-			// A setting that did change across the rebuild is still said.
+		}
+
+		[Fact]
+		public void AControlMadeAnewWithAnotherValueSaysItOnce() {
+			var c = Make();
+			c.Node.Vtable.Target = new object();
+			c.Value = "10000 Germs";
+			var watch = new LiveWatch();
+			watch.Poll(c.Node, 0f);
 			c.Node.Vtable.Target = new object();
 			c.Value = "45699.";
-			watch.Poll(c.Node, 0.3f);
+			Assert.Null(watch.Poll(c.Node, 0.1f));
 			c.Value = "20000 Germs";
-			Assert.Equal<IEnumerable<string>>(new[] { "20000 Germs" }, watch.Poll(c.Node, 0.4f));
+			Assert.Equal<IEnumerable<string>>(new[] { "20000 Germs" }, watch.Poll(c.Node, 0.2f));
+			Assert.Null(watch.Poll(c.Node, 0.3f));
+		}
+
+		[Fact]
+		public void AControlAPressMadeAnewIsTakenAsTheAnswerReadIt() {
+			var c = Make();
+			c.Node.Vtable.Target = new object();
+			var watch = new LiveWatch();
+			watch.Poll(c.Node, 0f);
+			c.Node.Vtable.Target = new object();
+			c.Value = "on";
+			Assert.Null(watch.Poll(c.Node, 0.1f, answered: true));
+			Assert.Null(watch.Poll(c.Node, 0.2f));
 		}
 
 		[Fact]
