@@ -41,9 +41,11 @@ namespace OniAccess.Speech {
 		// likely to false-match. Players pick a unit once; repeating it on
 		// every temperature readout is noise.
 		// Strip just the unit letter after the degree sign, keeping ° so
-		// screen readers still say "degrees".
+		// screen readers still say "degrees". Not in a compound unit, where the
+		// degree is a divisor ("(DTU/g)/°C"): there the letter is part of the
+		// unit's name, and without it the unit ends in a bare sign.
 		private static readonly Regex TempUnitRegex =
-			new Regex(@"(?<=°)[CF]\b", RegexOptions.Compiled);
+			new Regex(@"(?<=(?<!/)°)[CF]\b", RegexOptions.Compiled);
 
 		// Normalize whitespace (collapse multiple spaces/newlines/tabs)
 		private static readonly Regex WhitespaceRegex =
