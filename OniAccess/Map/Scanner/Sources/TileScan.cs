@@ -30,7 +30,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// - it may have left the grid, where the game stops moving the kept cell
 		///   along and the thing must not be listed at all. That is a thing the
 		///   game lets live off the grid (an artifact in space, the cargo of a
-		///   payload or a lander), and any thing whose kept cell is at the grid's
+		///   payload or a lander), and any thing whose kept cell is near the grid's
 		///   edge, which it must cross to leave.
 		/// </summary>
 		public static int CellOf(Pickupable pickupable) {
@@ -39,11 +39,15 @@ namespace OniAccess.Map.Scanner.Sources {
 			return AtGridEdge(cell) ? CellOf(pickupable.gameObject) : cell;
 		}
 
-		// Within two cells of the grid's edge, or no cell at all.
+		// The fastest thing in the game, a rail gun's payload, climbs 7 cells in a
+		// tick: anything that leaves the grid was within 8 cells of its edge the tick before.
+		private const int EdgeMargin = 8;
+
+		// Within the margin of the grid's edge, or no cell at all.
 		private static bool AtGridEdge(int cell) {
 			if (!Grid.IsValidCell(cell)) return true;
 			int x = Grid.CellColumn(cell), y = Grid.CellRow(cell);
-			return x < 2 || y < 2 || x >= Grid.WidthInCells - 2 || y >= Grid.HeightInCells - 2;
+			return x < EdgeMargin || y < EdgeMargin || x >= Grid.WidthInCells - EdgeMargin || y >= Grid.HeightInCells - EdgeMargin;
 		}
 
 		/// <summary>A game object's key: the same for the same object on every scan.</summary>
@@ -424,7 +428,11 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public void Scan(ScanRequest request, List<ScanEntry> into) {
 			_pool.Reset();
-			Find(request, into);
+			try {
+				Find(request, into);
+			} finally {
+				_pool.Trim();
+			}
 		}
 
 		/// <summary>Add what the request asks for to <paramref name="into"/>.</summary>

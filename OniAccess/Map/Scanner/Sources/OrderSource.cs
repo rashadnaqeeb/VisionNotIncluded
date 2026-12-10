@@ -83,6 +83,9 @@ namespace OniAccess.Map.Scanner.Sources {
 			ScanSingleOrders(worldId, into);
 			ScanProbe.Mark("orders.single");
 			_into = null;
+			// The game's objects were needed for the scan only.
+			_sameObjects.Clear();
+			_distinct.Clear();
 		}
 
 		// ---- dig, mop, sweep, disinfect ----

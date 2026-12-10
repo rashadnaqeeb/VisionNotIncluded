@@ -125,18 +125,36 @@ namespace OniAccess.Map.Scanner.Core {
 	///
 	/// The pool is a buffer, not a memory of the game: it stays as large as the
 	/// largest scan so far and is let go with its source, when the navigator is
-	/// (a module unload, the cluster map closing).
+	/// (the colony going, a module unload, the cluster map closing).
 	/// </summary>
 	public sealed class ScanEntryPool {
 		private readonly List<ScanEntry> _entries = new List<ScanEntry>();
 		private int _used;
+		// How many entries, from the first, may still say something.
+		private int _written;
 
 		/// <summary>The start of a scan: every entry is free again.</summary>
 		public void Reset() => _used = 0;
 
+		/// <summary>
+		/// The end of a scan: the entries it did not take are made blank, so that
+		/// what an earlier, larger scan wrote in them (a game object since
+		/// destroyed) is not kept alive by the pool.
+		/// </summary>
+		public void Trim() {
+			for (int i = _used; i < _written; i++) Blank(_entries[i]);
+			_written = _used;
+		}
+
 		public ScanEntry Take() {
 			if (_used == _entries.Count) _entries.Add(new ScanEntry());
 			var entry = _entries[_used++];
+			if (_used > _written) _written = _used;
+			Blank(entry);
+			return entry;
+		}
+
+		private static void Blank(ScanEntry entry) {
 			entry.Source = null;
 			entry.Category = null;
 			entry.Subcategory = null;
@@ -148,7 +166,6 @@ namespace OniAccess.Map.Scanner.Core {
 			entry.Count = 1;
 			entry.Data = null;
 			entry.Tag = 0;
-			return entry;
 		}
 	}
 

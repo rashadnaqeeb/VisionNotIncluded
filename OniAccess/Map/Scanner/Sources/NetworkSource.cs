@@ -86,7 +86,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		// The runs of this scan in the order they were found, and the first run
 		// of each network by its row and id.
 		private readonly List<Run> _runs = new List<Run>();
-		private int _runsUsed;
+		private int _runsUsed, _runsWritten;
 		private readonly Dictionary<long, Run> _byNetwork = new Dictionary<long, Run>();
 		private readonly List<ScannerNetworks.Piece> _pieces = new List<ScannerNetworks.Piece>();
 
@@ -125,6 +125,13 @@ namespace OniAccess.Map.Scanner.Sources {
 				run.Nearest.Apply(entry);
 				into.Add(entry);
 			}
+			// The runs this scan did not use let go of the buildings a larger scan before gave them.
+			for (int i = _runsUsed; i < _runsWritten; i++) {
+				_runs[i].First = null;
+				_runs[i].Def = null;
+				_runs[i].NextKind = null;
+			}
+			_runsWritten = _runsUsed;
 		}
 
 		// The run a piece belongs to: by its network, then by its kind (a prefab
@@ -137,6 +144,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (ReferenceEquals(known.Def, def)) return known;
 			if (_runsUsed == _runs.Count) _runs.Add(new Run());
 			var run = _runs[_runsUsed++];
+			if (_runsUsed > _runsWritten) _runsWritten = _runsUsed;
 			run.Id = _runsUsed;
 			run.Count = 0;
 			run.Nearest = new NearestCells(request);

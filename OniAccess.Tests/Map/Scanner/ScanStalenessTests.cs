@@ -146,6 +146,26 @@ namespace OniAccess.Tests.Map.Scanner {
 		}
 
 		[Fact]
+		public void AnEntryASmallerScanDidNotTakeHoldsNothingOfTheLargerScanBefore() {
+			var pool = new ScanEntryPool();
+			var destroyed = new object();
+			var first = pool.Take();
+			var second = pool.Take();
+			first.Data = second.Data = destroyed;
+			second.ItemName = "Iron";
+			pool.Trim();
+			Assert.Same(destroyed, second.Data);
+
+			pool.Reset();
+			Assert.Same(first, pool.Take());
+			pool.Trim();
+			// Not taken this time: blank, though still the pool's.
+			Assert.Null(second.Data);
+			Assert.Null(second.ItemName);
+			Assert.Same(second, pool.Take());
+		}
+
+		[Fact]
 		public void ACellChangedBetweenFloodsChangesTheRuns() {
 			var keys = new int[Grid.CellCount];
 			for (int x = 0; x < 6; x++) keys[Grid.XYToCell(x, 0)] = 1;

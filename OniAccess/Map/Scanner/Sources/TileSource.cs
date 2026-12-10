@@ -62,6 +62,9 @@ namespace OniAccess.Map.Scanner.Sources {
 			_into = into;
 			_flood.Run(request, _keys, _onRun);
 			_into = null;
+			// The game's objects were needed for the scan only.
+			_objects.Clear();
+			_kinds.Clear();
 		}
 
 		private void OnRun(FloodCluster run, List<int> cells) {

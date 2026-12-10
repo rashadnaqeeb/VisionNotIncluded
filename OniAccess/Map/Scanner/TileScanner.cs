@@ -40,6 +40,19 @@ namespace OniAccess.Map.Scanner {
 			}
 		}
 
+		/// <summary>
+		/// The colony is going (another save, the main menu): the navigator, its
+		/// sources and all their buffers are let go, so that nothing of the colony
+		/// is kept alive by them. The next key makes them anew.
+		/// </summary>
+		internal static void ColonyGone() {
+			_nav = null;
+			CellSetFlood.Release();
+#if DEBUG
+			LastTiming = "";
+#endif
+		}
+
 		internal static void Reset() {
 			_nav = null;
 			Landed = null;

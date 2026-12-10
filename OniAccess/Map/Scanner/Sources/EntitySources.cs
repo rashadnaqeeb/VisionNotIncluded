@@ -63,6 +63,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			ScanProbe.Mark("buildings.list");
 			if (!request.Wants(ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas)) return;
 			ScanGravitasProps(worldId, into);
+			_seen.Clear();
 			ScanMinnowSites(worldId, into);
 		}
 
@@ -217,6 +218,7 @@ namespace OniAccess.Map.Scanner.Sources {
 						Add(worker.gameObject, worker.GetComponent<KPrefabID>(), worldId, ScannerTaxonomy.Subcategories.Robots, into);
 					}
 				}
+				_robots.Clear();
 			}
 
 			bool farm = request.Wants(life, ScannerTaxonomy.Subcategories.FarmPlants);

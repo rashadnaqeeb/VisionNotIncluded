@@ -52,7 +52,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		private readonly List<Warning> _warnings = new List<Warning>();
-		private int _warningsUsed;
+		private int _warningsUsed, _warningsWritten;
 		private readonly List<List<int>> _cellLists = new List<List<int>>();
 		private int _cellListsUsed;
 		private readonly List<Net> _netPool = new List<Net>();
@@ -109,19 +109,28 @@ namespace OniAccess.Map.Scanner.Sources {
 			ScanProbe.Mark("warnings.batteries");
 			ScanFlowNetworks(request, into);
 			ScanProbe.Mark("warnings.flow");
+			// The warnings this scan did not use are made blank: what a larger scan
+			// before wrote in them (a game object since destroyed) is not kept alive.
+			for (int i = _warningsUsed; i < _warningsWritten; i++) Blank(_warnings[i]);
+			_warningsWritten = _warningsUsed;
 		}
 
 		private Warning NewWarning(What what) {
 			if (_warningsUsed == _warnings.Count) _warnings.Add(new Warning());
 			var warning = _warnings[_warningsUsed++];
+			if (_warningsUsed > _warningsWritten) _warningsWritten = _warningsUsed;
+			Blank(warning);
 			warning.What = what;
+			return warning;
+		}
+
+		private static void Blank(Warning warning) {
 			warning.Thing = null;
 			warning.Status = null;
 			warning.Layer = 0;
 			warning.Name = null;
 			warning.Cells = null;
 			warning.Entry = null;
-			return warning;
 		}
 
 		private List<int> NewCellList() {
