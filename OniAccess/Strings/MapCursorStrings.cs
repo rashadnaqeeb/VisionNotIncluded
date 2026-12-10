@@ -17,6 +17,8 @@ namespace STRINGS {
 			public static LocString NOTHING_TO_SELECT = "nothing to select";
 			// Prompt when multiple objects occupy the cursor tile
 			public static LocString SELECT_OBJECT = "select an object";
+			// Backspace pressed with no earlier jump to return from
+			public static LocString NO_RETURN_POINT = "no return point";
 
 			// Spelled-out name of the period/full-stop key (the punctuation mark).
 			// Localizers: this is the keyboard key ".", not an abbreviation.
@@ -249,8 +251,23 @@ namespace STRINGS {
 			public static LocString HELP_SKIP_DEFAULT = "Skip by building or element (ignore overlay)";
 		}
 
+		// Big cursor size keys pressed at either end of the size range.
+		// {0} = dimension (int), e.g. "largest, 21x21"
+		public partial class BIG_CURSOR {
+			public static LocString LARGEST_SIZE = "largest, {0}x{0}";
+			public static LocString SMALLEST_SIZE = "smallest, {0}x{0}";
+		}
+
+		// Game events the map raises, as listed in the settings
+		public partial class EVENTS {
+			public static LocString GROUP_MAP = "Map";
+			public static LocString OVERLAY_CHANGED = "Overlay changed";
+		}
+
 		// World selector (Spaced Out DLC world list)
 		public partial class WORLD_SELECTOR {
+			// The world list key pressed where there is only one world
+			public static LocString ONLY_WORLD = "only one world";
 			// Prepended to the world name when it is the currently viewed asteroid
 			public static LocString ACTIVE_LABEL = "active";
 			public static LocString OPEN = "Open world list";

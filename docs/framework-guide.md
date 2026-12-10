@@ -333,6 +333,116 @@ The details screen is one screen; each of its tabs is a Tab stop, and its config
 
 Until K2 lands, `OniAccess/Screens/Details/EntityDetailsScreen.cs` is the proof: the screen over the game's `DetailsScreen`, its tab buttons as real controls, and `Subject` restarting it when another thing is selected.
 
+## The map
+
+The tile map is a screen (`OniAccess/Map/Cursor/MapScreen.cs`) at the bottom layer, showing whenever a colony is loaded. It has no controls. It shares the keyboard with the game: the map's keys are the mod's, every other key reaches the game's own hotkeys. The map core (`OniAccess/Map/Cursor`) owns the cursor and what it says; the other map areas plug into the hooks below from their own registration files, and never copy what a hook already gives.
+
+### Game knowledge: `OniAccess/Game`
+
+Namespace `OniAccess.GameHelpers` (a namespace named `Game` would hide the game's `Game` class). Code that knows the game and has no UI or speech of its own. Use these; never write the same table or test again.
+
+- `UtilityNetworks`: the one table of utility networks. A row (`UtilityType`: `Power`, `Liquid`, `Gas`, `Conveyor`, `Automation`, `TravelTube`) gives the overlay, the line, connection and replacement layers, the conduit type, the tool filter name, the live manager and the live flow. Lookups: `ForOverlay`, `ForConduitType`, `ForLayer`, `ForReplacementLayer`; `UtilityNetworks.ActiveOverlay` is the overlay the player is looking at.
+- `Orders`: the one place an order is found on a cell. `Orders.Collect(cell, list)`, `Orders.Collect(cell, kind, list)`, `Orders.Find`, `Orders.Has`, the marked-for tests, `DigLabel`, `DigTargetName`, `SameTypeKey`, and the building and replacement layer lists.
+- `Bridges`: what a bridge is, which way it runs, joint plates, ports registered on a line layer, the words for a line's shape, and `ConstructionName` ("constructing X", "deconstructing X").
+- `Fog.IsRevealed(cell)`: the one fog test.
+- `GridCoordinates.Format(cell)`, `GridDistance.FormatDistance(from, to)`, `DirectionNames`, `StepDirection`.
+- `PriorityFormat.FormatPriority`, `ElementFormat` (mass and backwall name), `DebrisNameHelper`, `BiomeNameResolver`, `ColorNameUtil`, `DiagnosticOpinion.OpinionWord`, `WornSuit`, `Tiles.IsHollowTile`, `TemperatureWarnings`, `PortLabels`, `GermSources`.
+- `StatusFilter`: which status items a building speaks under which overlay.
+- `BuildingOrientation`: how a rotation is named, and which buildings are anchored on their input end.
+- `RectangleGeometry`: bounds, counts and the spoken size and summary of a rectangle of cells.
+- `BuildingSettings.Describe(go)` and `DescribeAtCell(cell)`: the values a player set on a building.
+
+The game has global types named `Direction`, `UtilityNetwork`, `Game` and `World`. A type of ours with such a name loses to the game's inside our namespaces, which is why ours are `StepDirection` and `UtilityType`.
+
+### A map key
+
+Register it from your own area, into the map's context:
+
+```csharp
+InputManager.Register("map.home", () => STRINGS.ONIACCESS.BOOKMARKS.HELP_HOME, MapInput.Category, JumpHome)
+	.AddBinding(KeyCode.H); // takes the game's CameraHome on the map
+```
+
+- `MapInput.Category` is live while the map has the keyboard: the map screen is up and no menu that owns the keyboard is over it. `MapInput.Live` answers that for per-frame work.
+- A key that could do nothing says why: `MapInput.Refuse(line)` speaks the line with the game's refusal sound. `MapInput.PlaySound(name)` plays one of the game's interface sounds.
+- A map key that takes a chord the game binds by default says so in a comment at its registration, naming what the game's key did, and in `docs/hotkey-reference.md`.
+- A mode over the map (a tool, placement, the scanner's search) is a screen of its own above the map screen: `Exclusive => false`, its own `InputCategory` first in `InputCategories`. Its keys shadow the map's keys of the same chord while it is up; the other map keys stay live, and so does the cursor.
+- `MapInput.DocumentGameKey(action, label)` lists one of the game's own hotkeys in the map's help without taking it.
+
+### The cursor
+
+`TileCursor` is one cell of the active world, standing in for the mouse: the mouse is locked to it every frame the map's keys are live, so the game's tools act there.
+
+- `TileCursor.Cell` is where it is.
+- `TileCursor.JumpTo(cell, cause)` moves it and speaks the cell. `JumpTo(cell, cause, MoveSpeech.Silent)` moves without speaking, for a caller with its own line. A `prefix` is spoken before the readout in the same line. It answers false, and nothing happens, for a cell outside the active world.
+- A cell on another world: start the switch through the game and call `TileCursor.SetPendingJump(worldId, cell, cause)` first; the cursor lands there when the world arrives.
+- `TileCursor.IsInWorldBounds(cell)` and `IsAtWorldEdge(cell, direction)` are the world's bounds on the shared grid.
+- `TileReadout.Content(cell)` is what the cursor would say of a cell, for a caller that composes its own line; `TileCursor.SpeakCell()` says the cursor's cell again.
+
+Nothing else writes the cell, so nothing moves the cursor without the event:
+
+```csharp
+TileCursor.Moved += move => { /* move.From, move.Cell, move.Cause, move.Revealed */ };
+```
+
+- Causes (`MoveCause`): `Step` (an arrow), `Skip`, `Jump` (home, a bookmark, a duplicant, a scanner teleport, fast travel, Backspace), `ScannerAutoMove`, `FromScreen` (a jump asked for from another screen), `FollowStep` and `CameraPanStep` (the camera took the cursor along: not spoken), `CameraPan` (a pan the game started has ended), `WorldSwitch`.
+- The event is raised after the cell changed, the mouse was locked and the camera followed, and before the readout is spoken. Sound, the ruler and anything else that follows the cursor subscribe here; pass the cause that fits when you move the cursor, because sound differs by cause.
+- `TileCursor.Blocked` is raised when an arrow is pressed at the world's edge.
+- Subscribers are dropped when the module unloads. A subscriber that throws is reported as an error and does not stop the move.
+
+### Backspace
+
+`ReturnPoint.Arm(fromCell)` arms Backspace to return to the cell the cursor is leaving. Call it before a jump that arms whether or not the cursor moves (a scanner teleport, a duplicant jump), or `ReturnPoint.ArmIfMoved(fromCell)` after a jump that may go nowhere (home, a bookmark, fast travel), so a failed jump keeps the earlier return point.
+
+### The tile readout
+
+A section (`ICellSection`; derive from `CellSection`) is stateless: it reads the live game for a cell and adds pieces of text. One composer, `TileReadout`, runs the sections of the active overlay's profile and joins what they say.
+
+- Fog. A section declares when it is visible. `SectionVisibility.Revealed`, the default, is left out on an unrevealed cell by the composer; `Always` is for a section that reads only the player's own state (a selection). For any other cell a section looks at (a port a few cells away, a bridge's end), it reads through `ctx.ObjectAt(cell, layer)` and `ctx.IsRevealed(cell)`, which answer nothing in the fog.
+- Claims. `ctx.Claim(go)` marks an object as read; `ctx.IsClaimed(go)` asks. An object claimed by one section is not read again by a later one.
+- `ctx.Overlay` is the active overlay and `ctx.Network` its utility network, if it has one.
+- The sections are in `Readout/Sections.cs` (`Sections.Building`, `Sections.Element`, ...), reusable in a profile of your own.
+- An overlay's profile is its spoken name and its sections in order: `OverlayProfiles.Register(overlayId, new OverlayProfile(() => name, sections))`. An overlay without one reads as the default view.
+
+### A tool's readout
+
+While a tool is the game's active tool, its profile changes the readout. Register by the game's tool class; nothing is switched on or off, the composer asks the game which tool is active on every readout:
+
+```csharp
+ToolProfiles.Register<DigTool>(new ToolProfile(ToolProfileMode.Prepend, new ICellSection[] { selection, dig }));
+ToolProfiles.Register<BuildTool>(tool => tool.def.isKAnimTile ? tiles : buildings);
+```
+
+- `Replace`: the tool's sections are the whole readout. `Prepend`: the tool's, then the overlay's. `Append`: the overlay's, then the tool's, for what should be heard last so it can be cut off (a building's extent).
+- A mode that takes rectangles registers its pending first corner: `PendingRectangle.Register(() => corner or Grid.InvalidCell)`. With "Rectangle size while selecting" on, the readout carries the rectangle's size.
+- A mode that has just said it is closing calls `MapOverlay.QueueNext()`, so the overlay's name, which often changes back at that moment, queues behind the closing line.
+
+### The big cursor
+
+`CursorSize` holds the size (1, 3, 5, 9 or 21 cells a side) and its keys, and steps the cursor by its own width. `CursorSize.IsArea`, `Radius`, `Size`, `Corners()` (the area as two corner cells, for a tool that treats it as a rectangle) and the `Changed` event are for everyone. The area's summary plugs in:
+
+```csharp
+AreaReadout.RegisterDefault(area => /* area.Cells, area.TotalCells, area.UnexploredCount, area.Overlay */);
+AreaReadout.Register(OverlayModes.Light.ID, area => ...);
+```
+
+With no reader registered the big cursor reads its centre cell.
+
+### Skips
+
+- An overlay's rule: `SkipStrategies.Register(overlayId, strategy)`, a signature (`ISkipStrategy`) or a step rule (`ILineSkipStrategy`).
+- A place every skip stops at: `SkipEngine.AddStop((startCell, cell) => bool)` (the ruler's lines).
+
+### The tooltip key and conduit flow
+
+- The I key reads the game's hover card for the cursor cell, then the building's settings. `TooltipKey.Lead` is a hook for text that goes first (the Auto-Sweeper's arm): it gets the cell, the object the chosen block describes or null, and whether anything was captured. `TooltipCapture.GetTooltipLines()` gives the captured card one line per block.
+- Conduit flow (`OniAccess/Map/Cursor/Conduit`, namespace `OniAccess.Map.Cursor.ConduitTracking`, because a namespace named `Conduit` would hide the game's class): `FlowTracker.For(network)` is the recent flow history of liquid, gas and rail; `FlowRouting.IsFlowConflict(network, cell)` is the game's Flow Conflict test; `BridgeFlowCapture.TryGetOutputCell(network, inputCell, out outputCell)` finds a bridge's output from its input.
+- `LineShapes.ShapesSpoken` is a function the sound area sets: while it answers false, lines do not speak their shape (the shape is heard).
+
+### Settings
+
+The map core makes three categories other areas add their settings to with `ModSettings.GetCategory`: `CursorSettings.TileCursorCategory`, `CursorSkipCategory` and `UtilityCategory`.
+
 ## Errors
 
 - Every catch logs. `Log.Error` ends the player's session, on purpose: use it for anything that costs the player speech or a feature or falls back to something worse. `Log.Warn` is for what does not touch play.

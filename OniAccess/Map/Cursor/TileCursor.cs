@@ -1,0 +1,378 @@
+using System;
+using OniAccess.GameHelpers;
+using OniAccess.Map.Cursor.Readout;
+using OniAccess.Speech;
+using OniAccess.Util;
+using UnityEngine;
+
+namespace OniAccess.Map.Cursor {
+	/// <summary>Why the cursor moved. Sound and speech differ by cause.</summary>
+	public enum MoveCause {
+		/// <summary>An arrow key: one cell, or one cursor width of the big cursor.</summary>
+		Step,
+		/// <summary>A skip to the next change along a direction.</summary>
+		Skip,
+		/// <summary>A jump within the map: home, a bookmark, a duplicant, a
+		/// scanner teleport, fast travel, Backspace.</summary>
+		Jump,
+		/// <summary>The scanner moved the cursor to the entry being browsed.</summary>
+		ScannerAutoMove,
+		/// <summary>A jump asked for from another screen (a row of a table, a notification).</summary>
+		FromScreen,
+		/// <summary>The camera is following something and took the cursor with it. Not spoken.</summary>
+		FollowStep,
+		/// <summary>The game is panning the camera and the cursor is going with
+		/// it; the pan has not ended. Not spoken.</summary>
+		CameraPanStep,
+		/// <summary>A pan the game started has ended: the cursor has arrived.</summary>
+		CameraPan,
+		/// <summary>The player is looking at another world: the cursor is on its
+		/// origin, or on the cell a jump asked for.</summary>
+		WorldSwitch,
+	}
+
+	/// <summary>One move of the cursor.</summary>
+	public readonly struct CursorMoved {
+		/// <summary>The cell the cursor left. On a world switch, a cell of the world left.</summary>
+		public readonly int From;
+		/// <summary>The cell the cursor is on.</summary>
+		public readonly int Cell;
+		public readonly MoveCause Cause;
+
+		public CursorMoved(int from, int cell, MoveCause cause) {
+			From = from;
+			Cell = cell;
+			Cause = cause;
+		}
+
+		/// <summary>Whether the cell may be read (it is not in the fog).</summary>
+		public bool Revealed => Fog.IsRevealed(Cell);
+	}
+
+	/// <summary>How a move is spoken.</summary>
+	public enum MoveSpeech {
+		/// <summary>The cursor speaks the cell's readout, as for any move of this cause.</summary>
+		Readout,
+		/// <summary>The caller speaks: it has its own line for where the cursor landed.</summary>
+		Silent,
+	}
+
+	/// <summary>
+	/// The tile cursor: one cell of the active world, standing in for the mouse.
+	///
+	/// - Every move goes through <see cref="MoveTo"/>, which raises
+	///   <see cref="Moved"/> with the cause. Nothing else writes the cell, so no
+	///   path can move the cursor without the event. Sound, the ruler and
+	///   anything else that follows the cursor subscribe to it.
+	/// - The mouse is locked to the cursor cell every frame the map's keys are
+	///   live, so the game's tools act on that cell and its hover card
+	///   describes it.
+	/// - The camera is snapped to the cursor on each move of the player's; when
+	///   the game moves the camera itself (a pan, a follow), the cursor goes
+	///   with the camera.
+	/// - On a world switch the cursor goes to the new world's origin, or to the
+	///   cell a jump across worlds asked for.
+	///
+	/// The cursor reaches every cell inside the world's bounds. The camera gets
+	/// as close as the game's own clamping lets it; the cursor never predicts
+	/// what the camera can reach.
+	///
+	/// The cell is the cursor's own state. Everything else is read from the
+	/// live game when it is needed.
+	/// </summary>
+	public static class TileCursor {
+		private static int _cell = Grid.InvalidCell;
+		// The game the cursor was started for. Another one (a save loaded) starts it afresh.
+		private static Game _game;
+		private static int _worldId = -1;
+		private static int _pendingWorldId = -1;
+		private static int _pendingCell = Grid.InvalidCell;
+		private static MoveCause _pendingCause;
+		private static bool _wasPanning;
+		private static bool _wasTimelapsing;
+		// A world switch has put the cursor on the new world and its cell has not been spoken yet.
+		private static bool _arrivalDue;
+
+		/// <summary>The cursor's cell, or <c>Grid.InvalidCell</c> outside a game.</summary>
+		public static int Cell => _cell;
+
+		/// <summary>Whether the cursor is on a cell of a loaded game.</summary>
+		public static bool Active => _cell != Grid.InvalidCell;
+
+		/// <summary>
+		/// The cursor has moved, for any reason. Raised after the cell changed,
+		/// the mouse was locked to it and the camera followed, and before the
+		/// readout is spoken. A subscriber that throws is reported and does not
+		/// stop the move or the others. Subscribers are dropped with the module.
+		/// </summary>
+		public static event Action<CursorMoved> Moved;
+
+		/// <summary>An arrow was pressed at the world's edge: the cursor stayed.</summary>
+		public static event Action<StepDirection> Blocked;
+
+		private static bool Timelapsing =>
+			Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot;
+
+		// ---- bounds ----
+
+		/// <summary>Whether a cell is inside the active world: on the grid, of
+		/// that world, and within its bounds.</summary>
+		public static bool IsInWorldBounds(int cell) {
+			if (!Grid.IsValidCell(cell)) return false;
+			var world = ClusterManager.Instance.activeWorld;
+			if (Grid.WorldIdx[cell] != world.id) return false;
+			int x = Grid.CellColumn(cell);
+			int y = Grid.CellRow(cell);
+			return x >= (int)world.minimumBounds.x && x <= (int)world.maximumBounds.x
+				&& y >= (int)world.minimumBounds.y && y <= (int)world.maximumBounds.y;
+		}
+
+		/// <summary>
+		/// Whether a cell is at the active world's edge in a direction. A plain
+		/// comparison with the bounds: the grid's own neighbour lookups answer
+		/// "invalid" only at the edge of the whole grid, which a world on the
+		/// shared Spaced Out grid does not touch.
+		/// </summary>
+		public static bool IsAtWorldEdge(int cell, StepDirection direction) {
+			var world = ClusterManager.Instance.activeWorld;
+			int x = Grid.CellColumn(cell);
+			int y = Grid.CellRow(cell);
+			switch (direction) {
+				case StepDirection.Up: return y >= (int)world.maximumBounds.y;
+				case StepDirection.Down: return y <= (int)world.minimumBounds.y;
+				case StepDirection.Left: return x <= (int)world.minimumBounds.x;
+				default: return x >= (int)world.maximumBounds.x;
+			}
+		}
+
+		// ---- moving ----
+
+		/// <summary>
+		/// An arrow key. One cell; with the big cursor, one cursor width, stopped
+		/// where the whole area fits inside the world. At the world's edge the
+		/// cursor stays and says so.
+		/// </summary>
+		public static void Step(StepDirection direction) {
+			int target;
+			if (CursorSize.IsArea) {
+				target = CursorSize.StepFrom(_cell, direction);
+			} else {
+				target = IsAtWorldEdge(_cell, direction) ? _cell : DirectionNames.Neighbor(_cell, direction);
+				if (!IsInWorldBounds(target)) target = _cell;
+			}
+			if (target == _cell) {
+				Raise(Blocked, direction);
+				MapInput.Refuse(STRINGS.ONIACCESS.SKIP.AT_BOUNDARY);
+				return;
+			}
+			MoveTo(target, MoveCause.Step, MoveSpeech.Readout, null);
+		}
+
+		/// <summary>
+		/// Move the cursor to a cell of the active world. False, and nothing
+		/// happens, when the cell is outside it. With
+		/// <see cref="MoveSpeech.Readout"/> the cursor speaks the cell;
+		/// <paramref name="prefix"/> is spoken before it in the same line (a
+		/// skip's tile count).
+		/// </summary>
+		public static bool JumpTo(int cell, MoveCause cause, MoveSpeech speech = MoveSpeech.Readout, string prefix = null) {
+			if (!Active || !IsInWorldBounds(cell)) return false;
+			MoveTo(cell, cause, speech, prefix);
+			return true;
+		}
+
+		/// <summary>
+		/// Park a cell for a world switch that is about to happen: when the game
+		/// arrives on <paramref name="worldId"/>, the cursor lands on
+		/// <paramref name="cell"/> in place of the world's origin, and the move
+		/// carries <paramref name="cause"/>. The caller starts the switch itself,
+		/// through the game (a notification's own click, a world's row). Without
+		/// this, a jump to a cell of another world would land on the old world.
+		/// </summary>
+		public static void SetPendingJump(int worldId, int cell, MoveCause cause = MoveCause.WorldSwitch) {
+			_pendingWorldId = worldId;
+			_pendingCell = cell;
+			_pendingCause = cause;
+		}
+
+		// The one writer of the cell.
+		private static void MoveTo(int cell, MoveCause cause, MoveSpeech speech, string prefix) {
+			int from = _cell;
+			_cell = cell;
+			bool players = cause == MoveCause.Step || cause == MoveCause.Skip || cause == MoveCause.Jump
+				|| cause == MoveCause.ScannerAutoMove || cause == MoveCause.FromScreen;
+			// A move of the player's ends a pan the game had under way: the snap
+			// below clears it, and its arrival must not be spoken afterwards.
+			if (players) {
+				SnapCamera();
+				_wasPanning = false;
+				_arrivalDue = false;
+			}
+			LockMouse();
+			Raise(Moved, new CursorMoved(from, cell, cause));
+
+			bool silent = speech == MoveSpeech.Silent || cause == MoveCause.FollowStep || cause == MoveCause.CameraPanStep;
+			if (silent) {
+				TileReadout.TrackBiome(cell);
+				return;
+			}
+			string readout = TileReadout.OnArrival(cell, announceBiome: cause == MoveCause.Step);
+			if (prefix != null) readout = prefix + ", " + readout;
+			// What the game started (a pan ending, a world arriving) queues;
+			// what answers the player's key interrupts.
+			Tts.Speak(readout, players ? SpeechKind.KeyAnswer : SpeechKind.LiveChange);
+		}
+
+		/// <summary>Speak the cursor's cell again, as an answer to a key.</summary>
+		public static void SpeakCell() => Tts.Speak(TileReadout.OnArrival(_cell, announceBiome: false), SpeechKind.KeyAnswer);
+
+		private static void Raise<T>(Action<T> handlers, T argument) {
+			if (handlers == null) return;
+			foreach (Action<T> handler in handlers.GetInvocationList()) {
+				try {
+					handler(argument);
+				} catch (Exception e) {
+					// Whatever follows the cursor (its sound, the ruler) missed this move.
+					Log.Error("TileCursor: a subscriber threw on " + typeof(T).Name + ": " + e);
+				}
+			}
+		}
+
+		// ---- the mouse and the camera ----
+
+		// The game's tools and its hover card read the mouse position: locked
+		// to the cursor cell, they act on it and describe it.
+		private static void LockMouse() {
+			var camera = Camera.main;
+			if (camera == null) return; // between scenes
+			KInputManager.lockedMousePos = camera.WorldToScreenPoint(Grid.CellToPosCCC(_cell, Grid.SceneLayer.Move));
+			KInputManager.isMousePosLocked = true;
+		}
+
+		private static void SnapCamera() {
+			if (Timelapsing) return;
+			var position = Grid.CellToPosCCC(_cell, Grid.SceneLayer.Move);
+			if (CursorSettings.LockZoom) CameraController.Instance.SnapTo(position, 10f);
+			else CameraController.Instance.SnapTo(position);
+		}
+
+		// ---- per frame ----
+
+		/// <summary>Whether the game has what the cursor stands on: a loaded world with a camera.</summary>
+		internal static bool GameReady =>
+			Game.Instance != null && ClusterManager.Instance != null && ClusterManager.Instance.activeWorld != null
+			&& CameraController.Instance != null && PlayerController.Instance != null && Grid.WidthInCells > 0;
+
+		/// <summary>The map has come up. A game the cursor has not seen starts it
+		/// on the world's origin; the same game finds it where it was.</summary>
+		internal static void Enter() {
+			if (ReferenceEquals(_game, Game.Instance) && Active) return;
+			_game = Game.Instance;
+			_worldId = ClusterManager.Instance.activeWorldId;
+			_pendingWorldId = -1;
+			_wasPanning = false;
+			_wasTimelapsing = false;
+			_arrivalDue = false;
+			ReturnPoint.Clear();
+			TileReadout.ForgetRoom();
+			TileReadout.ForgetBiome();
+			_cell = GridCoordinates.OriginCell();
+			SnapCamera();
+			LockMouse();
+			TileReadout.TrackBiome(_cell);
+		}
+
+		/// <summary>The map has gone (a menu scene, a load): give the mouse back.</summary>
+		internal static void Leave() {
+			KInputManager.isMousePosLocked = false;
+		}
+
+		/// <summary>Every frame the map's keys are live.</summary>
+		internal static void Tick() {
+			if (!Active) return;
+			// A timelapse screenshot moves the camera, shows each world in turn
+			// and turns overlays off. None of it is the player's: wait it out,
+			// then put the camera back.
+			if (Timelapsing) {
+				_wasTimelapsing = true;
+				return;
+			}
+			if (_wasTimelapsing) {
+				_wasTimelapsing = false;
+				SnapCamera();
+				LockMouse();
+				return;
+			}
+			CheckWorldSwitch();
+			FollowCamera();
+			LockMouse();
+		}
+
+		private static void CheckWorldSwitch() {
+			int worldId = ClusterManager.Instance.activeWorldId;
+			if (worldId == _worldId) return;
+			_worldId = worldId;
+			int target;
+			var cause = MoveCause.WorldSwitch;
+			if (_pendingWorldId == worldId && IsInWorldBounds(_pendingCell)) {
+				target = _pendingCell;
+				cause = _pendingCause;
+			} else {
+				target = GridCoordinates.OriginCell();
+			}
+			_pendingWorldId = -1;
+			_wasPanning = false;
+			ReturnPoint.Clear();
+			TileReadout.ForgetRoom();
+			TileReadout.ForgetBiome();
+			TileReadout.TrackBiome(target);
+			// Not spoken here. The game puts its camera where it last was on this
+			// world, usually by a pan, and the cursor goes with the camera: the
+			// cell is said once, when the camera has settled (FollowCamera).
+			int from = _cell;
+			_cell = target;
+			LockMouse();
+			Raise(Moved, new CursorMoved(from, target, cause));
+			_arrivalDue = true;
+		}
+
+		// While the game moves the camera itself, the cursor is the camera's
+		// centre cell. When a pan ends, the cursor has arrived and says where.
+		private static void FollowCamera() {
+			var controller = CameraController.Instance;
+			bool panning = controller.isTargetPosSet;
+			bool following = controller.followTarget != null;
+			if (panning || following) {
+				var camera = Camera.main;
+				if (camera != null) {
+					int centre = Grid.PosToCell(camera.transform.position);
+					if (centre != _cell && IsInWorldBounds(centre))
+						MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
+				}
+			}
+			if (_wasPanning && !panning) {
+				_arrivalDue = false;
+				MoveTo(_cell, MoveCause.CameraPan, MoveSpeech.Readout, null);
+			} else if (_arrivalDue && !panning) {
+				// A world switch with no pan after it: the cursor is where it landed.
+				_arrivalDue = false;
+				Tts.Speak(TileReadout.OnArrival(_cell, announceBiome: false), SpeechKind.LiveChange);
+			}
+			_wasPanning = panning;
+		}
+
+		internal static void Reset() {
+			if (Active) KInputManager.isMousePosLocked = false;
+			_cell = Grid.InvalidCell;
+			_game = null;
+			_worldId = -1;
+			_pendingWorldId = -1;
+			_pendingCell = Grid.InvalidCell;
+			_wasPanning = false;
+			_wasTimelapsing = false;
+			_arrivalDue = false;
+			Moved = null;
+			Blocked = null;
+		}
+	}
+}

@@ -464,13 +464,7 @@ namespace OniAccess.Handlers.Tiles {
 				SpeechPipeline.SpeakInterrupt(TileCursor.Instance.ReadCoordinates());
 				return true;
 			}
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.A)
-				&& !InputUtil.AnyModifierHeld()) {
-				string details = TileCursor.Instance.ReadTileDetails();
-				if (details != null)
-					SpeechPipeline.SpeakInterrupt(details);
-				return true;
-			}
+			// The A key (tile environment details) is in OniAccess/Map/Cursor/Readout/TileDetails.cs.
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.I)) {
 				if (InputUtil.ShiftHeld()) {
 					OpenResourceBrowser();
