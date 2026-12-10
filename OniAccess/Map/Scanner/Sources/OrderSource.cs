@@ -44,6 +44,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		// the low byte of the prefab tag's hash, the prefab last asked there and its answer.
 		private readonly Tag[] _askedPrefab = new Tag[256];
 		private readonly bool[] _disinfectable = new bool[256];
+		private readonly DebrisRouter.Memo _kinds = new DebrisRouter.Memo();
 		private readonly System.Action<FloodCluster, List<int>> _onBoxRun, _onSameRun;
 		// What the flood callbacks are adding to, and for a box order, of which kind.
 		private List<ScanEntry> _into;
@@ -101,28 +102,27 @@ namespace OniAccess.Map.Scanner.Sources {
 			}
 			// Every pickupable of the game, which on a packed map is hundreds of
 			// thousands, so each is first asked what costs next to nothing. A thing
-			// marked for sweeping carries the Garbage tag. Whether a thing can be
+			// marked for sweeping carries the Garbage tag, and every pickupable has
+			// the clearable the mark is made on. Whether a thing can be
 			// disinfected at all is asked of the first of each prefab on this scan,
 			// and taken to hold for the others: the game gives that part to
 			// buildings only, when it makes the prefab.
 			System.Array.Clear(_askedPrefab, 0, _askedPrefab.Length);
+			_kinds.Clear();
 			var pickupables = Components.Pickupables.Items;
 			for (int i = 0; i < pickupables.Count; i++) {
 				var pickupable = pickupables[i];
 				var prefab = pickupable.KPrefabID;
-				bool tagged = prefab.HasTag(GameTags.Garbage);
+				bool sweep = (_kinds.Kinds(prefab) & DebrisRouter.Garbage) != 0 && pickupable.Clearable != null;
 				int slot = prefab.PrefabTag.GetHash() & 255;
 				if (_askedPrefab[slot] != prefab.PrefabTag) {
 					_askedPrefab[slot] = prefab.PrefabTag;
 					_disinfectable[slot] = pickupable.GetComponent<Disinfectable>() != null;
 				}
 				bool disinfectable = _disinfectable[slot];
-				if (!tagged && !disinfectable) continue;
-				var go = pickupable.gameObject;
-				bool sweep = tagged && Orders.IsMarkedForSweep(go);
-				bool disinfect = disinfectable && Orders.IsMarkedForDisinfect(go);
+				bool disinfect = disinfectable && Orders.IsMarkedForDisinfect(pickupable.gameObject);
 				if (!sweep && !disinfect) continue;
-				int cell = TileScan.CellOf(go);
+				int cell = TileScan.CellOf(pickupable);
 				if (!TileScan.Seen(cell, worldId)) continue;
 				if (sweep) _boxCells[SweepCells][cell] = 1;
 				if (disinfect) _boxCells[DisinfectCells][cell] = 1;

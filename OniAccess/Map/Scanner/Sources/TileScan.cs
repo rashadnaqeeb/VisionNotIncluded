@@ -22,6 +22,15 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// <summary>The cell an object stands on.</summary>
 		public static int CellOf(GameObject go) => Grid.PosToCell(go.transform.GetPosition());
 
+		/// <summary>
+		/// The cell a loose thing is at: the one the game keeps for it, which is
+		/// where the cursor finds it. The game keeps it only while it listens for
+		/// the thing's moves; a thing it does not listen to (one riding a rail, one
+		/// in storage) is asked where it is.
+		/// </summary>
+		public static int CellOf(Pickupable pickupable) =>
+			pickupable.cellChangedHandlerID != -1 ? pickupable.cachedCell : CellOf(pickupable.gameObject);
+
 		/// <summary>A game object's key: the same for the same object on every scan.</summary>
 		public static ScanKey KeyOf(GameObject go) => new ScanKey("go", go.GetInstanceID());
 

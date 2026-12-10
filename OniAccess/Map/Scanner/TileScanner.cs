@@ -215,7 +215,9 @@ namespace OniAccess.Map.Scanner {
 				if (DebrisRouter.Route(p.KPrefabID) != null && p.cellChangedHandlerID != -1 && TileScan.Seen(p.cachedCell, worldId))
 					sink += p.Clearable.selectable.GetName().Length + p.GetInstanceID();
 			});
-			Time("the Garbage tag alone (orders)", p => { if (p.KPrefabID.HasTag(GameTags.Garbage)) sink++; });
+			var memo = new DebrisRouter.Memo();
+			Time("its tags by the game's hash of them", p => { if (DebrisRouter.Route(memo.Kinds(p.KPrefabID)) != null) sink++; });
+			Time("the Garbage tag alone", p => { if (p.KPrefabID.HasTag(GameTags.Garbage)) sink++; });
 			lines.Add("(" + sink + ")");
 			return string.Join("\n", lines);
 		}

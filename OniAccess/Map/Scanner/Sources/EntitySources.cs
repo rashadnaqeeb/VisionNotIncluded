@@ -119,6 +119,7 @@ namespace OniAccess.Map.Scanner.Sources {
 	internal sealed class DebrisSource: SourceBase {
 		private const string Kind = "debris";
 		private readonly HashSet<KPrefabID> _planted = new HashSet<KPrefabID>();
+		private readonly DebrisRouter.Memo _kinds = new DebrisRouter.Memo();
 
 		public override string Name => "debris";
 
@@ -139,13 +140,14 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (plant.GetPlanterStorage != null) _planted.Add(plant.GetComponent<KPrefabID>());
 
 			// Every pickupable of the game: those of other worlds fail the test of the cell.
+			_kinds.Clear();
 			var pickupables = Components.Pickupables.Items;
 			for (int i = 0; i < pickupables.Count; i++) {
 				var pickupable = pickupables[i];
 				if (pickupable.storage != null) continue;
 				var prefab = pickupable.KPrefabID;
 				if (prefab == null) continue;
-				string subcategory = DebrisRouter.Route(prefab);
+				string subcategory = DebrisRouter.Route(_kinds.Kinds(prefab));
 				if (subcategory == null) continue;
 				if (_planted.Count > 0 && _planted.Contains(prefab)) continue;
 				bool wanted = ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Materials) ? materials
@@ -153,11 +155,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					: ReferenceEquals(subcategory, ScannerTaxonomy.Subcategories.Items) ? items
 					: bottles;
 				if (!wanted) continue;
-				// The cell the game keeps the thing at, which is where the cursor
-				// finds it. The game keeps it only while it listens for the thing's
-				// moves: a thing riding a rail is stored in nothing and yet not
-				// listened to, and is asked where it is.
-				int cell = pickupable.cellChangedHandlerID != -1 ? pickupable.cachedCell : TileScan.CellOf(pickupable.gameObject);
+				int cell = TileScan.CellOf(pickupable);
 				if (!TileScan.Seen(cell, worldId)) continue;
 				// Its name is its selectable's, which the game holds on the
 				// clearable it gives every pickupable.

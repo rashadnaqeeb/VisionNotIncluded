@@ -10,9 +10,13 @@ namespace OniAccess.Map.Scanner.Sources {
 	/// A packed map has hundreds of thousands of loose things and a key reads
 	/// each of them, so a thing's own tags are walked once, each looked up in
 	/// one table, rather than the thing being asked for each of two dozen tags.
+	/// Even that walk is most of the cost of reading a loose thing, so a scan
+	/// does it once for each set of tags it meets (<see cref="Memo"/>).
 	/// </summary>
 	public static class DebrisRouter {
 		private const int NotDebris = 1, Bottle = 2, Food = 4, Item = 8;
+		/// <summary>Marked for sweeping.</summary>
+		public const int Garbage = 16;
 
 		private static readonly Dictionary<Tag, int> _kinds = new Dictionary<Tag, int> {
 			{ GameTags.BaseMinion, NotDebris },
@@ -38,6 +42,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			{ GameTags.StoryTraitResource, Item },
 			{ GameTags.HighEnergyParticle, Item },
 			{ GameTags.Artifact, Item },
+			{ GameTags.Garbage, Garbage },
 		};
 
 		// One bit per tag hash, by its low byte: a tag whose bit is clear is in no
@@ -59,18 +64,53 @@ namespace OniAccess.Map.Scanner.Sources {
 			return _kinds.TryGetValue(tag, out int kind) ? kind : 0;
 		}
 
+		/// <summary>What a thing's tags make it, as bits. A thing has a tag when it
+		/// is its prefab's tag or among its own.</summary>
+		public static int Kinds(KPrefabID prefabId) {
+			int kinds = KindOf(prefabId.PrefabTag);
+			foreach (var tag in prefabId.tags) kinds |= KindOf(tag);
+			return kinds;
+		}
+
 		/// <summary>The subcategory of Debris a loose thing goes under, or null for
 		/// what is not debris. A plant in a planter is not debris either; the
 		/// source knows those.</summary>
-		public static string Route(KPrefabID prefabId) {
-			// A thing has a tag when it is its prefab's tag or among its own.
-			int kinds = KindOf(prefabId.PrefabTag);
-			foreach (var tag in prefabId.tags) kinds |= KindOf(tag);
+		public static string Route(KPrefabID prefabId) => Route(Kinds(prefabId));
+
+		public static string Route(int kinds) {
 			if ((kinds & NotDebris) != 0) return null;
 			if ((kinds & Bottle) != 0) return ScannerTaxonomy.Subcategories.Bottles;
 			if ((kinds & Food) != 0) return ScannerTaxonomy.Subcategories.Food;
 			if ((kinds & Item) != 0) return ScannerTaxonomy.Subcategories.Items;
 			return ScannerTaxonomy.Subcategories.Materials;
+		}
+
+		/// <summary>
+		/// What the tags of the things met on one scan make them, worked out once
+		/// for each prefab and set of tags: things of one prefab with the same tags
+		/// are the same kind. The set is known by the hash the game keeps of it and
+		/// brings up to date whenever a tag is added or removed (the same hash by
+		/// which the game takes two things to carry the same tags when it matches
+		/// them to errands). Emptied at the start of every scan.
+		/// </summary>
+		public sealed class Memo {
+			private const int Size = 1024;
+			private readonly Tag[] _prefab = new Tag[Size];
+			private readonly int[] _tagsHash = new int[Size];
+			private readonly int[] _kinds = new int[Size];
+
+			public void Clear() => System.Array.Clear(_prefab, 0, Size);
+
+			public int Kinds(KPrefabID prefabId) {
+				int tagsHash = prefabId.GetTagsHash();
+				int slot = (prefabId.PrefabTag.GetHash() ^ tagsHash) & (Size - 1);
+				if (_prefab[slot] != prefabId.PrefabTag || _tagsHash[slot] != tagsHash) {
+					_prefab[slot] = prefabId.PrefabTag;
+					_tagsHash[slot] = tagsHash;
+					_kinds[slot] = DebrisRouter.Kinds(prefabId);
+				}
+				return _kinds[slot];
+			}
 		}
 	}
 }
