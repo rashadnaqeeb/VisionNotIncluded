@@ -4,7 +4,7 @@ using OniAccess.Map.Cursor.Readout;
 
 namespace OniAccess.Map.Tools.Sections {
 	/// <summary>Each item on the cell that can be swept (not duplicants or
-	/// critters): "marked for sweep" with its priority, or its name.</summary>
+	/// critters): its name, after "marked for sweep" with its priority when it is marked.</summary>
 	public sealed class SweepToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
@@ -22,13 +22,11 @@ namespace OniAccess.Map.Tools.Sections {
 					into.Add(pri != null
 						? string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, PriorityFormat.FormatPriority(pri.GetMasterPriority()))
 						: (string)STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP);
-					ctx.Claim(obj);
-				} else {
-					var sel = obj.GetComponent<KSelectable>();
-					if (sel == null) continue;
-					into.Add(sel.GetName());
-					ctx.Claim(obj);
 				}
+				// The item is claimed, so the debris line leaves it out: it is named here.
+				var sel = obj.GetComponent<KSelectable>();
+				if (sel != null) into.Add(sel.GetName());
+				ctx.Claim(obj);
 			}
 		}
 	}
