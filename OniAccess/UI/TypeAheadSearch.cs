@@ -27,6 +27,10 @@ namespace OniAccess.UI {
 		/// <summary>The labels of the groups the item is inside, outermost first. Empty at the root level.</summary>
 		public IReadOnlyList<string> GroupPath = System.Array.Empty<string>();
 
+		/// <summary>Searched first: the matches among such candidates come before every other
+		/// match, however well the others match (the lines of the group the player is in).</summary>
+		public bool First;
+
 		/// <summary>The item is a group with items inside it, so it is not a leaf.</summary>
 		public bool HasChildren;
 	}
@@ -240,7 +244,7 @@ namespace OniAccess.UI {
 				bool groupByRoot, System.Action<SearchCandidate> announceResult) {
 			_announceResult = i => announceResult(_resultSource[i]);
 			RunSearch(candidates.Count, i => candidates[i].Label, i => candidates[i].Secondary,
-				groupByRoot ? RootGroups(candidates) : null, candidates);
+				Groups(candidates, groupByRoot), candidates);
 			return Results;
 		}
 
@@ -379,6 +383,20 @@ namespace OniAccess.UI {
 
 		// The group number of each candidate: its root group, numbered in order of appearance.
 		// A root-level candidate is its own group.
+		// The candidates' groups: those marked First ahead of the rest, then, when asked, by root
+		// group within each. Null when every candidate is in one group.
+		private static System.Func<int, int> Groups(IReadOnlyList<SearchCandidate> candidates, bool groupByRoot) {
+			var roots = groupByRoot ? RootGroups(candidates) : null;
+			bool anyFirst = false;
+			int rootCount = 1;
+			for (int i = 0; i < candidates.Count; i++) {
+				anyFirst |= candidates[i].First;
+				if (roots != null) rootCount = System.Math.Max(rootCount, roots(i) + 1);
+			}
+			if (!anyFirst) return roots;
+			return i => (candidates[i].First ? 0 : rootCount) + (roots != null ? roots(i) : 0);
+		}
+
 		private static System.Func<int, int> RootGroups(IReadOnlyList<SearchCandidate> candidates) {
 			var numbers = new Dictionary<string, int>();
 			var groups = new int[candidates.Count];

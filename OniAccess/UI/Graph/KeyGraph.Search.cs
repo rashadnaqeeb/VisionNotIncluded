@@ -31,6 +31,10 @@ namespace OniAccess.UI.Graph {
 		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
 		public int Depth;
 
+		/// <summary>A line of the group the player is in or on, whose matches come before any
+		/// other's.</summary>
+		public bool First;
+
 		/// <summary>The groups the node is inside, outermost first. Empty on the top level.</summary>
 		public IReadOnlyList<GraphNode> Groups;
 
@@ -113,7 +117,7 @@ namespace OniAccess.UI.Graph {
 					if (group == null || !group.Id.Equals(at.Id)) continue;
 					var around = new List<GraphNode>();
 					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
-					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
+					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around, First = true });
 					first.Add(n);
 				}
 			}

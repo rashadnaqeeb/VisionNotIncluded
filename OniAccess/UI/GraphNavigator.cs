@@ -1052,6 +1052,7 @@ namespace OniAccess.UI {
 					Id = item,
 					Depth = item.Depth,
 					GroupPath = item.GroupLabels(),
+					First = item.First,
 				});
 			}
 			return candidates;
