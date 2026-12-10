@@ -3,7 +3,6 @@ namespace STRINGS {
 		// Tool activation, selection feedback, and work order confirmations
 		public partial class TOOLS {
 			// Tool picker/filter panel names
-			public static LocString PICKER_NAME = "tool menu";
 			public static LocString FILTER_NAME = "tool filter";
 			// Singular/plural for generic counted items in tool confirmations
 			public static LocString ITEM_SINGULAR = "item";

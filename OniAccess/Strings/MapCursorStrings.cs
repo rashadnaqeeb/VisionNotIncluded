@@ -20,10 +20,6 @@ namespace STRINGS {
 			// Backspace pressed with no earlier jump to return from
 			public static LocString NO_RETURN_POINT = "no return point";
 
-			// Spelled-out name of the period/full-stop key (the punctuation mark).
-			// Localizers: this is the keyboard key ".", not an abbreviation.
-			public static LocString KEY_PERIOD = "period";
-
 			// Help descriptions for base game management screen hotkeys.
 			// These are not mod keys — listed here so blind players can discover them.
 			public class MANAGEMENT_HELP {

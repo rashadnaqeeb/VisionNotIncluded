@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: OniAccess\n"
-"PO-Revision-Date: 2026-11-29\n"
+"PO-Revision-Date: 2026-12-10\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: fr\n"
@@ -38,6 +38,11 @@ msgstr "défaut, passage de gauche à droite"
 msgctxt "STRINGS.ONIACCESS.ACCESS_CONTROL.DEFAULT_PASS_UP"
 msgid "default, passing from bottom to top"
 msgstr "défaut, passage du bas vers le haut"
+
+#. STRINGS.ONIACCESS.ACCESS_CONTROL.DEFAULT_PERMISSIONS
+msgctxt "STRINGS.ONIACCESS.ACCESS_CONTROL.DEFAULT_PERMISSIONS"
+msgid "{0} {1}, {2} {3}"
+msgstr "{0} {1}, {2} {3}"
 
 #. STRINGS.ONIACCESS.ACCESS_CONTROL.LOCKED
 msgctxt "STRINGS.ONIACCESS.ACCESS_CONTROL.LOCKED"
@@ -149,6 +154,11 @@ msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.HELP_RESET_SIZE"
 msgid "Reset cursor to 1x1"
 msgstr "Réinitialiser le curseur à 1x1"
 
+#. STRINGS.ONIACCESS.BIG_CURSOR.LARGEST_SIZE
+msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.LARGEST_SIZE"
+msgid "largest, {0}x{0}"
+msgstr "maximum, {0}x{0}"
+
 #. STRINGS.ONIACCESS.BIG_CURSOR.LIQUID
 msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.LIQUID"
 msgid "liquid"
@@ -174,6 +184,11 @@ msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.PLANT_ENTRY"
 msgid "{0} {1}, {2}% grown"
 msgstr "{0} {1}, {2}% de croissance"
 
+#. STRINGS.ONIACCESS.BIG_CURSOR.ROOM_COUNT
+msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.ROOM_COUNT"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
 #. STRINGS.ONIACCESS.BIG_CURSOR.SCAN_ERROR
 msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.SCAN_ERROR"
 msgid "scan error"
@@ -183,6 +198,11 @@ msgstr "erreur de scan"
 msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.SIZE_FORMAT"
 msgid "{0}x{0}"
 msgstr "{0}x{0}"
+
+#. STRINGS.ONIACCESS.BIG_CURSOR.SMALLEST_SIZE
+msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.SMALLEST_SIZE"
+msgid "smallest, {0}x{0}"
+msgstr "minimum, {0}x{0}"
 
 #. STRINGS.ONIACCESS.BIG_CURSOR.SOLID
 msgctxt "STRINGS.ONIACCESS.BIG_CURSOR.SOLID"
@@ -259,35 +279,20 @@ msgctxt "STRINGS.ONIACCESS.BOTS.HELP_CYCLE"
 msgid "Cycle through bots"
 msgstr "Parcourir les robots"
 
-#. STRINGS.ONIACCESS.BOTS.KEY_SHIFT_BRACKETS
-msgctxt "STRINGS.ONIACCESS.BOTS.KEY_SHIFT_BRACKETS"
-msgid "Shift+Left bracket / Shift+Right bracket"
-msgstr "Maj+Crochet gauche / Maj+Crochet droit"
-
 #. STRINGS.ONIACCESS.BOTS.NO_BOTS
 msgctxt "STRINGS.ONIACCESS.BOTS.NO_BOTS"
 msgid "no bots"
 msgstr "aucun robot"
 
+#. STRINGS.ONIACCESS.BOTS.NUMBERED
+msgctxt "STRINGS.ONIACCESS.BOTS.NUMBERED"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
 #. STRINGS.ONIACCESS.BUILD_MENU.ACTION_MENU
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.ACTION_MENU"
 msgid "action menu"
 msgstr "menu d'actions"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.ATTR_MODIFIER"
-msgid "{0} {1}{2}"
-msgstr "{0} {1}{2}"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.ATTR_VALUE"
-msgid "{0} {1}"
-msgstr "{0} {1}"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.ATTRIBUTES_FMT"
-msgid "attributes: {0}"
-msgstr "attributs : {0}"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.CANCEL_CONSTRUCTION"
@@ -299,30 +304,15 @@ msgctxt "STRINGS.ONIACCESS.BUILD_MENU.CANCELED"
 msgid "canceled"
 msgstr "annulé"
 
-#. STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.CATEGORY_FMT"
-msgid "category: {0}"
-msgstr "catégorie : {0}"
-
 #. STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT"
 msgid "placed {0}, priority {1}"
 msgstr "placé {0}, priorité {1}"
 
-#. STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTION_FMT"
-msgid "description: {0}"
-msgstr "description : {0}"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.DESCRIPTOR_FMT"
-msgid "{0}: {1}"
-msgstr "{0} : {1}"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.EFFECTS
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.EFFECTS"
-msgid "effects"
-msgstr "effets"
+#. STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT_NO_MATERIAL
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.CONFIRM_BUILD_RECT_NO_MATERIAL"
+msgid "placed {0}, priority {1}, no material available"
+msgstr "placé {0}, priorité {1}, aucun matériau disponible"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.EXTENT_DOWN
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.EXTENT_DOWN"
@@ -348,16 +338,6 @@ msgstr "{0} à droite"
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.EXTENT_UP"
 msgid "{0} up"
 msgstr "{0} vers le haut"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.FACADE_DEFAULT"
-msgid "default"
-msgstr "défaut"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.FACADE_FMT"
-msgid "facade: {0}"
-msgstr "apparence : {0}"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.FACING
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.FACING"
@@ -429,10 +409,15 @@ msgctxt "STRINGS.ONIACCESS.BUILD_MENU.LINE_CELLS"
 msgid "{0} cells"
 msgstr "{0} cellules"
 
-#. STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_EFFECTS_FMT"
-msgid "material effects: {0}"
-msgstr "effets du matériau : {0}"
+#. STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED"
+msgid "{0} cells, placed"
+msgstr "{0} cellules, placé"
+
+#. STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED_NO_MATERIAL
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.LINE_PLACED_NO_MATERIAL"
+msgid "{0} cells, placed, no material available"
+msgstr "{0} cellules, placé, aucun matériau disponible"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_ENTRY
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_ENTRY"
@@ -449,20 +434,25 @@ msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_OR"
 msgid " or "
 msgstr " ou "
 
-#. STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT"
-msgid "{0}: {1}, {2}"
-msgstr "{0} : {1}, {2}"
-
-#. STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_SLOT_INSUFFICIENT"
-msgid "{0}: {1}, {2}, insufficient"
-msgstr "{0} : {1}, {2}, insuffisant"
+#. STRINGS.ONIACCESS.BUILD_MENU.MISSING_MATERIALS
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MISSING_MATERIALS"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.MUST_BE_STRAIGHT
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.MUST_BE_STRAIGHT"
 msgid "must be a straight line"
 msgstr "doit être en ligne droite"
+
+#. STRINGS.ONIACCESS.BUILD_MENU.NAME_AND_MATERIALS
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.NAME_AND_MATERIALS"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. STRINGS.ONIACCESS.BUILD_MENU.NAME_AND_ORIENTATION
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.NAME_AND_ORIENTATION"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.NO_CONSTRUCTION"
@@ -559,10 +549,10 @@ msgctxt "STRINGS.ONIACCESS.BUILD_MENU.RECT_MODE_UNAVAILABLE"
 msgid "rectangle mode not available"
 msgstr "mode rectangle non disponible"
 
-#. STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS
-msgctxt "STRINGS.ONIACCESS.BUILD_MENU.REQUIREMENTS"
-msgid "requirements"
-msgstr "prérequis"
+#. STRINGS.ONIACCESS.BUILD_MENU.SIZE
+msgctxt "STRINGS.ONIACCESS.BUILD_MENU.SIZE"
+msgid "{0}x{1}"
+msgstr "{0}x{1}"
 
 #. STRINGS.ONIACCESS.BUILD_MENU.START_CLEARED
 msgctxt "STRINGS.ONIACCESS.BUILD_MENU.START_CLEARED"
@@ -589,11 +579,6 @@ msgctxt "STRINGS.ONIACCESS.BUILD_MENU.TOOLS_CATEGORY"
 msgid "Tools"
 msgstr "Outils"
 
-#. STRINGS.ONIACCESS.BUTTONS.ACCEPT
-msgctxt "STRINGS.ONIACCESS.BUTTONS.ACCEPT"
-msgid "Accept"
-msgstr "Accepter"
-
 #. STRINGS.ONIACCESS.BUTTONS.MANAGE
 msgctxt "STRINGS.ONIACCESS.BUTTONS.MANAGE"
 msgid "Manage"
@@ -608,11 +593,6 @@ msgstr "Déplacer vers le bas"
 msgctxt "STRINGS.ONIACCESS.BUTTONS.MOVE_UP"
 msgid "Move up"
 msgstr "Déplacer vers le haut"
-
-#. STRINGS.ONIACCESS.BUTTONS.TOGGLE_ALL
-msgctxt "STRINGS.ONIACCESS.BUTTONS.TOGGLE_ALL"
-msgid "Toggle all"
-msgstr "Tout basculer"
 
 #. STRINGS.ONIACCESS.BUTTONS.VIEW_OTHER_COLONIES
 msgctxt "STRINGS.ONIACCESS.BUTTONS.VIEW_OTHER_COLONIES"
@@ -699,6 +679,11 @@ msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_SET"
 msgid "destination set, {0} hexes"
 msgstr "destination définie, {0} hexagones"
 
+#. STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_SET_ONE
+msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_SET_ONE"
+msgid "destination set, 1 hex"
+msgstr "destination définie, 1 hexagone"
+
 #. STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE
 msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.HELP.HEX_MOVE"
 msgid "Move cursor on hex grid"
@@ -754,6 +739,11 @@ msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.NO_PATH"
 msgid "no path"
 msgstr "aucun chemin"
 
+#. STRINGS.ONIACCESS.CLUSTER_MAP.NO_WORLD
+msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.NO_WORLD"
+msgid "no asteroid"
+msgstr "aucun astéroïde"
+
 #. STRINGS.ONIACCESS.CLUSTER_MAP.PATH_FOG_WITH_ALT
 msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.PATH_FOG_WITH_ALT"
 msgid "path: {0}, {1} through fog. Without scanner: {2}"
@@ -781,8 +771,8 @@ msgstr "sélectionner l'objet"
 
 #. STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST
 msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.SET_START_FIRST"
-msgid "set start with space"
-msgstr "définir le départ avec espace"
+msgid "set start with {0}"
+msgstr "définir le départ avec {0}"
 
 #. STRINGS.ONIACCESS.CLUSTER_MAP.UNSEEN
 msgctxt "STRINGS.ONIACCESS.CLUSTER_MAP.UNSEEN"
@@ -804,11 +794,6 @@ msgctxt "STRINGS.ONIACCESS.CODEX.CONTENT_TAB"
 msgid "Content"
 msgstr "Contenu"
 
-#. STRINGS.ONIACCESS.CODEX.FOLLOW_LINK_HELP
-msgctxt "STRINGS.ONIACCESS.CODEX.FOLLOW_LINK_HELP"
-msgid "Follow link"
-msgstr "Suivre le lien"
-
 #. STRINGS.ONIACCESS.CODEX.HISTORY_FORWARD_HELP
 msgctxt "STRINGS.ONIACCESS.CODEX.HISTORY_FORWARD_HELP"
 msgid "Go forward"
@@ -829,10 +814,10 @@ msgctxt "STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT"
 msgid "locked content"
 msgstr "contenu verrouillé"
 
-#. STRINGS.ONIACCESS.CODEX.MADE_IN
-msgctxt "STRINGS.ONIACCESS.CODEX.MADE_IN"
-msgid "made in"
-msgstr "fabriqué dans"
+#. STRINGS.ONIACCESS.CODEX.MADE_IN_TIME_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.MADE_IN_TIME_FMT"
+msgid "made in {0}, time: {1}"
+msgstr "fabriqué dans {0}, temps : {1}"
 
 #. STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE
 msgctxt "STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE"
@@ -854,45 +839,55 @@ msgctxt "STRINGS.ONIACCESS.CODEX.NO_FORWARD"
 msgid "nothing to go forward to"
 msgstr "rien pour avancer"
 
-#. STRINGS.ONIACCESS.CODEX.PRODUCES
-msgctxt "STRINGS.ONIACCESS.CODEX.PRODUCES"
-msgid "produces"
-msgstr "produit"
+#. STRINGS.ONIACCESS.CODEX.PRODUCES_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.PRODUCES_FMT"
+msgid "produces {0}"
+msgstr "produit {0}"
 
-#. STRINGS.ONIACCESS.CODEX.REQUIRES
-msgctxt "STRINGS.ONIACCESS.CODEX.REQUIRES"
-msgid "requires"
-msgstr "nécessite"
+#. STRINGS.ONIACCESS.CODEX.REQUIRES_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.REQUIRES_FMT"
+msgid "requires {0}"
+msgstr "nécessite {0}"
 
-#. STRINGS.ONIACCESS.CODEX.SUBENTRIES
-msgctxt "STRINGS.ONIACCESS.CODEX.SUBENTRIES"
-msgid "entries"
-msgstr "entrées"
+#. STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT"
+msgid "entries: {0}"
+msgstr "entrées : {0}"
 
-#. STRINGS.ONIACCESS.CODEX.TAKES
-msgctxt "STRINGS.ONIACCESS.CODEX.TAKES"
-msgid "takes"
-msgstr "nécessite"
+#. STRINGS.ONIACCESS.CODEX.TAKES_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.TAKES_FMT"
+msgid "takes {0}"
+msgstr "consomme {0}"
 
-#. STRINGS.ONIACCESS.CODEX.TIME
-msgctxt "STRINGS.ONIACCESS.CODEX.TIME"
-msgid "time:"
-msgstr "temps :"
+#. STRINGS.ONIACCESS.CODEX.TIME_FMT
+msgctxt "STRINGS.ONIACCESS.CODEX.TIME_FMT"
+msgid "time: {0}"
+msgstr "temps : {0}"
 
-#. STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT
-msgctxt "STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT"
-msgid "left and right to switch, enter for details"
-msgstr "gauche et droite pour changer, entrée pour les détails"
+#. STRINGS.ONIACCESS.COLONY_SETUP.PLANETOID_COUNT
+msgctxt "STRINGS.ONIACCESS.COLONY_SETUP.PLANETOID_COUNT"
+msgid "{0} Planetoids"
+msgstr "{0} planétoïdes"
 
-#. STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE
-msgctxt "STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE"
-msgid "last cycle"
-msgstr "dernier cycle"
+#. STRINGS.ONIACCESS.COLONY_SETUP.TRAIT_COUNT
+msgctxt "STRINGS.ONIACCESS.COLONY_SETUP.TRAIT_COUNT"
+msgid "{0} {1}"
+msgstr "{0} {1}"
 
-#. STRINGS.ONIACCESS.COLONY_STATS.PEAK
-msgctxt "STRINGS.ONIACCESS.COLONY_STATS.PEAK"
-msgid "peak"
-msgstr "pic"
+#. STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE_VALUE
+msgctxt "STRINGS.ONIACCESS.COLONY_STATS.LAST_CYCLE_VALUE"
+msgid "last cycle {0}"
+msgstr "dernier cycle {0}"
+
+#. STRINGS.ONIACCESS.COLONY_STATS.PEAK_VALUE
+msgctxt "STRINGS.ONIACCESS.COLONY_STATS.PEAK_VALUE"
+msgid "peak {0}"
+msgstr "pic {0}"
+
+#. STRINGS.ONIACCESS.COLORS.AQUA
+msgctxt "STRINGS.ONIACCESS.COLORS.AQUA"
+msgid "aqua"
+msgstr "turquoise"
 
 #. STRINGS.ONIACCESS.COLORS.BEIGE
 msgctxt "STRINGS.ONIACCESS.COLORS.BEIGE"
@@ -1039,6 +1034,11 @@ msgctxt "STRINGS.ONIACCESS.COLORS.LIGHT_GOLD"
 msgid "light gold"
 msgstr "or clair"
 
+#. STRINGS.ONIACCESS.COLORS.LIGHT_GRAY
+msgctxt "STRINGS.ONIACCESS.COLORS.LIGHT_GRAY"
+msgid "light gray"
+msgstr "gris clair"
+
 #. STRINGS.ONIACCESS.COLORS.LIGHT_LIME
 msgctxt "STRINGS.ONIACCESS.COLORS.LIGHT_LIME"
 msgid "light lime"
@@ -1078,6 +1078,11 @@ msgstr "gris moyen"
 msgctxt "STRINGS.ONIACCESS.COLORS.MEDIUM_GREEN"
 msgid "medium green"
 msgstr "vert moyen"
+
+#. STRINGS.ONIACCESS.COLORS.MINT
+msgctxt "STRINGS.ONIACCESS.COLORS.MINT"
+msgid "mint"
+msgstr "menthe"
 
 #. STRINGS.ONIACCESS.COLORS.OFF_WHITE
 msgctxt "STRINGS.ONIACCESS.COLORS.OFF_WHITE"
@@ -1213,11 +1218,6 @@ msgstr "Earcons de pas"
 msgctxt "STRINGS.ONIACCESS.CONFIG.FOOTSTEP_VOLUME"
 msgid "Footstep volume"
 msgstr "Volume des pas"
-
-#. STRINGS.ONIACCESS.CONFIG.HELP_KEEP_VOICE
-msgctxt "STRINGS.ONIACCESS.CONFIG.HELP_KEEP_VOICE"
-msgid "Keep this voice"
-msgstr "Garder cette voix"
 
 #. STRINGS.ONIACCESS.CONFIG.LOCK_ZOOM
 msgctxt "STRINGS.ONIACCESS.CONFIG.LOCK_ZOOM"
@@ -1453,16 +1453,6 @@ msgstr "autorisé"
 msgctxt "STRINGS.ONIACCESS.CONSUMABLES_SCREEN.RESTRICTED"
 msgid "restricted"
 msgstr "restreint"
-
-#. STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_ALL
-msgctxt "STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_ALL"
-msgid "Toggle all duplicants for this consumable"
-msgstr "Basculer tous les Duplicants pour ce consommable"
-
-#. STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_PERMISSION
-msgctxt "STRINGS.ONIACCESS.CONSUMABLES_SCREEN.TOGGLE_PERMISSION"
-msgid "Toggle permission"
-msgstr "Basculer la permission"
 
 #. STRINGS.ONIACCESS.CREW_SCREEN.AVAILABLE
 msgctxt "STRINGS.ONIACCESS.CREW_SCREEN.AVAILABLE"
@@ -1799,16 +1789,6 @@ msgctxt "STRINGS.ONIACCESS.CUSTOM_CATEGORY.DELETED"
 msgid "Deleted {0}"
 msgstr "{0} supprimé"
 
-#. STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_EDIT
-msgctxt "STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_EDIT"
-msgid "Edit category"
-msgstr "Modifier la catégorie"
-
-#. STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_TOGGLE
-msgctxt "STRINGS.ONIACCESS.CUSTOM_CATEGORY.HELP_TOGGLE"
-msgid "Toggle filter"
-msgstr "Basculer le filtre"
-
 #. STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_ADDED
 msgctxt "STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_ADDED"
 msgid "Added {0}"
@@ -1884,6 +1864,16 @@ msgctxt "STRINGS.ONIACCESS.DETAILS.BLUEPRINT_ROTATION"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
+#. STRINGS.ONIACCESS.DETAILS.COPY_BUILDING
+msgctxt "STRINGS.ONIACCESS.DETAILS.COPY_BUILDING"
+msgid "Copy building"
+msgstr "Copier le bâtiment"
+
+#. STRINGS.ONIACCESS.DETAILS.COPY_BUILDING_UNAVAILABLE
+msgctxt "STRINGS.ONIACCESS.DETAILS.COPY_BUILDING_UNAVAILABLE"
+msgid "cannot be copied"
+msgstr "impossible à copier"
+
 #. STRINGS.ONIACCESS.DETAILS.CURRENT_DIRECTION
 msgctxt "STRINGS.ONIACCESS.DETAILS.CURRENT_DIRECTION"
 msgid "Current direction: {0}."
@@ -1903,6 +1893,11 @@ msgstr "cellule de livraison hors de portée"
 msgctxt "STRINGS.ONIACCESS.DETAILS.DIRECTION_BOTH"
 msgid "both"
 msgstr "les deux"
+
+#. STRINGS.ONIACCESS.DETAILS.DIRECTION_BUTTON
+msgctxt "STRINGS.ONIACCESS.DETAILS.DIRECTION_BUTTON"
+msgid "{0} {1}"
+msgstr "{0} {1}"
 
 #. STRINGS.ONIACCESS.DETAILS.DROPS_TO
 msgctxt "STRINGS.ONIACCESS.DETAILS.DROPS_TO"
@@ -1934,10 +1929,10 @@ msgctxt "STRINGS.ONIACCESS.DETAILS.ENTITY_TAB"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
 
-#. STRINGS.ONIACCESS.DETAILS.HEADER_ITEM
-msgctxt "STRINGS.ONIACCESS.DETAILS.HEADER_ITEM"
-msgid "{0}, {1}"
-msgstr "{0}, {1}"
+#. STRINGS.ONIACCESS.DETAILS.ERRAND_DETAIL
+msgctxt "STRINGS.ONIACCESS.DETAILS.ERRAND_DETAIL"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
 
 #. STRINGS.ONIACCESS.DETAILS.IN_RANGE
 msgctxt "STRINGS.ONIACCESS.DETAILS.IN_RANGE"
@@ -1963,11 +1958,6 @@ msgstr "Aucune tâche"
 msgctxt "STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE"
 msgid "Nothing in range"
 msgstr "Rien à portée"
-
-#. STRINGS.ONIACCESS.DETAILS.PARENT_ITEM
-msgctxt "STRINGS.ONIACCESS.DETAILS.PARENT_ITEM"
-msgid "{0}, {1}"
-msgstr "{0}, {1}"
 
 #. STRINGS.ONIACCESS.DETAILS.PATHING
 msgctxt "STRINGS.ONIACCESS.DETAILS.PATHING"
@@ -2159,11 +2149,6 @@ msgctxt "STRINGS.ONIACCESS.DIAGNOSTICS.HELP_READ"
 msgid "Read diagnostic alerts"
 msgstr "Lire les alertes de diagnostic"
 
-#. STRINGS.ONIACCESS.DIAGNOSTICS.HELP_TOGGLE_CRITERION
-msgctxt "STRINGS.ONIACCESS.DIAGNOSTICS.HELP_TOGGLE_CRITERION"
-msgid "Toggle criterion"
-msgstr "Basculer le critère"
-
 #. STRINGS.ONIACCESS.DIAGNOSTICS.HELP_TOGGLE_PIN
 msgctxt "STRINGS.ONIACCESS.DIAGNOSTICS.HELP_TOGGLE_PIN"
 msgid "Cycle pin state"
@@ -2239,10 +2224,10 @@ msgctxt "STRINGS.ONIACCESS.DISINFECT_SETTINGS.HELP_OPEN"
 msgid "Open disinfect settings"
 msgstr "Ouvrir les paramètres de désinfection"
 
-#. STRINGS.ONIACCESS.DISINFECT_SETTINGS.THRESHOLD_INPUT
-msgctxt "STRINGS.ONIACCESS.DISINFECT_SETTINGS.THRESHOLD_INPUT"
-msgid "threshold"
-msgstr "seuil"
+#. STRINGS.ONIACCESS.DISINFECT_SETTINGS.NEEDS_OVERLAY
+msgctxt "STRINGS.ONIACCESS.DISINFECT_SETTINGS.NEEDS_OVERLAY"
+msgid "only in the germ overlay"
+msgstr "seulement dans la superposition des germes"
 
 #. STRINGS.ONIACCESS.DLC.ACTIVE
 msgctxt "STRINGS.ONIACCESS.DLC.ACTIVE"
@@ -2574,11 +2559,6 @@ msgctxt "STRINGS.ONIACCESS.DUPES.INCAPACITATED"
 msgid "incapacitated"
 msgstr "incapacité"
 
-#. STRINGS.ONIACCESS.DUPES.KEY_BRACKETS
-msgctxt "STRINGS.ONIACCESS.DUPES.KEY_BRACKETS"
-msgid "Left bracket / Right bracket"
-msgstr "Crochet gauche / Crochet droit"
-
 #. STRINGS.ONIACCESS.DUPES.NO_DUPLICANTS
 msgctxt "STRINGS.ONIACCESS.DUPES.NO_DUPLICANTS"
 msgid "no duplicants"
@@ -2603,6 +2583,196 @@ msgstr "inaccessible, aucune case accessible à proximité"
 msgctxt "STRINGS.ONIACCESS.DUPES.SICK"
 msgid "sick"
 msgstr "malade"
+
+#. STRINGS.ONIACCESS.EVENTS.ANNOUNCE
+msgctxt "STRINGS.ONIACCESS.EVENTS.ANNOUNCE"
+msgid "Announce"
+msgstr "Annoncer"
+
+#. STRINGS.ONIACCESS.EVENTS.DEMOLIOR_DETECTED
+msgctxt "STRINGS.ONIACCESS.EVENTS.DEMOLIOR_DETECTED"
+msgid "Demolior detected"
+msgstr "Démolior détecté"
+
+#. STRINGS.ONIACCESS.EVENTS.DEMOLIOR_HEALTH
+msgctxt "STRINGS.ONIACCESS.EVENTS.DEMOLIOR_HEALTH"
+msgid "Demolior health"
+msgstr "Santé du Démolior"
+
+#. STRINGS.ONIACCESS.EVENTS.DEMOLIOR_IMPACTED
+msgctxt "STRINGS.ONIACCESS.EVENTS.DEMOLIOR_IMPACTED"
+msgid "Demolior impact"
+msgstr "Impact du Démolior"
+
+#. STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_LINE
+msgctxt "STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_LINE"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#. STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED
+msgctxt "STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED"
+msgid "Diagnostic worsened"
+msgstr "Diagnostic aggravé"
+
+#. STRINGS.ONIACCESS.EVENTS.DUPE_FREED
+msgctxt "STRINGS.ONIACCESS.EVENTS.DUPE_FREED"
+msgid "Duplicant freed"
+msgstr "Duplicant libéré"
+
+#. STRINGS.ONIACCESS.EVENTS.DUPE_TRAPPED
+msgctxt "STRINGS.ONIACCESS.EVENTS.DUPE_TRAPPED"
+msgid "Duplicant trapped"
+msgstr "Duplicant coincé"
+
+#. STRINGS.ONIACCESS.EVENTS.FOLLOW_ERRAND
+msgctxt "STRINGS.ONIACCESS.EVENTS.FOLLOW_ERRAND"
+msgid "New errand"
+msgstr "Nouvelle tâche"
+
+#. STRINGS.ONIACCESS.EVENTS.FOLLOW_STATUS
+msgctxt "STRINGS.ONIACCESS.EVENTS.FOLLOW_STATUS"
+msgid "Status changes"
+msgstr "Changements d'état"
+
+#. STRINGS.ONIACCESS.EVENTS.FOLLOW_SUIT
+msgctxt "STRINGS.ONIACCESS.EVENTS.FOLLOW_SUIT"
+msgid "Suit put on or taken off"
+msgstr "Combinaison enfilée ou retirée"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_COLONY
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_COLONY"
+msgid "Colony"
+msgstr "Colonie"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_DUPLICANTS
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_DUPLICANTS"
+msgid "Duplicants"
+msgstr "Duplicants"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_FOLLOWING
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_FOLLOWING"
+msgid "Following"
+msgstr "Suivi"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_GAME_STATE
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_GAME_STATE"
+msgid "Speed and alerts"
+msgstr "Vitesse et alertes"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_MAP
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_MAP"
+msgid "Map"
+msgstr "Carte"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_NEW_GAME
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_NEW_GAME"
+msgid "New game"
+msgstr "Nouvelle partie"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_STORY
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_STORY"
+msgid "Story events"
+msgstr "Événements d'histoire"
+
+#. STRINGS.ONIACCESS.EVENTS.GROUP_WORLDS
+msgctxt "STRINGS.ONIACCESS.EVENTS.GROUP_WORLDS"
+msgid "Worlds"
+msgstr "Mondes"
+
+#. STRINGS.ONIACCESS.EVENTS.MINNOW_NEXT_SITE
+msgctxt "STRINGS.ONIACCESS.EVENTS.MINNOW_NEXT_SITE"
+msgid "Next quest site"
+msgstr "Prochain site de quête"
+
+#. STRINGS.ONIACCESS.EVENTS.MINNOW_REWARDS
+msgctxt "STRINGS.ONIACCESS.EVENTS.MINNOW_REWARDS"
+msgid "Quest rewards"
+msgstr "Récompenses de quête"
+
+#. STRINGS.ONIACCESS.EVENTS.NEW_CYCLE
+msgctxt "STRINGS.ONIACCESS.EVENTS.NEW_CYCLE"
+msgid "New cycle"
+msgstr "Nouveau cycle"
+
+#. STRINGS.ONIACCESS.EVENTS.NOTIFICATION
+msgctxt "STRINGS.ONIACCESS.EVENTS.NOTIFICATION"
+msgid "New notifications"
+msgstr "Nouvelles notifications"
+
+#. STRINGS.ONIACCESS.EVENTS.OVERLAY_CHANGED
+msgctxt "STRINGS.ONIACCESS.EVENTS.OVERLAY_CHANGED"
+msgid "Overlay changed"
+msgstr "Superposition changée"
+
+#. STRINGS.ONIACCESS.EVENTS.PAUSED
+msgctxt "STRINGS.ONIACCESS.EVENTS.PAUSED"
+msgid "Paused"
+msgstr "Pause"
+
+#. STRINGS.ONIACCESS.EVENTS.RED_ALERT
+msgctxt "STRINGS.ONIACCESS.EVENTS.RED_ALERT"
+msgid "Red alert on or off"
+msgstr "Alerte rouge activée ou désactivée"
+
+#. STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED
+msgctxt "STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED"
+msgid "Resource discovered"
+msgstr "Ressource découverte"
+
+#. STRINGS.ONIACCESS.EVENTS.SANDBOX_TOGGLED
+msgctxt "STRINGS.ONIACCESS.EVENTS.SANDBOX_TOGGLED"
+msgid "Sandbox mode switched"
+msgstr "Mode bac à sable basculé"
+
+#. STRINGS.ONIACCESS.EVENTS.SAVED
+msgctxt "STRINGS.ONIACCESS.EVENTS.SAVED"
+msgid "Game saved"
+msgstr "Partie sauvegardée"
+
+#. STRINGS.ONIACCESS.EVENTS.SETTINGS
+msgctxt "STRINGS.ONIACCESS.EVENTS.SETTINGS"
+msgid "Game events"
+msgstr "Événements du jeu"
+
+#. STRINGS.ONIACCESS.EVENTS.SPEED_CHANGED
+msgctxt "STRINGS.ONIACCESS.EVENTS.SPEED_CHANGED"
+msgid "Game speed changed"
+msgstr "Vitesse du jeu modifiée"
+
+#. STRINGS.ONIACCESS.EVENTS.UNPAUSED
+msgctxt "STRINGS.ONIACCESS.EVENTS.UNPAUSED"
+msgid "Unpaused"
+msgstr "Reprise"
+
+#. STRINGS.ONIACCESS.EVENTS.WORLD_ALERT
+msgctxt "STRINGS.ONIACCESS.EVENTS.WORLD_ALERT"
+msgid "Alert on arriving at a world"
+msgstr "Alerte à l'arrivée sur un monde"
+
+#. STRINGS.ONIACCESS.EVENTS.WORLD_DIAGNOSTIC
+msgctxt "STRINGS.ONIACCESS.EVENTS.WORLD_DIAGNOSTIC"
+msgid "Other world diagnostic worsened"
+msgstr "Diagnostic aggravé sur un autre monde"
+
+#. STRINGS.ONIACCESS.EVENTS.WORLD_DISCOVERED
+msgctxt "STRINGS.ONIACCESS.EVENTS.WORLD_DISCOVERED"
+msgid "World discovered"
+msgstr "Monde découvert"
+
+#. STRINGS.ONIACCESS.EVENTS.WORLD_STATUS_LINE
+msgctxt "STRINGS.ONIACCESS.EVENTS.WORLD_STATUS_LINE"
+msgid "{0}: {1}, {2}"
+msgstr "{0} : {1}, {2}"
+
+#. STRINGS.ONIACCESS.EVENTS.WORLD_SWITCHED
+msgctxt "STRINGS.ONIACCESS.EVENTS.WORLD_SWITCHED"
+msgid "World switched"
+msgstr "Changement de monde"
+
+#. STRINGS.ONIACCESS.EVENTS.YELLOW_ALERT
+msgctxt "STRINGS.ONIACCESS.EVENTS.YELLOW_ALERT"
+msgid "Yellow alert on or off"
+msgstr "Alerte jaune activée ou désactivée"
 
 #. STRINGS.ONIACCESS.FABRICATOR.CONTINUOUS
 msgctxt "STRINGS.ONIACCESS.FABRICATOR.CONTINUOUS"
@@ -2648,11 +2818,6 @@ msgstr "Supprimer"
 msgctxt "STRINGS.ONIACCESS.FAST_TRAVEL.DELETED"
 msgid "Deleted {0}"
 msgstr "{0} supprimé"
-
-#. STRINGS.ONIACCESS.FAST_TRAVEL.EMPTY
-msgctxt "STRINGS.ONIACCESS.FAST_TRAVEL.EMPTY"
-msgid "no fast travel points"
-msgstr "aucun point de voyage rapide"
 
 #. STRINGS.ONIACCESS.FAST_TRAVEL.ENTRY
 msgctxt "STRINGS.ONIACCESS.FAST_TRAVEL.ENTRY"
@@ -2759,6 +2924,11 @@ msgctxt "STRINGS.ONIACCESS.GAME_STATE.UNPAUSED"
 msgid "unpaused, {0}"
 msgstr "reprise, {0}"
 
+#. STRINGS.ONIACCESS.GAME_STATE.WORLD_STATUS
+msgctxt "STRINGS.ONIACCESS.GAME_STATE.WORLD_STATUS"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
 #. STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF
 msgctxt "STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF"
 msgid "Yellow Alert off"
@@ -2768,6 +2938,11 @@ msgstr "Alerte jaune désactivée"
 msgctxt "STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT"
 msgid "{0} tuners"
 msgstr "{0} syntoniseurs"
+
+#. STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT_ONE
+msgctxt "STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT_ONE"
+msgid "1 tuner"
+msgstr "1 syntoniseur"
 
 #. STRINGS.ONIACCESS.GLANCE.ACCESS_POINT
 msgctxt "STRINGS.ONIACCESS.GLANCE.ACCESS_POINT"
@@ -2898,6 +3073,16 @@ msgstr "entrée"
 msgctxt "STRINGS.ONIACCESS.GLANCE.INTAKE_PIPE"
 msgid "{0} intake pipe"
 msgstr "tuyau d'admission {0}"
+
+#. STRINGS.ONIACCESS.GLANCE.ITEM_TEMPERATURE
+msgctxt "STRINGS.ONIACCESS.GLANCE.ITEM_TEMPERATURE"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#. STRINGS.ONIACCESS.GLANCE.ITEM_WARNING
+msgctxt "STRINGS.ONIACCESS.GLANCE.ITEM_WARNING"
+msgid "{0} {1}"
+msgstr "{0} {1}"
 
 #. STRINGS.ONIACCESS.GLANCE.LIQUID_INPUT
 msgctxt "STRINGS.ONIACCESS.GLANCE.LIQUID_INPUT"
@@ -3284,11 +3469,6 @@ msgctxt "STRINGS.ONIACCESS.HANDLERS.CONFIG"
 msgid "Settings"
 msgstr "Paramètres"
 
-#. STRINGS.ONIACCESS.HANDLERS.DATA_OPTIONS
-msgctxt "STRINGS.ONIACCESS.HANDLERS.DATA_OPTIONS"
-msgid "Data options"
-msgstr "Options de données"
-
 #. STRINGS.ONIACCESS.HANDLERS.DETAILS_SCREEN
 msgctxt "STRINGS.ONIACCESS.HANDLERS.DETAILS_SCREEN"
 msgid "Entity details"
@@ -3309,16 +3489,6 @@ msgctxt "STRINGS.ONIACCESS.HANDLERS.DUPLICANT_BROWSER"
 msgid "Duplicants"
 msgstr "Duplicants"
 
-#. STRINGS.ONIACCESS.HANDLERS.ENTITY_PICKER
-msgctxt "STRINGS.ONIACCESS.HANDLERS.ENTITY_PICKER"
-msgid "object selection"
-msgstr "sélection d'objet"
-
-#. STRINGS.ONIACCESS.HANDLERS.ERROR_SCREEN
-msgctxt "STRINGS.ONIACCESS.HANDLERS.ERROR_SCREEN"
-msgid "Error"
-msgstr "Erreur"
-
 #. STRINGS.ONIACCESS.HANDLERS.EVENT_INFO
 msgctxt "STRINGS.ONIACCESS.HANDLERS.EVENT_INFO"
 msgid "Event"
@@ -3329,20 +3499,10 @@ msgctxt "STRINGS.ONIACCESS.HANDLERS.FAST_TRAVEL"
 msgid "Fast travel"
 msgstr "Voyage rapide"
 
-#. STRINGS.ONIACCESS.HANDLERS.FEEDBACK
-msgctxt "STRINGS.ONIACCESS.HANDLERS.FEEDBACK"
-msgid "Feedback"
-msgstr "Retour"
-
 #. STRINGS.ONIACCESS.HANDLERS.GAME_OPTIONS
 msgctxt "STRINGS.ONIACCESS.HANDLERS.GAME_OPTIONS"
 msgid "Game options"
 msgstr "Options de jeu"
-
-#. STRINGS.ONIACCESS.HANDLERS.GRAPHICS_OPTIONS
-msgctxt "STRINGS.ONIACCESS.HANDLERS.GRAPHICS_OPTIONS"
-msgid "Graphics options"
-msgstr "Options graphiques"
 
 #. STRINGS.ONIACCESS.HANDLERS.HELP
 msgctxt "STRINGS.ONIACCESS.HANDLERS.HELP"
@@ -3394,20 +3554,10 @@ msgctxt "STRINGS.ONIACCESS.HANDLERS.OUTFIT_DESIGNER"
 msgid "Outfit designer"
 msgstr "Créateur de tenues"
 
-#. STRINGS.ONIACCESS.HANDLERS.PAUSE_MENU
-msgctxt "STRINGS.ONIACCESS.HANDLERS.PAUSE_MENU"
-msgid "Pause menu"
-msgstr "Menu pause"
-
 #. STRINGS.ONIACCESS.HANDLERS.PRINTERCEPTOR
 msgctxt "STRINGS.ONIACCESS.HANDLERS.PRINTERCEPTOR"
 msgid "Choose blueprint"
 msgstr "Choisir un plan"
-
-#. STRINGS.ONIACCESS.HANDLERS.PRINTING_POD
-msgctxt "STRINGS.ONIACCESS.HANDLERS.PRINTING_POD"
-msgid "Printing pod"
-msgstr "Printing Pod"
 
 #. STRINGS.ONIACCESS.HANDLERS.SAVE_LOAD
 msgctxt "STRINGS.ONIACCESS.HANDLERS.SAVE_LOAD"
@@ -3489,11 +3639,6 @@ msgctxt "STRINGS.ONIACCESS.HELP.COPY_SETTINGS"
 msgid "Copy settings"
 msgstr "Copier les paramètres"
 
-#. STRINGS.ONIACCESS.HELP.CYCLE_COORD_MODE
-msgctxt "STRINGS.ONIACCESS.HELP.CYCLE_COORD_MODE"
-msgid "Cycle coordinate display"
-msgstr "Changer l'affichage des coordonnées"
-
 #. STRINGS.ONIACCESS.HELP.CYCLE_GAME_SPEED
 msgctxt "STRINGS.ONIACCESS.HELP.CYCLE_GAME_SPEED"
 msgid "Cycle game speed"
@@ -3529,15 +3674,20 @@ msgctxt "STRINGS.ONIACCESS.HELP.MAC_OPTION"
 msgid "Option"
 msgstr "Option"
 
+#. STRINGS.ONIACCESS.HELP.MENU_LEFT
+msgctxt "STRINGS.ONIACCESS.HELP.MENU_LEFT"
+msgid "Previous column, leave group, or decrease value"
+msgstr "Colonne précédente, quitter le groupe ou diminuer la valeur"
+
+#. STRINGS.ONIACCESS.HELP.MENU_RIGHT
+msgctxt "STRINGS.ONIACCESS.HELP.MENU_RIGHT"
+msgid "Next column, open group, or increase value"
+msgstr "Colonne suivante, ouvrir le groupe ou augmenter la valeur"
+
 #. STRINGS.ONIACCESS.HELP.MOVE_CURSOR
 msgctxt "STRINGS.ONIACCESS.HELP.MOVE_CURSOR"
 msgid "Move tile cursor"
 msgstr "Déplacer le curseur de case"
-
-#. STRINGS.ONIACCESS.HELP.NAVIGATE
-msgctxt "STRINGS.ONIACCESS.HELP.NAVIGATE"
-msgid "Step through help entries"
-msgstr "Parcourir les entrées d'aide"
 
 #. STRINGS.ONIACCESS.HELP.NAVIGATE_ITEMS
 msgctxt "STRINGS.ONIACCESS.HELP.NAVIGATE_ITEMS"
@@ -3553,16 +3703,6 @@ msgstr "Rien à consulter"
 msgctxt "STRINGS.ONIACCESS.HELP.OPEN_CONFIG"
 msgid "Open settings"
 msgstr "Ouvrir les paramètres"
-
-#. STRINGS.ONIACCESS.HELP.OPEN_FILTER
-msgctxt "STRINGS.ONIACCESS.HELP.OPEN_FILTER"
-msgid "Open filter"
-msgstr "Ouvrir le filtre"
-
-#. STRINGS.ONIACCESS.HELP.OPEN_GROUP
-msgctxt "STRINGS.ONIACCESS.HELP.OPEN_GROUP"
-msgid "Open group"
-msgstr "Ouvrir le groupe"
 
 #. STRINGS.ONIACCESS.HELP.READ_COORDS
 msgctxt "STRINGS.ONIACCESS.HELP.READ_COORDS"
@@ -3594,16 +3734,6 @@ msgctxt "STRINGS.ONIACCESS.HELP.SELECT_ITEM"
 msgid "Activate selected item"
 msgstr "Activer l'élément sélectionné"
 
-#. STRINGS.ONIACCESS.HELP.SWITCH_DUPE_SLOT
-msgctxt "STRINGS.ONIACCESS.HELP.SWITCH_DUPE_SLOT"
-msgid "Switch duplicant slot"
-msgstr "Changer l'emplacement du Duplicant"
-
-#. STRINGS.ONIACCESS.HELP.SWITCH_OPTION
-msgctxt "STRINGS.ONIACCESS.HELP.SWITCH_OPTION"
-msgid "Switch option"
-msgstr "Changer l'option"
-
 #. STRINGS.ONIACCESS.HELP.SWITCH_PANEL
 msgctxt "STRINGS.ONIACCESS.HELP.SWITCH_PANEL"
 msgid "Switch panel"
@@ -3614,16 +3744,6 @@ msgctxt "STRINGS.ONIACCESS.HELP.SWITCH_SECTION"
 msgid "Switch section"
 msgstr "Changer de section"
 
-#. STRINGS.ONIACCESS.HELP.TOGGLE_OPTION
-msgctxt "STRINGS.ONIACCESS.HELP.TOGGLE_OPTION"
-msgid "Toggle option"
-msgstr "Basculer l'option"
-
-#. STRINGS.ONIACCESS.HELP.TOOLS_HELP.APPLY_AND_EXIT
-msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.APPLY_AND_EXIT"
-msgid "Apply settings and exit"
-msgstr "Appliquer les paramètres et quitter"
-
 #. STRINGS.ONIACCESS.HELP.TOOLS_HELP.APPLY_SETTINGS
 msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.APPLY_SETTINGS"
 msgid "Apply settings"
@@ -3633,11 +3753,6 @@ msgstr "Appliquer les paramètres"
 msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.CANCEL_ALL"
 msgid "Cancel all on map"
 msgstr "Tout annuler sur la carte"
-
-#. STRINGS.ONIACCESS.HELP.TOOLS_HELP.CANCEL_TOOL
-msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.CANCEL_TOOL"
-msgid "Cancel tool"
-msgstr "Annuler l'outil"
 
 #. STRINGS.ONIACCESS.HELP.TOOLS_HELP.CLEAR_CELL
 msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.CLEAR_CELL"
@@ -3659,35 +3774,15 @@ msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.OPEN_FILTER"
 msgid "Change filter"
 msgstr "Changer le filtre"
 
-#. STRINGS.ONIACCESS.HELP.TOOLS_HELP.SELECT_CELL
-msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.SELECT_CELL"
-msgid "Select cell"
-msgstr "Sélectionner la cellule"
-
 #. STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_CORNER
 msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_CORNER"
 msgid "Set rectangle corner"
 msgstr "Définir le coin du rectangle"
 
-#. STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY
-msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_PRIORITY"
-msgid "Set priority"
-msgstr "Définir la priorité"
-
 #. STRINGS.ONIACCESS.HELP.TOOLS_HELP.TOGGLE_MODE
 msgctxt "STRINGS.ONIACCESS.HELP.TOOLS_HELP.TOGGLE_MODE"
 msgid "Toggle selection mode"
 msgstr "Basculer le mode de sélection"
-
-#. STRINGS.ONIACCESS.HELP.TREE_LEFT_RIGHT
-msgctxt "STRINGS.ONIACCESS.HELP.TREE_LEFT_RIGHT"
-msgid "Cycle siblings"
-msgstr "Parcourir les éléments adjacents"
-
-#. STRINGS.ONIACCESS.HELP.TREE_UP_DOWN
-msgctxt "STRINGS.ONIACCESS.HELP.TREE_UP_DOWN"
-msgid "Navigate to prerequisite or dependent"
-msgstr "Naviguer vers le prérequis ou le dépendant"
 
 #. STRINGS.ONIACCESS.HELP.TYPE_SEARCH
 msgctxt "STRINGS.ONIACCESS.HELP.TYPE_SEARCH"
@@ -3759,50 +3854,10 @@ msgctxt "STRINGS.ONIACCESS.INFO.SLOT"
 msgid "Slot {0}"
 msgstr "Emplacement {0}"
 
-#. STRINGS.ONIACCESS.INFO.STORY_TRAITS
-msgctxt "STRINGS.ONIACCESS.INFO.STORY_TRAITS"
-msgid "Story traits"
-msgstr "Traits d'histoire"
-
-#. STRINGS.ONIACCESS.INFO.TRAIT
-msgctxt "STRINGS.ONIACCESS.INFO.TRAIT"
-msgid "Trait"
-msgstr "Trait"
-
-#. STRINGS.ONIACCESS.INVENTORY.ALREADY_OWNED
-msgctxt "STRINGS.ONIACCESS.INVENTORY.ALREADY_OWNED"
-msgid "already owned"
-msgstr "déjà possédé"
-
-#. STRINGS.ONIACCESS.INVENTORY.BUY
-msgctxt "STRINGS.ONIACCESS.INVENTORY.BUY"
-msgid "Buy for {0} filaments"
-msgstr "Acheter pour {0} filaments"
-
-#. STRINGS.ONIACCESS.INVENTORY.CONFIRM_BUY
-msgctxt "STRINGS.ONIACCESS.INVENTORY.CONFIRM_BUY"
-msgid "Buy {0} for {1} filaments?"
-msgstr "Acheter {0} pour {1} filaments ?"
-
-#. STRINGS.ONIACCESS.INVENTORY.CONFIRM_SELL
-msgctxt "STRINGS.ONIACCESS.INVENTORY.CONFIRM_SELL"
-msgid "Sell {0} for {1} filaments?"
-msgstr "Vendre {0} pour {1} filaments ?"
-
-#. STRINGS.ONIACCESS.INVENTORY.DETAIL_TAB
-msgctxt "STRINGS.ONIACCESS.INVENTORY.DETAIL_TAB"
-msgid "Details"
-msgstr "Détails"
-
 #. STRINGS.ONIACCESS.INVENTORY.DLC_FILTER
 msgctxt "STRINGS.ONIACCESS.INVENTORY.DLC_FILTER"
 msgid "Collection: {0}"
 msgstr "Collection : {0}"
-
-#. STRINGS.ONIACCESS.INVENTORY.FACADE_FOR
-msgctxt "STRINGS.ONIACCESS.INVENTORY.FACADE_FOR"
-msgid "Blueprint for {0}"
-msgstr "Plan pour {0}"
 
 #. STRINGS.ONIACCESS.INVENTORY.FILAMENTS
 msgctxt "STRINGS.ONIACCESS.INVENTORY.FILAMENTS"
@@ -3829,21 +3884,6 @@ msgctxt "STRINGS.ONIACCESS.INVENTORY.FILTER_OWNERSHIP_OWNED"
 msgid "owned only"
 msgstr "possédés uniquement"
 
-#. STRINGS.ONIACCESS.INVENTORY.GALLERY_TAB
-msgctxt "STRINGS.ONIACCESS.INVENTORY.GALLERY_TAB"
-msgid "Gallery"
-msgstr "Galerie"
-
-#. STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE
-msgctxt "STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE"
-msgid "not for sale"
-msgstr "pas à vendre"
-
-#. STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE_YET
-msgctxt "STRINGS.ONIACCESS.INVENTORY.NOT_FOR_SALE_YET"
-msgid "not yet available"
-msgstr "pas encore disponible"
-
 #. STRINGS.ONIACCESS.INVENTORY.OWNED
 msgctxt "STRINGS.ONIACCESS.INVENTORY.OWNED"
 msgid "owned {0}"
@@ -3853,36 +3893,6 @@ msgstr "possédés {0}"
 msgctxt "STRINGS.ONIACCESS.INVENTORY.OWNERSHIP_FILTER"
 msgid "Ownership: {0}"
 msgstr "Possession : {0}"
-
-#. STRINGS.ONIACCESS.INVENTORY.SELL
-msgctxt "STRINGS.ONIACCESS.INVENTORY.SELL"
-msgid "Sell for {0} filaments"
-msgstr "Vendre pour {0} filaments"
-
-#. STRINGS.ONIACCESS.INVENTORY.SELL_NONE
-msgctxt "STRINGS.ONIACCESS.INVENTORY.SELL_NONE"
-msgid "Sell, none owned"
-msgstr "Vendre, aucun possédé"
-
-#. STRINGS.ONIACCESS.INVENTORY.TOO_EXPENSIVE
-msgctxt "STRINGS.ONIACCESS.INVENTORY.TOO_EXPENSIVE"
-msgid "too expensive, {0} filaments"
-msgstr "trop cher, {0} filaments"
-
-#. STRINGS.ONIACCESS.INVENTORY.TRANSACTION_FAILED
-msgctxt "STRINGS.ONIACCESS.INVENTORY.TRANSACTION_FAILED"
-msgid "Transaction failed"
-msgstr "Transaction échouée"
-
-#. STRINGS.ONIACCESS.INVENTORY.TRANSACTION_LOADING
-msgctxt "STRINGS.ONIACCESS.INVENTORY.TRANSACTION_LOADING"
-msgid "Processing"
-msgstr "Traitement en cours"
-
-#. STRINGS.ONIACCESS.INVENTORY.TRANSACTION_SUCCESS
-msgctxt "STRINGS.ONIACCESS.INVENTORY.TRANSACTION_SUCCESS"
-msgid "Transaction complete"
-msgstr "Transaction terminée"
 
 #. STRINGS.ONIACCESS.INVENTORY.UNOWNED
 msgctxt "STRINGS.ONIACCESS.INVENTORY.UNOWNED"
@@ -3909,6 +3919,101 @@ msgctxt "STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND"
 msgid "Unbound"
 msgstr "Non assigné"
 
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.ARMED_TOOL
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.ARMED_TOOL"
+msgid "Copy settings and move to"
+msgstr "Copier les paramètres et déplacer vers"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.BUILD
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.BUILD"
+msgid "Building placement"
+msgstr "Placement de bâtiments"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.EVERYWHERE
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.EVERYWHERE"
+msgid "Everywhere"
+msgstr "Partout"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.KNOWLEDGE_TREE
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.KNOWLEDGE_TREE"
+msgid "Research and skill trees"
+msgstr "Arbres de recherche et de compétences"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.MANAGEMENT_TABLES
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.MANAGEMENT_TABLES"
+msgid "Management tables"
+msgstr "Tables de gestion"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.MENUS
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.MENUS"
+msgid "Menus"
+msgstr "Menus"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.RECIPE_QUEUE
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.RECIPE_QUEUE"
+msgid "Recipe queue"
+msgstr "File de recettes"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.SANDBOX
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.SANDBOX"
+msgid "Sandbox tools"
+msgstr "Outils bac à sable"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.TEXT_EDIT
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.TEXT_EDIT"
+msgid "Text editing"
+msgstr "Édition de texte"
+
+#. STRINGS.ONIACCESS.KEY_CATEGORIES.TOOLS
+msgctxt "STRINGS.ONIACCESS.KEY_CATEGORIES.TOOLS"
+msgid "Tools"
+msgstr "Outils"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.DELETE
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.DELETE"
+msgid "Delete"
+msgstr "Supprimer"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.DOWN
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.DOWN"
+msgid "Down"
+msgstr "Flèche bas"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.END
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.END"
+msgid "End"
+msgstr "Fin"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.HOME
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.HOME"
+msgid "Home"
+msgstr "Origine"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.LEFT
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.LEFT"
+msgid "Left"
+msgstr "Flèche gauche"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.PAGE_DOWN
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.PAGE_DOWN"
+msgid "Page Down"
+msgstr "Page suivante"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.PAGE_UP
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.PAGE_UP"
+msgid "Page Up"
+msgstr "Page précédente"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.RIGHT
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.RIGHT"
+msgid "Right"
+msgstr "Flèche droite"
+
+#. STRINGS.ONIACCESS.KEY_NAMES.UP
+msgctxt "STRINGS.ONIACCESS.KEY_NAMES.UP"
+msgid "Up"
+msgstr "Flèche haut"
+
 #. STRINGS.ONIACCESS.MINNOW.NEXT_SITE
 msgctxt "STRINGS.ONIACCESS.MINNOW.NEXT_SITE"
 msgid "{0} revealed, {1}"
@@ -3923,6 +4028,51 @@ msgstr "{0} {1}"
 msgctxt "STRINGS.ONIACCESS.MINNOW.REWARDS"
 msgid "Rewards gained: {0}"
 msgstr "Récompenses obtenues : {0}"
+
+#. STRINGS.ONIACCESS.MOD_MENU.ADD_KEY
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.ADD_KEY"
+msgid "Add key"
+msgstr "Ajouter une touche"
+
+#. STRINGS.ONIACCESS.MOD_MENU.CHANGE_KEY
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.CHANGE_KEY"
+msgid "Change key"
+msgstr "Changer la touche"
+
+#. STRINGS.ONIACCESS.MOD_MENU.HELP_LINE
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.HELP_LINE"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
+
+#. STRINGS.ONIACCESS.MOD_MENU.KEY_GIVEN_WAY
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.KEY_GIVEN_WAY"
+msgid "{0} kept for {1}, removed from {2}"
+msgstr "{0} conservé pour {1}, retiré de {2}"
+
+#. STRINGS.ONIACCESS.MOD_MENU.KEY_TYPES_SEARCH
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.KEY_TYPES_SEARCH"
+msgid "{0} types a search in menus"
+msgstr "{0} saisit une recherche dans les menus"
+
+#. STRINGS.ONIACCESS.MOD_MENU.LAST_KEY
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.LAST_KEY"
+msgid "{0} is the only key for {1}"
+msgstr "{0} est la seule touche pour {1}"
+
+#. STRINGS.ONIACCESS.MOD_MENU.LETTERS
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.LETTERS"
+msgid "Letters"
+msgstr "Lettres"
+
+#. STRINGS.ONIACCESS.MOD_MENU.OPEN_HELP
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.OPEN_HELP"
+msgid "Open or close help"
+msgstr "Ouvrir ou fermer l'aide"
+
+#. STRINGS.ONIACCESS.MOD_MENU.REMOVE_KEYS
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.REMOVE_KEYS"
+msgid "Remove keys"
+msgstr "Retirer les touches"
 
 #. STRINGS.ONIACCESS.MODULE_SCREEN.FACADE
 msgctxt "STRINGS.ONIACCESS.MODULE_SCREEN.FACADE"
@@ -4004,6 +4154,11 @@ msgctxt "STRINGS.ONIACCESS.NOTIFICATIONS.PLAY_VIDEO"
 msgid "play video"
 msgstr "lire la vidéo"
 
+#. STRINGS.ONIACCESS.OTHER_SIDESCREENS.CLEAR_ARTWORK
+msgctxt "STRINGS.ONIACCESS.OTHER_SIDESCREENS.CLEAR_ARTWORK"
+msgid "Clear"
+msgstr "Effacer"
+
 #. STRINGS.ONIACCESS.OUTFIT_DESIGNER.SELECTED
 msgctxt "STRINGS.ONIACCESS.OUTFIT_DESIGNER.SELECTED"
 msgid "selected"
@@ -4038,11 +4193,6 @@ msgstr "Actualités"
 msgctxt "STRINGS.ONIACCESS.PANELS.NO_NEWS"
 msgid "No news available"
 msgstr "Aucune actualité disponible"
-
-#. STRINGS.ONIACCESS.PANELS.PLANETOIDS
-msgctxt "STRINGS.ONIACCESS.PANELS.PLANETOIDS"
-msgid "Planetoids"
-msgstr "Planétoïdes"
 
 #. STRINGS.ONIACCESS.PANELS.RENAME
 msgctxt "STRINGS.ONIACCESS.PANELS.RENAME"
@@ -4079,6 +4229,16 @@ msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.ACTIVE_COLORS"
 msgid "active colors"
 msgstr "couleurs actives"
 
+#. STRINGS.ONIACCESS.PIXEL_PACK.COPY_ACTIVE_TO_STANDBY
+msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.COPY_ACTIVE_TO_STANDBY"
+msgid "Copy active colors to standby"
+msgstr "Copier les couleurs actives vers la veille"
+
+#. STRINGS.ONIACCESS.PIXEL_PACK.COPY_STANDBY_TO_ACTIVE
+msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.COPY_STANDBY_TO_ACTIVE"
+msgid "Copy standby colors to active"
+msgstr "Copier les couleurs en veille vers les actives"
+
 #. STRINGS.ONIACCESS.PIXEL_PACK.IN_USE
 msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.IN_USE"
 msgid "in use"
@@ -4094,6 +4254,11 @@ msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.PALETTE_COUNT"
 msgid "{0} colors"
 msgstr "{0} couleurs"
 
+#. STRINGS.ONIACCESS.PIXEL_PACK.PALETTE_COUNT_ONE
+msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.PALETTE_COUNT_ONE"
+msgid "1 color"
+msgstr "1 couleur"
+
 #. STRINGS.ONIACCESS.PIXEL_PACK.PIXEL_SLOT
 msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.PIXEL_SLOT"
 msgid "pixel {0}"
@@ -4108,6 +4273,11 @@ msgstr "veille"
 msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.STANDBY_COLORS"
 msgid "standby colors"
 msgstr "couleurs en veille"
+
+#. STRINGS.ONIACCESS.PIXEL_PACK.SWAP_COLORS
+msgctxt "STRINGS.ONIACCESS.PIXEL_PACK.SWAP_COLORS"
+msgid "Swap active and standby colors"
+msgstr "Échanger les couleurs actives et en veille"
 
 #. STRINGS.ONIACCESS.PRINTERCEPTOR.CATALOG_TAB
 msgctxt "STRINGS.ONIACCESS.PRINTERCEPTOR.CATALOG_TAB"
@@ -4209,6 +4379,11 @@ msgctxt "STRINGS.ONIACCESS.PRIORITY_SCREEN.TOOLBAR"
 msgid "Toolbar"
 msgstr "Barre d'outils"
 
+#. STRINGS.ONIACCESS.RECEPTACLE.AMOUNT_AVAILABLE
+msgctxt "STRINGS.ONIACCESS.RECEPTACLE.AMOUNT_AVAILABLE"
+msgid "{0} available"
+msgstr "{0} disponible"
+
 #. STRINGS.ONIACCESS.RECEPTACLE.EXTENT_BLOCKED
 msgctxt "STRINGS.ONIACCESS.RECEPTACLE.EXTENT_BLOCKED"
 msgid "extends {0}, blocked"
@@ -4224,10 +4399,20 @@ msgctxt "STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT"
 msgid "{0} items"
 msgstr "{0} éléments"
 
+#. STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE
+msgctxt "STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE"
+msgid "1 item"
+msgstr "1 élément"
+
 #. STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS
 msgctxt "STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS"
 msgid "{0} other options"
 msgstr "{0} autres options"
+
+#. STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS_ONE
+msgctxt "STRINGS.ONIACCESS.RECIPE.OTHER_OPTIONS_ONE"
+msgid "1 other option"
+msgstr "1 autre option"
 
 #. STRINGS.ONIACCESS.RECIPE.QUEUE_COUNT
 msgctxt "STRINGS.ONIACCESS.RECIPE.QUEUE_COUNT"
@@ -4314,15 +4499,15 @@ msgctxt "STRINGS.ONIACCESS.RESEARCH.BUCKET_LOCKED"
 msgid "Locked"
 msgstr "Verrouillé"
 
-#. STRINGS.ONIACCESS.RESEARCH.CANCEL_HELP
-msgctxt "STRINGS.ONIACCESS.RESEARCH.CANCEL_HELP"
-msgid "Cancel selected research"
-msgstr "Annuler la recherche sélectionnée"
-
 #. STRINGS.ONIACCESS.RESEARCH.CANCELED
 msgctxt "STRINGS.ONIACCESS.RESEARCH.CANCELED"
 msgid "{0} canceled"
 msgstr "{0} annulé"
+
+#. STRINGS.ONIACCESS.RESEARCH.CANCELED_QUEUE_CLEARED
+msgctxt "STRINGS.ONIACCESS.RESEARCH.CANCELED_QUEUE_CLEARED"
+msgid "{0} canceled, queue cleared"
+msgstr "{0} annulé, file vidée"
 
 #. STRINGS.ONIACCESS.RESEARCH.COMPLETED
 msgctxt "STRINGS.ONIACCESS.RESEARCH.COMPLETED"
@@ -4339,10 +4524,25 @@ msgctxt "STRINGS.ONIACCESS.RESEARCH.HANDLER_NAME"
 msgid "Research"
 msgstr "Recherche"
 
-#. STRINGS.ONIACCESS.RESEARCH.JUMP_TO_TREE_HELP
-msgctxt "STRINGS.ONIACCESS.RESEARCH.JUMP_TO_TREE_HELP"
-msgid "Jump to tech in tree view"
-msgstr "Aller à la technologie dans l'arbre"
+#. STRINGS.ONIACCESS.RESEARCH.HELP_LEADS_TO
+msgctxt "STRINGS.ONIACCESS.RESEARCH.HELP_LEADS_TO"
+msgid "Go to what this leads to"
+msgstr "Aller à ce que cela débloque"
+
+#. STRINGS.ONIACCESS.RESEARCH.HELP_PREREQUISITES
+msgctxt "STRINGS.ONIACCESS.RESEARCH.HELP_PREREQUISITES"
+msgid "Go to a prerequisite"
+msgstr "Aller à un prérequis"
+
+#. STRINGS.ONIACCESS.RESEARCH.LEADS_TO
+msgctxt "STRINGS.ONIACCESS.RESEARCH.LEADS_TO"
+msgid "Leads to"
+msgstr "Mène à"
+
+#. STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT
+msgctxt "STRINGS.ONIACCESS.RESEARCH.LEADS_TO_FMT"
+msgid "leads to {0}"
+msgstr "mène à {0}"
 
 #. STRINGS.ONIACCESS.RESEARCH.LOCKED
 msgctxt "STRINGS.ONIACCESS.RESEARCH.LOCKED"
@@ -4359,25 +4559,25 @@ msgctxt "STRINGS.ONIACCESS.RESEARCH.NO_BANKED_POINTS"
 msgid "no banked research points"
 msgstr "aucun point de recherche accumulé"
 
+#. STRINGS.ONIACCESS.RESEARCH.POINTS_ENTRY
+msgctxt "STRINGS.ONIACCESS.RESEARCH.POINTS_ENTRY"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
 #. STRINGS.ONIACCESS.RESEARCH.PREREQ_COMPLETED
 msgctxt "STRINGS.ONIACCESS.RESEARCH.PREREQ_COMPLETED"
 msgid "{0} completed"
 msgstr "{0} terminé"
 
+#. STRINGS.ONIACCESS.RESEARCH.PREREQUISITES
+msgctxt "STRINGS.ONIACCESS.RESEARCH.PREREQUISITES"
+msgid "Prerequisites"
+msgstr "Prérequis"
+
 #. STRINGS.ONIACCESS.RESEARCH.PROGRESS_ENTRY
 msgctxt "STRINGS.ONIACCESS.RESEARCH.PROGRESS_ENTRY"
 msgid "{0} of {1} {2}"
 msgstr "{0} sur {1} {2}"
-
-#. STRINGS.ONIACCESS.RESEARCH.QUEUE_CANCEL_HELP
-msgctxt "STRINGS.ONIACCESS.RESEARCH.QUEUE_CANCEL_HELP"
-msgid "Select or cancel research"
-msgstr "Sélectionner ou annuler la recherche"
-
-#. STRINGS.ONIACCESS.RESEARCH.QUEUE_CLEARED
-msgctxt "STRINGS.ONIACCESS.RESEARCH.QUEUE_CLEARED"
-msgid "queue cleared"
-msgstr "file vidée"
 
 #. STRINGS.ONIACCESS.RESEARCH.QUEUE_EMPTY
 msgctxt "STRINGS.ONIACCESS.RESEARCH.QUEUE_EMPTY"
@@ -4399,6 +4599,11 @@ msgctxt "STRINGS.ONIACCESS.RESEARCH.ROOT_NODE"
 msgid "no prerequisites"
 msgstr "aucun prérequis"
 
+#. STRINGS.ONIACCESS.RESEARCH.TIER_FMT
+msgctxt "STRINGS.ONIACCESS.RESEARCH.TIER_FMT"
+msgid "Tier {0}"
+msgstr "Niveau {0}"
+
 #. STRINGS.ONIACCESS.RESEARCH.TREE_TAB
 msgctxt "STRINGS.ONIACCESS.RESEARCH.TREE_TAB"
 msgid "Tree"
@@ -4414,10 +4619,10 @@ msgctxt "STRINGS.ONIACCESS.RESOURCES.ALL_UNPINNED"
 msgid "all unpinned"
 msgstr "tout désépinglé"
 
-#. STRINGS.ONIACCESS.RESOURCES.AVAILABLE
-msgctxt "STRINGS.ONIACCESS.RESOURCES.AVAILABLE"
-msgid "available"
-msgstr "disponible"
+#. STRINGS.ONIACCESS.RESOURCES.AVAILABLE_AMOUNT
+msgctxt "STRINGS.ONIACCESS.RESOURCES.AVAILABLE_AMOUNT"
+msgid "{0} available"
+msgstr "{0} disponible"
 
 #. STRINGS.ONIACCESS.RESOURCES.BROWSER_TITLE
 msgctxt "STRINGS.ONIACCESS.RESOURCES.BROWSER_TITLE"
@@ -4438,11 +4643,6 @@ msgstr "en baisse"
 msgctxt "STRINGS.ONIACCESS.RESOURCES.HELP_CLEAR_PINS"
 msgid "Unpin all resources"
 msgstr "Désépingler toutes les ressources"
-
-#. STRINGS.ONIACCESS.RESOURCES.HELP_JUMP
-msgctxt "STRINGS.ONIACCESS.RESOURCES.HELP_JUMP"
-msgid "Jump to instance location"
-msgstr "Aller à l'emplacement"
 
 #. STRINGS.ONIACCESS.RESOURCES.HELP_OPEN
 msgctxt "STRINGS.ONIACCESS.RESOURCES.HELP_OPEN"
@@ -4479,20 +4679,20 @@ msgctxt "STRINGS.ONIACCESS.RESOURCES.NO_PINNED"
 msgid "no pinned resources"
 msgstr "aucune ressource épinglée"
 
-#. STRINGS.ONIACCESS.RESOURCES.OVERDRAWN
-msgctxt "STRINGS.ONIACCESS.RESOURCES.OVERDRAWN"
-msgid "overdrawn"
-msgstr "surconsommé"
+#. STRINGS.ONIACCESS.RESOURCES.OVERDRAWN_AMOUNT
+msgctxt "STRINGS.ONIACCESS.RESOURCES.OVERDRAWN_AMOUNT"
+msgid "{0} overdrawn"
+msgstr "{0} surconsommé"
 
 #. STRINGS.ONIACCESS.RESOURCES.PINNED
 msgctxt "STRINGS.ONIACCESS.RESOURCES.PINNED"
 msgid "pinned"
 msgstr "épinglé"
 
-#. STRINGS.ONIACCESS.RESOURCES.RESERVED
-msgctxt "STRINGS.ONIACCESS.RESOURCES.RESERVED"
-msgid "reserved"
-msgstr "réservé"
+#. STRINGS.ONIACCESS.RESOURCES.RESERVED_AMOUNT
+msgctxt "STRINGS.ONIACCESS.RESOURCES.RESERVED_AMOUNT"
+msgid "{0} reserved"
+msgstr "{0} réservé"
 
 #. STRINGS.ONIACCESS.RESOURCES.RISING
 msgctxt "STRINGS.ONIACCESS.RESOURCES.RISING"
@@ -4564,6 +4764,16 @@ msgctxt "STRINGS.ONIACCESS.SANDBOX.HELP.SET_CORNER"
 msgid "Set rectangle corner or place"
 msgstr "Définir le coin du rectangle ou placer"
 
+#. STRINGS.ONIACCESS.SANDBOX.NO_SAMPLE
+msgctxt "STRINGS.ONIACCESS.SANDBOX.NO_SAMPLE"
+msgid "no sampling"
+msgstr "aucun échantillonnage"
+
+#. STRINGS.ONIACCESS.SANDBOX.NOTHING_TO_SAMPLE
+msgctxt "STRINGS.ONIACCESS.SANDBOX.NOTHING_TO_SAMPLE"
+msgid "nothing to sample"
+msgstr "rien à échantillonner"
+
 #. STRINGS.ONIACCESS.SANDBOX.PARAM_MENU
 msgctxt "STRINGS.ONIACCESS.SANDBOX.PARAM_MENU"
 msgid "sandbox parameters"
@@ -4573,6 +4783,16 @@ msgstr "paramètres du bac à sable"
 msgctxt "STRINGS.ONIACCESS.SANDBOX.SAMPLE"
 msgid "sampled"
 msgstr "échantillonné"
+
+#. STRINGS.ONIACCESS.SANDBOX.SAMPLE_ENTITY
+msgctxt "STRINGS.ONIACCESS.SANDBOX.SAMPLE_ENTITY"
+msgid "sampled {0}"
+msgstr "{0} échantillonné"
+
+#. STRINGS.ONIACCESS.SANDBOX.SLIDER_VALUE
+msgctxt "STRINGS.ONIACCESS.SANDBOX.SLIDER_VALUE"
+msgid "{0} {1}"
+msgstr "{0} {1}"
 
 #. STRINGS.ONIACCESS.SANDBOX.TOOL_FALLBACK
 msgctxt "STRINGS.ONIACCESS.SANDBOX.TOOL_FALLBACK"
@@ -4689,11 +4909,6 @@ msgctxt "STRINGS.ONIACCESS.SCANNER.CATEGORIES.NETWORKS"
 msgid "Networks"
 msgstr "Réseaux"
 
-#. STRINGS.ONIACCESS.SCANNER.CATEGORIES.SEARCH
-msgctxt "STRINGS.ONIACCESS.SCANNER.CATEGORIES.SEARCH"
-msgid "Search"
-msgstr "Recherche"
-
 #. STRINGS.ONIACCESS.SCANNER.CATEGORIES.SOLIDS
 msgctxt "STRINGS.ONIACCESS.SCANNER.CATEGORIES.SOLIDS"
 msgid "Solids"
@@ -4799,11 +5014,6 @@ msgctxt "STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM"
 msgid "Distance to current item"
 msgstr "Distance à l'élément actuel"
 
-#. STRINGS.ONIACCESS.SCANNER.HELP.REFRESH
-msgctxt "STRINGS.ONIACCESS.SCANNER.HELP.REFRESH"
-msgid "Refresh scanner"
-msgstr "Actualiser le scanner"
-
 #. STRINGS.ONIACCESS.SCANNER.HELP.SEARCH
 msgctxt "STRINGS.ONIACCESS.SCANNER.HELP.SEARCH"
 msgid "Search scanner"
@@ -4893,11 +5103,6 @@ msgstr "{0} {1}"
 msgctxt "STRINGS.ONIACCESS.SCANNER.ORIENT"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
-
-#. STRINGS.ONIACCESS.SCANNER.REFRESHED
-msgctxt "STRINGS.ONIACCESS.SCANNER.REFRESHED"
-msgid "scanned"
-msgstr "scanné"
 
 #. STRINGS.ONIACCESS.SCANNER.SCAN_FAILED
 msgctxt "STRINGS.ONIACCESS.SCANNER.SCAN_FAILED"
@@ -5239,25 +5444,15 @@ msgctxt "STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME"
 msgid "Schedule"
 msgstr "Planning"
 
-#. STRINGS.ONIACCESS.SCHEDULE.HELP_CHANGE_SCHEDULE
-msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_CHANGE_SCHEDULE"
-msgid "Change schedule assignment"
-msgstr "Changer l'affectation du planning"
-
 #. STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK
 msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK"
 msgid "Jump to first or last block"
 msgstr "Aller au premier ou au dernier bloc"
 
-#. STRINGS.ONIACCESS.SCHEDULE.HELP_NAVIGATE_BLOCKS
-msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_NAVIGATE_BLOCKS"
-msgid "Navigate blocks"
-msgstr "Parcourir les blocs"
-
-#. STRINGS.ONIACCESS.SCHEDULE.HELP_OPTIONS
-msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_OPTIONS"
-msgid "Open schedule options"
-msgstr "Ouvrir les options du planning"
+#. STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW
+msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW"
+msgid "Move timetable row up or down"
+msgstr "Déplacer la ligne de l'emploi du temps vers le haut ou le bas"
 
 #. STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT
 msgctxt "STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT"
@@ -5349,11 +5544,6 @@ msgctxt "STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_DELETED"
 msgid "Schedule deleted"
 msgstr "Planning supprimé"
 
-#. STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_ROW
-msgctxt "STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_ROW"
-msgid "{0}, row {1}"
-msgstr "{0}, ligne {1}"
-
 #. STRINGS.ONIACCESS.SCHEDULE.SCHEDULES_TAB
 msgctxt "STRINGS.ONIACCESS.SCHEDULE.SCHEDULES_TAB"
 msgid "Schedules"
@@ -5379,10 +5569,35 @@ msgctxt "STRINGS.ONIACCESS.SEARCH.NO_MATCH"
 msgid "No match for {0}"
 msgstr "Aucun résultat pour {0}"
 
+#. STRINGS.ONIACCESS.SETTINGS.FILE_OTHER_VERSION
+msgctxt "STRINGS.ONIACCESS.SETTINGS.FILE_OTHER_VERSION"
+msgid "Settings file from another version. Settings reset to defaults. Old file kept as {0}"
+msgstr "Fichier de paramètres d'une autre version. Paramètres réinitialisés par défaut. Ancien fichier conservé sous {0}"
+
+#. STRINGS.ONIACCESS.SETTINGS.FILE_UNREADABLE
+msgctxt "STRINGS.ONIACCESS.SETTINGS.FILE_UNREADABLE"
+msgid "Settings file unreadable. Settings reset to defaults. Old file kept as {0}"
+msgstr "Fichier de paramètres illisible. Paramètres réinitialisés par défaut. Ancien fichier conservé sous {0}"
+
+#. STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT
+msgctxt "STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT"
+msgid "inherit default"
+msgstr "hériter du défaut"
+
 #. STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO
 msgctxt "STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO"
 msgid "Copilot: Robo-Pilot"
 msgstr "Copilote : Robo-Pilote"
+
+#. STRINGS.ONIACCESS.SIDESCREENS.COUNTER_COUNT
+msgctxt "STRINGS.ONIACCESS.SIDESCREENS.COUNTER_COUNT"
+msgid "{0}{1}"
+msgstr "{0}{1}"
+
+#. STRINGS.ONIACCESS.SIDESCREENS.HARVEST_STORED
+msgctxt "STRINGS.ONIACCESS.SIDESCREENS.HARVEST_STORED"
+msgid "{0}: {1}"
+msgstr "{0} : {1}"
 
 #. STRINGS.ONIACCESS.SIDESCREENS.SELECT_SPICE
 msgctxt "STRINGS.ONIACCESS.SIDESCREENS.SELECT_SPICE"
@@ -5409,6 +5624,11 @@ msgctxt "STRINGS.ONIACCESS.SKILLS.BLOCKED_BY"
 msgid "blocked by {0}"
 msgstr "bloqué par {0}"
 
+#. STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN
+msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN"
+msgid "Assign"
+msgstr "Assigner"
+
 #. STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED
 msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED"
 msgid "booster assigned"
@@ -5419,20 +5639,15 @@ msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_AVAILABLE"
 msgid "{0} available"
 msgstr "{0} disponible"
 
-#. STRINGS.ONIACCESS.SKILLS.BOOSTER_HELP
-msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_HELP"
-msgid "Assign or unassign boosters with +/-"
-msgstr "Assigner ou retirer les boosters avec +/-"
-
-#. STRINGS.ONIACCESS.SKILLS.BOOSTER_HINT
-msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_HINT"
-msgid "use plus to assign, minus to unassign"
-msgstr "utiliser plus pour assigner, moins pour retirer"
-
 #. STRINGS.ONIACCESS.SKILLS.BOOSTER_SLOTS
 msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_SLOTS"
 msgid "{0} of {1} booster slots used"
 msgstr "{0} sur {1} emplacements de booster utilisés"
+
+#. STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN
+msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN"
+msgid "Unassign"
+msgstr "Retirer"
 
 #. STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED
 msgctxt "STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED"
@@ -5484,16 +5699,6 @@ msgctxt "STRINGS.ONIACCESS.SKILLS.HAT_LABEL"
 msgid "hat: {0}"
 msgstr "chapeau : {0}"
 
-#. STRINGS.ONIACCESS.SKILLS.HAT_QUEUED
-msgctxt "STRINGS.ONIACCESS.SKILLS.HAT_QUEUED"
-msgid "{0} queued"
-msgstr "{0} en file"
-
-#. STRINGS.ONIACCESS.SKILLS.HAT_SELECTED
-msgctxt "STRINGS.ONIACCESS.SKILLS.HAT_SELECTED"
-msgid "{0} selected"
-msgstr "{0} sélectionné"
-
 #. STRINGS.ONIACCESS.SKILLS.HEADER_TOTAL
 msgctxt "STRINGS.ONIACCESS.SKILLS.HEADER_TOTAL"
 msgid "{0} {1}"
@@ -5508,16 +5713,6 @@ msgstr "intéressé"
 msgctxt "STRINGS.ONIACCESS.SKILLS.INTERESTS"
 msgid "interests: {0}"
 msgstr "intérêts : {0}"
-
-#. STRINGS.ONIACCESS.SKILLS.JUMP_TO_TREE_HELP
-msgctxt "STRINGS.ONIACCESS.SKILLS.JUMP_TO_TREE_HELP"
-msgid "Jump to skill in tree view"
-msgstr "Aller à la compétence dans l'arbre"
-
-#. STRINGS.ONIACCESS.SKILLS.LEARN_HELP
-msgctxt "STRINGS.ONIACCESS.SKILLS.LEARN_HELP"
-msgid "Learn skill or select hat"
-msgstr "Apprendre la compétence ou sélectionner le chapeau"
 
 #. STRINGS.ONIACCESS.SKILLS.LEARNED
 msgctxt "STRINGS.ONIACCESS.SKILLS.LEARNED"
@@ -5654,6 +5849,11 @@ msgctxt "STRINGS.ONIACCESS.SKIP.TILE_SINGULAR"
 msgid "tile"
 msgstr "case"
 
+#. STRINGS.ONIACCESS.SPACE_SIDESCREENS.NUMBERED_NAME
+msgctxt "STRINGS.ONIACCESS.SPACE_SIDESCREENS.NUMBERED_NAME"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
 #. STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED
 msgctxt "STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED"
 msgid "{0} is trapped"
@@ -5664,10 +5864,10 @@ msgctxt "STRINGS.ONIACCESS.SPEECH.DUPE_UNTRAPPED"
 msgid "{0} no longer trapped"
 msgstr "{0} n'est plus coincé"
 
-#. STRINGS.ONIACCESS.SPEECH.HANDLER_FAILED
-msgctxt "STRINGS.ONIACCESS.SPEECH.HANDLER_FAILED"
-msgid "Error, {0} failed"
-msgstr "Erreur, {0} a échoué"
+#. STRINGS.ONIACCESS.SPEECH.FALLBACK_PRISM
+msgctxt "STRINGS.ONIACCESS.SPEECH.FALLBACK_PRISM"
+msgid "Fallback speech: Prism"
+msgstr "Synthèse de secours : Prism"
 
 #. STRINGS.ONIACCESS.SPEECH.MOD_LOADED
 msgctxt "STRINGS.ONIACCESS.SPEECH.MOD_LOADED"
@@ -5724,11 +5924,6 @@ msgctxt "STRINGS.ONIACCESS.STARMAP.ANALYZING_THIS"
 msgid "telescope analyzing"
 msgstr "télescope en analyse"
 
-#. STRINGS.ONIACCESS.STARMAP.CAN_CARRY
-msgctxt "STRINGS.ONIACCESS.STARMAP.CAN_CARRY"
-msgid "can carry"
-msgstr "peut transporter"
-
 #. STRINGS.ONIACCESS.STARMAP.CHECK_NOT_READY
 msgctxt "STRINGS.ONIACCESS.STARMAP.CHECK_NOT_READY"
 msgid "not ready"
@@ -5743,11 +5938,6 @@ msgstr "prêt"
 msgctxt "STRINGS.ONIACCESS.STARMAP.CHECK_WARNING"
 msgid "warning"
 msgstr "avertissement"
-
-#. STRINGS.ONIACCESS.STARMAP.COMPLETE
-msgctxt "STRINGS.ONIACCESS.STARMAP.COMPLETE"
-msgid "complete"
-msgstr "terminé"
 
 #. STRINGS.ONIACCESS.STARMAP.DESTINATION_ASSIGNED
 msgctxt "STRINGS.ONIACCESS.STARMAP.DESTINATION_ASSIGNED"
@@ -5784,10 +5974,15 @@ msgctxt "STRINGS.ONIACCESS.STARMAP.LAUNCHED"
 msgid "{0} launched"
 msgstr "{0} lancé"
 
-#. STRINGS.ONIACCESS.STARMAP.NEEDS_BAY
-msgctxt "STRINGS.ONIACCESS.STARMAP.NEEDS_BAY"
-msgid "needs"
-msgstr "nécessite"
+#. STRINGS.ONIACCESS.STARMAP.LINE_CAN_CARRY
+msgctxt "STRINGS.ONIACCESS.STARMAP.LINE_CAN_CARRY"
+msgid "{0} (can carry)"
+msgstr "{0} (peut transporter)"
+
+#. STRINGS.ONIACCESS.STARMAP.LINE_NEEDS_BAY
+msgctxt "STRINGS.ONIACCESS.STARMAP.LINE_NEEDS_BAY"
+msgid "{0} (needs: {1})"
+msgstr "{0} (nécessite : {1})"
 
 #. STRINGS.ONIACCESS.STARMAP.NO_DESTINATION_SELECTED
 msgctxt "STRINGS.ONIACCESS.STARMAP.NO_DESTINATION_SELECTED"
@@ -5809,10 +6004,10 @@ msgctxt "STRINGS.ONIACCESS.STARMAP.NO_ROCKETS"
 msgid "no rockets"
 msgstr "aucune fusée"
 
-#. STRINGS.ONIACCESS.STARMAP.REMAINING
-msgctxt "STRINGS.ONIACCESS.STARMAP.REMAINING"
-msgid "remaining"
-msgstr "restant"
+#. STRINGS.ONIACCESS.STARMAP.NOT_LAUNCHED
+msgctxt "STRINGS.ONIACCESS.STARMAP.NOT_LAUNCHED"
+msgid "{0} not launched"
+msgstr "{0} non lancé"
 
 #. STRINGS.ONIACCESS.STARMAP.RESEARCH_COMPLETE
 msgctxt "STRINGS.ONIACCESS.STARMAP.RESEARCH_COMPLETE"
@@ -5834,6 +6029,11 @@ msgctxt "STRINGS.ONIACCESS.STARMAP.RESEARCH_INCOMPLETE_RARE"
 msgid "incomplete: rare {0}, {1} points"
 msgstr "incomplet : rare {0}, {1} points"
 
+#. STRINGS.ONIACCESS.STARMAP.ROCKET_IN_FLIGHT
+msgctxt "STRINGS.ONIACCESS.STARMAP.ROCKET_IN_FLIGHT"
+msgid "{0}, {1} remaining, {2} complete"
+msgstr "{0}, reste {1}, {2} terminé"
+
 #. STRINGS.ONIACCESS.STARMAP.ROCKET_NOT_GROUNDED
 msgctxt "STRINGS.ONIACCESS.STARMAP.ROCKET_NOT_GROUNDED"
 msgid "rocket not grounded"
@@ -5844,6 +6044,16 @@ msgctxt "STRINGS.ONIACCESS.STARMAP.ROCKETS_TAB"
 msgid "Rockets"
 msgstr "Fusées"
 
+#. STRINGS.ONIACCESS.STARMAP.TIME_LEFT
+msgctxt "STRINGS.ONIACCESS.STARMAP.TIME_LEFT"
+msgid "{0}: {1}, {2} complete"
+msgstr "{0} : {1}, {2} terminé"
+
+#. STRINGS.ONIACCESS.STARMAP.TOO_FAR
+msgctxt "STRINGS.ONIACCESS.STARMAP.TOO_FAR"
+msgid "too far to select"
+msgstr "trop loin pour être sélectionnée"
+
 #. STRINGS.ONIACCESS.STATES.ANY
 msgctxt "STRINGS.ONIACCESS.STATES.ANY"
 msgid "Any"
@@ -5853,11 +6063,6 @@ msgstr "Tout"
 msgctxt "STRINGS.ONIACCESS.STATES.ASSIGNED"
 msgid "assigned"
 msgstr "assigné"
-
-#. STRINGS.ONIACCESS.STATES.AVAILABLE
-msgctxt "STRINGS.ONIACCESS.STATES.AVAILABLE"
-msgid "available"
-msgstr "disponible"
 
 #. STRINGS.ONIACCESS.STATES.CONDITION_FAILED
 msgctxt "STRINGS.ONIACCESS.STATES.CONDITION_FAILED"
@@ -5899,11 +6104,6 @@ msgctxt "STRINGS.ONIACCESS.STATES.GUARANTEED"
 msgid "present"
 msgstr "présent"
 
-#. STRINGS.ONIACCESS.STATES.INPUT_FIELD
-msgctxt "STRINGS.ONIACCESS.STATES.INPUT_FIELD"
-msgid "input field"
-msgstr "champ de saisie"
-
 #. STRINGS.ONIACCESS.STATES.LOCKED
 msgctxt "STRINGS.ONIACCESS.STATES.LOCKED"
 msgid "locked"
@@ -5944,60 +6144,55 @@ msgctxt "STRINGS.ONIACCESS.STATES.SELECTED"
 msgid "selected"
 msgstr "sélectionné"
 
-#. STRINGS.ONIACCESS.STATES.SLIDER
-msgctxt "STRINGS.ONIACCESS.STATES.SLIDER"
-msgid "slider"
-msgstr "curseur"
-
 #. STRINGS.ONIACCESS.STATES.UNASSIGNED
 msgctxt "STRINGS.ONIACCESS.STATES.UNASSIGNED"
 msgid "unassigned"
 msgstr "non assigné"
-
-#. STRINGS.ONIACCESS.SUPPLY_CLOSET.NO_ITEMS
-msgctxt "STRINGS.ONIACCESS.SUPPLY_CLOSET.NO_ITEMS"
-msgid "No items to claim"
-msgstr "Aucun objet à réclamer"
 
 #. STRINGS.ONIACCESS.SUPPLY_CLOSET.OFFLINE
 msgctxt "STRINGS.ONIACCESS.SUPPLY_CLOSET.OFFLINE"
 msgid "Not connected to server"
 msgstr "Non connecté au serveur"
 
+#. STRINGS.ONIACCESS.SWEEPER.BUILDING_AT
+msgctxt "STRINGS.ONIACCESS.SWEEPER.BUILDING_AT"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#. STRINGS.ONIACCESS.SWEEPER.ITEM_AMOUNT
+msgctxt "STRINGS.ONIACCESS.SWEEPER.ITEM_AMOUNT"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
 #. STRINGS.ONIACCESS.TABLE.ALL_WORLDS
 msgctxt "STRINGS.ONIACCESS.TABLE.ALL_WORLDS"
 msgid "All"
 msgstr "Tout"
-
-#. STRINGS.ONIACCESS.TABLE.JUMP_FIRST_LAST
-msgctxt "STRINGS.ONIACCESS.TABLE.JUMP_FIRST_LAST"
-msgid "Jump to first or last row"
-msgstr "Aller à la première ou la dernière ligne"
-
-#. STRINGS.ONIACCESS.TABLE.NAVIGATE_TABLE
-msgctxt "STRINGS.ONIACCESS.TABLE.NAVIGATE_TABLE"
-msgid "Navigate rows and columns"
-msgstr "Parcourir les lignes et les colonnes"
 
 #. STRINGS.ONIACCESS.TABLE.SORT_ASC_FMT
 msgctxt "STRINGS.ONIACCESS.TABLE.SORT_ASC_FMT"
 msgid "{0}, sorted low to high"
 msgstr "{0}, trié du plus bas au plus haut"
 
+#. STRINGS.ONIACCESS.TABLE.SORT_AZ_FMT
+msgctxt "STRINGS.ONIACCESS.TABLE.SORT_AZ_FMT"
+msgid "{0}, sorted A to Z"
+msgstr "{0}, trié de A à Z"
+
 #. STRINGS.ONIACCESS.TABLE.SORT_CLEARED_FMT
 msgctxt "STRINGS.ONIACCESS.TABLE.SORT_CLEARED_FMT"
 msgid "{0}, sort cleared"
 msgstr "{0}, tri effacé"
 
-#. STRINGS.ONIACCESS.TABLE.SORT_COLUMN
-msgctxt "STRINGS.ONIACCESS.TABLE.SORT_COLUMN"
-msgid "Sort by column on header row"
-msgstr "Trier par colonne sur la ligne d'en-tête"
-
 #. STRINGS.ONIACCESS.TABLE.SORT_DESC_FMT
 msgctxt "STRINGS.ONIACCESS.TABLE.SORT_DESC_FMT"
 msgid "{0}, sorted high to low"
 msgstr "{0}, trié du plus haut au plus bas"
+
+#. STRINGS.ONIACCESS.TABLE.SORT_ZA_FMT
+msgctxt "STRINGS.ONIACCESS.TABLE.SORT_ZA_FMT"
+msgid "{0}, sorted Z to A"
+msgstr "{0}, trié de Z à A"
 
 #. STRINGS.ONIACCESS.TABLE.STORED
 msgctxt "STRINGS.ONIACCESS.TABLE.STORED"
@@ -6054,6 +6249,31 @@ msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.EDITING"
 msgid "Editing"
 msgstr "Édition"
 
+#. STRINGS.ONIACCESS.TEXT_EDIT.HELP_CANCEL
+msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.HELP_CANCEL"
+msgid "Cancel and restore text"
+msgstr "Annuler et restaurer le texte"
+
+#. STRINGS.ONIACCESS.TEXT_EDIT.HELP_CONFIRM
+msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.HELP_CONFIRM"
+msgid "Confirm text"
+msgstr "Valider le texte"
+
+#. STRINGS.ONIACCESS.TEXT_EDIT.HELP_COPY
+msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.HELP_COPY"
+msgid "Copy selection or all text"
+msgstr "Copier la sélection ou tout le texte"
+
+#. STRINGS.ONIACCESS.TEXT_EDIT.HELP_PASTE
+msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.HELP_PASTE"
+msgid "Replace text with clipboard"
+msgstr "Remplacer le texte par le presse-papiers"
+
+#. STRINGS.ONIACCESS.TEXT_EDIT.HELP_READ
+msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.HELP_READ"
+msgid "Read text"
+msgstr "Lire le texte"
+
 #. STRINGS.ONIACCESS.TEXT_EDIT.PASTED
 msgctxt "STRINGS.ONIACCESS.TEXT_EDIT.PASTED"
 msgid "Pasted"
@@ -6083,11 +6303,6 @@ msgstr "coordonnées en préfixe"
 msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.COORDS"
 msgid "{0}, {1}"
 msgstr "{0}, {1}"
-
-#. STRINGS.ONIACCESS.TILE_CURSOR.KEY_PERIOD
-msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.KEY_PERIOD"
-msgid "period"
-msgstr "point"
 
 #. STRINGS.ONIACCESS.TILE_CURSOR.MANAGEMENT_HELP.COLONY_REPORT
 msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.MANAGEMENT_HELP.COLONY_REPORT"
@@ -6134,6 +6349,11 @@ msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.MANAGEMENT_HELP.VITALS"
 msgid "Vitals"
 msgstr "Signes vitaux"
 
+#. STRINGS.ONIACCESS.TILE_CURSOR.NO_RETURN_POINT
+msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.NO_RETURN_POINT"
+msgid "no return point"
+msgstr "aucun point de retour"
+
 #. STRINGS.ONIACCESS.TILE_CURSOR.NO_ROOM
 msgctxt "STRINGS.ONIACCESS.TILE_CURSOR.NO_ROOM"
 msgid "no room"
@@ -6178,6 +6398,11 @@ msgstr "{0}, {1}, {2}"
 msgctxt "STRINGS.ONIACCESS.TOOLS.CANCEL_ALL_MAP"
 msgid "cancelled {0} on entire map"
 msgstr "{0} annulé sur toute la carte"
+
+#. STRINGS.ONIACCESS.TOOLS.CANCEL_ALL_ONLY
+msgctxt "STRINGS.ONIACCESS.TOOLS.CANCEL_ALL_ONLY"
+msgid "cancel tool only"
+msgstr "outil d'annulation seulement"
 
 #. STRINGS.ONIACCESS.TOOLS.CANCELED
 msgctxt "STRINGS.ONIACCESS.TOOLS.CANCELED"
@@ -6234,20 +6459,35 @@ msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT"
 msgid "disconnected {0} segments"
 msgstr "{0} segments déconnectés"
 
-#. STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT
-msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT"
-msgid "marked {0} for disinfection at priority {1}"
-msgstr "{0} marqué pour désinfection, priorité {1}"
+#. STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT_ONE
+msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT_ONE"
+msgid "disconnected 1 segment"
+msgstr "1 segment déconnecté"
+
+#. STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT_NO_PRIORITY
+msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_DISINFECT_NO_PRIORITY"
+msgid "marked {0} for disinfection"
+msgstr "{0} marqué pour désinfection"
 
 #. STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE
 msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE"
 msgid "marked {0} pipe cells for emptying at priority {1}"
 msgstr "{0} cellules de tuyau marquées pour vidage, priorité {1}"
 
+#. STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE_ONE
+msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE_ONE"
+msgid "marked 1 pipe cell for emptying at priority {1}"
+msgstr "1 cellule de tuyau marquée pour vidage, priorité {1}"
+
 #. STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST
 msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST"
 msgid "set harvest on {0} plants at priority {1}"
 msgstr "récolte définie sur {0} plantes, priorité {1}"
+
+#. STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST_ONE
+msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST_ONE"
+msgid "set harvest on 1 plant at priority {1}"
+msgstr "récolte définie sur 1 plante, priorité {1}"
 
 #. STRINGS.ONIACCESS.TOOLS.CONFIRM_MOP
 msgctxt "STRINGS.ONIACCESS.TOOLS.CONFIRM_MOP"
@@ -6419,15 +6659,20 @@ msgctxt "STRINGS.ONIACCESS.TOOLS.MOVE_TO_UNREACHABLE"
 msgid "unreachable"
 msgstr "inaccessible"
 
+#. STRINGS.ONIACCESS.TOOLS.NO_PRIORITY
+msgctxt "STRINGS.ONIACCESS.TOOLS.NO_PRIORITY"
+msgid "no priority"
+msgstr "aucune priorité"
+
 #. STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS
 msgctxt "STRINGS.ONIACCESS.TOOLS.NO_VALID_CELLS"
 msgid "no valid cells"
 msgstr "aucune cellule valide"
 
-#. STRINGS.ONIACCESS.TOOLS.PICKER_NAME
-msgctxt "STRINGS.ONIACCESS.TOOLS.PICKER_NAME"
-msgid "tool menu"
-msgstr "menu d'outils"
+#. STRINGS.ONIACCESS.TOOLS.NOT_SELECTED
+msgctxt "STRINGS.ONIACCESS.TOOLS.NOT_SELECTED"
+msgid "not selected"
+msgstr "non sélectionné"
 
 #. STRINGS.ONIACCESS.TOOLS.PIPE_CONTENTS
 msgctxt "STRINGS.ONIACCESS.TOOLS.PIPE_CONTENTS"
@@ -6504,20 +6749,10 @@ msgctxt "STRINGS.ONIACCESS.TOOLS.SINGLE_MODE_ON"
 msgid "single selection"
 msgstr "sélection individuelle"
 
-#. STRINGS.ONIACCESS.TOOLTIP.CANNOT_CONTINUE
-msgctxt "STRINGS.ONIACCESS.TOOLTIP.CANNOT_CONTINUE"
-msgid "cannot continue"
-msgstr "impossible de continuer"
-
 #. STRINGS.ONIACCESS.TOOLTIP.CLOSED
 msgctxt "STRINGS.ONIACCESS.TOOLTIP.CLOSED"
 msgid "closed"
 msgstr "fermé"
-
-#. STRINGS.ONIACCESS.TOOLTIP.CONTINUING
-msgctxt "STRINGS.ONIACCESS.TOOLTIP.CONTINUING"
-msgid "continuing"
-msgstr "en cours"
 
 #. STRINGS.ONIACCESS.TOOLTIP.NO_TOOLTIP
 msgctxt "STRINGS.ONIACCESS.TOOLTIP.NO_TOOLTIP"
@@ -6544,6 +6779,16 @@ msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_BUTTON"
 msgid "button"
 msgstr "bouton"
 
+#. STRINGS.ONIACCESS.VERBOSE.ROLE_HEADING
+msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_HEADING"
+msgid "heading"
+msgstr "titre"
+
+#. STRINGS.ONIACCESS.VERBOSE.ROLE_LIST
+msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_LIST"
+msgid "list"
+msgstr "liste"
+
 #. STRINGS.ONIACCESS.VERBOSE.ROLE_PICKER
 msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_PICKER"
 msgid "picker"
@@ -6558,6 +6803,11 @@ msgstr "bouton radio"
 msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_SLIDER"
 msgid "slider"
 msgstr "curseur"
+
+#. STRINGS.ONIACCESS.VERBOSE.ROLE_TAB
+msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_TAB"
+msgid "tab"
+msgstr "onglet"
 
 #. STRINGS.ONIACCESS.VERBOSE.ROLE_TOGGLE
 msgctxt "STRINGS.ONIACCESS.VERBOSE.ROLE_TOGGLE"
@@ -7114,11 +7364,6 @@ msgctxt "STRINGS.ONIACCESS.VITALS_SCREEN.EATEN_TODAY"
 msgid "eaten today: {0}"
 msgstr "mangé aujourd'hui : {0}"
 
-#. STRINGS.ONIACCESS.VITALS_SCREEN.FOCUS_DUPLICANT
-msgctxt "STRINGS.ONIACCESS.VITALS_SCREEN.FOCUS_DUPLICANT"
-msgid "Focus camera on duplicant"
-msgstr "Centrer la caméra sur le Duplicant"
-
 #. STRINGS.ONIACCESS.VITALS_SCREEN.FOCUSED
 msgctxt "STRINGS.ONIACCESS.VITALS_SCREEN.FOCUSED"
 msgid "focused"
@@ -7139,25 +7384,10 @@ msgctxt "STRINGS.ONIACCESS.WARDROBE.CONTAINS_LOCKED"
 msgid "contains unowned items"
 msgstr "contient des éléments non possédés"
 
-#. STRINGS.ONIACCESS.WARDROBE.DETAIL_TAB
-msgctxt "STRINGS.ONIACCESS.WARDROBE.DETAIL_TAB"
-msgid "Details"
-msgstr "Détails"
-
 #. STRINGS.ONIACCESS.WARDROBE.DUPE_RENAMED
 msgctxt "STRINGS.ONIACCESS.WARDROBE.DUPE_RENAMED"
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
-
-#. STRINGS.ONIACCESS.WARDROBE.GALLERY_TAB
-msgctxt "STRINGS.ONIACCESS.WARDROBE.GALLERY_TAB"
-msgid "Outfits"
-msgstr "Tenues"
-
-#. STRINGS.ONIACCESS.WARDROBE.NO_OUTFITS
-msgctxt "STRINGS.ONIACCESS.WARDROBE.NO_OUTFITS"
-msgid "No outfits"
-msgstr "Aucune tenue"
 
 #. STRINGS.ONIACCESS.WARDROBE.OUTFIT_TYPE
 msgctxt "STRINGS.ONIACCESS.WARDROBE.OUTFIT_TYPE"
@@ -7189,6 +7419,11 @@ msgctxt "STRINGS.ONIACCESS.WARDROBE.TYPE_JOY_RESPONSE"
 msgid "Overjoyed Response"
 msgstr "Réponse euphorique"
 
+#. STRINGS.ONIACCESS.WORKSHOP_SIDESCREEN.UNVERIFIED
+msgctxt "STRINGS.ONIACCESS.WORKSHOP_SIDESCREEN.UNVERIFIED"
+msgid "unverified mod screen"
+msgstr "écran de mod non vérifié"
+
 #. STRINGS.ONIACCESS.WORLD_GEN.COMPLETE
 msgctxt "STRINGS.ONIACCESS.WORLD_GEN.COMPLETE"
 msgid "World generation complete"
@@ -7208,6 +7443,11 @@ msgstr "actif"
 msgctxt "STRINGS.ONIACCESS.WORLD_SELECTOR.DISCOVERED"
 msgid "{0} discovered"
 msgstr "{0} découvert"
+
+#. STRINGS.ONIACCESS.WORLD_SELECTOR.ONLY_WORLD
+msgctxt "STRINGS.ONIACCESS.WORLD_SELECTOR.ONLY_WORLD"
+msgid "only one world"
+msgstr "un seul monde"
 
 #. STRINGS.ONIACCESS.WORLD_SELECTOR.OPEN
 msgctxt "STRINGS.ONIACCESS.WORLD_SELECTOR.OPEN"
