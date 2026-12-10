@@ -45,19 +45,19 @@ namespace OniAccess.Screens.Details {
 
 		// Row pickers, art, the Printing Pod, story buildings and the debug plumber.
 		private static void RegisterRest() {
-			SideScreens.Pending<GeoTunerSideScreen>("S3");
-			SideScreens.Pending<RemoteWorkTerminalSidescreen>("S3");
-			SideScreens.Pending<RelatedEntitiesSideScreen>("S3");
-			SideScreens.Pending<GeneticAnalysisStationSideScreen>("S3");
-			SideScreens.Pending<ArtifactAnalysisSideScreen>("S3");
-			SideScreens.Pending<ArtableSelectionSideScreen>("S3");
-			SideScreens.Pending<MonumentSideScreen>("S3");
-			SideScreens.Pending<PixelPackSideScreen>("S3");
-			SideScreens.Pending<TelepadSideScreen>("S3");
-			SideScreens.Pending<GeneShufflerSideScreen>("S3");
-			SideScreens.Pending<WarpPortalSideScreen>("S3");
-			SideScreens.Pending<LoreBearerSideScreen>("S3");
-			SideScreens.Pending<AutoPlumberSideScreen>("S3");
+			SideScreens.Register(new GeoTunerSection());
+			SideScreens.Register(new RemoteWorkTerminalSection());
+			SideScreens.Register(new RelatedEntitiesSection());
+			SideScreens.Register(new GeneticAnalysisStationSection());
+			SideScreens.Register(new ArtifactAnalysisSection());
+			SideScreens.Register(new ArtableSelectionSection());
+			SideScreens.Register(new MonumentSection());
+			SideScreens.Register(new PixelPackSection());
+			SideScreens.Register(new TelepadSection());
+			SideScreens.Register(new GeneShufflerSection());
+			SideScreens.Register(new WarpPortalSection());
+			SideScreens.Register(new LoreBearerSection());
+			SideScreens.Register(new AutoPlumberSection());
 		}
 
 		// The crew assignment and the module picker, and the reader for side screens of Workshop mods.
