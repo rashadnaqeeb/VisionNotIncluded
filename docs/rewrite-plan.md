@@ -301,6 +301,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Sent on: type-ahead dropping hyphens (K1). The bridge middle cell's wording is 1.8.2's own; left.
 - Merged since: K1's control identities; F1's `ScreenManager.PromiseAnswer` and K3's use of it on the world list.
 - Started: S4 (front end) and A1 (audio). Still to start: S6, then S7 after M3, then X1.
+- A1's wiring, to add when M3 and M4 are in `rewrite` (tell A1 at each merge): `TileScanner.Landed += ScannerDirectionEarcon.Play;` and `Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;` in `AudioRegistration.Start`. The follow earcon needs no hook.
+- Held: K1's 321104ba (digits and punctuation join a running type-ahead search) until F1 adds the rule that a live bare-key mod action wins and stays out of the search.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
