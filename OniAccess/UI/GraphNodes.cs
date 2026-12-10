@@ -64,6 +64,18 @@ namespace OniAccess.UI {
 		/// screen already says elsewhere.</summary>
 		public static NodeVtable WithoutTooltip(this NodeVtable node) => node.WithTooltip(null);
 
+		/// <summary>Make a node's label live: a change of it while focused is spoken, as a value's
+		/// is. For a line whose name is its state (a button the game relabels by itself, a row
+		/// whose text is what it reports). A label is not live by default.</summary>
+		public static NodeVtable LiveLabel(this NodeVtable node) {
+			var parts = new List<NodeAnnouncement>(node.Announcements ?? new NodeAnnouncement[0]);
+			for (int i = 0; i < parts.Count; i++)
+				if (parts[i].Kind == AnnouncementKinds.Label && !parts[i].Live)
+					parts[i] = new NodeAnnouncement(parts[i].Text, live: true, kind: AnnouncementKinds.Label);
+			node.Announcements = parts;
+			return node;
+		}
+
 		/// <summary>Add a value to a node that has none of its own: a button that shows a count,
 		/// a row whose second text is its state. Spoken after the label, and live unless
 		/// <paramref name="live"/> is false (a value the screen announces itself when it changes).</summary>

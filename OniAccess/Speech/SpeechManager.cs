@@ -424,35 +424,39 @@ namespace OniAccess.Speech {
 		// ---- speaking ----
 
 		/// <summary>
-		/// The single way in for every line. In order: the text is filtered
-		/// (<see cref="TextFilter"/>), recorded for the dev server in Debug builds
-		/// whether or not it is heard, and then, unless speech is muted, kept for
-		/// the frame's utterance. While the mod is switched off nothing is spoken
-		/// or recorded.
+		/// The single way in for every line: the text is filtered
+		/// (<see cref="TextFilter"/>) and kept for the frame's utterance. While the
+		/// mod is switched off nothing is spoken or recorded.
 		/// </summary>
 		public static void Output(string text, SpeechKind kind) {
 			if (!ModToggle.IsEnabled) return;
 			text = TextFilter.FilterForSpeech(text);
 			if (text.Length == 0) return;
-#if DEBUG
-			Dev.DevServer.Instance.TapSpeech(text);
-#endif
-			if (Muted) return;
 			_batch.Add(text, kind == SpeechKind.KeyAnswer);
 		}
 
 		/// <summary>Speak what this frame has said, as one utterance. Last in every
-		/// frame. Lines said before <see cref="Initialize"/> wait for it.</summary>
+		/// frame. Lines said before <see cref="Initialize"/> wait for it. In a Debug
+		/// build the utterance is recorded for the dev server exactly as it is
+		/// sent, muted or not: the tester reads what the player would hear.</summary>
 		public static void Flush() {
 			if (SendOverride != null) {
-				if (_batch.Take(out string heard, out bool cut)) SendOverride(heard, cut);
+				if (Take(out string heard, out bool cut)) SendOverride(heard, cut);
 				return;
 			}
 			if (!_initialized) return;
-			if (_batch.Take(out string text, out bool interrupt)) Send(text, interrupt);
+			if (Take(out string text, out bool interrupt) && !Muted) Send(text, interrupt);
 			// The Mac stream collects finished renders and schedules them, after the
 			// frame's line has been handed to it.
 			_mac?.Update();
+		}
+
+		private static bool Take(out string text, out bool interrupt) {
+			if (!_batch.Take(out text, out interrupt)) return false;
+#if DEBUG
+			Dev.DevServer.Instance.TapSpeech(text);
+#endif
+			return true;
 		}
 
 		/// <summary>Cut what is speaking and what is pending, this frame's lines included.</summary>
