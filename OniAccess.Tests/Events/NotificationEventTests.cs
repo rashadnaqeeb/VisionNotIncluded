@@ -183,6 +183,19 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
+		public void SwitchedBackOnEverythingStandingIsSpokenAgain() {
+			Add("Stress");
+			Add("Hungry");
+			Wait(1);
+			_settling = true; // the gate closes when the mod comes back on
+			_announcer.AnnounceAll();
+			Wait(1);
+			_settling = false;
+			Wait(2);
+			EventTestKit.AssertLines(_spoken, "Hungry", "Stress", "Hungry", "Stress");
+		}
+
+		[Fact]
 		public void TitlesAreInTheGamesTypeOrderThenByAge() {
 			_standing.Add(new Notification("Tutorial", NotificationType.Tutorial) { Time = 1 });
 			_standing.Add(new Notification("Late", NotificationType.Bad) { Time = 9 });

@@ -276,12 +276,14 @@ namespace OniAccess.UI {
 		/// <summary>A group header: a line that leads into the lines declared between
 		/// <see cref="GraphBuilder.BeginGroup"/> and <see cref="GraphBuilder.EndGroup"/>. Enter and
 		/// Right go in, Left comes back out. See <see cref="NodeVtable.SearchInside"/> for
-		/// <paramref name="searchInside"/>.</summary>
-		public static NodeVtable Group(Func<string> label, bool searchInside = false) => new NodeVtable {
+		/// <paramref name="searchInside"/> and <see cref="NodeVtable.FoundByName"/> for
+		/// <paramref name="foundByName"/>.</summary>
+		public static NodeVtable Group(Func<string> label, bool searchInside = false, bool foundByName = false) => new NodeVtable {
 			ControlType = ControlTypes.Group,
 			Announcements = new[] { LabelPart(label) },
 			SearchText = label,
 			SearchInside = searchInside,
+			FoundByName = foundByName,
 			// The type's role word says "submenu", in its place before the tooltip; the announcer
 			// must not add it again at the end.
 			SpeaksOwnExpansion = true,

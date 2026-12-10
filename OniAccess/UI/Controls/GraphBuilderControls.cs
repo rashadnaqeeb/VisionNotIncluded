@@ -144,16 +144,23 @@ namespace OniAccess.UI.Controls {
 		/// button again, which closes the list.
 		///
 		/// The dropdown shows its chosen entry where a name would be, so
-		/// <paramref name="label"/> is needed.
+		/// <paramref name="label"/> is needed. The value is the dropdown's own
+		/// label of the chosen entry; pass <paramref name="value"/> for a dropdown
+		/// that has no such label, or does not keep it up (the game's
+		/// <c>displaySelectedValueWhenClosed</c> off: the skills screen's hats).
 		/// </summary>
-		public static NodeVtable DropDown(this GraphBuilder b, DropDown dropdown, Func<string> label, ControlId id = null) {
+		public static NodeVtable DropDown(this GraphBuilder b, DropDown dropdown, Func<string> label, ControlId id = null, Func<string> value = null) {
 			if (dropdown == null || !Press.Shown(dropdown.openButton)) return Detached();
 			if (id == null) id = ControlNodes.Id(dropdown);
+			// The chosen entry as the game shows it: its label, where it keeps one. A dropdown
+			// that shows its choice another way (a picture) has none, or one it does not keep
+			// up: the caller reads the choice from the game.
+			if (value == null) value = () => dropdown.selectedLabel == null ? null : Spoken.Text(dropdown.selectedLabel);
 			var header = new NodeVtable {
 				ControlType = ControlTypes.Group,
 				Announcements = new List<NodeAnnouncement> {
 					GraphNodes.LabelPart(label),
-					GraphNodes.ValuePart(() => Spoken.Text(dropdown.selectedLabel)),
+					GraphNodes.ValuePart(value),
 					GraphNodes.DisabledPart(() => Press.Enabled(dropdown.openButton)),
 				},
 				SearchText = label,

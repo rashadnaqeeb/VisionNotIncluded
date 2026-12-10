@@ -41,7 +41,7 @@ namespace OniAccess.Audio {
 		private static float Volume(IntSetting percent) => percent.Value / 100f;
 
 		private static IntSetting Percent(string key, LocString label, int defaultPercent) =>
-			new IntSetting(key, label, defaultPercent, 0, 200);
+			new IntSetting(key, label, defaultPercent, 0, 200) { Percent = true };
 
 		internal static void Register() {
 			var cursor = ModSettingsRegistry.EnsureCategory(CursorSettings.TileCursorCategory, STRINGS.ONIACCESS.CONFIG.SECTION_TILE_CURSOR);

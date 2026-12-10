@@ -28,7 +28,7 @@
   <!-- Everything under OniAccess/ EXCEPT the host's files (which compile into OniAccess.dll). -->
   <ItemGroup>
     <Compile Include="..\OniAccess\**\*.cs"
-             Exclude="..\OniAccess\obj\**;..\OniAccess\bin\**;..\OniAccess\Mod.cs;..\OniAccess\Modularity\**\*.cs;..\OniAccess\Util\LogHelper.cs;..\OniAccess\Util\LogUnityBackend.cs;..\OniAccess\Dev\DevServer.cs;..\OniAccess\Dev\DevHttpServer.cs;..\OniAccess\Dev\CSharpEvaluator.cs;..\OniAccess\Dev\LineRing.cs;..\OniAccess\Dev\CrashGuard.cs;..\OniAccess\Dev\DevAudioMute.cs" />
+             Exclude="..\OniAccess\obj\**;..\OniAccess\bin\**;..\OniAccess\Mod.cs;..\OniAccess\Modularity\**\*.cs;..\OniAccess\Util\LogHelper.cs;..\OniAccess\Util\LogUnityBackend.cs;..\OniAccess\CrashDialog\**\*.cs;..\OniAccess\Dev\DevServer.cs;..\OniAccess\Dev\DevHttpServer.cs;..\OniAccess\Dev\CSharpEvaluator.cs;..\OniAccess\Dev\LineRing.cs;..\OniAccess\Dev\CrashGuard.cs;..\OniAccess\Dev\DevAudioMute.cs" />
   </ItemGroup>
 
   <ItemGroup>

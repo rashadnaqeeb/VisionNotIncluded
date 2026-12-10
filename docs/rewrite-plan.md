@@ -350,6 +350,22 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - Sent to F1: the text filter drops key names ("[A]", "[SPACE]") from tutorial text; world generation's "complete" lands after the duplicant screen's name; the load gate may miss the one-frame `isLoading`.
   - Open for the owner: Escape inside a message's link list closes the whole dialog (the provisional ruling); the codex returns to its line instead.
 - Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S4, S5. In progress S6, S7, X1. Held: F1's host crash dialog reader and background launch.
+- K2's `DetailsReturn.KeepPlace(Func<bool> whileTrue)` merged (e3e2923a) for S7's destination pick started from the colony; not yet run in the game.
+- S6 merged (2026-12-10, `rewrite` e1762712, 1140 tests): research (Browse, Queue, Tree), skills (Duplicants, Dupe Info, Available, Locked, Mastered, Boosters, Tree), codex (categories, content, links, history, the database button). Every tab passed T1.
+  - The trees are one Tab stop, built as `TierGrid` in S6's area: a tier is a row, columns are the game's categories or skill groups; Left and Right walk the tier, Up and Down stay in the category, Ctrl+Up and Down change tier, Shift+Up and Down jump to prerequisites and to what it leads to. For the owner to judge.
+  - Not tested: stored duplicants, "installed first" on unassign, the booster column names fix.
+  - With K1: `DropDown` without a `selectedLabel` throws; type-ahead cannot land on a group that has lines.
+  - Exception accepted: codex buildings two levels deep have no button, so opening one calls `ChangeArticle`.
+  - For D1, unused: `SKILLS.BOOSTER_HINT`, `BOOSTER_HELP`.
+- F1's `rewrite-f1-s4items` (text filter key names, world generation's "complete" before the load, the dispatcher cleared on a scene load) is held until T1 confirms it.
+- Wave 3 state: merged A1, E1, M1, M2, M3, M4, S1, S2, S3, S4, S5, S6. In progress S7, X1. Held: F1's crash dialog reader, background launch and S4 items. Follow-ups awaiting T1: M1, M3, M4, E1.
+- Merged since (rewrite 9ac5677c, 1142 tests): K1's `DropDown` without a selected label, `GraphNodes.Group(label, foundByName: true)` and `Press.Enabled` counting a switched-off component as disabled (4d0c1f6f); E1's follow-up, passed by T1: the event history is the Shift+N menu's second part (Shift+L and its screen are gone, Shift+N opens with nothing standing), standing notifications are said again after the mod is switched on, a whole-world history line clicks the world selector's row, arrivals are counted from the game's panel (that last one awaits T1).
+  - For R1: the world selector click lives in E1's file and in K3's W list; one `WorldList` method both call would be cleaner.
+- F1's host crash dialog reader merged (8f3b914e, 1148 tests) after T1's re-test. Not tested, the owner's: Report Crash, a real keyboard, the keys with the module dead. When `rewrite-f1-s4items` is merged, the `ScreenManager.Suspended` line in `ModuleMain.cs` conflicts; the result is `ScreenManager.Suspended = () => !ModToggle.IsEnabled || Mod.CrashDialogUp;`.
+- M3's scanner Home and End merged (8fe864f2, 1149 tests), passed by T1: Home jumps to the entry or says "here"; End says distance and name without moving; Shift+Home is unbound. For D1: README "Scanner" (Shift+Home), getting-started's End refresh, the hotkey reference's End and Shift+Home rows; `SCANNER.REFRESHED` and `HELP.REFRESH` unused.
+- Models: F1 moved to Opus 5.5. The orchestrator stays on Fable 5.2.
+- M4's world alert merged (1150 tests), passed by T1: arriving on a world under alert says "Red Alert" or "Yellow Alert" after the name and the cell; its own event `world_alert` in the game state group ("Alert on arriving at a world").
+- F1's background launch merged (1150 tests): `scripts/run-game.sh` opens the game's app directly in the background with Steam's app id in its environment, guarded by `tools/focusguard.py`. T1: the keyboard never left the owner's app on two launches; Steam accepted the direct launch; ready in about 5 s. Steam syncs the cloud up at every exit; down at launch is not reliable with a direct launch, so `--front` (the owner's launch) is being moved to Steam's launcher. `--via-steam` keeps the old route in the background.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)

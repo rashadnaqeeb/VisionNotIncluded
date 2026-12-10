@@ -9,6 +9,10 @@ namespace OniAccess.Settings {
 		public int Max { get; }
 		public int Step { get; }
 		public int Value { get; private set; }
+
+		/// <summary>The value is a whole percent (a volume of 0 to 200): the menu says
+		/// it as a percent and steps it 1, 10, 25 and 50.</summary>
+		public bool Percent { get; set; }
 		public event Action<int> Changed;
 
 		public IntSetting(string key, LocString label, int defaultValue, int min, int max, int step = 1)

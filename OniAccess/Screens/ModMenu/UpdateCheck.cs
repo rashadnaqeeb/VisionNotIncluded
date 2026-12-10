@@ -5,16 +5,16 @@ using System.Threading;
 using Newtonsoft.Json.Linq;
 using OniAccess.Util;
 
-namespace OniAccess.Updates {
+namespace OniAccess.Screens.ModMenu {
 	/// <summary>
 	/// The launch update check: one background fetch of the mod's newest GitHub
-	/// release, compared to the running version. ModuleMain starts it once per
+	/// release, compared to the running version. The mod menu starts it once per
 	/// game session (first module generation only, so a dev hot-reload neither
-	/// re-checks nor re-announces); UpdateAnnouncer consumes the result on the
-	/// main thread. Silent when up to date, and silent apart from a log line when
-	/// the check fails: the player can do nothing about a network error at launch.
-	/// Workshop installs never check, because Steam updates them itself and the
-	/// Workshop upload can lag the GitHub release.
+	/// re-checks nor re-announces); <see cref="UpdateAnnouncer"/> consumes the
+	/// result on the main thread. Silent when up to date, and silent apart from a
+	/// log line when the check fails: the player can do nothing about a network
+	/// error at launch. Workshop installs never check, because Steam updates them
+	/// itself and the Workshop upload can lag the GitHub release.
 	/// </summary>
 	public static class UpdateCheck {
 		// The same release feed the installer reads.
@@ -29,31 +29,49 @@ namespace OniAccess.Updates {
 		public static bool IsWorkshopInstall =>
 			Mod.Instance.mod.label.distribution_platform == KMod.Label.DistributionPlatform.Steam;
 
+		/// <summary>Forget the result (module unload).</summary>
+		public static void Reset() {
+			_finished = false;
+			_updateAvailable = false;
+		}
+
 		/// <summary>True once the worker is done, whatever it found.</summary>
 		public static bool Finished => _finished;
 
 		/// <summary>Fetch the newest release on a background thread and stage the
-		/// announcement if it is strictly newer than <paramref name="currentVersion"/>.</summary>
-		public static void Start(string currentVersion) {
-			var worker = new Thread(() => Run(currentVersion)) {
+		/// announcement if it is strictly newer than <paramref name="currentVersion"/>.
+		/// <paramref name="fetch"/> answers the release's JSON: the GitHub feed, or
+		/// in a Debug build a stand-in the tester gives (<see cref="DevReleaseFile"/>).</summary>
+		public static void Start(string currentVersion, Func<string> fetch) {
+			_finished = false;
+			_updateAvailable = false;
+			var worker = new Thread(() => Run(currentVersion, fetch)) {
 				IsBackground = true,
 				Name = "OniAccess update check",
 			};
 			worker.Start();
 		}
 
-		private static void Run(string currentVersion) {
-			try {
-				var request = (HttpWebRequest)WebRequest.Create(ApiUrl);
-				request.UserAgent = UserAgent;
-				request.Accept = "application/vnd.github+json";
-				request.Timeout = TimeoutMs;
-				request.ReadWriteTimeout = TimeoutMs;
-				string json;
-				using (var response = (HttpWebResponse)request.GetResponse())
-				using (var reader = new StreamReader(response.GetResponseStream()))
-					json = reader.ReadToEnd();
+		/// <summary>In a Debug build, a release body in this file of the mod's data
+		/// folder stands in for GitHub's, so a test sees the announcement without
+		/// reaching the network.</summary>
+		public const string DevReleaseFile = "devserver.update-release.json";
 
+		/// <summary>The newest release as GitHub's feed gives it.</summary>
+		public static string FetchLatest() {
+			var request = (HttpWebRequest)WebRequest.Create(ApiUrl);
+			request.UserAgent = UserAgent;
+			request.Accept = "application/vnd.github+json";
+			request.Timeout = TimeoutMs;
+			request.ReadWriteTimeout = TimeoutMs;
+			using (var response = (HttpWebResponse)request.GetResponse())
+			using (var reader = new StreamReader(response.GetResponseStream()))
+				return reader.ReadToEnd();
+		}
+
+		private static void Run(string currentVersion, Func<string> fetch) {
+			try {
+				string json = fetch();
 				string tag = ParseTagName(json);
 				if (tag == null) {
 					Log.Warn($"Update check: no tag_name in the GitHub release response: {Snippet(json)}");

@@ -7,22 +7,40 @@
 # dev server section of CLAUDE.md).
 #
 # The dev server is DEBUG-only and gated on a marker file in the mod's data
-# folder (dropped here, removed on exit) or ONIACCESS_DEV=1. The game is
-# started through Steam (a direct launch of the binary never gets Steam
-# initialized and the game quits during boot), so the env var cannot reach it
-# and the marker file is the gate that matters.
+# folder (dropped here, removed on exit) or ONIACCESS_DEV=1.
 #
-#   --no-build   launch the already-deployed build without rebuilding or deploying
+# The game starts in the background and must never take the keyboard: the
+# owner works at this Mac with a screen reader while the tester launches the
+# game. So the app is opened directly with `open -g` (do not bring to the
+# front), not through Steam's launcher, which comes forward itself and starts
+# the game in front. A direct launch needs Steam to take it for a game it
+# started: without SteamAppId in its environment the game asks Steam to start
+# it again and quits. Steam must be running. Under the launch runs
+# tools/focusguard.py, which hands the keyboard back at once if the game or
+# Steam takes it anyway, and says at the end whether that ever happened.
+#
+#   --no-build    launch the already-deployed build without rebuilding or deploying
+#   --via-steam   ask Steam to launch the game (in the background, with the guard)
+#   --front       launch in front through Steam's launcher, without the guard: for
+#                 the owner at the keyboard. Steam's launcher pulls the cloud saves
+#                 down first, which a direct launch does not reliably do.
 set -euo pipefail
 
 NO_BUILD=0
+VIA_STEAM=0
+FRONT=0
 for arg in "$@"; do
 	case "$arg" in
 		--no-build) NO_BUILD=1 ;;
+		--via-steam) VIA_STEAM=1 ;;
+		--front) FRONT=1; VIA_STEAM=1 ;;
 		-h|--help)
-			echo "Usage: scripts/run-game.sh [--no-build]"
-			echo "  Builds + deploys (Debug), launches the game with the dev server on, blocks until exit."
-			echo "  Drive it over http://127.0.0.1:8772 while it runs. --no-build skips the rebuild."
+			echo "Usage: scripts/run-game.sh [--no-build] [--via-steam] [--front]"
+			echo "  Builds + deploys (Debug), launches the game in the background with the dev server on,"
+			echo "  blocks until exit. Drive it over http://127.0.0.1:8772 while it runs."
+			echo "  --no-build skips the rebuild. --via-steam launches through Steam's launcher."
+			echo "  --front launches through Steam in front, for playing it yourself: Steam pulls the"
+			echo "  cloud saves down first."
 			exit 0 ;;
 		*) echo "Unknown option: $arg" >&2; exit 1 ;;
 	esac
@@ -32,11 +50,18 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 source "$REPO/scripts/oni-env.sh"
 
 PORT="$ONI_DEV_PORT"
-STEAM_URL="steam://rungameid/457140"
+STEAM_URL="steam://rungameid/$ONI_STEAM_APPID"
+# How long after the dev server answers the guard keeps watching: the main menu
+# is up about 8 s after that.
+SETTLE_SECONDS="${ONI_FOCUS_SETTLE_SECONDS:-15}"
 PROCESS_PATTERN="$ONI_PROCESS_PATTERN"
 MARKER="$ONI_MOD_DATA_DIR/devserver.enable"
 if ! pgrep -x steam_osx >/dev/null; then
-	echo "ERROR: Steam is not running; the game must be launched through Steam." >&2
+	echo "ERROR: Steam is not running; the game quits during boot without it." >&2
+	exit 1
+fi
+if [ "$VIA_STEAM" -eq 0 ] && [ ! -d "$ONI_APP" ]; then
+	echo "ERROR: the game's app is not at $ONI_APP. Set ONI_APP, or use --via-steam." >&2
 	exit 1
 fi
 
@@ -64,7 +89,16 @@ mkdir -p "$(dirname "$MARKER")"
 echo 1 > "$MARKER"
 
 TRACKED=""
+GUARD=""
+stop_guard() {
+	if [ -n "$GUARD" ]; then
+		kill "$GUARD" 2>/dev/null || true
+		wait "$GUARD" 2>/dev/null || true
+		GUARD=""
+	fi
+}
 cleanup() {
+	stop_guard
 	rm -f "$MARKER"
 	if [ -n "$TRACKED" ] && kill -0 "$TRACKED" 2>/dev/null; then
 		echo "Launcher stopping; killing the game (PID $TRACKED)..."
@@ -73,8 +107,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-open "$STEAM_URL"
-echo "Asked Steam to launch the game; waiting for the process..."
+if [ "$FRONT" -eq 1 ]; then
+	OPEN=(open)
+else
+	OPEN=(open -g)
+	python3 "$REPO/tools/focusguard.py" &
+	GUARD=$!
+fi
+if [ "$VIA_STEAM" -eq 1 ]; then
+	"${OPEN[@]}" "$STEAM_URL"
+	echo "Asked Steam to launch the game; waiting for the process..."
+else
+	"${OPEN[@]}" --env "SteamAppId=$ONI_STEAM_APPID" --env "SteamGameId=$ONI_STEAM_APPID" "$ONI_APP"
+	echo "Opened the game's app; waiting for the process..."
+fi
 deadline=$((SECONDS + 60))
 while ! pgrep -f "$PROCESS_PATTERN" >/dev/null; do
 	if [ "$SECONDS" -ge "$deadline" ]; then
@@ -91,6 +137,22 @@ if curl -s --retry 180 --retry-connrefused --retry-delay 1 --max-time 2 "http://
 	echo "READY: dev server is up on port $PORT."
 else
 	echo "WARNING: the dev server never answered /health (Debug build deployed? marker read? mod enabled?)." >&2
+fi
+
+# The process that answered may not be the one first seen: a game that Steam
+# did not take for its own quits and has Steam start it again, in front.
+NOW="$(pgrep -f "$PROCESS_PATTERN" | head -1 || true)"
+if [ -n "$NOW" ] && [ "$NOW" != "$TRACKED" ]; then
+	echo "NOTE: the game restarted during boot (PID $TRACKED, now $NOW)."
+	TRACKED="$NOW"
+fi
+if [ "$VIA_STEAM" -eq 0 ] && [ -n "$NOW" ] && [[ "$(ps eww -p "$NOW")" == *SteamClientLaunch=1* ]]; then
+	echo "WARNING: the direct launch was refused: Steam started this game itself, through its launcher." >&2
+fi
+
+if [ -n "$GUARD" ]; then
+	sleep "$SETTLE_SECONDS"
+	stop_guard
 fi
 
 # Block for the game; cancelling this launcher kills it (cleanup above).
