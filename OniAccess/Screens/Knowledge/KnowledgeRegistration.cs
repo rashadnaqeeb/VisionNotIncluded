@@ -12,7 +12,6 @@ namespace OniAccess.Screens.Knowledge {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
 		public static void RegisterInput() {
 			TierGrid.RegisterInput();
-			SkillsTreeScreen.RegisterInput();
 			CodexDatabaseScreen.RegisterInput();
 		}
 

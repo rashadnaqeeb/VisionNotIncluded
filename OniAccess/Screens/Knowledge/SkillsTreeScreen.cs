@@ -19,15 +19,12 @@ namespace OniAccess.Screens.Knowledge {
 	///  - Tree: the duplicant's skill tree as a grid (<see cref="TierGrid"/>): tiers as rows,
 	///    the game's skill groups as columns.
 	///
-	/// Enter on a skill presses the game's skill widget, which learns it when it can. On a
-	/// booster, Plus presses the game's increment button and Minus presses the game's control
-	/// for the slot to empty (see <see cref="Unassign"/>).
+	/// Enter on a skill presses the game's skill widget, which learns it when it can. A
+	/// booster's row has Assign, which presses the game's increment button, and Unassign (see
+	/// <see cref="Unassign"/>).
 	/// </summary>
 	public sealed class SkillsTreeScreen: GameScreen<SkillsScreen> {
-		public static readonly InputCategory Keys = new InputCategory("skills");
-		private static readonly InputCategory[] Categories = { Keys, TierGrid.Keys, InputCategory.UI };
-		private const string AssignKey = "skills.booster_assign";
-		private const string UnassignKey = "skills.booster_unassign";
+		private static readonly InputCategory[] Categories = { TierGrid.Keys, InputCategory.UI };
 		private const string DupesStop = "dupes";
 		private const string SkillsStop = "skills";
 		private const string TreeStop = "tree";
@@ -42,17 +39,6 @@ namespace OniAccess.Screens.Knowledge {
 		private bool _opening;
 
 		public SkillsTreeScreen(SkillsScreen view) : base(view) { }
-
-		public static void RegisterInput() {
-			InputManager.Register(AssignKey, () => STRINGS.ONIACCESS.SKILLS.HELP_BOOSTER_ASSIGN, Keys, () => Run(AssignKey))
-				.AddBinding(KeyCode.Equals).AddBinding(KeyCode.KeypadPlus);
-			InputManager.Register(UnassignKey, () => STRINGS.ONIACCESS.SKILLS.HELP_BOOSTER_UNASSIGN, Keys, () => Run(UnassignKey))
-				.AddBinding(KeyCode.Minus).AddBinding(KeyCode.KeypadMinus);
-		}
-
-		private static void Run(string key) {
-			if (!Navigation.RunKey(key)) Press.Refused();
-		}
 
 		public override string ScreenName => STRINGS.ONIACCESS.SKILLS.HANDLER_NAME;
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
@@ -177,61 +163,64 @@ namespace OniAccess.Screens.Knowledge {
 
 		// ---- Boosters ----
 
+		// A row per booster kind, in the game's order: what the row says, then its Assign and
+		// Unassign buttons, reached with Right. A button that cannot act says why.
 		private void BoosterLines(GraphBuilder b, SkillsScreen view, MinionIdentity minion) {
 			var summary = GraphNodes.Text(() => SkillsHelper.BuildSlotSummary(minion));
 			summary.ExcludeFromSearch = true;
 			b.AddItem(ControlId.Structural("skills.booster_slots"), summary);
-			// The game's booster rows, one per kind, in its order.
 			foreach (var kv in view.boosterWidgets) {
 				var tag = kv.Key;
 				var row = kv.Value;
 				var increment = row.GetReference<KButton>("AssignmentIncrementButton");
-				string answer = null;
-				var node = GraphNodes.Text(() => SkillsHelper.BuildBoosterLabel(minion, tag))
-					.On(AssignKey, () => answer = Assign(minion, tag, increment), () => answer)
-					.On(UnassignKey, () => answer = Unassign(view, minion, tag), () => answer);
-				node.ExcludeFromSearch = true;
-				node.Target = row;
-				node.OnActivate = () => answer = Assign(minion, tag, increment);
-				node.StateText = () => answer;
-				b.AddItem(ControlId.Referenced(row.gameObject, "skills.booster:" + tag.Name), node);
+				var label = GraphNodes.Text(() => SkillsHelper.BuildBoosterLabel(minion, tag));
+				label.ExcludeFromSearch = true;
+				label.Target = row;
+
+				string assigned = null;
+				var assign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, () => {
+					int before = SkillsHelper.AssignedBoosters(minion, tag);
+					Press.Click(increment);
+					assigned = SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED : null;
+				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false);
+				assign.StateText = () => assigned;
+				assign.ExcludeFromSearch = true;
+				assign.Target = increment;
+
+				string unassigned = null;
+				var unassign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN, () => {
+					Unassign(view, minion, tag);
+					unassigned = STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED;
+				}, () => SkillsHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false);
+				unassign.StateText = () => unassigned;
+				unassign.ExcludeFromSearch = true;
+
+				string key = "skills.booster:" + tag.Name;
+				b.StartRow("skills.booster_row"); // one key for all: Up and Down keep the column
+				b.AddItem(ControlId.Referenced(row.gameObject, key), label);
+				b.AddItem(ControlId.Structural(key + ":assign"), assign);
+				b.AddItem(ControlId.Structural(key + ":unassign"), unassign);
+				b.EndRow();
 			}
 		}
 
-		// The game's increment button takes the first free booster of the kind and assigns it
-		// without asking whether a slot is free; the refusals are said first, as today.
-		private static string Assign(MinionIdentity minion, Tag tag, KButton increment) {
-			if (SkillsHelper.FreeBoosters(minion, tag) <= 0) {
-				Press.Refused();
-				return STRINGS.ONIACCESS.SKILLS.NO_BOOSTERS_AVAILABLE;
-			}
-			if (!SkillsHelper.HasEmptySlot(minion)) {
-				Press.Refused();
-				return STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
-			}
-			int before = SkillsHelper.AssignedBoosters(minion, tag);
-			Press.Click(increment);
-			return SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED : null;
+		// Why the game's increment button cannot assign one, or null when it can. The button
+		// itself takes the first free booster of the kind without asking whether a slot is free.
+		private static string AssignRefusal(MinionIdentity minion, Tag tag) {
+			if (SkillsHelper.FreeBoosters(minion, tag) <= 0) return STRINGS.ONIACCESS.SKILLS.NO_BOOSTERS_AVAILABLE;
+			if (!SkillsHelper.HasEmptySlot(minion)) return STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
+			return null;
 		}
 
-		// The game's decrement button does nothing (it tests its condition the wrong way round).
-		// Each assigned slot's icon on the game's booster bar unassigns that slot when clicked:
-		// the slot the decrement means to empty is found, and its icon is pressed.
-		private static string Unassign(SkillsScreen view, MinionIdentity minion, Tag tag) {
+		// AssignableSlotInstance.Unassign on the slot the game's decrement button means to empty,
+		// called directly: that button tests its condition the wrong way round and does nothing
+		// (an allowed call, see the rulings). Then the game's own refresh of its booster panel,
+		// as its slot icons do after the same call.
+		private static void Unassign(SkillsScreen view, MinionIdentity minion, Tag tag) {
 			int slot = SkillsHelper.SlotToUnassign(minion, tag);
-			if (slot < 0) {
-				Press.Refused();
-				return STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED;
-			}
-			var icon = slot < view.boosterSlotIcons.Count
-				? view.boosterSlotIcons[slot].transform.GetChild(0).GetComponent<MultiToggle>() : null;
-			if (!Press.Click(icon)) {
-				// The bar does not show the slot: AssignableSlotInstance.Unassign, what the
-				// slot's icon does, called directly (an allowed call: the game's decrement is broken).
-				minion.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots[slot].GetAssignableSlotInstance().Unassign();
-				view.RefreshBoosters();
-			}
-			return STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED;
+			if (slot < 0) return;
+			minion.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots[slot].GetAssignableSlotInstance().Unassign();
+			view.RefreshBoosters();
 		}
 
 		// ---- Tree ----
