@@ -54,7 +54,7 @@ namespace OniAccess.Map.Extras {
 		/// there is no errand. Empty for an errand the game gives no name
 		/// (a bot's own work).
 		/// </summary>
-		internal static string Errand(GameObject worker) {
+		internal static string Errand(GameObject worker, bool progress = true) {
 			var driver = worker.GetComponent<ChoreDriver>();
 			var chore = driver == null ? null : driver.GetCurrentChore();
 			if (chore == null) return STRINGS.ONIACCESS.DUPES.IDLE;
@@ -63,7 +63,7 @@ namespace OniAccess.Map.Extras {
 			// A dig is done on the dig order, which is named "Dig" too.
 			if (!string.IsNullOrEmpty(target) && target != task)
 				task = task.Length == 0 ? target : task + Separator + target;
-			if (worker.GetComponent<MinionIdentity>() != null) {
+			if (progress && worker.GetComponent<MinionIdentity>() != null) {
 				var workable = worker.GetComponent<WorkerBase>().GetWorkable();
 				if (workable != null && workable.showProgressBar) {
 					float done = workable.GetPercentComplete();

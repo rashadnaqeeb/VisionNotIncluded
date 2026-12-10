@@ -143,7 +143,9 @@ namespace OniAccess.Map.Extras {
 				// No errand: the game's own Idle status says so.
 				var driver = _target.GetComponent<ChoreDriver>();
 				if (driver == null || driver.GetCurrentChore() == null) return;
-				string errand = TrackedLines.Errand(_target);
+				// Without its progress: an errand just begun is at nothing, and the
+				// same errand begun again would read as another.
+				string errand = TrackedLines.Errand(_target, progress: false);
 				if (errand == _lastErrand) return;
 				_lastErrand = errand;
 				EventDispatcher.Raise(ExtrasEvents.FollowErrand, errand, Place());
