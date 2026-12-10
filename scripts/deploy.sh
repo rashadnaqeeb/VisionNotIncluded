@@ -77,7 +77,7 @@ fi
 mkdir -p "$ONI_MOD_DIR"
 rsync -a --delete --exclude 'Module/OniAccess.Module.dll' --exclude 'Module/OniAccess.Module.pdb' "$STAGE/" "$ONI_MOD_DIR/"
 deploy_module
-echo "$CONFIG rewrite build from $REPO" > "$ONI_MOD_DIR/.deployed-build"
+echo "$CONFIG build from $REPO" > "$ONI_MOD_DIR/.deployed-build"
 echo "Deployed $STAGE to $ONI_MOD_DIR"
 
 "$REPO/scripts/enable-mod.sh"
