@@ -29,7 +29,7 @@ namespace OniAccess.UI.Controls {
 	/// </summary>
 	public static class TextEdit {
 		/// <summary>The keys of an edit under way.</summary>
-		public static readonly InputCategory Category = new InputCategory("text_edit");
+		public static readonly InputCategory Category = new InputCategory("text_edit", () => STRINGS.ONIACCESS.KEY_CATEGORIES.TEXT_EDIT, inMenus: true);
 
 		private static KInputTextField _field;
 		private static string _original;

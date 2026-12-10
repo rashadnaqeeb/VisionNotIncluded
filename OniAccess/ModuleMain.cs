@@ -58,11 +58,15 @@ namespace OniAccess {
 			_harmony = new Harmony("OniAccess.gen" + ModuleLoader.Generation);
 			_harmony.PatchAll(typeof(ModuleMain).Assembly);
 
-			// 6. Screens. None is active while a scene loads or the mod is switched off.
-			ScreenManager.Suspended = () => !ModToggle.IsEnabled || App.isLoading;
+			// 6. Screens. None is active while the mod is switched off or the game's
+			// crash dialog is up, which the host reads. A scene being swapped needs
+			// nothing here: the game's screens of the scene left are gone from its
+			// stack on the next tick, and the mod's with them.
+			ScreenManager.Suspended = () => !ModToggle.IsEnabled || Mod.CrashDialogUp;
 			foreach (var area in Areas.All) area.RegisterScreens();
 			EventsCore.Start(); // before the areas: one may raise an event as it starts
 			foreach (var area in Areas.All) area.Start();
+			App.OnPreLoadScene += SceneLoading;
 
 #if DEBUG
 			Dev.DevModuleRoutes.Register(_harmony);
@@ -80,6 +84,17 @@ namespace OniAccess {
 			WarnOnOtherBuild();
 			Log.Info($"Oni-Access module gen {ModuleLoader.Generation} loaded ({typeof(ModuleMain).Assembly.GetName().Name}): "
 				+ InputManager.Actions.Count + " keys");
+		}
+
+		// The game's call just before it swaps scenes, from its LateUpdate. Nothing
+		// may escape from here: an exception would stop the game's own load.
+		private static void SceneLoading() {
+			try {
+				LoadGate.SceneLoading();
+			} catch (Exception e) {
+				// Something of the scene being left was not dropped or not said.
+				Log.Error("[scene load] " + e);
+			}
 		}
 
 		/// <summary>What must be ready before the first area registers its settings:
@@ -153,6 +168,7 @@ namespace OniAccess {
 			Step("dev routes", Dev.DevModuleRoutes.Unregister);
 #endif
 			Step("harmony", () => _harmony?.UnpatchAll(_harmony.Id)); // first: nothing of this generation runs while it is torn down
+			Step("scene load hook", () => App.OnPreLoadScene -= SceneLoading);
 			for (int i = Areas.All.Length - 1; i >= 0; i--) Step(Areas.All[i].Name, Areas.All[i].Dispose);
 			Step("event dispatcher", EventsCore.Dispose); // after the areas: one may raise an event as it goes
 			Step("screens", ScreenManager.Reset);

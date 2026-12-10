@@ -23,7 +23,7 @@ namespace OniAccess.Map.Tools {
 	/// <c>OnLeftClickUp</c>).
 	/// </summary>
 	internal sealed class DragToolMode: ToolMode {
-		public static readonly InputCategory Keys = new InputCategory("tools");
+		public static readonly InputCategory Keys = new InputCategory("tools", () => STRINGS.ONIACCESS.KEY_CATEGORIES.TOOLS, inMenus: false);
 		private static readonly InputCategory[] KeysOnly = { Keys };
 
 		private readonly ModToolInfo _info;
@@ -280,6 +280,9 @@ namespace OniAccess.Map.Tools {
 			}
 			if (count == 0 && plants > 0) return UprootCount(plants);
 			string format = _info != null ? _info.ConfirmFormat() : (string)STRINGS.ONIACCESS.TOOLS.CONFIRM_DIG;
+			// The singular line where the plural reads wrong for one, as Counted.Of
+			// chooses; these lines carry the priority too, so the choice is made here.
+			if (count == 1 && _info?.ConfirmFormatOne != null) format = _info.ConfirmFormatOne();
 			string noun = count == 1 ? (string)STRINGS.ONIACCESS.TOOLS.ITEM_SINGULAR : (string)STRINGS.ONIACCESS.TOOLS.ITEM_PLURAL;
 			string summary = string.Format(format, count, priority, noun);
 			return plants > 0 ? summary + ", " + UprootCount(plants) : summary;

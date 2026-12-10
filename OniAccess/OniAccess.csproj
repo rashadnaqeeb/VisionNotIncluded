@@ -16,6 +16,11 @@
     <Version>1.8.2</Version>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <!-- The host names a few private game members (the crash dialog's fields)
+         through the publicized reference below. Unsafe code makes the compiler
+         mark the assembly unverifiable, and Mono then skips the member access
+         checks at run time, as for the module. Do not remove. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,6 +28,7 @@
     <Compile Include="Modularity\**\*.cs" />
     <Compile Include="Util\LogHelper.cs" />
     <Compile Include="Util\LogUnityBackend.cs" />
+    <Compile Include="CrashDialog\**\*.cs" />
     <Compile Include="Dev\DevServer.cs" />
     <Compile Include="Dev\DevHttpServer.cs" />
     <Compile Include="Dev\CSharpEvaluator.cs" />
@@ -33,11 +39,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- Game DLL references via ONI_MANAGED environment variable -->
   <ItemGroup>
-    <Reference Include="Assembly-CSharp">
+    <Reference Include="Assembly-CSharp" Publicize="true">
       <HintPath>$(ONI_MANAGED)\Assembly-CSharp.dll</HintPath>
       <Private>false</Private>
     </Reference>
@@ -57,6 +64,20 @@
       <HintPath>$(ONI_MANAGED)\UnityEngine.CoreModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <!-- For the crash dialog reader: the keyboard, the event system that
+         carries a click, and the text components the dialog is made of. -->
+    <Reference Include="UnityEngine.InputLegacyModule">
+      <HintPath>$(ONI_MANAGED)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.UI">
+      <HintPath>$(ONI_MANAGED)\UnityEngine.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Unity.TextMeshPro">
+      <HintPath>$(ONI_MANAGED)\Unity.TextMeshPro.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
   </ItemGroup>
 
   <!-- The DEBUG-only dev server: Mono.CSharp (the /eval REPL compiler, vendored;
@@ -74,10 +95,6 @@
     </Reference>
     <Reference Include="FMODUnity">
       <HintPath>$(ONI_MANAGED)\FMODUnity.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.InputLegacyModule">
-      <HintPath>$(ONI_MANAGED)\UnityEngine.InputLegacyModule.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

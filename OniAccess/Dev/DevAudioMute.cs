@@ -84,12 +84,23 @@ namespace OniAccess.Dev {
 		private static string FmodSet(bool on) {
 			FMOD.RESULT r = FMODUnity.RuntimeManager.CoreSystem.getMasterChannelGroup(out FMOD.ChannelGroup group);
 			if (r != FMOD.RESULT.OK) return "getMasterChannelGroup: " + r;
+			if (on) NoteWhen(group);
 			r = group.setMute(on);
 			if (r != FMOD.RESULT.OK) return "master channel group setMute: " + r;
 			if (FMODUnity.RuntimeManager.StudioSystem.getBus(MasterBus, out FMOD.Studio.Bus bus) != FMOD.RESULT.OK)
 				return null;
 			r = bus.setMute(on);
 			return r == FMOD.RESULT.OK ? null : "master bus setMute: " + r;
+		}
+
+		// One log line each time audible sound is about to be muted: how long the
+		// game had been running, and how many sounds were playing. Zero channels
+		// means nothing was heard before the mute took hold.
+		private static void NoteWhen(FMOD.ChannelGroup group) {
+			if (group.getMute(out bool already) == FMOD.RESULT.OK && already) return;
+			FMODUnity.RuntimeManager.CoreSystem.getChannelsPlaying(out int playing, out int _);
+			Log.Info("Dev audio mute: muted " + UnityEngine.Time.realtimeSinceStartup.ToString("0.00")
+				+ " s after the game started, frame " + UnityEngine.Time.frameCount + ", " + playing + " channels playing then");
 		}
 	}
 }

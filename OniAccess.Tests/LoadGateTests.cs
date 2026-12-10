@@ -5,9 +5,8 @@ namespace OniAccess.Tests {
 	public class LoadGateTests {
 		private static (string, bool, string) Assert(string name, bool ok, string detail = "") => (name, ok, ok ? "OK" : detail);
 
-		// The gate asks the game whether a scene is loading; no game here.
+		// The gate asks for the loaded game; none here.
 		static LoadGateTests() {
-			LoadGate.IsLoading = () => false;
 			LoadGate.CurrentGame = () => null;
 		}
 
@@ -207,6 +206,36 @@ namespace OniAccess.Tests {
 			LoadGate.CurrentGame = () => null;
 			CleanupLoadGate();
 			return Assert("LoadGateIsClosedForAGameNoTickHasSeen", openInMenu && closedAtOnce, $"{openInMenu} {closedAtOnce}");
+		}
+
+		// The game's loading flag is up for part of one frame, after the module's
+		// tick: no tick sees it. The swap itself must close the gate and tell
+		// the listeners, with the same game (none, in the front end) before and after.
+		[Fact]
+		public static (string, bool, string) LoadGateClosesAtASceneSwapNoTickSawLoading() {
+			float time = 0f;
+			LoadGate.Reset();
+			LoadGate.TimeSource = () => time;
+			LoadGate.IsPaused = () => false;
+			LoadGate.Tick();
+			time = 5f;
+			LoadGate.Tick();
+			bool open = LoadGate.IsReady;
+			int told = 0;
+			System.Action listener = () => told++;
+			LoadGate.BeforeSceneLoad += listener;
+			LoadGate.SceneLoading();
+			LoadGate.BeforeSceneLoad -= listener;
+			bool closed = !LoadGate.IsReady;
+			time = 5.5f;
+			LoadGate.Tick();
+			bool stillClosed = !LoadGate.IsReady;
+			time = 6.5f;
+			LoadGate.Tick();
+			bool reopened = LoadGate.IsReady;
+			CleanupLoadGate();
+			return Assert("LoadGateClosesAtASceneSwapNoTickSawLoading", open && closed && told == 1 && stillClosed && reopened,
+				$"open={open} closed={closed} told={told} stillClosed={stillClosed} reopened={reopened}");
 		}
 	}
 }

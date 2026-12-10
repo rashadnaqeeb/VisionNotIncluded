@@ -63,5 +63,37 @@ namespace STRINGS {
 			public static LocString SKIP_STOPS_AT_PORTS = "Stop skips at building ports";
 			public static LocString CUSTOM_SCANNER_CATEGORIES = "Custom scanner categories";
 		}
+
+		// The mod's own menus: settings, the mod's key list, help
+		public partial class MOD_MENU {
+			// One line of the help list. {0} = the keys (e.g. "Up, Down"), {1} = what they do
+			public static LocString HELP_LINE = "{0}: {1}";
+			// The key name in the help list for type-ahead search: any letter key
+			public static LocString LETTERS = "Letters";
+			// Help line of the key that opens the help list
+			public static LocString OPEN_HELP = "Open or close help";
+			// The options of one mod key in the key list
+			public static LocString CHANGE_KEY = "Change key";
+			public static LocString ADD_KEY = "Add key";
+			public static LocString REMOVE_KEYS = "Remove keys";
+			// A key that types a search in menus cannot be given to a key used in menus. {0} = key name
+			public static LocString KEY_TYPES_SEARCH = "{0} types a search in menus";
+			// {0} = key name, {1} = the other action, which would be left without a key
+			public static LocString LAST_KEY = "{0} is the only key for {1}";
+		}
+
+		// Names of the groups of mod keys in the key list
+		public partial class KEY_CATEGORIES {
+			public static LocString EVERYWHERE = "Everywhere";
+			public static LocString MENUS = "Menus";
+			public static LocString TEXT_EDIT = "Text editing";
+			public static LocString MANAGEMENT_TABLES = "Management tables";
+			public static LocString RECIPE_QUEUE = "Recipe queue";
+			public static LocString TOOLS = "Tools";
+			public static LocString ARMED_TOOL = "Copy settings and move to";
+			public static LocString SANDBOX = "Sandbox tools";
+			public static LocString BUILD = "Building placement";
+			public static LocString KNOWLEDGE_TREE = "Research and skill trees";
+		}
 	}
 }

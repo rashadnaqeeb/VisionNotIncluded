@@ -29,7 +29,7 @@ namespace OniAccess.Map.Cursor {
 	/// </summary>
 	public static class MapInput {
 		/// <summary>The tile map's keys.</summary>
-		public static readonly InputCategory Category = new InputCategory("map");
+		public static readonly InputCategory Category = new InputCategory("map", () => STRINGS.ONIACCESS.HANDLERS.COLONY_VIEW, inMenus: false);
 
 		/// <summary>Whether the map's keys are live this frame: the map is showing
 		/// and no menu owns the keyboard over it. The cursor's per-frame work

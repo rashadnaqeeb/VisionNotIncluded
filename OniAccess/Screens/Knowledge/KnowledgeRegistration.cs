@@ -10,13 +10,20 @@ namespace OniAccess.Screens.Knowledge {
 	/// </summary>
 	internal static class KnowledgeRegistration {
 		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public static void RegisterInput() {
+			TierGrid.RegisterInput();
+			CodexDatabaseScreen.RegisterInput();
+		}
 
 		/// <summary>The area's settings and events, before the saved settings load.</summary>
 		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() { }
+		public static void RegisterScreens() {
+			ScreenManager.RegisterGame<global::ResearchScreen>(view => new ResearchTreeScreen(view));
+			ScreenManager.RegisterGame<SkillsScreen>(view => new SkillsTreeScreen(view));
+			ScreenManager.RegisterGame<CodexScreen>(view => new CodexDatabaseScreen(view));
+		}
 
 		/// <summary>After the saved settings have loaded and speech is up.</summary>
 		public static void Start() { }

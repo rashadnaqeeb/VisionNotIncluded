@@ -43,12 +43,18 @@ namespace STRINGS {
 			public static LocString CONFIRM_PRIORITIZE = "updated {0} {2} to priority {1}";
 			// {0} = plant count (int), {1} = priority level (int)
 			public static LocString CONFIRM_HARVEST = "set harvest on {0} plants at priority {1}";
+			// The same for a count of one
+			public static LocString CONFIRM_HARVEST_ONE = "set harvest on 1 plant at priority {1}";
 			// {0} = count (int), {1} = priority level (int)
 			public static LocString CONFIRM_ATTACK = "marked {0} for attack at priority {1}";
 			public static LocString CONFIRM_CAPTURE = "marked {0} for capture at priority {1}";
 			public static LocString CONFIRM_EMPTY_PIPE = "marked {0} pipe cells for emptying at priority {1}";
+			// The same for a count of one
+			public static LocString CONFIRM_EMPTY_PIPE_ONE = "marked 1 pipe cell for emptying at priority {1}";
 			// {0} = segment count (int)
 			public static LocString CONFIRM_DISCONNECT = "disconnected {0} segments";
+			// The same for a count of one
+			public static LocString CONFIRM_DISCONNECT_ONE = "disconnected 1 segment";
 			// Paste Blueprint tool. {0} = number of buildings or duplicants that took
 			// the copied blueprint, {2} = "item" or "items"
 			public static LocString CONFIRM_PASTE_BLUEPRINT = "blueprint applied to {0} {2}";

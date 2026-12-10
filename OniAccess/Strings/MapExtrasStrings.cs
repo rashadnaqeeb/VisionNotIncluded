@@ -58,6 +58,7 @@ namespace STRINGS {
 			public static LocString NEW_CYCLE = "New cycle";
 			public static LocString RED_ALERT = "Red alert on or off";
 			public static LocString YELLOW_ALERT = "Yellow alert on or off";
+			public static LocString WORLD_ALERT = "Alert on arriving at a world";
 			// While the camera follows a duplicant, critter or bot
 			public static LocString GROUP_FOLLOWING = "Following";
 			public static LocString FOLLOW_STATUS = "Status changes";

@@ -101,9 +101,8 @@ namespace OniAccess.Screens {
 		/// for the main menu. Subscribers are dropped with the module.</summary>
 		public static event Action<Screen> ScreenActivated;
 
-		/// <summary>While this answers true no screen is active: the game is showing
-		/// something over everything (a save loading), or the mod is switched off.
-		/// Set by the module at load.</summary>
+		/// <summary>While this answers true no screen is active: the mod is
+		/// switched off. Set by the module at load.</summary>
 		public static Func<bool> Suspended;
 
 		private static readonly List<Screen> _restart = new List<Screen>();

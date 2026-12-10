@@ -27,7 +27,7 @@ namespace OniAccess.Screens.Common {
 	/// </summary>
 	public sealed class KeyBindingsScreen: GameScreen<InputBindingsScreen> {
 		/// <summary>This screen's own keys: Tab and Shift+Tab switch the category here.</summary>
-		public static readonly InputCategory Keys = new InputCategory("key_bindings");
+		public static readonly InputCategory Keys = new InputCategory("key_bindings", () => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS, inMenus: true);
 
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 

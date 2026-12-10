@@ -157,6 +157,32 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AGroupFoundByItsNameIsAHitAsWellAsTheLinesInsideIt() {
+			Open(new TestScreen {
+				Content = b => {
+					b.AddItem(Id("total"), Line("total"));
+					b.BeginGroup(Id("plants"), GraphNodes.Group(() => "Plants", foundByName: true))
+						.AddItem(Id("mealwood"), Line("Mealwood")).AddItem(Id("pincha"), Line("Pincha Pepperplant")).EndGroup();
+					b.BeginGroup(Id("critters"), GraphNodes.Group(() => "Critters"))
+						.AddItem(Id("pacu"), Line("Pacu")).EndGroup();
+				},
+			});
+			_nav.Type("p");
+			_nav.Type("l");
+			Assert.Equal("plants", _nav.At); // the group's own line, not a line inside it
+			_nav.Press("ui.back");
+			// A group without the flag is still only a way to its lines.
+			_nav.Take();
+			foreach (char c in "cri") _nav.Type(c.ToString());
+			Assert.NotEqual("critters", _nav.At);
+			Assert.Contains("KeyAnswer: No match for cri", _nav.Take());
+			_nav.Press("ui.back");
+			_nav.Type("p");
+			_nav.Type("a");
+			Assert.Equal("pacu", _nav.At);
+		}
+
+		[Fact]
 		public void ALetterThatMatchesNothingSaysSoAndFocusStays() {
 			Open(new TestScreen { Content = Goods });
 			_nav.Type("c");

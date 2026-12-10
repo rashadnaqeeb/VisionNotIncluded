@@ -97,7 +97,7 @@ The map, the mod's own menus, and game views that are not `KScreen`s or are show
 - `b.AddItem(id, node)`: one line. `b.AddLabel(id, () => text)`: a line of text.
 - `b.StartRow(rowKey)` ... `b.EndRow()`: controls side by side, moved through with Left and Right.
 - `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
-- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
+- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Type-ahead finds the lines inside a group, not the group; `GraphNodes.Group(label, foundByName: true)` makes the group a hit by its own name too (codex categories). Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
 - `b.SetStart(id)`: where focus lands first.
 - `b.NodeCount`: how many lines have been declared so far, for code that asks whether something it ran against the builder declared anything.
 - Tables: `GraphSheet` (see "A table" below). Rows as rows, columns as columns, for values the player reads and compares.
@@ -121,7 +121,7 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.Tab(control, () => selected)` and `b.Choice(control, () => selected)`: a tab, and one of several options.
 - `b.Slider(slider, label, value)`: a `KSlider` or Unity slider. Left and Right move it; no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (1, 10, 100, 1000 for a whole-number slider; 1, 10, 25 and 50 percent of the range for any other). Pass `value` to read the value as the game shows it; without it the bare number is spoken.
 - `b.Dropdown(unityDropdown, label)`: a picker. Left and Right pick the previous and next option and go round.
-- `b.DropDown(gameDropDown, label)`: the game's own `DropDown` (side screens). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
+- `b.DropDown(gameDropDown, label, value: () => ...)`: the game's own `DropDown` (side screens). Pass `value` where the dropdown keeps no label of its choice (it shows a picture). A group: Enter opens the game's list, each row is the game's row with the game's own enabled state and reason, Enter on a row picks it.
 - `b.TextField(field, label)`: a `KInputTextField`, `KInputField` or `KNumberInputField`. Enter starts typing (see "Text entry").
 - `b.NumberField(numberField, label, units)`: a number field with the units text the game shows after it: "Capacity, 500 kg". `units` reads the label beside the field, for a field whose own text has none.
 - `b.SliderWithField(slider, numberField, label, units)`: one line for a slider and the number field beside it, which are two views of one value. Left and Right step the slider with the four sizes; Enter types in the field; the value is the field's text with its units. Pass `value` where the field's text is not the setting. Declare this, not a slider line and a field line that read alike.
@@ -257,7 +257,7 @@ There is no details key, no right-click key and no Plus and Minus (the rulings n
 One registration per key. It carries the binding, the help line and the handler; the key list, the context help and the rebinding rows are generated from it.
 
 ```csharp
-public static readonly InputCategory Map = new InputCategory("map");
+public static readonly InputCategory Map = new InputCategory("map", () => STRINGS.ONIACCESS.HANDLERS.COLONY_VIEW, inMenus: false);
 
 public static void RegisterInput() {
 	InputManager.Register("map.read_coordinates", () => STRINGS.ONIACCESS.HELP.READ_COORDS, Map, ReadCoordinates)
@@ -266,6 +266,7 @@ public static void RegisterInput() {
 ```
 
 - The id is the saved name of the key's binding: do not rename it once released.
+- A category is created with the name the key list gives its keys (read when spoken) and whether its keys act while a menu has the keyboard, where a bare letter is the type-ahead search's and cannot be bound.
 - The help line is a function reading a `LocString`.
 - The category decides when the key is live. A screen lists the categories it uses in `InputCategories`, in priority order; the live keys are those of every active screen's categories, walked from the focused screen down to the first exclusive one, plus `InputCategory.Global`. The same chord in two live categories goes to the higher one. An area defines its own categories in its registration file; `category.LiveWith(other)` declares that it is live whenever `other` is, so their keys may not clash.
 - Write the combo the Windows way: `AddBinding(KeyCode.F, ctrl: true)`. On a Mac it becomes the Mac's combo by one rule (`KeyboardBinding.ForPlatform`): Ctrl with an arrow or Space is Option, Ctrl+F is Command, Alt is Command.
@@ -309,6 +310,7 @@ public static void RegisterSettings() {
 - Raise it from your patch or your poll: `EventDispatcher.Raise(Saved, text)`, with `new EventPlace(worldId, cell)` when it happened somewhere, or a `ModEvent` subclass when the text has to be worked out (its `GetMessage` runs on the next tick, after the game method has finished).
 - The dispatcher does the rest: it batches for 0.2 seconds, collapses identical lines into one with a count ("Stress Alert x3"), speaks queued, and keeps the line in the history with its place.
 - Around a load: while a scene loads or the mod is off, nothing is spoken or kept. From then until the game has run for a second (a loaded save starts paused) the game replays its state through the code that raises events, so an event raised then is dropped. An event the player must still be told once the game runs (the notifications standing at load, a duplicant trapped in the save) is declared with `heldAtLoad: true`: it waits and is spoken then. Do not check for a load yourself, and keep any state of your own (the last value seen) up to date while the game settles, so the replay is not news later.
+- The game's `App.isLoading` is up for part of one frame, after the module's tick, so polling it in a tick sees nothing. When a scene is swapped the dispatcher drops what was raised, what waits and the history by itself. An area that must say or drop something of the scene being left subscribes to `LoadGate.BeforeSceneLoad` in its `Start` and unsubscribes in its `Dispose`: it is raised from the game's own call just before the swap, with the old scene still whole. What must be heard before the load (world generation's "complete") is sent with `Tts.Speak` and `SpeechManager.Flush()` there, since an event raised then would be dropped with the rest.
 - An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool, picking a world) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that. It is spoken just after a load too, before the game has run: the overlay, pause and speed keys work then. Where one game method is reached both by the player and by the game itself (a world switch), `PlayerInput.JustActed` says whether a key or click came just before.
 - Never speak from a patch directly. Do not check `ModToggle` in a patch: the dispatcher drops what is raised while the mod is off.
 - A sound that belongs to the event (the trapped duplicant's alarm) goes with it: `new SoundEvent(def, text, soundName, place)` plays it when the event is taken up, so a switched-off event is silent too.
@@ -318,7 +320,7 @@ Conventions:
 - Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). The label is the same thing in words ("Resource discovered"), a `LocString` in your strings file under `STRINGS.ONIACCESS.EVENTS`.
 - Groups. The shared groups are in `OniAccess/Events/EventGroups.cs`: notifications (0), colony (1), map (2, the map core's `MapOverlay.Group`), duplicants (3), worlds (4), story events (5). Use one of them; add a group only for a topic none covers, and then in that file, so no topic is made twice with two labels. The number is the place in the menu.
 - The text. The game's own words where it has them; a mod sentence with values is one `LocString` with `{0}`. Make the text the same for the same thing, so a burst collapses with a count: a notification's text is its title alone.
-- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world its origin cell (`GridCoordinates.OriginCell(world)`). The history lists the place and takes the cursor there.
+- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world the world with `Grid.InvalidCell` as the cell (`WorldPlace.Of(world)`): going there is switching to the world as the world list does. The history lists the place and takes the cursor there.
 - What not to raise: what a screen the player has open already says, and lines that only repeat the state of something the player is looking at.
 
 `docs/f1-notes/events.md` has the full description of the core.
@@ -327,8 +329,8 @@ Conventions:
 
 `OniAccess/Events/` (E1) holds, besides the core:
 
-- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
-- The event history (`History/`): Shift+L on the map lists what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the list.
+- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu. Its first part is read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
+- The event history (`History/`), the notification menu's second part (Tab): what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the menu.
 - The events with no other home (`GameEvents`): saved, resource discovered, diagnostic worsened, duplicant trapped and freed, world switched, world discovered, another world's diagnostic, Demolior and the Minnow quest.
 - The pause muffling fix (`GameFixes/`).
 
@@ -442,6 +444,8 @@ It is called on every render, declares nothing for a thing it does not apply to,
 ### Leaving for a tool and coming back
 
 When a tool takes over from the select tool (copy settings and move to from the user menu, the cluster map's destination pick from a side screen), the game deselects and hides the details screen. The screen keeps the player's place by itself; if the game selects the same thing again when the tool ends, the screen continues where it was, without its name, and reads the control focus returns to. A tool mode that has already told the player what happened calls `DetailsReturn.Quietly()` as its tool ends: then nothing is read on the return. If the game does not bring the screen back within a few frames, the kept place is dropped.
+
+A game action that shows other things on the way and selects the first one again at the end (Select Destination on a rocket module with the cluster map closed: the module, its craft, nothing, the module) calls `DetailsReturn.KeepPlace(() => stillGoing)` while the details screen still shows the first thing. The place is kept through the other subjects shown while `stillGoing` holds; when the first thing is shown again the screen continues there without its name and reads the focused line (nothing, after `Quietly()`); another thing shown once `stillGoing` no longer holds is the player's own doing and drops the place.
 
 ### Appearance descriptions
 
@@ -562,6 +566,10 @@ The map core makes three categories other areas add their settings to with `ModS
 - Every catch logs. `Log.Error` ends the player's session, on purpose: use it for anything that costs the player speech or a feature or falls back to something worse. `Log.Warn` is for what does not touch play.
 - No defensive null handling: null-check only where null is a legitimate, expected state.
 - A throw in a screen's `Build`, in a node's handler or in a screen hook is caught by the framework, logged as an error once, and does not take the other screens down. In the tester's game the session goes on and the error is read with `/log?level=error`.
+
+## The crash dialog
+
+The dialog a player meets after `Log.Error`, or after any crash of the game, is read by the host (`OniAccess/CrashDialog/`), not by a screen: it must speak when the module has failed. It has its own speech and reads the keyboard itself, since the dialog turns the game's input off. While it is up (`Mod.CrashDialogUp`) the module stands aside: no screen is active and no mod key is live. Do not write a screen for `ReportErrorDialog`.
 
 ## Trying it
 

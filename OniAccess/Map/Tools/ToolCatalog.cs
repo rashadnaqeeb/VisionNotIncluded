@@ -13,6 +13,9 @@ namespace OniAccess.Map.Tools {
 		public Type ToolType { get; }
 		public Func<string> Label { get; }
 		public Func<string> ConfirmFormat { get; }
+		/// <summary>The confirmation for a count of one, where the plural reads
+		/// wrong for one; null where the plural line reads right.</summary>
+		public Func<string> ConfirmFormatOne { get; }
 		/// <summary>The tool's targets on one cell: 0 when the cell is not one it acts on.</summary>
 		public Func<int, int> CountTargets { get; }
 		/// <summary>The targets over all selected cells at once, for a tool whose
@@ -26,10 +29,11 @@ namespace OniAccess.Map.Tools {
 
 		public ModToolInfo(Type toolType, Func<string> label, Func<string> confirmFormat,
 			Func<int, int> countTargets = null, Func<HashSet<int>, int> countTargetsInCells = null,
-			bool isLineMode = false, bool requiresModeFirst = false) {
+			bool isLineMode = false, bool requiresModeFirst = false, Func<string> confirmFormatOne = null) {
 			ToolType = toolType;
 			Label = label;
 			ConfirmFormat = confirmFormat;
+			ConfirmFormatOne = confirmFormatOne;
 			CountTargets = countTargets;
 			CountTargetsInCells = countTargetsInCells;
 			IsLineMode = isLineMode;
@@ -60,11 +64,14 @@ namespace OniAccess.Map.Tools {
 			new ModToolInfo(typeof(CaptureTool), () => STRINGS.UI.TOOLS.CAPTURE.TOOLNAME,
 				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_CAPTURE, ToolCounts.Capture),
 			new ModToolInfo(typeof(HarvestTool), () => STRINGS.UI.TOOLS.HARVEST.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, ToolCounts.Harvest, requiresModeFirst: true),
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST, ToolCounts.Harvest, requiresModeFirst: true,
+				confirmFormatOne: () => STRINGS.ONIACCESS.TOOLS.CONFIRM_HARVEST_ONE),
 			new ModToolInfo(typeof(EmptyPipeTool), () => STRINGS.UI.TOOLS.EMPTY_PIPE.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE, ToolCounts.EmptyPipe),
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE, ToolCounts.EmptyPipe,
+				confirmFormatOne: () => STRINGS.ONIACCESS.TOOLS.CONFIRM_EMPTY_PIPE_ONE),
 			new ModToolInfo(typeof(DisconnectTool), () => STRINGS.UI.TOOLS.DISCONNECT.TOOLNAME,
-				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT, ToolCounts.Disconnect, isLineMode: true),
+				() => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT, ToolCounts.Disconnect, isLineMode: true,
+				confirmFormatOne: () => STRINGS.ONIACCESS.TOOLS.CONFIRM_DISCONNECT_ONE),
 		};
 
 		// Drag tools the game arms from a selected object rather than the

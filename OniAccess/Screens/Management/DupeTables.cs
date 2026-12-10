@@ -59,7 +59,7 @@ namespace OniAccess.Screens.Management {
 
 	public static class DupeTables {
 		/// <summary>The keys of every duplicant table: Tab and Shift+Tab are the world filter.</summary>
-		public static readonly InputCategory Keys = new InputCategory("management_tables");
+		public static readonly InputCategory Keys = new InputCategory("management_tables", () => STRINGS.ONIACCESS.KEY_CATEGORIES.MANAGEMENT_TABLES, inMenus: true);
 
 		/// <summary>The game's world id for duplicants in storage (pods, rockets in flight).</summary>
 		public const int StoredWorld = 255;

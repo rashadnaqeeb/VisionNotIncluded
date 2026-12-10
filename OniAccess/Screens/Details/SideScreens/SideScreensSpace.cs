@@ -8,7 +8,7 @@ namespace OniAccess.Screens.Details {
 	/// </summary>
 	internal static class SideScreensSpace {
 		public static void Register() {
-			SideScreens.Pending<PrinterceptorSideScreen>("S7");
+			SideScreens.Register(new SpaceCosmetics.PrinterceptorSection());
 		}
 	}
 }

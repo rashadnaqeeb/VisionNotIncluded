@@ -88,6 +88,28 @@ namespace OniAccess.Tests {
 			Assert.Equal(new EventPlace(2, 314), kept.Place);
 		}
 
+		// No tick sees the game's loading flag, so the swap of scenes itself must drop what
+		// belongs to the game being left: an event not yet taken up, a line waiting in the
+		// batch, and the history.
+		[Fact]
+		public void A_scene_swap_drops_what_was_raised_what_waits_and_the_history_without_a_tick_seeing_the_load() {
+			EventDispatcher.Raise(_stress, "Old colony");
+			TickPastTheWindow();
+			EventTestKit.AssertLines(_spoken, "Old colony");
+			Assert.Equal(1, EventDispatcher.History.Count);
+			EventDispatcher.Raise(_cycle, "Waiting in the batch");
+			EventDispatcher.Tick();
+			var probe = new Probe(_stress);
+			EventDispatcher.Raise(probe);
+
+			EventDispatcher.SceneLoading();
+			TickPastTheWindow();
+
+			EventTestKit.AssertLines(_spoken, "Old colony");
+			Assert.Equal(0, probe.Asked);
+			Assert.Equal(0, EventDispatcher.History.Count);
+		}
+
 		[Fact]
 		public void The_line_is_asked_for_on_the_tick_not_when_the_event_is_raised() {
 			var probe = new Probe(_cycle);
