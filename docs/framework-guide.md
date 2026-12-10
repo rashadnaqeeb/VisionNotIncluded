@@ -318,7 +318,7 @@ Conventions:
 - Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). The label is the same thing in words ("Resource discovered"), a `LocString` in your strings file under `STRINGS.ONIACCESS.EVENTS`.
 - Groups. The shared groups are in `OniAccess/Events/EventGroups.cs`: notifications (0), colony (1), map (2, the map core's `MapOverlay.Group`), duplicants (3), worlds (4), story events (5). Use one of them; add a group only for a topic none covers, and then in that file, so no topic is made twice with two labels. The number is the place in the menu.
 - The text. The game's own words where it has them; a mod sentence with values is one `LocString` with `{0}`. Make the text the same for the same thing, so a burst collapses with a count: a notification's text is its title alone.
-- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world its origin cell (`GridCoordinates.OriginCell(world)`). The history lists the place and takes the cursor there.
+- Places. Give a place whenever the thing is on the map: the cell of the object (a duplicant, a building, a notification's focus), or for a whole world the world with `Grid.InvalidCell` as the cell (`WorldPlace.Of(world)`): going there is switching to the world as the world list does. The history lists the place and takes the cursor there.
 - What not to raise: what a screen the player has open already says, and lines that only repeat the state of something the player is looking at.
 
 `docs/f1-notes/events.md` has the full description of the core.
@@ -327,8 +327,8 @@ Conventions:
 
 `OniAccess/Events/` (E1) holds, besides the core:
 
-- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
-- The event history (`History/`): Shift+L on the map lists what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the list.
+- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu. Its first part is read live from the game's notification panel: one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
+- The event history (`History/`), the notification menu's second part (Tab): what was said since the colony loaded, newest first, with its place; Enter takes the cursor there (arming Backspace) and closes the menu.
 - The events with no other home (`GameEvents`): saved, resource discovered, diagnostic worsened, duplicant trapped and freed, world switched, world discovered, another world's diagnostic, Demolior and the Minnow quest.
 - The pause muffling fix (`GameFixes/`).
 
