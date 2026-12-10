@@ -128,6 +128,8 @@ namespace OniAccess.Map.Building {
 		// something and applied in the next build.
 		private ControlId[] _open;
 		private ControlId _focus;
+		// Whether the screen is on the stack and its navigator attached.
+		private bool _pushed;
 
 		public ActionMenuScreen() {
 			_instance = this;
@@ -140,9 +142,18 @@ namespace OniAccess.Map.Building {
 
 		public override bool IsActive() => ActionMenu.IsOpen && TileCursor.GameReady && PlanScreen.Instance != null;
 
-		public override void OnPush() => Reveal();
+		public override void OnPush() {
+			_pushed = false;
+			Reveal();
+		}
+
+		public override void OnFocus() {
+			base.OnFocus();
+			_pushed = true;
+		}
 
 		public override void OnPop() {
+			_pushed = false;
 			_open = null;
 			_focus = null;
 			ActionMenu.Closed();
@@ -177,9 +188,9 @@ namespace OniAccess.Map.Building {
 				_instance._open = null;
 				_instance._focus = CategoryId(category);
 			}
-			// The building's line with its category and subcategory, as the
-			// answer to the key that opened the menu.
-			Navigation.FocusNode(_instance._focus, byKey: true);
+			// A menu opening now lands there from its first build (the graph's
+			// start); a menu already open moves there.
+			if (_instance._pushed) Navigation.FocusNode(_instance._focus, byKey: true);
 		}
 
 		private static string SubcategoryOf(BuildingDef def, HashedString category) {
@@ -196,6 +207,7 @@ namespace OniAccess.Map.Building {
 				foreach (var id in _open) b.Open(id);
 				_open = null;
 			}
+			if (_focus != null) b.SetStart(_focus);
 			b.BeginStop("menu");
 
 			for (int i = 0; i < ActionMenu.GroupCount; i++) {
@@ -238,9 +250,13 @@ namespace OniAccess.Map.Building {
 
 		private static void Choose(BuildingDef def) {
 			ActionMenu.Close(sound: false);
+			bool placingIt = Placement.Def == def;
 			if (!BuildMenu.Choose(def))
 				MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.NOT_BUILDABLE);
-			// The placement mode speaks the building once the game's tool is on.
+			// The placement mode speaks a building when the game's tool comes on
+			// for it; the one already in hand starts again in silence.
+			else if (placingIt)
+				Placement.Restart();
 		}
 	}
 }

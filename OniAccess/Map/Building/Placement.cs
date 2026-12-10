@@ -126,6 +126,9 @@ namespace OniAccess.Map.Building {
 			Tts.Speak(BuildMenu.MaterialSummary(), SpeechKind.KeyAnswer);
 		}
 
+		/// <summary>The building in hand was chosen again: start afresh and say it.</summary>
+		internal static void Restart() => Entered(_def);
+
 		private static void ToolChanged() {
 			if (InPrebuild) {
 				// The game cannot build it any more (a material ran out).
@@ -248,14 +251,9 @@ namespace OniAccess.Map.Building {
 			CancelConstruction(cell);
 		}
 
-		// The layers a construction of a building can be on.
-		private static readonly ObjectLayer[] ConstructionLayers = {
-			ObjectLayer.Building, ObjectLayer.FoundationTile, ObjectLayer.Backwall, ObjectLayer.Wire,
-			ObjectLayer.LiquidConduit, ObjectLayer.GasConduit, ObjectLayer.SolidConduit, ObjectLayer.LogicWire,
-		};
-
 		private static void CancelConstruction(int cell) {
-			foreach (var layer in ConstructionLayers) {
+			foreach (var layer in new[] { _def.ObjectLayer, _def.TileLayer, _def.ReplacementLayer }) {
+				if (layer == ObjectLayer.NumLayers) continue;
 				var go = Grid.Objects[cell, (int)layer];
 				if (go == null) continue;
 				var construction = go.GetComponent<BuildingUnderConstruction>();
@@ -347,13 +345,23 @@ namespace OniAccess.Map.Building {
 			var orientation = tool.GetBuildingOrientation;
 			var pos = Grid.CellToPosCBC(origin, _def.SceneLayer);
 			tool.visualizer.transform.SetPosition(pos);
-			if (_def.IsValidPlaceLocation(tool.visualizer, pos, orientation, out reason)) return true;
+			// The game's own placement (TryPlace) keeps to the active world.
+			if (_def.IsValidPlaceLocation(tool.visualizer, origin, orientation, replace_tile: false, out reason, restrictToActiveWorld: true)) return true;
 			if (_def.ReplacementLayer != ObjectLayer.NumLayers
-				&& _def.IsValidPlaceLocation(tool.visualizer, pos, orientation, replace_tile: true, out _)) {
+				&& _def.IsValidPlaceLocation(tool.visualizer, origin, orientation, replace_tile: true, out _, restrictToActiveWorld: true)) {
 				reason = null;
 				return true;
 			}
 			return false;
+		}
+
+		/// <summary>Whether every cell the building would cover is revealed. The
+		/// game's build tool builds wherever its origin is revealed.</summary>
+		internal static bool FootprintRevealed(int origin) {
+			var orientation = CurrentOrientation();
+			foreach (var offset in _def.PlacementOffsets)
+				if (!Fog.IsRevealed(Grid.OffsetCell(origin, Rotatable.GetRotatedCellOffset(offset, orientation)))) return false;
+			return true;
 		}
 
 		// One click of the build tool at an origin, as the mouse would give it.
@@ -377,12 +385,12 @@ namespace OniAccess.Map.Building {
 
 		private static void PlaceOne(bool exit) {
 			int cell = TileCursor.Cell;
+			int origin = OriginAt(cell);
 			// The game's build tool would place in the fog.
-			if (!Fog.IsRevealed(cell)) {
+			if (!Fog.IsRevealed(cell) || (Grid.IsValidCell(origin) && !FootprintRevealed(origin))) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 				return;
 			}
-			int origin = OriginAt(cell);
 			string reason = null;
 			if (!Grid.IsValidCell(origin) || !CanPlace(origin, out reason)) {
 				MapInput.Refuse(reason ?? STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);

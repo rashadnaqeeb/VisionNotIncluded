@@ -49,6 +49,12 @@ namespace OniAccess.Map.Building {
 			if (!HaveMaterials(tool.def, tool.selectedElements)) MaterialsAvailable = false;
 		}
 
+		/// <summary>Sandbox or debug instant build replacing a solid tile: the
+		/// game builds once the old tile is gone, after the click returns.</summary>
+		internal static void RecordDeferredBuild() {
+			if (Listening) Built++;
+		}
+
 		internal static void RecordPath(BaseUtilityBuildTool tool, int laid) {
 			if (!Listening) return;
 			Built += laid;
@@ -62,6 +68,17 @@ namespace OniAccess.Map.Building {
 	internal static class BuildTool_PostProcessBuild_Patch {
 		private static void Prefix(BuildTool __instance, GameObject builtItem) =>
 			PlacementResults.RecordBuild(__instance, builtItem);
+	}
+
+	/// <summary>Instant build replacing a tile that holds a cell of the
+	/// simulation: the game destroys it and builds in its callback, so
+	/// <c>PostProcessBuild</c> first sees null.</summary>
+	[HarmonyPatch(typeof(BuildTool), nameof(BuildTool.InstantBuildReplace))]
+	internal static class BuildTool_InstantBuildReplace_Patch {
+		private static void Postfix(GameObject __result, GameObject tile) {
+			if (__result == null && tile.GetComponent<SimCellOccupier>() != null)
+				PlacementResults.RecordDeferredBuild();
+		}
 	}
 
 	/// <summary>

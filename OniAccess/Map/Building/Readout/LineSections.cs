@@ -64,15 +64,19 @@ namespace OniAccess.Map.Building.Readout {
 	/// </summary>
 	public sealed class BuildPrioritySection: CellSection {
 		private static readonly ObjectLayer[] Layers = {
-			ObjectLayer.Building, ObjectLayer.FoundationTile, ObjectLayer.Wire, ObjectLayer.LiquidConduit,
-			ObjectLayer.GasConduit, ObjectLayer.SolidConduit, ObjectLayer.LogicWire,
+			ObjectLayer.Building, ObjectLayer.FoundationTile, ObjectLayer.Gantry, ObjectLayer.LogicGate,
+			ObjectLayer.WireConnectors, ObjectLayer.LiquidConduitConnection, ObjectLayer.GasConduitConnection,
+			ObjectLayer.SolidConduitConnection,
+			ObjectLayer.Wire, ObjectLayer.LiquidConduit, ObjectLayer.GasConduit, ObjectLayer.SolidConduit, ObjectLayer.LogicWire,
 		};
 
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			foreach (var layer in Layers) {
 				var go = Grid.Objects[cell, (int)layer];
 				if (go == null) continue;
-				bool isLine = layer != ObjectLayer.Building && layer != ObjectLayer.FoundationTile;
+				// Lines are read only once the line section has named them; buildings,
+				// bridges and gates are the building section's and always read.
+				bool isLine = UtilityNetworks.ForLayer((int)layer)?.LineLayer == layer;
 				if (isLine && !ctx.IsClaimed(go)) continue;
 				if (go.GetComponent<Constructable>() == null) continue;
 				var prioritizable = go.GetComponent<Prioritizable>();
