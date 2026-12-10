@@ -86,6 +86,19 @@ namespace OniAccess.Tests.Controls {
 		}
 
 		[Fact]
+		public void ADropdownRowIsItsOptionUnderItsDropdown() {
+			var pilot = new object();
+			var other = new object();
+			var crew = ControlId.Structural("crew");
+			// The game made the dropdown and its rows anew: the same option is the same row.
+			Assert.Equal(new GraphBuilderControls.DropDownRowKey(crew, pilot), new GraphBuilderControls.DropDownRowKey(ControlId.Structural("crew"), pilot));
+			Assert.NotEqual(new GraphBuilderControls.DropDownRowKey(crew, pilot), new GraphBuilderControls.DropDownRowKey(crew, other));
+			Assert.NotEqual(new GraphBuilderControls.DropDownRowKey(crew, pilot), new GraphBuilderControls.DropDownRowKey(ControlId.Structural("cargo"), pilot));
+			// The game's empty row has no option.
+			Assert.Equal(new GraphBuilderControls.DropDownRowKey(crew, null), new GraphBuilderControls.DropDownRowKey(crew, null));
+		}
+
+		[Fact]
 		public void ASliderSettingIsWrittenWithItsDecimalsAndUnits() {
 			Assert.Equal("5.0 s", ControlNodes.SliderText(5f, 1, " s"));
 			Assert.Equal("40%", ControlNodes.SliderText(40.4f, -1, "%"));

@@ -179,6 +179,34 @@ namespace OniAccess.Tests.Screens {
 			Assert.DoesNotContain("Map name", spoken);
 		}
 
+		// Picking a world closes the list now; the readout comes when the game has
+		// switched, long after the wait. The handler says so, and the name is not said first.
+		[Fact]
+		public void APromisedAnswerDropsTheNameThoughTheAnswerComesLater() {
+			ScreenManager.Register(new NamedMap());
+			var menu = Add("menu", 300);
+			Ticks(1);
+			long cursor = OniAccess.Dev.DevServer.Instance.SpeechCursor;
+			menu.Active = false;
+			ScreenManager.PromiseAnswer();
+			Ticks(8);
+			Assert.DoesNotContain("Map name", SpokenSince(cursor));
+		}
+
+		// A promise nothing followed must not silence a later return.
+		[Fact]
+		public void APromiseLapsesWhenNoFocusChangeFollows() {
+			ScreenManager.Register(new NamedMap());
+			var menu = Add("menu", 300);
+			Ticks(1);
+			ScreenManager.PromiseAnswer();
+			Ticks(10);
+			long cursor = OniAccess.Dev.DevServer.Instance.SpeechCursor;
+			menu.Active = false;
+			Ticks(5);
+			Assert.Contains("Map name", SpokenSince(cursor));
+		}
+
 		// An answer spoken before the frame the screen closed in is not about the closing.
 		[Fact]
 		public void AnAnswerFromAnEarlierFrameDoesNotDropTheName() {

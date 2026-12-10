@@ -75,7 +75,7 @@ How a game screen comes and goes:
 
 - A screen that closed and opens again starts at its top and says its name, unless it says `KeepStateOnPop`.
 - Some game screens hide themselves while a dialog of their own is up (the pause menu behind its "quit?" question). That is covered, not closed: while another game screen is over its place the screen keeps its focus, and when it comes back the line the player left is read, without the screen's name.
-- A screen that says its name when focus comes back to it (the map, which has nothing focused to read) does not say it when the key that closed the screen over it was answered in words in the meantime: after a jump from a menu the player hears the cursor's readout, not the map's name after it. With nothing else spoken the name is said as before.
+- A screen that says its name when focus comes back to it (the map, which has nothing focused to read) does not say it when the key that closed the screen over it was answered in words in the meantime: after a jump from a menu the player hears the cursor's readout, not the map's name after it. With nothing else spoken the name is said as before. When the answer comes later than the key (picking a world closes the list now, and the cursor's readout comes once the game has switched), the handler that closes the screen calls `ScreenManager.PromiseAnswer()`, and the name is not said in the wait.
 - When a screen leaves, the screen under it does not get the focus at once. The game's flows close one screen and open the next a frame or two later; the screen underneath is given the focus, its name and its focused line only if nothing new has opened after three frames. A screen that opens new takes the focus the frame it counts.
 
 A game screen class that is modal and has no mod screen is not read. While one is up, every mod screen under it stands aside, so the game keeps its own keys there, and a warning names the class in the log.
@@ -128,6 +128,8 @@ Over one live control, one line each, from `OniAccess/UI/Controls/GraphBuilderCo
 - `b.SliderSet(set, () => fallbackName)`: one of the game's `SliderSet`s (the slider side screens) as that one line, named by the game's title over the slider. `ControlNodes.SliderText(value, decimals, units)` writes a setting as the game writes its minimum and maximum.
 - `b.Picker(label, toggles, () => chosenIndex)`: two or more of the game's toggles of which one is chosen (Above and Below), as one picker: "Send Green Signal if: Below". Left and Right click the neighbour, going round. `chosenIndex` reads the game's own state; pass `value` where the game names the choice somewhere other than on the toggle.
 - `b.Line(locText)`, `b.Line(rowObject)`, `b.Line("key", () => text)`: a line of text: one of the game's texts, every text under an object, or text the screen composes. Left out while blank.
+
+Each takes an optional `id:` for a control the game makes anew while what it stands for stays (a panel the game rebuilds on every change): `b.DropDown(dropdown, label, id: ControlId.Referenced(module, "crew"))`. Without it the identity is the control's own object, and a rebuilt control is a new line.
 
 Each returns the node, to adjust in the same line:
 
@@ -243,6 +245,7 @@ Registered once, in `OniAccess/Input/CoreInput.cs`; a screen gets them by being 
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
 - Letters search the focused part of the screen (type-ahead). A screen chooses the scope with `SearchScope`.
+- A screen may bind a mod action to a bare key that types a character (0 to 5 on the priorities table, Backslash on the details screen). While that action is live the key is its own: it acts, and its character never reaches the search. Any other such key joins a search that is under way, and the game does not get it. Letters always belong to the search.
 
 Escape closes the screen from any depth; Left is the key that leaves a group. A group with nothing in it says "empty".
 
@@ -274,7 +277,7 @@ public static void RegisterInput() {
 A key of one screen, and a menu key with another meaning on one screen:
 
 - Give the screen a category of its own and list it before the menu's: `InputCategories => new[] { MyScreenKeys, InputCategory.UI }`. A chord bound in both goes to the earlier one, so Tab registered in `MyScreenKeys` is the screen's while that screen is focused and the menu's everywhere else.
-- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. A screen may bind Space; it acts whenever no search is running.
+- Space and letters: a bare letter is type-ahead's while the focused part of the screen can be searched, and Space and Backspace are once a search is under way. So are digits and the marks names are written with (a hyphen, an apostrophe): they join a search that is running and never start one. A screen may bind Space; it acts whenever no search is running.
 - A key that acts on the focused line (pin this row, set this cell): register it once with a handler that calls `Navigation.RunKey("my.key")`, and declare on each node what it does there with `.On("my.key", () => Press.Click(row.pinButton), () => stateText)`. The state text is spoken at once as the key's answer. `RunKey` answers false when the focused line has nothing for the key, and the handler then says so.
 - `Navigation.FocusedReference` is the game object behind the focused line, for a handler that needs it.
 
@@ -342,7 +345,7 @@ ModSettings.Root.Add(category);
 
 `OniAccess/Screens/Details/`. The details screen is one screen over the game's `DetailsScreen` (`EntityDetailsScreen.cs`). The game shows three parts at once: the main panel, the side screen panel and the user menu. Each tab the game is showing is a Tab stop, so at most three are declared at a time.
 
-- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four and Backslash (copy settings) are the screen's own keys, in the `details` category.
+- Tab and Shift+Tab press the game's next tab button of the part focus is in. Ctrl+Tab and Ctrl+Shift+Tab move to the first tab of the next part: main tabs, side screen tabs, Actions. These four, Backslash (copy settings) and Ctrl+B (copy building) are the screen's own keys, in the `details` category. The last two press the game's own buttons for those shortcuts. None is a bare letter: letters are the screen's type-ahead search.
 - A tab is a `DetailsTab` (`DetailsTab.cs`): whether the game offers it, whether the game shows it, how to press its tab button, and what it contains. It declares through a `TabWriter`: `w.Section(id, header)`, then `w.Line(id, node)`. In the main panel's tabs a section is a line the player goes into; in the others it is a heading.
 - A new subject starts on the Status tab, and a tab is entered at its top. The tab's name has just been spoken, so a first line that only repeats it (the Status tab's own "STATUS" header) is landed on without being read.
 
