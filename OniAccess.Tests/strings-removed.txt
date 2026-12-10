@@ -17,3 +17,5 @@ STRINGS.ONIACCESS.COLONY_STATS.PEAK	A word glued to a number; now COLONY_STATS.P
 STRINGS.ONIACCESS.RESOURCES.RESERVED	A word glued to an amount; now RESOURCES.RESERVED_AMOUNT, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.RESOURCES.AVAILABLE	A word glued to an amount; now RESOURCES.AVAILABLE_AMOUNT, one string with {0} (review R2 17)
 STRINGS.ONIACCESS.RESOURCES.OVERDRAWN	A word glued to an amount; now RESOURCES.OVERDRAWN_AMOUNT, one string with {0} (review R2 17)
+STRINGS.ONIACCESS.COLONY_SETUP.CLUSTER_SELECTOR_HINT	named rebindable keys and was a navigation hint on an ordinary picker (review R2 5)
+STRINGS.ONIACCESS.PANELS.PLANETOIDS	glued after a number; replaced by COLONY_SETUP.PLANETOID_COUNT with {0} (review R2 17)
