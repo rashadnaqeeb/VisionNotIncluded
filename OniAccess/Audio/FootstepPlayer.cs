@@ -49,7 +49,8 @@ namespace OniAccess.Audio {
 				: Vector3.zero;
 			var instance = KFMOD.BeginOneShot(sound, position);
 			if (!instance.isValid()) {
-				Util.Log.Warn($"FootstepPlayer: the game could not start '{sound}'");
+				// The player misses this footstep.
+				Util.Log.Error($"FootstepPlayer: the game could not start '{sound}'");
 				return;
 			}
 			float volume = AudioSettings.FootstepVolume;

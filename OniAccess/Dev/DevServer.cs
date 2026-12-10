@@ -22,7 +22,7 @@ namespace OniAccess.Dev {
 	///                                the lines the code caused to be spoken. Code still running
 	///                                after the timeout (default 20000) is interrupted.
 	///   POST /wait?timeout=MS        body = C# bool expression, checked every frame until true.
-	///   GET  /speech?since=N&amp;wait=MS lines spoken since cursor N; wait blocks for the next one.
+	///   GET  /speech?since=N&amp;wait=MS utterances since cursor N, one per frame, as sent to the speech engine; wait blocks for the next one.
 	///   GET  /log?since=N&amp;grep=TEXT&amp;level=error  the game's log lines (the mod's and Unity's).
 	///   GET  /screenshot?path=P      write the frame to a PNG, reply with its path.
 	///   POST /reload                 swap in the module build on disk.
@@ -34,7 +34,7 @@ namespace OniAccess.Dev {
 	///
 	/// The driver's actions stay silent for the player: any request other than
 	/// the read-only ones sets <see cref="DriverQuiet"/>, which mutes the mod's
-	/// speech output (the /speech ring still gets every line) and everything the
+	/// speech output (the /speech ring still gets every utterance) and everything the
 	/// game plays (<see cref="DevAudioMute"/>), and a physical key press or click
 	/// clears it. It starts set, since the driver launched the game.
 	///
