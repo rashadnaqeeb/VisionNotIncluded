@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;

@@ -86,11 +86,7 @@ namespace OniAccess.Screens.Details {
 		private static void ButtonRow(TabWriter w, DetailLabelWithButton row) {
 			var node = ControlNodes.Button(row.button,
 				label: () => Join(Shown(row.label), Shown(row.label2), Shown(row.label3)))
-				.WithTooltip(() => Spoken.Tooltip(row.toolTip));
-			var parts = new List<NodeAnnouncement>(node.Announcements);
-			for (int i = 0; i < parts.Count; i++)
-				if (parts[i].Kind == AnnouncementKinds.Label) parts[i] = new NodeAnnouncement(parts[i].Text, live: true, kind: AnnouncementKinds.Label);
-			node.Announcements = parts;
+				.WithTooltip(() => Spoken.Tooltip(row.toolTip)).LiveLabel();
 			w.Line(DetailsIds.For(row.gameObject), node);
 		}
 
