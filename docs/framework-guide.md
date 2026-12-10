@@ -151,7 +151,10 @@ Rules the nodes follow, so a screen does not have to:
 - After Enter on a toggle its new state is spoken; after a step on a slider or picker its value is, changed or not.
 - Role words ("button") and positions come from the control type and the announcer, behind the verbose setting. Never write them into a label, and never write a speech call, a key poll or a sound for a move.
 
-Moving focus from a handler: `Navigation.FocusNode(id)` or `Navigation.FocusStop(stopKey)`; it is applied and read on the next frame.
+Moving focus from a handler: `Navigation.FocusNode(id)`, `Navigation.FocusStop(stopKey)` or `Navigation.FocusRow(rowObject)`; it is applied and read on the next frame. With `byKey: true` the landing is spoken as the answer to the key that asked for it.
+
+- A request is for the focused screen. To say where another screen should land when it gets the focus (a child screen closing, or a screen's own `OnFocus`, which runs before the navigator turns to it), name the screen: `Navigation.FocusNode(id, on: parentScreen)`.
+- A key that leaves focus where it is and changes what the line is about (a world filter, the day a report shows): `Navigation.ReadFocused(prefix)` reads the focused line again in full, after the prefix, as the key's answer.
 
 The full surface is in `docs/f1-notes/graph.md` (the builder, identity and focus recovery), `docs/f1-notes/navigator.md` (the keys, the screen members the navigator reads, a longer worked example) and `docs/f1-notes/typeahead.md` (search scopes).
 
@@ -175,6 +178,8 @@ sheet.Finish();
 - Enter on any cell does what it does on the row's primary, unless the cell has its own.
 - `HeaderRow(primary, cells)`: a row of column names the player can land on. `GraphSheet.SortHeader(() => column, () => sort, press)` is a header that sorts on Enter: `press` presses the game's own sort control for the column, `sort` reads the game's sort state as a `SheetSort`, and "column, sorted high to low" (or "low to high", "sort cleared") is spoken. For a table the screen orders itself, `GraphSheet.NextSort` gives the three-step cycle.
 - Type-ahead finds rows by their names and keeps the column. With `SearchColumns = true` it finds the columns of the focused row by their names and moves across the row: for a table of few rows and many columns.
+- For a column of names pass `alphabetical: true` to `SortHeader`: "Name, sorted A to Z".
+- Focus on a row from a handler: `Navigation.FocusRow(rowObject)` keeps the column focus is in; `Navigation.FocusRow(rowObject, column)` names one (0 is the row's own name). To start on a cell, `b.SetStart(GraphSheet.CellId(sheetKey, rowObject, column))`.
 - With the verbose interface on a cell adds "row 2 of 9" and "column 3 of 12", each only when it changed; a table's heading adds "table".
 - A value changed with Left and Right cannot be a cell (those keys move between columns). Give it a key of its own (`.On(...)`, see "A key of your own") or a line of its own.
 
@@ -185,6 +190,8 @@ The nodes above do this for you. For a node built by hand:
 `OniAccess/UI/Controls/Press.cs`:
 
 - `Press.Click(control)`: a real left click through Unity's event system on the live control: pointer down, up and click, so the game's listeners, sounds and refusals come along. It works for anything that handles a pointer click. A disabled control gets the click too and refuses it itself.
+- `Press.ClickKeepingSelection(control)`: the same click, leaving the control selected as the mouse does. Only for a control that opens a panel which closes when the control loses the selection (the priority table's header list): Unity sends Enter and the arrows to a selected control.
+- `Press.DoubleClick(control)`: a click and then a second one counted as a double click, for a control whose double-click listener does something of its own (the vitals table's select and focus).
 - `Press.Shown(control)`: whether the game shows the control. Do not declare controls the game hides.
 - `Press.Enabled(control)`: whether a click would do the control's job: its own flag and every canvas group above it.
 - `Press.ScrollIntoView(control)`: scroll the lists the control is in until it is inside their windows.
