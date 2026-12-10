@@ -46,13 +46,14 @@ namespace OniAccess.UI.Controls {
 			return sb.ToString();
 		}
 
-		/// <summary>Whether a text has nothing to say: empty, white space, or only
+		/// <summary>Whether a text has nothing to say: empty, white space, only
 		/// zero-width and other format characters, which the game uses as
-		/// placeholders.</summary>
+		/// placeholders, or only the null characters TextMeshPro gives for a label
+		/// it has not laid out.</summary>
 		public static bool IsBlank(string text) {
 			if (string.IsNullOrEmpty(text)) return true;
 			foreach (char c in text) {
-				if (char.IsWhiteSpace(c)) continue;
+				if (char.IsWhiteSpace(c) || char.IsControl(c)) continue;
 				if (char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format) continue;
 				return false;
 			}
