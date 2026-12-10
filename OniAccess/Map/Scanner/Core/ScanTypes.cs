@@ -32,6 +32,38 @@ namespace OniAccess.Map.Scanner.Core {
 	}
 
 	/// <summary>
+	/// A thing's identity across scans: a kind (a constant of the source's), an
+	/// optional text the game already holds (a prefab id), and two numbers (a
+	/// cell, an object's instance id). Made on every scan for every entry, so it
+	/// is a value with no text built for it; a plain string converts to one.
+	/// </summary>
+	public readonly struct ScanKey: IEquatable<ScanKey> {
+		public readonly string Kind;
+		public readonly string Detail;
+		public readonly long A;
+		public readonly long B;
+
+		public ScanKey(string kind, long a = 0, long b = 0, string detail = null) {
+			Kind = kind;
+			Detail = detail;
+			A = a;
+			B = b;
+		}
+
+		public static implicit operator ScanKey(string key) => new ScanKey(key);
+
+		public bool Equals(ScanKey other) =>
+			A == other.A && B == other.B && string.Equals(Kind, other.Kind, StringComparison.Ordinal)
+			&& string.Equals(Detail, other.Detail, StringComparison.Ordinal);
+
+		public override bool Equals(object obj) => obj is ScanKey other && Equals(other);
+		public override int GetHashCode() => unchecked(((Kind?.GetHashCode() ?? 0) * 31 + A.GetHashCode()) * 31 + B.GetHashCode());
+		public static bool operator ==(ScanKey a, ScanKey b) => a.Equals(b);
+		public static bool operator !=(ScanKey a, ScanKey b) => !a.Equals(b);
+		public override string ToString() => Kind + ":" + Detail + ":" + A + ":" + B;
+	}
+
+	/// <summary>
 	/// One findable thing, made by a source on every scan from the live game.
 	/// A source keeps no entry between scans.
 	/// </summary>
@@ -52,7 +84,7 @@ namespace OniAccess.Map.Scanner.Core {
 		/// <summary>The same text for the same thing on every scan, different for
 		/// different things: how the scanner stays on a thing while the lists are
 		/// rebuilt around it.</summary>
-		public string Key;
+		public ScanKey Key;
 
 		/// <summary>Where the scanner points: for a thing that covers several places,
 		/// its place nearest the reference (the cursor, or where the scan started).
@@ -62,12 +94,12 @@ namespace OniAccess.Map.Scanner.Core {
 		/// <summary>Its place nearest the origin the lists are sorted from.</summary>
 		public ScanPos SortPosition;
 
+		/// <summary>Its order among the items of its subcategory, lower first; 0 for a
+		/// source with no order of its own, which leaves distance to decide.</summary>
+		public int Rank;
+
 		/// <summary>How many places or pieces it covers, for "12 Sandstone".</summary>
 		public int Count = 1;
-
-		/// <summary>Where its item comes in its category's lists, before distance:
-		/// lower first. 0 for sources with no order of their own.</summary>
-		public int Rank;
 
 		/// <summary>The source's own handle (a game object, a room). The core never reads it.</summary>
 		public object Data;

@@ -16,6 +16,8 @@ namespace OniAccess.Screens.Details {
 	internal sealed class MissileSelectionSection: SideScreenSection<MissileSelectionSideScreen> {
 		protected override void Build(GraphBuilder b, MissileSelectionSideScreen screen, GameObject target) {
 			var launcher = screen.targetMissileLauncher;
+			// What the toggles choose ("Projectile Selection"), from the prefab.
+			b.Line(screen.headerLabel);
 			foreach (var kv in screen.rows) {
 				var ammunition = kv.Key;
 				var row = kv.Value;

@@ -14,20 +14,26 @@ namespace OniAccess.Screens.Details {
 	/// game's reason a geyser cannot be picked (not studied, five tuners
 	/// already) and, for a studied one, what tuning it does.
 	///
-	/// The game reuses its rows by position: the nothing row, the studied
-	/// geysers, then the unstudied ones the player can see. A line takes its
-	/// identity from the geyser at the same place in that order.
+	/// The game reuses its rows by position and writes them only when it
+	/// refreshes: the nothing row, the studied geysers, then the unstudied ones
+	/// the player can see. A row shows only its geyser's name, so each row is
+	/// matched to the geyser of its name, and a line takes its identity from it.
 	/// </summary>
 	internal sealed class GeoTunerSection: SideScreenSection<GeoTunerSideScreen> {
 		protected override void Build(GraphBuilder b, GeoTunerSideScreen screen, GameObject target) {
 			var tuner = screen.targetGeotuner;
 			var rows = screen.rowContainer;
 			var geysers = RowGeysers(tuner.GetMyWorldId());
-			for (int i = 0; i < geysers.Count && i < rows.childCount; i++) {
+			var rowNames = new List<string>();
+			for (int i = 0; i < rows.childCount; i++)
+				rowNames.Add(rows.GetChild(i).GetComponent<HierarchyReferences>().GetReference<LocText>("label").text);
+			var match = RocketSections.MatchByName(rowNames, geysers.Select(RowName).ToList());
+			for (int i = 0; i < rows.childCount; i++) {
 				var row = rows.GetChild(i);
 				var toggle = row.GetComponent<MultiToggle>();
-				if (!Press.Shown(toggle)) continue;
-				var geyser = geysers[i];
+				// A row whose geyser is gone keeps its name until the game refreshes it.
+				if (!Press.Shown(toggle) || match[i] < 0) continue;
+				var geyser = geysers[match[i]];
 				var references = row.GetComponent<HierarchyReferences>();
 				var label = references.GetReference<LocText>("label");
 				// The row's own tooltip is its first; the nothing row's is switched off.
@@ -56,6 +62,11 @@ namespace OniAccess.Screens.Details {
 				&& Grid.Visible[Grid.PosToCell(g)] > 0 && g.GetComponent<Uncoverable>().IsUncovered));
 			return order;
 		}
+
+		// The name the game writes on a geyser's row.
+		private static string RowName(Geyser geyser) => geyser == null
+			? (string)STRINGS.UI.UISIDESCREENS.GEOTUNERSIDESCREEN.NOTHING
+			: STRINGS.UI.StripLinkFormatting(geyser.GetProperName());
 
 		// "N tuners" where the game shows the count (a geyser some tuner on the
 		// world has chosen), counted live: the game writes it only when this

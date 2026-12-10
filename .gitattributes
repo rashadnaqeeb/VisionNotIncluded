@@ -1,3 +1,4 @@
 * text=auto
 *.sh text eol=lf
 EnableMod/mac/* text eol=lf
+OniAccess.Tests/strings-removed.txt merge=union

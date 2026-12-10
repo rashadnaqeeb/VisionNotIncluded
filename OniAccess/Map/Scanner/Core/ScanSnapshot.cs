@@ -78,7 +78,7 @@ namespace OniAccess.Map.Scanner.Core {
 				subs[subDef.Key] = sub;
 				category.Subcategories.Add(sub);
 			}
-			var items = new Dictionary<string, SnapItem>();
+			var items = new Dictionary<(string, string), SnapItem>();
 			foreach (var entry in entries) {
 				if (entry.Category != def.Key) continue;
 				if (!subs.TryGetValue(entry.Subcategory, out var sub)) {
@@ -89,10 +89,10 @@ namespace OniAccess.Map.Scanner.Core {
 					subs[key] = sub;
 					category.Subcategories.Add(sub);
 				}
-				string itemKey = entry.Subcategory + Sep + entry.ItemName;
-				if (!items.TryGetValue(itemKey, out var item)) {
-					item = new SnapItem { Key = itemKey, Name = entry.ItemName, Rank = entry.Rank };
-					items[itemKey] = item;
+				// The joined key is made once per item, not per entry.
+				if (!items.TryGetValue((entry.Subcategory, entry.ItemName), out var item)) {
+					item = new SnapItem { Key = entry.Subcategory + Sep + entry.ItemName, Name = entry.ItemName, Rank = entry.Rank };
+					items[(entry.Subcategory, entry.ItemName)] = item;
 					sub.Items.Add(item);
 					all.Items.Add(item);
 				}
@@ -117,7 +117,7 @@ namespace OniAccess.Map.Scanner.Core {
 			var category = new SnapCategory { Key = def.Key, Label = () => def.Name, Origin = origin };
 			var all = NewSub(ScanTaxonomy.All, taxonomy.AllLabel);
 			category.Subcategories.Add(all);
-			var pool = new Dictionary<string, SnapItem>();
+			var pool = new Dictionary<(string, string, string), SnapItem>();
 			var placed = new HashSet<ScanEntry>();
 			var ranks = new Dictionary<SnapSubcategory, Dictionary<SnapItem, int>>();
 
@@ -179,7 +179,7 @@ namespace OniAccess.Map.Scanner.Core {
 			var category = new SnapCategory { Key = SearchKey, Label = () => query, Origin = origin };
 			var all = NewSub(ScanTaxonomy.All, taxonomy.AllLabel);
 			var subs = new Dictionary<string, SnapSubcategory>();
-			var items = new Dictionary<string, SnapItem>();
+			var items = new Dictionary<(string, string), SnapItem>();
 			var rankOfName = new Dictionary<string, int>();
 			foreach (var entry in entries) {
 				if (!rankOfName.TryGetValue(entry.ItemName, out int rank)) {
@@ -192,10 +192,9 @@ namespace OniAccess.Map.Scanner.Core {
 					sub = NewSub(catKey, () => taxonomy.CategoryLabel(catKey));
 					subs[catKey] = sub;
 				}
-				string itemKey = entry.Category + Sep + entry.ItemName;
-				if (!items.TryGetValue(itemKey, out var item)) {
-					item = new SnapItem { Key = itemKey, Name = entry.ItemName, Rank = rank };
-					items[itemKey] = item;
+				if (!items.TryGetValue((entry.Category, entry.ItemName), out var item)) {
+					item = new SnapItem { Key = entry.Category + Sep + entry.ItemName, Name = entry.ItemName, Rank = rank };
+					items[(entry.Category, entry.ItemName)] = item;
 					sub.Items.Add(item);
 					all.Items.Add(item);
 				}
@@ -225,10 +224,10 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// A custom category's item for an entry, made the first time and put into
 		// "all" then. The entry joins its item once, whichever part found it first.
-		private static SnapItem Pooled(Dictionary<string, SnapItem> pool, HashSet<ScanEntry> placed, ScanEntry entry, SnapSubcategory all) {
-			string key = entry.Category + Sep + entry.Subcategory + Sep + entry.ItemName;
+		private static SnapItem Pooled(Dictionary<(string, string, string), SnapItem> pool, HashSet<ScanEntry> placed, ScanEntry entry, SnapSubcategory all) {
+			var key = (entry.Category, entry.Subcategory, entry.ItemName);
 			if (!pool.TryGetValue(key, out var item)) {
-				item = new SnapItem { Key = key, Name = entry.ItemName };
+				item = new SnapItem { Key = entry.Category + Sep + entry.Subcategory + Sep + entry.ItemName, Name = entry.ItemName };
 				pool[key] = item;
 				all.Items.Add(item);
 			}

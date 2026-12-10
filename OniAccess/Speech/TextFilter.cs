@@ -53,6 +53,12 @@ namespace OniAccess.Speech {
 		private static readonly Regex TempUnitRegex =
 			new Regex(@"(?<=(?<!/)°)[CF]\b", RegexOptions.Compiled);
 
+		// A "- " that starts a line: the game's other way of writing a bullet
+		// ("- Basic Black Shoes"). Not a hyphen or minus elsewhere, nor one with no
+		// space after it ("-5 °C").
+		private static readonly Regex DashBulletRegex =
+			new Regex(@"(^|[\r\n])[ \t]*- (?=\S)", RegexOptions.Compiled);
+
 		// Normalize whitespace (collapse multiple spaces/newlines/tabs)
 		private static readonly Regex WhitespaceRegex =
 			new Regex(@"\s+", RegexOptions.Compiled);
@@ -192,7 +198,8 @@ namespace OniAccess.Speech {
 		/// The game writes a hotkey as its key name in brackets ("[ENTER]",
 		/// "[CTRL + Z]"). Where one ends a line that has words before it, it is
 		/// the hint the game hangs on a label or the first line of a tooltip
-		/// ("Halt the use of this building [ENTER]") and is dropped. Anywhere
+		/// ("Halt the use of this building [ENTER]"): it is spoken as
+		/// <see cref="HintKey"/> says, or dropped. Anywhere
 		/// else it is part of a sentence ("I can use [A] and [D] to pan my
 		/// view") and the name is spoken, without the brackets. Bracketed text
 		/// that is not a key name is left as it is.
@@ -201,11 +208,18 @@ namespace OniAccess.Speech {
 			string source = text;
 			return BracketRegex.Replace(source, match => {
 				if (!IsKeyName(match.Groups[1].Value)) return match.Value;
-				return EndsItsLine(source, match.Index + match.Length) && HasWordsBefore(source, match.Index)
-					? ""
-					: match.Groups[1].Value;
+				if (!EndsItsLine(source, match.Index + match.Length) || !HasWordsBefore(source, match.Index))
+					return match.Groups[1].Value;
+				string spoken = HintKey?.Invoke(match.Groups[1].Value);
+				return spoken == null ? "" : spoken;
 			});
 		}
+
+		/// <summary>The key a hint at the end of a line is spoken as, given the key's name
+		/// as the game wrote it, or null to drop the hint. Set by the module from the
+		/// input layer (the game's key if it still works, else the mod's key standing in);
+		/// null drops every hint.</summary>
+		public static System.Func<string, string> HintKey;
 
 		/// <summary>
 		/// The key hint that ends one line of the game's text, seen past the markup
@@ -298,6 +312,7 @@ namespace OniAccess.Speech {
 		///   sentence the game wrapped by hand and reads on with a space.
 		/// </summary>
 		public static string BreakLines(string text) {
+			if (text.IndexOf("- ", System.StringComparison.Ordinal) >= 0) text = DashBulletRegex.Replace(text, "$1\u2022 ");
 			if (text.IndexOf('\n') < 0 && text.IndexOf('\u2022') < 0 && text.IndexOf('\r') < 0) return text;
 			var sb = new System.Text.StringBuilder(text.Length + 8);
 			int i = 0;
@@ -332,22 +347,28 @@ namespace OniAccess.Speech {
 			return text.IndexOf(" ,", System.StringComparison.Ordinal) < 0 ? text : text.Replace(" ,", ",");
 		}
 
+		// Characters that are never heard: control characters (TMP's empty fields give
+		// \x00), invisible format characters (a zero-width space, a soft hyphen, a byte
+		// order mark), and the private-use characters TextMeshPro leaves where a sprite
+		// was. Left in, one between two spaces keeps them from collapsing into one.
+		private static bool Unheard(char c) {
+			if (c < 0x20) return c != '\n' && c != '\r' && c != '\t';
+			if (c < 0xAD) return false;
+			if (c >= '\uE000' && c <= '\uF8FF') return true;
+			// The soft hyphen by name: older Unicode tables do not call it a format character.
+			return c == '\u00AD' || c == '\uFFFC' || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format;
+		}
+
 		private static string StripControlChars(string text) {
 			int i = 0;
-			for (; i < text.Length; i++) {
-				char c = text[i];
-				if (c < 0x20 && c != '\n' && c != '\r' && c != '\t')
-					break;
-			}
+			for (; i < text.Length; i++)
+				if (Unheard(text[i])) break;
 			if (i == text.Length) return text;
 
 			var sb = new System.Text.StringBuilder(text.Length);
 			if (i > 0) sb.Append(text, 0, i);
-			for (; i < text.Length; i++) {
-				char c = text[i];
-				if (c >= 0x20 || c == '\n' || c == '\r' || c == '\t')
-					sb.Append(c);
-			}
+			for (; i < text.Length; i++)
+				if (!Unheard(text[i])) sb.Append(text[i]);
 			return sb.ToString();
 		}
 	}

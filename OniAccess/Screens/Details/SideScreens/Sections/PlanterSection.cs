@@ -55,8 +55,10 @@ namespace OniAccess.Screens.Details {
 		}
 
 		// The game's test for an option it draws as available: the subspecies is
-		// identified and the colony has seeds of it.
+		// identified and the colony has seeds of it. On a plot that is planted or
+		// has a seed ordered the game shows only the chosen option, as available.
 		private static bool Plantable(PlanterSideScreen screen, PlantablePlot plot, Tag subspecies) {
+			if (screen.CheckReceptacleOccupied() || plot.GetActiveRequest != null) return true;
 			if (!PlantSubSpeciesCatalog.Instance.IsSubSpeciesIdentified(subspecies)) return false;
 			var world = plot.GetMyWorld();
 			return world.worldInventory.GetCountWithAdditionalTag(screen.selectedDepositObjectTag, subspecies, world.IsModuleInterior) > 0;

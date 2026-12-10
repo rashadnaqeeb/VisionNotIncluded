@@ -352,41 +352,50 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		// ---- launch ----
 
-		private static readonly ProcessCondition.ProcessConditionType[] LaunchConditionTypes = {
-			ProcessCondition.ProcessConditionType.RocketPrep,
-			ProcessCondition.ProcessConditionType.RocketStorage,
-			ProcessCondition.ProcessConditionType.RocketFlight,
-		};
+		/// <summary>The launch conditions that fail or warn now, as the game lists them: each
+		/// module's preparation and storage conditions (<c>GetLaunchConditionList</c>, which
+		/// <c>CheckReadyToLaunch</c> checks), then each module's flight conditions
+		/// (<c>CheckAbleToFly</c>). A condition the game lists twice is listed twice. A
+		/// warning does not block a launch; it is listed with the failures so nothing the
+		/// game shows is left out.</summary>
+		internal static List<LaunchProblem> LaunchProblems(LaunchConditionManager lcm) {
+			var problems = new List<LaunchProblem>();
+			var conditions = lcm.GetLaunchConditionList();
+			foreach (var module in lcm.rocketModules)
+				module.PopulateConditionSet(ProcessCondition.ProcessConditionType.RocketFlight, conditions);
+			foreach (var condition in conditions) {
+				var status = condition.EvaluateCondition();
+				if (status == ProcessCondition.Status.Ready) continue;
+				problems.Add(new LaunchProblem {
+					Warning = status == ProcessCondition.Status.Warning,
+					Message = condition.GetStatusMessage(status),
+					Tooltip = condition.GetStatusTooltip(status),
+				});
+			}
+			return problems;
+		}
 
-		/// <summary>Every condition of every kind <c>LaunchConditionManager.Launch</c> checks
-		/// (<c>CheckReadyToLaunch</c>'s and <c>CheckAbleToFly</c>'s) that fails now, as its
-		/// message and tooltip. A warning does not block a launch and is not listed.</summary>
-		internal static List<KeyValuePair<string, string>> FailingConditions(LaunchConditionManager lcm) {
-			var failing = new List<KeyValuePair<string, string>>();
-			var seen = new HashSet<ProcessCondition>();
-			var conditions = new List<ProcessCondition>();
-			foreach (var type in LaunchConditionTypes)
-				foreach (var module in lcm.rocketModules) {
-					conditions.Clear();
-					module.PopulateConditionSet(type, conditions);
-					foreach (var condition in conditions) {
-						if (!seen.Add(condition)) continue;
-						var status = condition.EvaluateCondition();
-						if (status != ProcessCondition.Status.Failure) continue;
-						failing.Add(new KeyValuePair<string, string>(condition.GetStatusMessage(status), condition.GetStatusTooltip(status)));
-					}
-				}
-			return failing;
+		internal struct LaunchProblem {
+			public bool Warning;
+			public string Message;
+			public string Tooltip;
 		}
 
 		/// <summary>Why a launch was refused: each failing condition as "{message}: {tooltip}"
-		/// (the message alone where the tooltip is empty), joined with commas. Null when there
-		/// is none.</summary>
-		internal static string RefusalText(IEnumerable<KeyValuePair<string, string>> failing) {
+		/// (the message alone where the tooltip is empty), and each warning as the checklist
+		/// says it, joined with commas in the game's order. Null when nothing fails.</summary>
+		internal static string RefusalText(IEnumerable<LaunchProblem> problems) {
 			var parts = new List<string>();
-			foreach (var condition in failing)
-				parts.Add(string.IsNullOrEmpty(condition.Value) ? condition.Key : condition.Key + ": " + condition.Value);
-			return parts.Count > 0 ? string.Join(", ", parts.ToArray()) : null;
+			bool failing = false;
+			foreach (var p in problems) {
+				if (p.Warning) {
+					parts.Add(ChecklistLine(ProcessCondition.Status.Warning, p.Message, p.Tooltip));
+					continue;
+				}
+				failing = true;
+				parts.Add(string.IsNullOrEmpty(p.Tooltip) ? p.Message : p.Message + ": " + p.Tooltip);
+			}
+			return failing ? string.Join(", ", parts.ToArray()) : null;
 		}
 
 		// ---- formatting ----

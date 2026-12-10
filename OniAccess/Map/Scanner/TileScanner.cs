@@ -26,8 +26,10 @@ namespace OniAccess.Map.Scanner {
 		/// </summary>
 		public static event Action<int, int> Landed;
 
+#if DEBUG
 		/// <summary>How long the last key took and what it cost, for the tester.</summary>
 		public static string LastTiming { get; private set; } = "";
+#endif
 
 		public static ScanNav Nav {
 			get {
@@ -42,7 +44,9 @@ namespace OniAccess.Map.Scanner {
 		internal static void Reset() {
 			_nav = null;
 			Landed = null;
+#if DEBUG
 			LastTiming = "";
+#endif
 		}
 
 		private sealed class Host: IScanHost {
@@ -120,7 +124,11 @@ namespace OniAccess.Map.Scanner {
 
 		private static void Run(string key, Func<ScanAnswer> step) => Speak(Measure(key, step));
 
+		// The tester's timing of each key; a release build only runs the key.
 		private static ScanAnswer Measure(string key, Func<ScanAnswer> step) {
+#if !DEBUG
+			return step();
+#else
 			long before = GC.GetTotalMemory(false);
 			int collections = GC.CollectionCount(0);
 			var watch = Stopwatch.StartNew();
@@ -133,6 +141,7 @@ namespace OniAccess.Map.Scanner {
 				+ (GC.CollectionCount(0) != collections ? "a collection ran" : (allocated / 1024) + " KB allocated")
 				+ "; last scan: " + string.Join(", ", parts);
 			return answer;
+#endif
 		}
 
 #if DEBUG
@@ -189,6 +198,8 @@ namespace OniAccess.Map.Scanner {
 				return;
 			}
 			if (answer.Wrapped) MapInput.PlaySound("HUD_Click");
+			// The category, subcategory or query, then the entry: one key's answers,
+			// which the speech layer joins into one utterance.
 			foreach (string line in answer.Lines) Tts.Speak(line, SpeechKind.KeyAnswer);
 		}
 	}

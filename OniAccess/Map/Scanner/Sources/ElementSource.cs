@@ -19,17 +19,16 @@ namespace OniAccess.Map.Scanner.Sources {
 	///   cell the average per cell; nothing for vacuum.
 	/// </summary>
 	internal sealed class ElementSource: SourceBase {
-		private sealed class Cluster {
-			public Element Element;
-			public float Mass;
-			public bool Backwall;
-		}
+		private const string ElementKind = "element", BackwallKind = "backwall";
 
 		private readonly GridFlood _elements = new GridFlood();
 		private readonly GridFlood _backwall = new GridFlood();
 		private bool[] _foundation = new bool[0];
 		private bool[] _wanted = new bool[0];
-		private readonly Dictionary<int, Cluster> _clusters = new Dictionary<int, Cluster>();
+		// Each run's mass, by its id, for the last scan: kept and reused.
+		private readonly List<float> _elementMass = new List<float>();
+		private readonly List<float> _backwallMass = new List<float>();
+		private readonly Dictionary<Element, string> _backwallNames = new Dictionary<Element, string>();
 
 		public override string Name => "elements";
 
@@ -54,42 +53,52 @@ namespace OniAccess.Map.Scanner.Sources {
 			}
 			MarkFoundation();
 
-			_clusters.Clear();
+			_elementMass.Clear();
+			_elementMass.Add(0f);
 			_elements.Run(request,
 				cell => {
 					if (_foundation[cell]) return 0;
 					int index = Grid.ElementIdx[cell];
 					return _wanted[index] ? index + 1 : 0;
 				},
-				(cell, id) => Add(id, Grid.Mass[cell]),
+				(cell, id) => AddMass(_elementMass, id, Grid.Mass[cell]),
 				run => {
 					var element = elements[run.Key - 1];
-					var cluster = Finish(run.Id, element, false);
 					Route(element, out string category, out string subcategory);
 					if (!request.Wants(category, subcategory)) return;
-					var entry = RunEntry(run, category, subcategory, element.name, "element:" + run.Key + ":" + run.Start);
-					entry.Data = cluster;
+					var entry = RunEntry(run, category, subcategory, element.name, new ScanKey(ElementKind, run.Key, run.Start));
+					entry.Data = element;
 					into.Add(entry);
 				});
 
 			if (!solidElements) return;
-			_clusters.Clear();
+			_backwallMass.Clear();
+			_backwallMass.Add(0f);
 			_backwall.Run(request,
 				cell => {
 					if (Grid.Solid[cell] || !BackwallManager.HasBackwall(cell)) return 0;
 					return BackwallManager.At(cell).Element.idx + 1;
 				},
-				(cell, id) => Add(id, BackwallManager.At(cell).Mass),
+				(cell, id) => AddMass(_backwallMass, id, BackwallManager.At(cell).Mass),
 				run => {
 					var element = elements[run.Key - 1];
-					var cluster = Finish(run.Id, element, true);
 					string subcategory = ElementRouter.GetSolidSubcategory(element);
 					if (!request.Wants(ScannerTaxonomy.Categories.Solids, subcategory)) return;
-					var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory,
-						ElementFormat.FormatBackwallName(element), "backwall:" + run.Key + ":" + run.Start);
-					entry.Data = cluster;
+					if (!_backwallNames.TryGetValue(element, out string name)) {
+						name = ElementFormat.FormatBackwallName(element);
+						_backwallNames[element] = name;
+					}
+					var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory, name, new ScanKey(BackwallKind, run.Key, run.Start));
+					entry.Data = element;
 					into.Add(entry);
 				});
+			_backwallNames.Clear();
+		}
+
+		// Run ids count up from 1 in the order the runs are found.
+		private static void AddMass(List<float> masses, int id, float mass) {
+			if (id == masses.Count) masses.Add(0f);
+			masses[id] += mass;
 		}
 
 		private static bool WantsAnySolidElement(ScanRequest request) {
@@ -98,22 +107,6 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (sub.Key != ScannerTaxonomy.Subcategories.Tiles && request.Wants(ScannerTaxonomy.Categories.Solids, sub.Key))
 					return true;
 			return false;
-		}
-
-		private void Add(int id, float mass) {
-			if (!_clusters.TryGetValue(id, out var cluster)) {
-				cluster = new Cluster();
-				_clusters[id] = cluster;
-			}
-			cluster.Mass += mass;
-		}
-
-		private Cluster Finish(int id, Element element, bool backwall) {
-			var cluster = _clusters[id];
-			_clusters.Remove(id);
-			cluster.Element = element;
-			cluster.Backwall = backwall;
-			return cluster;
 		}
 
 		// Every cell on the FoundationTile layer, from the game's own map of it.
@@ -140,16 +133,16 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override string FormatDetail(ScanEntry entry) {
 			if (!ScannerSettings.MassReadout) return null;
-			var cluster = (Cluster)entry.Data;
-			if (cluster.Mass <= 0f) return null;
+			float mass = (entry.Key.Kind == BackwallKind ? _backwallMass : _elementMass)[entry.Tag];
+			if (mass <= 0f) return null;
 			if (entry.Category == ScannerTaxonomy.Categories.Gases && entry.Count > 1)
 				return string.Format((string)STRINGS.ONIACCESS.SCANNER.MASS_AVERAGE,
-					ElementFormat.FormatGlanceMass(cluster.Mass / entry.Count));
-			return ElementFormat.FormatGlanceMass(cluster.Mass);
+					ElementFormat.FormatGlanceMass(mass / entry.Count));
+			return ElementFormat.FormatGlanceMass(mass);
 		}
 
 		public override bool Covers(ScanEntry entry, ScanPos position) {
-			var flood = ((Cluster)entry.Data).Backwall ? _backwall : _elements;
+			var flood = entry.Key.Kind == BackwallKind ? _backwall : _elements;
 			return flood.ClusterAt(TileScan.Cell(position)) == entry.Tag;
 		}
 	}

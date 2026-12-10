@@ -392,6 +392,8 @@ For each report: read it, check the diff stays within the owned files, merge, bu
   - The worst: several answers to one key in one frame were cut to the last (the speech batch), and the dev server's `/speech` logged lines before the batch, so T1's transcripts showed more than was spoken. F1 fixes both first.
   - Who fixes what, and the rulings made for it: `docs/rewrite-inventory/wave5-fixes.md`. Every build thread is reopened for its list.
   - Waiting for the owner: management table sort on open (R1c 7); door, Space Scanner and notifier type choices as lines or one picker (R1a 6).
+- Wave 5 progress (2026-12-10, rewrite 6b96abda and later, 1280 tests): fixes merged from F1 (speech batch and `/speech` tap, mod stands aside, composition, screen names answer a key, "Loading", the last-resort modal reader, key capture, key hints with `StandsFor`, Command combos), A1, K2, K3, M3, S1, S5, X1. Still out: K1, M1, M2, M4, E1, S4, S6, S7.
+- R3 `mcp:45808144-1bfc-44ba-bdde-eaae982c0db9` (branch `rewrite-r3`): every place a spoken line is withheld, merged or limited, against 1.8.2, after the owner's rule that nothing is deduped or limited.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)

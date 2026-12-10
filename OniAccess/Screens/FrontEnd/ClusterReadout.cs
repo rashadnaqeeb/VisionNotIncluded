@@ -39,9 +39,9 @@ namespace OniAccess.Screens.FrontEnd {
 			var parts = new List<string> {
 				Name(belt),
 				Difficulty(belt).first,
-				traits + " " + STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.TRAITS_HEADER,
+				string.Format(STRINGS.ONIACCESS.COLONY_SETUP.TRAIT_COUNT, traits),
 			};
-			if (belt.worlds.Count > 0) parts.Add(belt.worlds.Count + " " + STRINGS.ONIACCESS.PANELS.PLANETOIDS);
+			if (belt.worlds.Count > 0) parts.Add(string.Format(STRINGS.ONIACCESS.COLONY_SETUP.PLANETOID_COUNT, belt.worlds.Count));
 			return string.Join(", ", parts);
 		}
 

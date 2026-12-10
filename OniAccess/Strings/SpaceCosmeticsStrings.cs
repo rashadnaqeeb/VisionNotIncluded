@@ -77,6 +77,8 @@ namespace STRINGS {
 			public static LocString DESTINATION_ASSIGNED = "{0} assigned to {1}";
 			// {0} = rocket name
 			public static LocString LAUNCHED = "{0} launched";
+			// {0} = rocket name; the game refused the launch and none of its conditions says why
+			public static LocString NOT_LAUNCHED = "{0} not launched";
 			public static LocString NO_ROCKET_SELECTED = "no rocket selected";
 			public static LocString ROCKET_NOT_GROUNDED = "rocket not grounded";
 			// Why a destination beyond the explored distances cannot be picked: the game's map gives it no click

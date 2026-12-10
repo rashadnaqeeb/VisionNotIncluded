@@ -5,10 +5,15 @@ namespace OniAccess.GameHelpers {
 	/// anchored and described from their input end.
 	/// </summary>
 	public static class BuildingOrientation {
+		/// <summary>Whether a building that runs left to right unrotated (every
+		/// bridge, the joint plates) runs up and down in this orientation.</summary>
+		public static bool IsTurnedVertical(Orientation orientation) =>
+			orientation == Orientation.R90 || orientation == Orientation.R270;
+
 		public static string GetOrientationName(
 				Orientation orientation, BuildingDef def) {
 			if (def.BuildLocationRule == BuildLocationRule.HighWattBridgeTile)
-				return orientation == Orientation.R90 || orientation == Orientation.R270
+				return IsTurnedVertical(orientation)
 					? (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_VERTICAL
 					: (string)STRINGS.ONIACCESS.BUILD_MENU.ORIENT_HORIZONTAL;
 			if (def.BuildingComplete.GetComponent<TravelTubeBridge>() != null)
