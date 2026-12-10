@@ -20,7 +20,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		public static void Start() { }
 
-		public static void Tick() => ClosetSpeech.Tick();
+		public static void Tick() {
+			ClosetSpeech.Tick();
+			ClosetPagesScreen.Tick();
+		}
 
 		public static void Dispose() {
 			ClosetSpeech.Clear();

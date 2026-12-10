@@ -41,7 +41,33 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			}
 		}
 
+		// The page showing when a screen over this one (a dialog of the page) took
+		// the focus. A reference to the live object, kept only to notice a change.
+		private GameObject _pageWhenCovered;
+
+		public override void OnUnfocus() {
+			base.OnUnfocus();
+			_pageWhenCovered = Page(View);
+		}
+
+		/// <summary>
+		/// Every frame, from the area: a dialog of a page can close the page as it
+		/// closes itself (the designer's "discard changes"). Then the screen starts
+		/// afresh before the focus comes back to it, so it says the new page's name
+		/// and line, not the old page's focused line.
+		/// </summary>
+		internal static void Tick() {
+			foreach (var screen in ScreenManager.Stack) {
+				if (!(screen is ClosetPagesScreen pages) || pages._pageWhenCovered == null) continue;
+				if (ScreenManager.Focused == pages) continue;
+				if (ReferenceEquals(Page(pages.View), pages._pageWhenCovered)) continue;
+				pages._pageWhenCovered = null;
+				ScreenManager.Restart(pages);
+			}
+		}
+
 		public override void OnFocus() {
+			_pageWhenCovered = null;
 			base.OnFocus();
 			// Typed letters are type-ahead's, not the game's search fields'.
 			var page = Page(View);
