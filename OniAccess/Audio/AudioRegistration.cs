@@ -1,6 +1,7 @@
 using System.IO;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Cursor.Readout;
+using OniAccess.Map.Extras.Sweeper;
 
 namespace OniAccess.Audio {
 	/// <summary>
@@ -39,6 +40,7 @@ namespace OniAccess.Audio {
 			Sonifier.Start();
 			TileCursor.Moved += LandingAudio.OnMoved;
 			TileCursor.Blocked += LandingAudio.OnBlocked;
+			Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;
 			// The shape is heard, so the readout does not say it.
 			LineShapes.ShapesSpoken = () => !AudioSettings.PipeShape;
 		}
@@ -77,6 +79,7 @@ namespace OniAccess.Audio {
 		public static void Dispose() {
 			TileCursor.Moved -= LandingAudio.OnMoved;
 			TileCursor.Blocked -= LandingAudio.OnBlocked;
+			Sweepers.PickupCompleted -= SweeperPickupEarcon.OnPickup;
 			LineShapes.Reset();
 			LandingAudio.Reset();
 			// Channels stopped before the sounds they play are released.
