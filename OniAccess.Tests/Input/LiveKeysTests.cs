@@ -69,6 +69,60 @@ namespace OniAccess.Tests.Input {
 			Navigation.Active = new GraphNavigator();
 		}
 
+		// The priorities table binds 0 to 5, the details screen Backslash: on such a
+		// screen the key acts and its character is not text for the search. On a
+		// screen that binds nothing there, the key joins a search that is under
+		// way, and the game does not get it.
+		[Fact]
+		public void AKeyThatTypesBelongsToItsLiveActionOrElseToARunningSearch() {
+			var five = new KeyboardBinding(KeyCode.Alpha5);
+			InputManager.Register("test.priority5", () => "priority 5", InputCategory.UI).AddBinding(five);
+			ScreenManager.Tick();
+			InputManager.TakesTypedText = () => true;
+			bool searching = true;
+			InputManager.Searching = () => searching;
+			KeyCode down = KeyCode.None;
+			InputManager.IsDown = binding => binding.Key == down;
+			string typed = "";
+			TypedText.Reset();
+			TypedText.Source = () => typed;
+			TypedText.KeyDown = () => down != KeyCode.None;
+			TypedText.BackspaceDown = () => false;
+			try {
+				// The digit has a live action: it stays live, the game is kept from it,
+				// and what it typed is withheld.
+				down = KeyCode.Alpha5;
+				typed = "5";
+				InputManager.BeginFrame();
+				Assert.True(InputManager.IsLive(five));
+				Assert.True(InputManager.Claims(KeyCode.Alpha5, false, false, false));
+				Assert.Equal("", TypedText.Take());
+
+				// The key is released; a hyphen has no action: it reaches the search.
+				down = KeyCode.None;
+				typed = "";
+				TypedText.EndFrame();
+				InputManager.BeginFrame();
+				down = KeyCode.Minus;
+				typed = "-";
+				TypedText.EndFrame();
+				InputManager.BeginFrame();
+				Assert.Equal("-", TypedText.Take());
+				Assert.True(InputManager.Claims(KeyCode.Minus, false, false, false));
+
+				// A key with no action that types a character is kept from the game
+				// while a search runs, with Shift too (a symbol), and not otherwise.
+				Assert.True(InputManager.Claims(KeyCode.Slash, false, false, false));
+				Assert.True(InputManager.Claims(KeyCode.Equals, false, true, false));
+				Assert.False(InputManager.Claims(KeyCode.Slash, true, false, false));
+				searching = false;
+				Assert.False(InputManager.Claims(KeyCode.Slash, false, false, false));
+				Assert.False(InputManager.Claims(KeyCode.F5, false, false, false));
+			} finally {
+				TypedText.Reset();
+			}
+		}
+
 		private void Frame() {
 			ScreenManager.Tick();
 			InputManager.RebuildLive();
