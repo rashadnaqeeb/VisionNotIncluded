@@ -116,6 +116,22 @@ namespace OniAccess.Tests.Map.Scanner {
 		}
 
 		[Fact]
+		public void HomeOnTheEntrysOwnPlaceSaysHereAndMovesNothing() {
+			_solids.Add(C.Solids, S.Ores, "Iron", 2, 0);
+			var nav = Nav();
+			nav.CycleCategory(1);
+			var away = nav.Teleport();
+			Assert.False(away.Here);
+			Assert.Equal(new ScanPos(2, 0), away.Entry.Position);
+			Assert.Empty(away.Lines);
+			_host.Cursor = new ScanPos(2, 0);
+			var here = nav.Teleport();
+			Assert.True(here.Here);
+			Assert.False(here.Refused);
+			Assert.Equal("here", Line(here));
+		}
+
+		[Fact]
 		public void HomeWithNothingChosenSaysNoResults() {
 			_solids.Add(C.Solids, S.Ores, "Iron", 1, 0);
 			var answer = Nav().Current();

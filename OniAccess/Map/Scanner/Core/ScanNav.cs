@@ -17,6 +17,9 @@ namespace OniAccess.Map.Scanner.Core {
 		/// <summary>The entry landed on, or asked for by Home.</summary>
 		public ScanEntry Entry;
 
+		/// <summary>Home with the cursor already on the entry: "here", and nothing moves.</summary>
+		public bool Here;
+
 		internal ScanAnswer Say(string line) {
 			if (!string.IsNullOrEmpty(line)) Lines.Add(line);
 			return this;
@@ -527,7 +530,7 @@ namespace OniAccess.Map.Scanner.Core {
 
 		/// <summary>
 		/// The entry the player is on, found again in the live game, at its place
-		/// nearest the cursor: for Home and Shift+Home. Refused with "gone" when it
+		/// nearest the cursor: for Home and End. Refused with "gone" when it
 		/// is no more, "no results" when the player is on nothing.
 		/// </summary>
 		public ScanAnswer Current() {
@@ -552,8 +555,17 @@ namespace OniAccess.Map.Scanner.Core {
 			return answer;
 		}
 
-		/// <summary>Shift+Home: distance from the cursor and the name, without moving
-		/// the cursor. "here" on the entry's own place.</summary>
+		/// <summary>Home: the entry to move the cursor to, at its place nearest the
+		/// cursor. With the cursor already there, "here" and nothing to move.</summary>
+		public ScanAnswer Teleport() {
+			var answer = Current();
+			if (answer.Entry == null || _host.Cursor != answer.Entry.Position) return answer;
+			answer.Here = true;
+			return answer.Say(Text(STRINGS.ONIACCESS.SCANNER.HERE));
+		}
+
+		/// <summary>End: distance and direction from the cursor, then the name,
+		/// without moving the cursor. "here" on the entry's own place.</summary>
 		public ScanAnswer Orient() {
 			var answer = Current();
 			if (answer.Entry == null) return answer;
