@@ -193,13 +193,15 @@ namespace OniAccess.Map.Tools {
 			var pos = Grid.CellToPosCCC(cell, Grid.SceneLayer.Move);
 			tool.OnLeftClickDown(pos);
 			tool.OnLeftClickUp(pos);
-			if (ReferenceEquals(PlayerController.Instance.ActiveTool, tool)) {
+			// The tool turns itself off (PlaceTool.active) but stays the active tool
+			// until the game's callback moves on, so the game is left to do that.
+			if (tool.active) {
 				Log.Warn("ArmedToolMode: the place tool accepted cell " + cell + " but did not place");
 				MapInput.Refuse(STRINGS.ONIACCESS.TOOLS.PLACE_INVALID);
 				return;
 			}
 			Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.PLACED, SpeechKind.KeyAnswer);
-			Leave();
+			ToolModes.Finished();
 		}
 
 		private static void Leave() => ToolModes.Leave();

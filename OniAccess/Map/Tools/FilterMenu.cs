@@ -89,7 +89,9 @@ namespace OniAccess.Map.Tools {
 				if (data.isToggleInclusive)
 					node = GraphNodes.Toggle(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressCheckBox(widget));
 				else
-					node = GraphNodes.ChoiceOption(() => DragToolMode.FilterName(name), () => data.IsOn, () => PressRadio(widget, name));
+					// The state is not live: a pick closes the menu, and its line says the rest.
+					node = GraphNodes.Button(() => DragToolMode.FilterName(name), () => PressRadio(widget, name))
+						.WithValue(() => data.IsOn ? (string)STRINGS.ONIACCESS.STATES.SELECTED : null, live: false);
 				node.Target = widget;
 				b.AddItem(id, node);
 				if (data.IsOn && !data.isToggleInclusive) b.SetStart(id);
