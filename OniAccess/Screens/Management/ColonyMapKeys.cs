@@ -63,21 +63,13 @@ namespace OniAccess.Screens.Management {
 		private static void OpenDiagnostics() {
 			var panel = ColonyDiagnosticScreen.Instance;
 			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
-			// Allowed direct call (pending the orchestrator's list): with the sidebar gone there is
-			// no control to press. Stands in for ColonyDiagnosticScreen.seeAllButton, whose onClick
-			// runs exactly this.
-			Log.Warn("The diagnostics panel's see-all toggle cannot be pressed; opening the diagnostics browser directly");
-			AllDiagnosticsScreen.Instance.Show(true);
+			Log.Error("The diagnostics panel's see-all toggle cannot be pressed; the diagnostics browser was not opened");
 		}
 
 		private static void OpenResources() {
 			var panel = PinnedResourcesPanel.Instance;
 			if (panel != null && PressSeeAll(panel.seeAllButton)) return;
-			// Allowed direct call (pending the orchestrator's list): with the sidebar gone there is
-			// no control to press. Stands in for PinnedResourcesPanel.seeAllButton, whose onClick
-			// runs exactly this.
-			Log.Warn("The pinned resources panel's see-all toggle cannot be pressed; opening the resource browser directly");
-			AllResourcesScreen.Instance.Show(true);
+			Log.Error("The pinned resources panel's see-all toggle cannot be pressed; the resource browser was not opened");
 		}
 
 		// A sidebar panel's see-all toggle. A panel the player has folded hides it; the panel's

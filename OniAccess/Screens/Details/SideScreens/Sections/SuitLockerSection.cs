@@ -35,13 +35,7 @@ namespace OniAccess.Screens.Details {
 			b.AddItem(id ?? ControlNodes.Id(button), Node(button, label));
 		}
 
-		private static NodeVtable Node(KButton button, LocText label) {
-			var node = ControlNodes.Button(button, () => Spoken.Text(label));
-			var parts = new List<NodeAnnouncement>(node.Announcements);
-			parts[parts.FindIndex(p => p.Kind == AnnouncementKinds.Label)] =
-				new NodeAnnouncement(() => Spoken.Text(label), live: true, kind: AnnouncementKinds.Label);
-			node.Announcements = parts;
-			return node;
-		}
+		private static NodeVtable Node(KButton button, LocText label) =>
+			ControlNodes.Button(button, () => Spoken.Text(label)).LiveLabel();
 	}
 }

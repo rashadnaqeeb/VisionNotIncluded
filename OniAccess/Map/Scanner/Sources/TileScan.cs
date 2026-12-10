@@ -23,7 +23,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		public static int CellOf(GameObject go) => Grid.PosToCell(go.transform.GetPosition());
 
 		/// <summary>A game object's key: the same for the same object on every scan.</summary>
-		public static string KeyOf(GameObject go) => "go:" + go.GetInstanceID();
+		public static ScanKey KeyOf(GameObject go) => new ScanKey("go", go.GetInstanceID());
 
 		/// <summary>
 		/// The objects on a layer at seen cells of the world, from the game's map
@@ -35,11 +35,6 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (pair.Value != null && Seen(pair.Key, worldId)) yield return pair;
 		}
 
-		public static int Distance(int a, int b) {
-			int dx = Grid.CellColumn(a) - Grid.CellColumn(b);
-			int dy = Grid.CellRow(a) - Grid.CellRow(b);
-			return (dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy);
-		}
 	}
 
 	/// <summary>Distance in cursor steps, and the direction as the cursor says it
@@ -127,6 +122,15 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// <param name="onCell">Called for each cell of a run while it is filled, with the run's id.</param>
 		/// <param name="onCluster">Called when a run is complete.</param>
 		public void Run(ScanRequest request, Func<int, int> keyOf, Action<int, int> onCell, Action<FloodCluster> onCluster) {
+			var world = ClusterManager.Instance.activeWorld;
+			int x0 = world.WorldOffset.x, y0 = world.WorldOffset.y;
+			Run(request, world.id, x0, y0, x0 + world.WorldSize.x, y0 + world.WorldSize.y, keyOf, onCell, onCluster);
+		}
+
+		/// <summary>The same over a rectangle of the grid (x1 and y1 past its edge)
+		/// that belongs to one world.</summary>
+		internal void Run(ScanRequest request, int worldId, int x0, int y0, int x1, int y1,
+				Func<int, int> keyOf, Action<int, int> onCell, Action<FloodCluster> onCluster) {
 			int count = Grid.CellCount;
 			if (_keys.Length != count) {
 				_keys = new int[count];
@@ -134,10 +138,6 @@ namespace OniAccess.Map.Scanner.Sources {
 			} else {
 				Array.Clear(_cluster, 0, count);
 			}
-			var world = ClusterManager.Instance.activeWorld;
-			int worldId = world.id;
-			int x0 = world.WorldOffset.x, y0 = world.WorldOffset.y;
-			int x1 = x0 + world.WorldSize.x, y1 = y0 + world.WorldSize.y;
 
 			for (int y = y0; y < y1; y++) {
 				for (int x = x0; x < x1; x++) {
@@ -244,7 +244,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		public virtual string FormatDetail(ScanEntry entry) => null;
 		public virtual bool Covers(ScanEntry entry, ScanPos position) => false;
 
-		protected ScanEntry Entry(string category, string subcategory, string itemName, string key) =>
+		protected ScanEntry Entry(string category, string subcategory, string itemName, ScanKey key) =>
 			new ScanEntry { Source = this, Category = category, Subcategory = subcategory, ItemName = itemName, Key = key };
 
 		/// <summary>One game object, at the cell it stands on.</summary>
@@ -255,7 +255,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		/// <summary>A run of cells, at its cells nearest the reference and the origin.</summary>
-		protected ScanEntry RunEntry(FloodCluster run, string category, string subcategory, string itemName, string key) {
+		protected ScanEntry RunEntry(FloodCluster run, string category, string subcategory, string itemName, ScanKey key) {
 			var entry = Entry(category, subcategory, itemName, key);
 			entry.Count = run.Count;
 			entry.Tag = run.Id;

@@ -103,6 +103,22 @@ namespace OniAccess.Tests.Map.Scanner {
 		}
 
 		[Fact]
+		public void AnInstanceKeyOnAGoneItemGoesOnToItsNeighbour() {
+			_solids.Add(C.Solids, S.Ores, "Iron", 1, 0);
+			var gold = _solids.Add(C.Solids, S.Ores, "Gold", 5, 0);
+			_solids.Add(C.Solids, S.Ores, "Lead", 9, 0);
+			_solids.Add(C.Solids, S.Ores, "Lead", 12, 0);
+			var nav = Nav();
+			nav.CycleCategory(1);
+			nav.CycleItem(1); // Gold
+			_solids.Things.Remove(gold);
+			var answer = nav.CycleInstance(1);
+			Assert.False(answer.Refused);
+			Assert.Equal("Lead, 9 0, 1 of 2", Line(answer));
+			Assert.Equal("Lead, 12 0, 2 of 2", Line(nav.CycleInstance(1)));
+		}
+
+		[Fact]
 		public void HomeOnAThingThatIsGoneSaysGone() {
 			var iron = _solids.Add(C.Solids, S.Ores, "Iron", 1, 0);
 			var nav = Nav();

@@ -118,6 +118,7 @@ Changed by the owner's answer:
 - The event history has no screen or key of its own. It is a second part of the notification menu on Shift+N, after the game's notifications, reached with Tab.
 
 - Asked 2026-12-10 (wave 5): a management table keeps the game's sort between openings; door, Space Scanner and notifier type choices are one line per option; Escape inside a link list returns to its line everywhere; a key hint ending a button's tooltip is spoken, as the mod's key where the mod's differs ("speak the mod keys when differing"). The rest of wave 5's rulings are in `wave5-fixes.md`.
+- The owner, 2026-12-10: following has no repeat limit on status lines; every status gained or lost and every new errand is spoken, as 1.8.2. M4 removes the 10-second limit.
 
 ## Provisional, not yet asked
 

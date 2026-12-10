@@ -129,7 +129,7 @@ namespace OniAccess.Map.Scanner.Sources {
 							};
 							lineGroups[key] = group;
 							var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
-								"warn:" + status.Id + ":" + layer + ":" + networkId);
+								new ScanKey("warn-line", layer, 0, status.Id));
 							entry.Data = group;
 							lineEntries[group] = entry;
 						}
@@ -178,7 +178,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private ScanEntry ObjectWarning(GameObject go, int cell, StatusItem status, string subcategory) {
 			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
-				"warn:" + status.Id + ":" + go.GetInstanceID()).At(TileScan.Pos(cell));
+				new ScanKey("warn", go.GetInstanceID(), 0, status.Id)).At(TileScan.Pos(cell));
 			entry.Data = new Warning {
 				Name = _ => ResolvedName(go, status),
 				Describe = (_, __) => go.GetComponent<KSelectable>().GetName(),
@@ -263,12 +263,12 @@ namespace OniAccess.Map.Scanner.Sources {
 				var cells = pair.Value;
 				if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Damage) && IsOverloaded(cells[0]))
 					into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Damage,
-						STRINGS.MISC.NOTIFICATIONS.CIRCUIT_OVERLOADED.NAME, "overloaded:" + pair.Key, cells,
+						STRINGS.MISC.NOTIFICATIONS.CIRCUIT_OVERLOADED.NAME, "overloaded", null, cells,
 						(cell, count) => string.Format((string)STRINGS.ONIACCESS.GLANCE.WIRE_LOAD_PERCENT, LoadPercent(cell))
 							+ ", " + DescribeLine(cell, layer, count)));
 				if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Power) && WireTypesOf(cells[0]).Count > 1)
 					into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Power,
-						STRINGS.ONIACCESS.SCANNER.WARNINGS.MIXED_WIRES, "mixed:" + pair.Key, cells,
+						STRINGS.ONIACCESS.SCANNER.WARNINGS.MIXED_WIRES, "mixed", null, cells,
 						(cell, _) => string.Join(", ", WireTypesOf(cell))));
 			}
 		}
@@ -325,7 +325,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				int cell = TileScan.CellOf(go);
 				if (!TileScan.Seen(cell, worldId)) continue;
 				var entry = Entry(ScannerTaxonomy.Categories.Warnings, ScannerTaxonomy.Subcategories.Power,
-					STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY, "dead:" + go.GetInstanceID()).At(TileScan.Pos(cell));
+					STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY, new ScanKey("dead", go.GetInstanceID())).At(TileScan.Pos(cell));
 				entry.Data = new Warning {
 					Name = _ => STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY,
 					Describe = (_, __) => go.GetComponent<KSelectable>().GetName(),
@@ -347,11 +347,11 @@ namespace OniAccess.Map.Scanner.Sources {
 					if (plumbing && network != null) {
 						if (network.sinks.Count == 0 && network.sources.Count == 0)
 							into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Plumbing,
-								STRINGS.ONIACCESS.SCANNER.WARNINGS.NO_INPUT_OR_OUTPUT, "isolated:" + type.Key + ":" + pair.Key, cells,
+								STRINGS.ONIACCESS.SCANNER.WARNINGS.NO_INPUT_OR_OUTPUT, "isolated", type.Key, cells,
 								(cell, count) => DescribeLine(cell, layer, count)));
 						else if (network.sinks.Count == 0)
 							into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Plumbing,
-								NoIntakeName(type), "nointake:" + type.Key + ":" + pair.Key, cells,
+								NoIntakeName(type), "nointake", type.Key, cells,
 								(cell, count) => DescribeLine(cell, layer, count)));
 					}
 					// Rails are never marked with Flow Conflict.
@@ -359,7 +359,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					var conflicts = cells.FindAll(c => FlowRouting.IsFlowConflict(type, c));
 					if (conflicts.Count > 0)
 						into.Add(NetworkWarning(request, ScannerTaxonomy.Subcategories.Damage,
-							STRINGS.UI.OVERLAYS.CONDUITFLOW.CONFLICTED, "conflict:" + type.Key + ":" + pair.Key, conflicts,
+							STRINGS.UI.OVERLAYS.CONDUITFLOW.CONFLICTED, "conflict", type.Key, conflicts,
 							(cell, count) => DescribeLine(cell, layer, count)));
 				}
 			}
@@ -373,19 +373,26 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		// ---- shared ----
 
-		private ScanEntry NetworkWarning(ScanRequest request, string subcategory, string name, string key, List<int> cells,
-				System.Func<int, int, string> describe) {
-			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, name, "warn:" + key);
+		private ScanEntry NetworkWarning(ScanRequest request, string subcategory, string name, string kind, string network,
+				List<int> cells, System.Func<int, int, string> describe) {
+			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, name, new ScanKey(kind, 0, 0, network));
 			entry.Data = new Warning { Name = _ => name, Describe = describe, Cells = cells };
 			return Placed(entry, cells, request);
 		}
 
-		// A warning over several cells, at the ones nearest the reference and the origin.
+		// A warning over several cells, at the ones nearest the reference and the
+		// origin. Known again by its lowest cell, not by the network's id, which
+		// the game hands out afresh whenever a line of that type changes.
 		private static ScanEntry Placed(ScanEntry entry, List<int> cells, ScanRequest request) {
 			var nearest = new NearestCells(request);
-			foreach (int cell in cells) nearest.Offer(cell);
+			int lowest = int.MaxValue;
+			foreach (int cell in cells) {
+				nearest.Offer(cell);
+				if (cell < lowest) lowest = cell;
+			}
 			nearest.Apply(entry);
 			entry.Count = cells.Count;
+			entry.Key = new ScanKey(entry.Key.Kind, entry.Key.A, lowest, entry.Key.Detail);
 			return entry;
 		}
 

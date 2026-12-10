@@ -1,4 +1,3 @@
-using System;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -14,16 +13,9 @@ namespace OniAccess.Screens.Details {
 	internal sealed class CritterSensorSection: SideScreenSection<CritterSensorSideScreen> {
 		protected override void Build(GraphBuilder b, CritterSensorSideScreen screen, GameObject target) {
 			b.Toggle(screen.countCrittersToggle, () => screen.targetSensor.countCritters,
-				Label(screen.countCrittersToggle, () => CRITTER_SENSOR.COUNT_CRITTER_LABEL));
+				() => ControlNodes.NameOf(screen.countCrittersToggle, () => CRITTER_SENSOR.COUNT_CRITTER_LABEL));
 			b.Toggle(screen.countEggsToggle, () => screen.targetSensor.countEggs,
-				Label(screen.countEggsToggle, () => CRITTER_SENSOR.COUNT_EGG_LABEL));
+				() => ControlNodes.NameOf(screen.countEggsToggle, () => CRITTER_SENSOR.COUNT_EGG_LABEL));
 		}
-
-		// The text the toggle shows, or the game's name for the setting where it
-		// shows none.
-		private static Func<string> Label(KToggle toggle, Func<string> name) => () => {
-			string shown = Spoken.Texts(toggle);
-			return Spoken.IsBlank(shown) ? name() : shown;
-		};
 	}
 }

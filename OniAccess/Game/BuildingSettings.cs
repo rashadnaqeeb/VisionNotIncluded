@@ -225,7 +225,7 @@ namespace OniAccess.GameHelpers {
 
 			tokens.Add(string.Format(
 				(string)STRINGS.ONIACCESS.GLANCE.SETTING_CAPACITY,
-				max.ToString("F0") + " " + (string)capacity.CapacityUnits));
+				GameUtil.GetFormattedHighEnergyParticles(max)));
 		}
 
 		/// <summary>

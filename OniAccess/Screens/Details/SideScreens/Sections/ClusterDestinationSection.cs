@@ -21,10 +21,10 @@ namespace OniAccess.Screens.Details {
 		protected override void Build(GraphBuilder b, ClusterDestinationSideScreen screen, GameObject target) {
 			b.Line(screen.destinationInfoLabel);
 			b.Button(screen.changeDestinationButton,
-				RocketSections.TextOr(screen.changeDestinationButton, () => DESTINATION.CHANGE_DESTINATION_BUTTON))
+				() => ControlNodes.NameOf(screen.changeDestinationButton, () => DESTINATION.CHANGE_DESTINATION_BUTTON))
 				.WithTooltip(() => Spoken.Tooltip(screen.changeDestinationButtonTooltip));
 			b.Button(screen.clearDestinationButton,
-				RocketSections.TextOr(screen.clearDestinationButton, () => DESTINATION.CLEAR_DESTINATION_BUTTON));
+				() => ControlNodes.NameOf(screen.clearDestinationButton, () => DESTINATION.CLEAR_DESTINATION_BUTTON));
 			b.DropDown(screen.launchPadDropDown, () => Spoken.Text(screen.landingPlatformInfoLabel)).WithoutValue();
 			b.Line(screen.roundTripInfoLabel);
 			b.Button(screen.repeatButton, () => Spoken.Text(screen.roundTripButtonLabel))
