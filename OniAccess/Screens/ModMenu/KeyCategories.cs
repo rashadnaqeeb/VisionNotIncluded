@@ -30,6 +30,7 @@ namespace OniAccess.Screens.ModMenu {
 			{ "resources", Menu(() => STRINGS.ONIACCESS.RESOURCES.BROWSER_TITLE) },
 			{ "recipe_queue", Menu(() => STRINGS.ONIACCESS.KEY_CATEGORIES.RECIPE_QUEUE) },
 			{ "key_bindings", Menu(() => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS) },
+			{ "notifications", Menu(() => STRINGS.ONIACCESS.NOTIFICATIONS.MENU_TITLE) },
 			{ "map", Map(() => STRINGS.ONIACCESS.HANDLERS.COLONY_VIEW) },
 			{ "tools", Map(() => STRINGS.ONIACCESS.KEY_CATEGORIES.TOOLS) },
 			{ "armed_tool", Map(() => STRINGS.ONIACCESS.KEY_CATEGORIES.ARMED_TOOL) },
