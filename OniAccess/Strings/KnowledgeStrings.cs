@@ -12,6 +12,8 @@ namespace STRINGS {
 			public static LocString LOCKED = "locked";
 			public static LocString COMPLETED = "completed";
 			public static LocString ACTIVE = "active";
+			// After a tech's state while it is in the research queue: "available, queued"
+			public static LocString IN_QUEUE = "queued";
 			// {0} = comma-joined prerequisite names (research techs or skills)
 			public static LocString NEEDS_FMT = "needs {0}";
 			// {0} = comma-joined names of buildings/items unlocked
@@ -40,6 +42,16 @@ namespace STRINGS {
 			public static LocString CANCEL_HELP = "Cancel selected research";
 			// {0} = current points (float), {1} = required points (float), {2} = research type name
 			public static LocString PROGRESS_ENTRY = "{0} of {1} {2}";
+			// Tree grid. {0} = tier number (int); techs of tier 1 need no other tech
+			public static LocString TIER_FMT = "Tier {0}";
+			// {0} = comma-joined names of the techs or skills this one leads to
+			public static LocString LEADS_TO_FMT = "leads to {0}";
+			// Title of the list of prerequisites to go to, when there are several
+			public static LocString PREREQUISITES = "Prerequisites";
+			// Title of the list of techs or skills this one leads to, when there are several
+			public static LocString LEADS_TO = "Leads to";
+			public static LocString HELP_PREREQUISITES = "Go to a prerequisite";
+			public static LocString HELP_LEADS_TO = "Go to what this leads to";
 		}
 
 		// Skills screen (duplicant skills, hats, boosters)
@@ -121,6 +133,9 @@ namespace STRINGS {
 			public static LocString JUMP_TO_TREE_HELP = "Jump to skill in tree view";
 			public static LocString LEARN_HELP = "Learn skill or select hat";
 			public static LocString BOOSTER_HELP = "Assign or unassign boosters with +/-";
+			// The two buttons on a booster row
+			public static LocString BOOSTER_ASSIGN = "Assign";
+			public static LocString BOOSTER_UNASSIGN = "Unassign";
 		}
 
 		// In-game encyclopedia (Codex) browser
