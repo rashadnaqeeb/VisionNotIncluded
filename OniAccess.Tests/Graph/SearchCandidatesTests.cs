@@ -82,6 +82,18 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void FromTheHeaderOfAnOpenGroupTheCurrentLevelStartsWithTheLinesInsideIt() {
+			_graph.Focus(Id("base"));
+			// Closed: the header's own level only.
+			Assert.Equal("dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+			_state.Expanded.Add(Id("base"));
+			_graph.Rerender();
+			_graph.Focus(Id("base"));
+			// Open: what it holds first (a group inside it as one line), then its own level.
+			Assert.Equal("ladder tile doors dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
+		}
+
+		[Fact]
 		public void TheCurrentLevelIsTheDepthOfTheFocusInEveryGroup() {
 			Assert.Equal("dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 
