@@ -14,6 +14,17 @@ namespace STRINGS {
 
 		// Row pickers, art, the Printing Pod, story buildings.
 
+		// The last three swatches of the Pixel Pack's pastel row. Approximate
+		// labels: translate to the closest natural colour word.
+		public partial class COLORS {
+			// RGB 184, 248, 216
+			public static LocString MINT = "mint";
+			// RGB 0, 252, 252
+			public static LocString AQUA = "aqua";
+			// RGB 216, 216, 216
+			public static LocString LIGHT_GRAY = "light gray";
+		}
+
 		// (end of the rest)
 
 		// The crew assignment, the module picker and the Workshop reader.
