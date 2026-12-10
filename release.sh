@@ -80,20 +80,27 @@ on_exit() {
 trap on_exit EXIT
 
 # --- Preflight ---
+# A dry run may rehearse a release from any branch; a release is cut from
+# main, in step with origin.
 echo "Checking the repository..."
-if [ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]; then
-	echo "ERROR: releases are cut from main." >&2
-	exit 1
-fi
 if [ -n "$(git status --porcelain)" ]; then
 	echo "ERROR: the working tree is not clean. Commit or stash first:" >&2
 	git status --short >&2
 	exit 1
 fi
-git fetch -q origin main
-if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-	echo "ERROR: main and origin/main differ. Pull or push first." >&2
-	exit 1
+BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+if [ "$DRY_RUN" -eq 0 ]; then
+	if [ "$BRANCH" != "main" ]; then
+		echo "ERROR: releases are cut from main." >&2
+		exit 1
+	fi
+	git fetch -q origin main
+	if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+		echo "ERROR: main and origin/main differ. Pull or push first." >&2
+		exit 1
+	fi
+elif [ "$BRANCH" != "main" ]; then
+	echo "Dry run on $BRANCH, not main."
 fi
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
 	echo "ERROR: tag $TAG already exists." >&2
@@ -165,12 +172,14 @@ fi
 
 # --- Fill release/ for the Workshop uploader ---
 # build/Release is laid out exactly as the mod folder: the host at the top,
-# Module/, native/ (Prism and Loadstar), translations/ and audio/.
+# Module/, native/ (Prism and Loadstar), licenses/, translations/ and audio/.
 echo "Packaging release/..."
 STAGE="$REPO/build/Release"
 for required in OniAccess.dll mod.yaml mod_info.yaml Module/OniAccess.Module.dll \
 	native/win-x64/prism.dll native/linux-x64/libprism.so native/osx/libprism.dylib \
-	native/win-x64/loadstar.dll native/osx/libloadstar.dylib; do
+	native/win-x64/loadstar.dll native/osx/libloadstar.dylib \
+	licenses/LICENSE-VisionNotIncluded.txt licenses/prism/NOTICE licenses/loadstar/NOTICE \
+	licenses/prism/LICENSES/prism/mpl-2.0.txt licenses/loadstar/LICENSES/LICENSE-Loadstar.txt; do
 	if [ ! -f "$STAGE/$required" ]; then
 		echo "ERROR: the staged build has no $required" >&2
 		exit 1

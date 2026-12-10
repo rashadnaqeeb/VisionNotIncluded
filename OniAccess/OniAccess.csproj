@@ -81,7 +81,7 @@
   </ItemGroup>
 
   <!-- The DEBUG-only dev server: Mono.CSharp (the /eval REPL compiler, vendored;
-       build.sh deploys it to the mod root, where the game's loader probes for the
+       build.sh stages it at the mod root, where the game's loader probes for the
        host's dependencies) and ScreenCapture for /screenshot, FMOD for the audio mute. All dev code is
        #if DEBUG, so a Release build neither compiles against nor ships these. -->
   <ItemGroup Condition="'$(Configuration)' == 'Debug'">
