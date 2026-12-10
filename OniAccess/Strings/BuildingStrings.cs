@@ -73,11 +73,9 @@ namespace STRINGS {
 			public static LocString HELP_RECT_MODE = "cycle rectangle mode";
 			// {0} = number placed (int), {1} = priority level (int or "emergency priority")
 			public static LocString CONFIRM_BUILD_RECT_NO_MATERIAL = "placed {0}, priority {1}, no material available";
-			// A line laid with the utility tools. {0} = cells the game laid (int)
+			// A line laid with the utility tools. {0} = cells in the path (int)
 			public static LocString LINE_PLACED = "{0} cells, placed";
 			public static LocString LINE_PLACED_NO_MATERIAL = "{0} cells, placed, no material available";
-			// The line ran over existing lines only: the game laid nothing new
-			public static LocString NOTHING_PLACED = "nothing placed";
 			// Building size in the build menu. {0} = width, {1} = height (cells)
 			public static LocString SIZE = "{0}x{1}";
 			// Build menu, a building the colony lacks materials for. {0} = the game's "Missing resources" heading, {1} = the cost
