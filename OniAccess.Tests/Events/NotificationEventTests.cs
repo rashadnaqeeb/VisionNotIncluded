@@ -152,15 +152,27 @@ namespace OniAccess.Tests {
 			Wait(1);
 			Add("Lacks resources");
 			Add("Lacks resources");
-			Wait(1);
 			_settling = false;
-			// Once the game runs it goes on adding them, a little apart.
+			// Once the game runs it goes on adding them, less than a second apart.
 			Wait(0.5);
 			Add("Lacks resources");
 			Wait(0.5);
 			Add("Lacks resources");
 			Wait(2);
 			EventTestKit.AssertLines(_spoken, "Lacks resources x5");
+		}
+
+		[Fact]
+		public void WhatStoodAtALoadIsSaidAsSoonAsTheGameHasSettledIfNothingMoreArrived() {
+			_settling = true;
+			Add("Stress");
+			Wait(3);
+			_settling = false;
+			_now += 0.1;
+			Frame();
+			_now += 0.3;
+			Frame();
+			EventTestKit.AssertLines(_spoken, "Stress");
 		}
 
 		[Fact]

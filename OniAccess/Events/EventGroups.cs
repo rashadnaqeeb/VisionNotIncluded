@@ -56,7 +56,7 @@ namespace OniAccess.Events {
 
 			DemoliorDetected = Def("demolior_detected", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_DETECTED);
 			DemoliorImpacted = Def("demolior_impacted", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_IMPACTED);
-			DemoliorDestroyed = Def("demolior_destroyed", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_DESTROYED);
+			DemoliorDestroyed = Def("demolior_destroyed", EventGroups.Story, () => STRINGS.ONIACCESS.DEMOLIOR.DESTROYED);
 			DemoliorHealth = Def("demolior_health", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_HEALTH);
 			MinnowRewards = Def("quest_rewards", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.MINNOW_REWARDS);
 			MinnowNextSite = Def("quest_next_site", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.MINNOW_NEXT_SITE);

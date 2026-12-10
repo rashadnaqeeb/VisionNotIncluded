@@ -34,7 +34,7 @@ namespace OniAccess.Events {
 		/// <summary>Undo what the area hooked.</summary>
 		public static void Dispose() {
 			NotificationTracker.Dispose();
-			Colony.TrappedDuplicantDiagnostic_CheckTrapped_Patch.Reset();
+			Colony.TrappedDuplicants.Reset();
 			NotificationMenu.Closed();
 			GameEvents.Reset();
 		}

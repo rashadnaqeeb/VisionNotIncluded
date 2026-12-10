@@ -100,8 +100,8 @@ namespace OniAccess.Events.Notifications {
 	/// While a loaded save settles the game brings its notifications back a few
 	/// at a time; nothing is counted until it has settled, so what stood at the
 	/// load is said once, with its full numbers, as 1.8.2 did. The first count
-	/// after a load also waits for a longer quiet (the game goes on adding them
-	/// for a few seconds once it runs).
+	/// after a load also waits for a longer quiet since the last arrival (the
+	/// game goes on adding them for a few seconds once it runs).
 	///
 	/// No speech of its own: each line is raised as an event.
 	/// </summary>
@@ -153,9 +153,7 @@ namespace OniAccess.Events.Notifications {
 
 		public void Tick() {
 			if (_settling()) {
-				// The quiet is counted from when the game runs.
 				_afterLoad = true;
-				_lastArrival = _now();
 				return;
 			}
 			if (!_pending || _now() < _lastArrival + (_afterLoad ? QuietAfterLoadSeconds : QuietSeconds)) return;

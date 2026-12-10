@@ -63,12 +63,7 @@ namespace OniAccess.Events.History {
 				return;
 			}
 			if (wholeWorld) {
-				// The world list's own way: a click on the world's row of the game's
-				// world selector, and the cursor lands as it does there. Its readout
-				// is the answer, once the game has switched.
-				ScreenManager.PromiseAnswer();
-				if (!UI.Controls.Press.Click(WorldSelector.Instance.worldRows[place.WorldId]))
-					Log.Error("Event history: the game's world selector row for world " + place.WorldId + " could not be clicked");
+				WorldList.SwitchTo(place.WorldId);
 				return;
 			}
 			// A cell on another world: the game switches to it, and the cursor lands

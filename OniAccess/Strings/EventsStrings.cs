@@ -59,7 +59,6 @@ namespace STRINGS {
 			public static LocString WORLD_DIAGNOSTIC = "Other world diagnostic worsened";
 			public static LocString DEMOLIOR_DETECTED = "Demolior detected";
 			public static LocString DEMOLIOR_IMPACTED = "Demolior impact";
-			public static LocString DEMOLIOR_DESTROYED = "Demolior destroyed";
 			public static LocString DEMOLIOR_HEALTH = "Demolior health";
 			public static LocString MINNOW_REWARDS = "Quest rewards";
 			public static LocString MINNOW_NEXT_SITE = "Next quest site";
