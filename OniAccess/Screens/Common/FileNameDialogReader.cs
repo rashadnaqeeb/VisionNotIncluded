@@ -23,9 +23,8 @@ namespace OniAccess.Screens.Common {
 
 		protected override void Build(GraphBuilder b, FileNameDialog view) {
 			b.BeginStop("dialog");
-			// The field says its text. Empty, it has nothing to say, and says what it is for.
-			b.TextField(view.inputField, () => string.IsNullOrEmpty(view.inputField.text)
-				? (string)global::STRINGS.UI.FRONTEND.SAVESCREEN.SAVENAMETITLE : null);
+			// What the field is for, then its text, as 1.8.2.
+			b.TextField(view.inputField, () => global::STRINGS.UI.FRONTEND.SAVESCREEN.SAVENAMETITLE);
 			b.Button(view.confirmButton);
 			b.Button(view.cancelButton);
 		}

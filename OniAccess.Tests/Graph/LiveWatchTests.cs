@@ -54,61 +54,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void GoingDisabledBecauseOfThePressIsSilent() {
-			var c = Make();
-			var watch = new LiveWatch();
-			watch.Poll(c.Node, 0f);
-			watch.Activated(c.Node.Id, 1f);
-			c.Enabled = false; // the game greys the button out in its click handler
-			Assert.Null(watch.Poll(c.Node, 1.01f));
-			Assert.Null(watch.Poll(c.Node, 5f)); // and it is not announced late either
-		}
-
-		[Fact]
-		public void GoingDisabledAShortWhileAfterThePressIsSilent() {
-			var c = Make();
-			var watch = new LiveWatch();
-			watch.Poll(c.Node, 0f);
-			watch.Activated(c.Node.Id, 1f);
-			Assert.Null(watch.Poll(c.Node, 1.1f));
-			c.Enabled = false; // after an awaited save
-			Assert.Null(watch.Poll(c.Node, 1f + LiveWatch.PressGrace - 0.1f));
-		}
-
-		[Fact]
-		public void GoingDisabledLongAfterThePressIsSpoken() {
-			var c = Make();
-			var watch = new LiveWatch();
-			watch.Poll(c.Node, 0f);
-			watch.Activated(c.Node.Id, 1f);
-			watch.Poll(c.Node, 1.1f);
-			c.Enabled = false;
-			Assert.Equal<IEnumerable<string>>(new[] { "disabled" }, watch.Poll(c.Node, 1f + LiveWatch.PressGrace + 1f));
-		}
-
-		[Fact]
-		public void APressDoesNotSilenceTheValue() {
-			var c = Make();
-			var watch = new LiveWatch();
-			watch.Poll(c.Node, 0f);
-			watch.Activated(c.Node.Id, 1f);
-			c.Value = "on"; // a toggle the game settles a moment later
-			c.Enabled = false;
-			Assert.Equal<IEnumerable<string>>(new[] { "on" }, watch.Poll(c.Node, 1.2f));
-		}
-
-		[Fact]
-		public void APressOnAnotherNodeSilencesNothing() {
-			var pressed = Make("play");
-			var other = Make("quit");
-			var watch = new LiveWatch();
-			watch.Poll(other.Node, 0f);
-			watch.Activated(pressed.Node.Id, 1f);
-			other.Enabled = false;
-			Assert.Equal<IEnumerable<string>>(new[] { "disabled" }, watch.Poll(other.Node, 1.1f));
-		}
-
-		[Fact]
 		public void MovingToAnotherNodeBaselinesInSilence() {
 			var a = Make("a");
 			var b = Make("b");
@@ -129,19 +74,6 @@ namespace OniAccess.Tests.Graph {
 			};
 			Assert.Equal<IEnumerable<string>>(new[] { "Quitting" }, watch.Poll(c.Node, 0.1f));
 			Assert.Null(watch.Poll(c.Node, 0.2f));
-		}
-
-		[Fact]
-		public void AShapeChangeThatAnswersAPressIsNotReadAgain() {
-			// "Created #3" was spoken for the press; the slot then turns into the new profile.
-			var c = Make();
-			var watch = new LiveWatch();
-			watch.Poll(c.Node, 0f);
-			watch.Answered(c.Node.Id, 1f);
-			c.Node.Vtable = new NodeVtable {
-				Announcements = new List<NodeAnnouncement> { new NodeAnnouncement(() => "#3, 07 Dec", kind: AnnouncementKinds.Label) },
-			};
-			Assert.Null(watch.Poll(c.Node, 1.3f));
 		}
 
 		[Fact]

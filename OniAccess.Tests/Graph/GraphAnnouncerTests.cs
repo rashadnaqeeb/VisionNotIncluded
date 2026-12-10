@@ -225,6 +225,17 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
+		public void AHintWhoseWordsOnlyAppearInsideTheLineIsSpoken() {
+			var section = new GraphNode {
+				Id = ControlId.Structural("ctx:Vents"),
+				Vtable = new NodeVtable { Announcements = new[] { Part("Vents", AnnouncementKinds.Label), Part("Gas", AnnouncementKinds.Hint) } },
+				Focusable = false,
+			};
+			var node = Node("Gas vent", section);
+			Assert.Equal("Vents, Gas vent, Gas", GraphAnnouncer.Compose(null, node));
+		}
+
+		[Fact]
 		public void ATooltipThatRepeatsTheLineIsDropped() {
 			GraphNode With(string tooltip) => new GraphNode {
 				Id = ControlId.Structural("n"),
@@ -253,7 +264,7 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void TabOntoALineInAnOpenGroupReadsTheLineAlone() {
+		public void TabOntoALineInAnOpenGroupSaysTheGroupItIsIn() {
 			var group = Node("Storage");
 			group.Expandable = true;
 			group.Expanded = true;
@@ -263,8 +274,8 @@ namespace OniAccess.Tests.Graph {
 			var elsewhere = Node("Close");
 			elsewhere.StopKey = "buttons";
 
-			Assert.Equal("Sand", GraphAnnouncer.Compose(elsewhere, line));
-			// From nothing, the group it is in is still said.
+			// From another part of the screen, as from nothing: the player hears where they are.
+			Assert.Equal("Storage, Sand", GraphAnnouncer.Compose(elsewhere, line));
 			Assert.Equal("Storage, Sand", GraphAnnouncer.Compose(null, line));
 		}
 

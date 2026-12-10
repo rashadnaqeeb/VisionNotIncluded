@@ -257,10 +257,11 @@ namespace OniAccess.UI {
 		}
 
 		/// <summary>A dropdown ("label, current option[, unavailable][, picker]"): Enter opens the list
-		/// of options. The value part is
+		/// of options, or says "unavailable" while the dropdown is disabled. The value part is
 		/// live, so coming back from the list with a new pick says it.</summary>
 		public static NodeVtable Dropdown(Func<string> label, Func<string> value, System.Action openList,
 			Func<bool> enabled = null, Func<string> disabledReason = null) {
+			bool refused = false;
 			return new NodeVtable {
 				ControlType = ControlTypes.ComboBox,
 				Announcements = new List<NodeAnnouncement> {
@@ -269,8 +270,10 @@ namespace OniAccess.UI {
 					DisabledPart(enabled, disabledReason),
 				},
 				SearchText = label,
+				StateText = () => refused ? Unavailable(disabledReason) : null,
 				OnActivate = () => {
-					if (enabled != null && !enabled()) return;
+					refused = enabled != null && !enabled();
+					if (refused) return;
 					openList?.Invoke();
 				},
 			};

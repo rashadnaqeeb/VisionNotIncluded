@@ -135,6 +135,9 @@ namespace OniAccess.UI {
 		// The control last pressed, and when. One that goes away with the press has often opened
 		// a screen that is a moment in coming: what focus falls to is not read until that screen
 		// has had time to show, or the player would hear it in front of the screen they asked for.
+		// When the screen does come, the line focus fell to is not read at all: it would say the
+		// player is on a line of a screen that no longer has the keyboard, which is false. It is
+		// read when that screen has the keyboard again (the landing on a screen coming back).
 		private ControlId _acted;
 		private float _actedAt;
 		private const float ScreenWait = 0.1f;
@@ -410,15 +413,10 @@ namespace OniAccess.UI {
 					// Nothing here answers a key directly: the landing on a screen the game
 					// opened or gave focus back to, and focus moving because the list changed.
 					bool entry = _lastSpokenNode == null;
-					Speak(returned
-							? GraphAnnouncer.LeafText(node, pressedIt ? AnnouncementKinds.Enabled : null)
-							: ComposeMove(_lastSpokenNode, node, entry),
+					Speak(returned ? GraphAnnouncer.LeafText(node) : ComposeMove(_lastSpokenNode, node, entry),
 						byKey ? SpeechKind.KeyAnswer : entry ? SpeechKind.ScreenChange : SpeechKind.LiveChange);
 				}
-				if (pressedIt) {
-					_live.Activated(node.Id, now);
-					_live.Rebaseline(); // what changed while held has just been read
-				}
+				if (pressedIt) _live.Rebaseline(); // what changed while held has just been read
 				_returnKey = null;
 				_lastSpokenKey = node.Id;
 				_lastSpokenNode = node;
@@ -709,14 +707,19 @@ namespace OniAccess.UI {
 			else Navigation.MoveSound(wrapped);
 		}
 
-		// Speak a press's answer, and tell the live watch it was answered: the change was just
-		// said. A press with nothing to say leaves the live watch alone and is watched for what
-		// it changes on its line (see AnswerPress). False when there was nothing to say.
-		private bool Answered(GraphNode node, string text) {
+		// Speak a press's answer, with whatever else on the control changed at the same moment
+		// (its live parts, as the live watch sees them). A changed part the answer already says
+		// whole is left out: it would be the same answer twice ("on", then the toggle's state
+		// part "on"). A press with nothing to say leaves the live watch alone and is watched for
+		// what it changes on its line (see AnswerPress). False when there was nothing to say.
+		private bool Answered(GraphNode node, string text, SpeechKind kind = SpeechKind.KeyAnswer) {
 			if (string.IsNullOrEmpty(text)) return false;
-			Speak(text, SpeechKind.KeyAnswer);
-			_live.Rebaseline();
-			if (node != null) _live.Answered(node.Id, Navigation.Now());
+			var line = new StringBuilder(text);
+			var also = node != null ? _live.Poll(node, Navigation.Now()) : null;
+			if (also != null)
+				foreach (string part in also)
+					if (!GraphAnnouncer.Says(text, part)) line.Append(GraphAnnouncer.Joint(line)).Append(part);
+			Speak(line.ToString(), kind);
 			_pressedLine = null;
 			return true;
 		}
@@ -725,7 +728,6 @@ namespace OniAccess.UI {
 		private bool VtableActivate() {
 			var node = _graph.CurrentNode;
 			if (node?.Vtable.OnActivate == null) return false;
-			_live.Activated(node.Id, Navigation.Now()); // a button disabling itself stays silent
 			_pressedHere = node.Id;
 			Acted(node.Id);
 			Pressed();
@@ -740,11 +742,12 @@ namespace OniAccess.UI {
 		// A press is answered by the node's state line where it has one. Where it has none, the
 		// press may still have changed what the line says: a button the game relabels when it is
 		// pressed ("Enable Building" becomes "Disable Building"), a value the click handler
-		// sets. The game does that in the click itself or within a few frames. So the line's own
-		// text from before the press is kept for a moment, and the parts that change in that
-		// time are spoken once, as the answer to the key. A label is not otherwise watched (a
-		// line of text may change all the time); a value is, and what is said here is not said
-		// again by the live watch.
+		// sets. The game does that in the click itself or within a few frames, or later (a
+		// button whose work waits on a save). So the line's own text from before the press is
+		// kept while focus stays on the line, and its first change is spoken once: as the
+		// answer to the key within a moment of the press, as a change the game made after it.
+		// A label is not otherwise watched (a line of text may change all the time); a value
+		// is, and what is said here is not said again by the live watch.
 		private const float PressAnswerWindow = 0.5f;
 		private ControlId _pressedLine;
 		private List<string> _pressedText;
@@ -764,43 +767,57 @@ namespace OniAccess.UI {
 		private void AnswerPress() {
 			if (_pressedLine == null) return;
 			var node = _graph?.CurrentNode;
-			if (node == null || !_pressedLine.Equals(node.Id) || Navigation.Now() > _pressedUntil) {
+			if (node == null || !_pressedLine.Equals(node.Id)) {
 				_pressedLine = null;
 				return;
 			}
 			var now = OwnParts(node);
 			string changed = Changed(_pressedText, now);
 			if (changed == null) return;
-			Answered(node, changed);
+			Answered(node, changed, Navigation.Now() <= _pressedUntil ? SpeechKind.KeyAnswer : SpeechKind.LiveChange);
 		}
 
-		// The texts of a line's own parts (label, value, state), in spoken order. Not whether
-		// it is enabled: a control that goes disabled by its own press says nothing.
+		// The texts of a line's own parts (label, value, state, whether it is available), in
+		// spoken order.
 		private static List<string> OwnParts(GraphNode node) {
 			var texts = new List<string>();
 			foreach (var part in GraphAnnouncer.EffectiveAnnouncements(node)) {
-				if (!GraphAnnouncer.IsOwnText(part.Kind) || part.Kind == AnnouncementKinds.Enabled) continue;
+				if (!GraphAnnouncer.IsOwnText(part.Kind)) continue;
 				texts.Add(GraphAnnouncer.PartText(part) ?? "");
 			}
 			return texts;
 		}
 
 		// The parts that differ, joined as a line is; the whole line where its parts are not
-		// the same ones any more. Null when nothing changed, or everything went blank.
-		private static string Changed(List<string> before, List<string> now) {
+		// the same ones any more, or where a part went blank (a state word the press took away
+		// has no words of its own: the line as it is now says it is gone). Null when nothing
+		// the line says changed (the parts were made again with the same words), or the line
+		// is blank.
+		internal static string Changed(List<string> before, List<string> now) {
 			bool sameShape = before.Count == now.Count;
 			var sb = new StringBuilder();
-			bool any = false;
+			bool any = false, blanked = false;
 			for (int i = 0; i < now.Count; i++) {
 				bool differs = !sameShape || before[i] != now[i];
 				any |= differs;
 				if (sameShape && !differs) continue;
-				if (now[i].Length == 0) continue;
+				if (now[i].Length == 0) {
+					blanked = true;
+					continue;
+				}
 				if (sb.Length > 0) sb.Append(GraphAnnouncer.Joint(sb));
 				sb.Append(now[i]);
 			}
 			if (!sameShape && string.Join("\n", before) == string.Join("\n", now)) return null;
-			return any && sb.Length > 0 ? sb.ToString() : null;
+			if (!any) return null;
+			if (!blanked) return sb.Length > 0 ? sb.ToString() : null;
+			sb.Length = 0;
+			foreach (string part in now) {
+				if (part.Length == 0) continue;
+				if (sb.Length > 0) sb.Append(GraphAnnouncer.Joint(sb));
+				sb.Append(part);
+			}
+			return sb.Length > 0 ? sb.ToString() : null;
 		}
 
 		/// <summary>Read the focused line again, in full, as the answer to a key (see
@@ -830,7 +847,6 @@ namespace OniAccess.UI {
 			System.Action run = null;
 			if (node?.Vtable.KeyActions == null || !node.Vtable.KeyActions.TryGetValue(actionKey, out run) || run == null) return false;
 			ClearSearch(announce: false);
-			_live.Activated(node.Id, Navigation.Now());
 			Pressed();
 			var before = OwnParts(node);
 			run();

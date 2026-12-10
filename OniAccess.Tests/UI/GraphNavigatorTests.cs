@@ -473,7 +473,7 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
-		public void AButtonThatDisablesItselfByThePressDoesNotSayUnavailable() {
+		public void AButtonThatDisablesItselfByThePressSaysUnavailableOnce() {
 			bool enabled = true;
 			_nav = new NavKit(new TestScreen {
 				Content = b => b.AddItem(Id("apply"), GraphNodes.Button(() => "Apply", () => enabled = false, () => enabled)),
@@ -481,7 +481,64 @@ namespace OniAccess.Tests.UI {
 			_nav.Take();
 			_nav.Press("ui.activate");
 			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Equal(new[] { "KeyAnswer: unavailable" }, _nav.Take());
+		}
+
+		[Theory]
+		[InlineData("Auto|selected|3", "Auto|selected|4", "4")]
+		// A part that went blank: the line as it is now.
+		[InlineData("Auto|selected|3", "Auto||4", "Auto, 4")]
+		[InlineData("Auto|selected", "Auto|", "Auto")]
+		[InlineData("Auto|on", "Auto|on", null)]
+		public void APressIsAnsweredWithWhatItChangedOnTheLine(string before, string now, string answer) {
+			Assert.Equal(answer, GraphNavigator.Changed(new List<string>(before.Split('|')), new List<string>(now.Split('|'))));
+		}
+
+		[Fact]
+		public void EnterOnADisabledDropdownSaysUnavailable() {
+			bool opened = false;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("d"), GraphNodes.Dropdown(() => "Mode", () => "Fast", () => opened = true, () => false)),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.False(opened);
+			Assert.Equal(new[] { "KeyAnswer: unavailable" }, _nav.Take());
+		}
+
+		[Fact]
+		public void WhatAPressChangesOnItsLineLaterIsSpokenAsTheGamesChange() {
+			string label = "Save";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("save"), GraphNodes.Button(() => label, () => { })),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick(1f);
 			Assert.Empty(_nav.Take());
+			label = "Saved"; // the game's work finished after the moment of the press
+			_nav.Tick(0.2f);
+			Assert.Equal(new[] { "LiveChange: Saved" }, _nav.Take());
+			label = "Save";
+			_nav.Tick(0.2f);
+			Assert.Empty(_nav.Take()); // only the first change answers the press
+		}
+
+		[Fact]
+		public void TheOtherPartsAPressChangesAreSaidWithItsAnswer() {
+			bool on = false;
+			int count = 0;
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("t"), GraphNodes.Toggle(() => "Auto", () => on, () => { on = !on; count++; })
+					.WithValue(() => count + " uses")),
+			});
+			_nav.Take();
+			_nav.Press("ui.activate");
+			_nav.Tick();
+			var said = _nav.Take();
+			Assert.Equal(1, said.Length);
+			Assert.Contains("1 uses", said[0]);
 		}
 
 		[Fact]

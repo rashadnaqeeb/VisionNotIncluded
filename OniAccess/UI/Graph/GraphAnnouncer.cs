@@ -35,11 +35,7 @@ namespace OniAccess.UI.Graph {
 				var text = LeafText(to);
 				if (!string.IsNullOrEmpty(text)) parts.Add(text);
 			} else {
-				// Coming from another stop onto a line inside an open group: the line alone. The
-				// player opened that group, and did not step onto it now.
-				bool otherStop = from != null && !Equals(from.StopKey, to.StopKey);
 				for (int j = i; j < toPath.Count; j++) {
-					if (otherStop && j + 1 < toPath.Count && toPath[j].Expandable) continue;
 					// A submenu gone into by stepping on from the one before it: its name.
 					var text = SubmenuText != null && j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
@@ -301,9 +297,18 @@ namespace OniAccess.UI.Graph {
 		// Compared as spoken: a text may still have the game's markup.
 		private static string Spoken(string text) => SpokenForm != null ? SpokenForm(text) : text;
 
-		// Whether a line already says a text (a hint the control has just said is not repeated).
-		private static bool Says(string line, string text) =>
-			Spoken(line).IndexOf(Spoken(text), StringComparison.OrdinalIgnoreCase) >= 0;
+		// Whether a part of the line already says a text whole: the part itself, or one of its
+		// sentences or comma-separated pieces (a hint that is the control's own tooltip would
+		// otherwise be said twice in a row). A text that only appears inside other words is not
+		// said by it.
+		internal static bool Says(string part, string text) {
+			string said = Comparable(text);
+			if (string.Equals(Comparable(part), said, StringComparison.OrdinalIgnoreCase)) return true;
+			foreach (string sentence in part.Split(SentenceBreak, StringSplitOptions.None))
+				foreach (string piece in sentence.Split(SegmentBreak, StringSplitOptions.None))
+					if (string.Equals(Comparable(piece), said, StringComparison.OrdinalIgnoreCase)) return true;
+			return false;
+		}
 
 		/// <summary>Pluggable "n of m" wording (localized by the module); null = no auto positions.</summary>
 		public static Func<int, int, string> PositionText;
