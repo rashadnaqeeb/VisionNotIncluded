@@ -84,6 +84,15 @@ namespace OniAccess.Tests.Controls {
 			Assert.Equal("Save, button, button, Saves the colony", GraphAnnouncer.LeafText(node));
 		}
 
+		[Theory]
+		// A line break in one and a space in the other are the same text.
+		[InlineData("Wild\nGrowth", "Wild Growth")]
+		[InlineData("Wild Growth", "Wild\nGrowth")]
+		[InlineData("Count, Wild\nGrowth", "Wild Growth")]
+		public void ALineBreakDoesNotMakeARepeatedTooltipNew(string own, string tooltip) {
+			Assert.Null(GraphAnnouncer.NovelTooltip(own, Spoken.CleanTooltip(tooltip), ", "));
+		}
+
 		[Fact]
 		public void ForLineReviewEachSentenceIsItsOwn() {
 			Assert.Equal("b. c", GraphAnnouncer.NovelTooltip("a", "a. b. c.", ". "));

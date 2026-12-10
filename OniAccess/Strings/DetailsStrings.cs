@@ -148,6 +148,9 @@ namespace STRINGS {
 			public static LocString CURRENT_TASK = "Current task";
 			public static LocString ACTIONS_TAB = "Actions";
 			public static LocString NO_ACTIONS = "No actions";
+			// The header of one errand of a building. {0} = the errand's name as the game
+			// gives it, {1} = the item being delivered, or the recipe being made
+			public static LocString ERRAND_DETAIL = "{0}: {1}";
 			// "both" as in "both directions" (left and right); used in
 			// CURRENT_DIRECTION to describe a building that accepts
 			// duplicants from either side (e.g. "Current direction: both.")
