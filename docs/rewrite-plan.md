@@ -313,6 +313,10 @@ For each report: read it, check the diff stays within the owned files, merge, bu
 - S2 merged and settled (2026-12-10, `rewrite` d1ca2519, 904 tests): 16 sections, the recipe queue and slot picker as secondary screens. Not tested: a locked amenity slot (no save has one). The recipe queue's "Change recipe" picker is gone; Tab cycles recipes.
   - Sent on: the queue's Escape returning to the first recipe's row and "Recipe Details" on every Tab (K2); type-ahead from a group header not searching inside it (K1).
   - For the owner or D1: "1 items" comes from the existing `RECEPTACLE.ITEM_COUNT` string; fixing the plural means rewording a translated string.
+- S1 merged and settled (2026-12-10, `rewrite` a42703d1, 917 tests): 27 sections. Offline only: IntSlider, DualSlider, MultiSlider, NToggle, the Thermo Switch (nothing in the game shows them), and CheckboxListGroup (no fixture has a story trait checklist; ask T1 for one when S3 tests story buildings).
+  - Sent on: "blank" when typing over a selection, no boundary sound at a slider's end, step sizes on large whole-number sliders (K1); timer durations on the I key (K3).
+  - For the owner: a switch with a pending toggle says the state it will have once the request applies, which T1 found misleading; the Ice Maker and Water Cooler list one line per option, not 1.8.2's picker.
+- K1's search fix merged: typing on an open group's header searches inside the group first. Up and Down walking across groups and opening the next one is 1.8.2's behaviour on the new engine.
 - Thread ids:
   - T1 tester: `mcp:launch:54f7b97ad6c242c214688573b69a2c383e9c95d086963f60ef1b40a65b9b51ee` (root checkout, `main`)
   - F1 foundation: `mcp:launch:8a5921d7677b209f8e0d62e6a55cc00a9fb5f2eda5885eaeea049f054c28167f` (branch `rewrite-f1`)
