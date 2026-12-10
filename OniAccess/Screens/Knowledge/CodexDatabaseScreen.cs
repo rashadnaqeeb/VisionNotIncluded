@@ -191,7 +191,7 @@ namespace OniAccess.Screens.Knowledge {
 			foreach (var category in tree.TopCategories()) {
 				var top = category;
 				var id = CategoryId(top);
-				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(top)));
+				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(top), foundByName: true));
 				if (b.IsExpanded(id))
 					foreach (var entry in tree.EntriesIn(top))
 						DeclareEntry(b, tree, entry, (string)id.StructuralKey, 1);
@@ -205,7 +205,7 @@ namespace OniAccess.Screens.Knowledge {
 			var id = ControlId.Referenced(entry, key);
 			if (tree.IsCategory(entry)) {
 				if (depth >= MaxDepth) return;
-				b.BeginGroup(id, GraphNodes.Group(() => CodexHelper.EntryName(entry)));
+				b.BeginGroup(id, GraphNodes.Group(() => CodexHelper.EntryName(entry), foundByName: true));
 				if (b.IsExpanded(id))
 					foreach (var child in tree.EntriesIn(entry))
 						if (child != entry) DeclareEntry(b, tree, child, key, depth + 1);
@@ -220,7 +220,7 @@ namespace OniAccess.Screens.Knowledge {
 				b.AddItem(id, node);
 				return;
 			}
-			var header = GraphNodes.Group(() => CodexHelper.EntryName(entry));
+			var header = GraphNodes.Group(() => CodexHelper.EntryName(entry), foundByName: true);
 			header.OnActivate = () => OpenEntry(entry, null);
 			b.BeginGroup(id, header);
 			if (b.IsExpanded(id))
