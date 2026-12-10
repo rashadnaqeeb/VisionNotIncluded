@@ -74,12 +74,17 @@ namespace OniAccess.Map.Extras {
 		public override void Build(GraphBuilder b) {
 			var diagram = Diagram();
 			if (diagram == null) return; // between the old diagram and the new one
-			b.Toggle(diagram.toggle, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.AUTO_DISINFECT);
+			// Keyed by what they are, not by the controls: a save makes the
+			// diagram anew, and focus stays on the line the player was on.
+			b.Toggle(diagram.toggle, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.AUTO_DISINFECT,
+				id: ControlId.Structural("disinfect.toggle"));
 			if (!SaveGame.Instance.enableAutoDisinfect) return;
-			// The slider and its number field are one line: "Disinfect At:, 10000 Germs".
+			// The slider and its number field are one line: "Disinfect At: 10000 Germs".
+			// The game shows the units as a label of their own beside the field.
 			b.SliderWithField(diagram.slider, diagram.inputField,
 				() => STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.THRESHOLD_PREFIX,
-				units: () => STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.UNITS);
+				units: () => " " + STRINGS.UI.OVERLAYS.DISEASE.DISINFECT_THRESHOLD_DIAGRAM.UNITS,
+				id: ControlId.Structural("disinfect.threshold"));
 		}
 	}
 }
