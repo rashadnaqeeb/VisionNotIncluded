@@ -1,15 +1,16 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
+using OniAccess.Screens.Details;
+using OniAccess.UI;
+using OniAccess.UI.Graph;
 using UnityEngine;
 
-using OniAccess.Util;
-using OniAccess.Widgets;
-
-namespace OniAccess.Handlers.Screens.Details {
+namespace OniAccess.Map.Extras.Sweeper {
 	/// <summary>
-	/// Details-screen section for buildings with a SolidTransferArm
-	/// (Auto-Sweeper): lists every building the arm can service, nearest
-	/// first, with its priority and coordinates. Enter selects the building,
-	/// re-targeting the details screen.
+	/// The details screen's Properties section for buildings with a
+	/// SolidTransferArm (Auto-Sweeper): lists every building the arm can
+	/// service, nearest first, with its priority and coordinates. Enter
+	/// selects the building, re-targeting the details screen.
 	///
 	/// A building qualifies four ways:
 	/// 1. Fetch destination or pickup source (see CanServiceBuilding) whose
@@ -36,7 +37,7 @@ namespace OniAccess.Handlers.Screens.Details {
 	/// (Grid.IsPhysicallyAccessible with blocking tiles visible), so the
 	/// list is correct even while the arm is unpowered.
 	/// </summary>
-	static class SweeperRangeSection {
+	internal static class SweeperRangeSection {
 		private static readonly int[] BuildingLayers = {
 			(int)ObjectLayer.Building,
 			(int)ObjectLayer.FoundationTile,
@@ -58,7 +59,9 @@ namespace OniAccess.Handlers.Screens.Details {
 		/// </summary>
 		private const int DropReach = 2;
 
-		public static void Append(GameObject target, List<DetailSection> sections) {
+		/// <summary>Declare the section for the selected object, on every
+		/// render. Nothing for an object that is not an Auto-Sweeper.</summary>
+		internal static void Declare(TabWriter w, GameObject target) {
 			var arm = target.GetComponent<SolidTransferArm>();
 			if (arm == null) return;
 
@@ -116,11 +119,6 @@ namespace OniAccess.Handlers.Screens.Details {
 			AppendMiners(target, ax, ay, range, reachable, found);
 			AppendLiveChoreTargets(target, ax, ay, reachable, found);
 
-			var section = new DetailSection {
-				Key = "sweeperRange",
-				Header = (string)STRINGS.ONIACCESS.DETAILS.IN_RANGE
-			};
-
 			var ordered = new List<KeyValuePair<GameObject, int>>(found);
 			ordered.Sort((a, b) => {
 				int byDist = a.Value.CompareTo(b.Value);
@@ -128,23 +126,16 @@ namespace OniAccess.Handlers.Screens.Details {
 				return Grid.PosToCell(a.Key).CompareTo(Grid.PosToCell(b.Key));
 			});
 
+			w.Section(ControlId.Structural("sweeperRange"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
 			foreach (var pair in ordered) {
 				var go = pair.Key;
-				section.Items.Add(new UserMenuButtonWidget {
-					Key = go.GetInstanceID().ToString(),
-					SpeechFunc = () => FormatItem(go, target),
-					OnClick = () => SelectBuilding(go)
-				});
+				var node = GraphNodes.Button(() => FormatItem(go, target), () => SelectBuilding(go));
+				node.SearchText = () => go.GetComponent<KSelectable>().GetName();
+				w.Line(DetailsIds.For(go, "sweeperRange"), node);
 			}
-
-			if (section.Items.Count == 0)
-				section.Items.Add(new LabelWidget {
-					Key = "sweeperRangeEmpty",
-					SpeechFunc = () =>
-						(string)STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE
-				});
-
-			sections.Add(section);
+			if (ordered.Count == 0)
+				w.Text(ControlId.Structural("sweeperRangeEmpty"), () => STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE);
+			w.EndSection();
 		}
 
 		/// <summary>
@@ -208,15 +199,13 @@ namespace OniAccess.Handlers.Screens.Details {
 		private static void AppendLiveChoreTargets(
 				GameObject target, int ax, int ay,
 				HashSet<int> reachable, Dictionary<GameObject, int> found) {
-			var provider = GlobalChoreProvider.Instance;
-			if (provider == null) return;
-			if (!provider.fetchMap.TryGetValue(
+			if (!GlobalChoreProvider.Instance.fetchMap.TryGetValue(
 					target.GetMyParentWorldId(), out var chores))
 				return;
 			foreach (var chore in chores) {
 				if (chore == null || chore.destination == null) continue;
 				var go = chore.destination.gameObject;
-				if (go == null || go == target || found.ContainsKey(go)) continue;
+				if (go == target || found.ContainsKey(go)) continue;
 				if (go.GetComponent<MinionIdentity>() != null) continue;
 				int cell = Grid.PosToCell(go);
 				if (!reachable.Contains(cell)) continue;
@@ -412,7 +401,7 @@ namespace OniAccess.Handlers.Screens.Details {
 			parts.Add(name);
 			var pri = go.GetComponent<Prioritizable>();
 			if (pri != null && pri.IsPrioritizable())
-				parts.Add(PriorityWidget.FormatPriority(pri.GetMasterPriority()));
+				parts.Add(PriorityFormat.FormatPriority(pri.GetMasterPriority()));
 			int pivot = Grid.PosToCell(go);
 			parts.Add(GridCoordinates.Format(pivot));
 
@@ -476,9 +465,7 @@ namespace OniAccess.Handlers.Screens.Details {
 		}
 
 		private static FetchChore FindLiveChore(GameObject go) {
-			var provider = GlobalChoreProvider.Instance;
-			if (provider == null) return null;
-			if (!provider.fetchMap.TryGetValue(
+			if (!GlobalChoreProvider.Instance.fetchMap.TryGetValue(
 					go.GetMyParentWorldId(), out var chores))
 				return null;
 			foreach (var chore in chores) {
@@ -489,6 +476,8 @@ namespace OniAccess.Handlers.Screens.Details {
 			return null;
 		}
 
+		// Selecting from a list the mod shows: the allowed direct call
+		// (SelectTool.Select), as a click on the building would select it.
 		private static void SelectBuilding(GameObject go) {
 			var selectable = go.GetComponent<KSelectable>();
 			if (!(PlayerController.Instance.ActiveTool is SelectTool))
