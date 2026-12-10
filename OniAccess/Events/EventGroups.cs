@@ -39,7 +39,7 @@ namespace OniAccess.Events {
 		public static EventDef MinnowRewards { get; private set; }
 		public static EventDef MinnowNextSite { get; private set; }
 
-		internal static void Register() {
+		public static void Register() {
 			// What stands at a load is still news once the game runs.
 			Notification = Def("notification", EventGroups.Notifications, () => STRINGS.ONIACCESS.EVENTS.NOTIFICATION, heldAtLoad: true);
 
@@ -67,7 +67,7 @@ namespace OniAccess.Events {
 		private static EventDef Def(string key, EventGroup group, System.Func<string> label, bool heldAtLoad = false)
 			=> EventRegistry.Register(new EventDef(key, group, label, heldAtLoad: heldAtLoad));
 
-		internal static void Reset() {
+		public static void Reset() {
 			Notification = Saved = ResourceDiscovered = DiagnosticWorsened = AchievementEarned = null;
 			DupeTrapped = DupeFreed = WorldSwitched = WorldDiscovered = WorldDiagnostic = null;
 			DemoliorDetected = DemoliorImpacted = DemoliorDestroyed = DemoliorHealth = null;

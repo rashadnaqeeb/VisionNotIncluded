@@ -50,7 +50,7 @@ namespace OniAccess.Events.Notifications {
 			manager.notificationAdded += OnAdded;
 			if (!announceStanding) return;
 			foreach (var notification in manager.notifications)
-				EventDispatcher.Raise(new NotificationEvent(notification));
+				Announce(notification);
 		}
 
 		private static void Detach() {
@@ -59,7 +59,10 @@ namespace OniAccess.Events.Notifications {
 			_manager = null;
 		}
 
-		private static void OnAdded(Notification notification) => EventDispatcher.Raise(new NotificationEvent(notification));
+		private static void OnAdded(Notification notification) => Announce(notification);
+
+		private static void Announce(Notification notification) =>
+			EventDispatcher.Raise(new NotificationEvent(notification, () => Standing(notification)));
 
 		/// <summary>Whether a notification still stands in the live manager.</summary>
 		internal static bool Standing(Notification notification) {
@@ -69,15 +72,18 @@ namespace OniAccess.Events.Notifications {
 	}
 
 	/// <summary>One notification, announced by its title. Dropped when the game
-	/// has taken it away again before it was spoken.</summary>
-	internal sealed class NotificationEvent: ModEvent {
+	/// has taken it away again before it was spoken (<paramref name="standing"/>
+	/// answers whether it still stands).</summary>
+	public sealed class NotificationEvent: ModEvent {
 		private readonly Notification _notification;
+		private readonly System.Func<bool> _standing;
 
-		public NotificationEvent(Notification notification) : base(GameEvents.Notification) {
+		public NotificationEvent(Notification notification, System.Func<bool> standing) : base(GameEvents.Notification) {
 			_notification = notification;
+			_standing = standing;
 		}
 
-		public override bool Visible => NotificationTracker.Standing(_notification);
+		public override bool Visible => _standing();
 
 		public override string GetMessage() => _notification.titleText;
 
@@ -91,10 +97,15 @@ namespace OniAccess.Events.Notifications {
 		/// that raised it; null when neither is on a world (a message, a rocket in
 		/// space).</summary>
 		public static EventPlace? Of(Notification notification) {
-			if (notification.clickFocus != null) return At(notification.clickFocus.gameObject);
+			// An unset field is passed over before Unity's own null test, which
+			// also answers for an object destroyed since it was set.
+			var focus = notification.clickFocus;
+			if (!ReferenceEquals(focus, null)) return focus != null ? At(focus.gameObject) : null;
 			// A message notification's notifier is a piece of the interface, not a place.
-			if (notification is MessageNotification || notification.Notifier == null) return null;
-			return At(notification.Notifier.gameObject);
+			if (notification is MessageNotification) return null;
+			var notifier = notification.Notifier;
+			if (ReferenceEquals(notifier, null) || notifier == null) return null;
+			return At(notifier.gameObject);
 		}
 
 		private static EventPlace? At(UnityEngine.GameObject go) {
