@@ -32,9 +32,10 @@ namespace OniAccess.Speech {
 		private static readonly Regex NumericBracketRegex =
 			new Regex(@"\[(\d[^\]]*)\]", RegexOptions.Compiled);
 
-		// TextMeshPro shorthand sprite tags like [icon_name]
+		// TextMeshPro shorthand sprite tags like [icon_name], with the spaces after
+		// them but not a line break, which is a pause of its own
 		private static readonly Regex TmpSpriteTagRegex =
-			new Regex(@"\[[^\]]+\]\s*", RegexOptions.Compiled);
+			new Regex(@"\[[^\]]+\][ \t]*", RegexOptions.Compiled);
 
 		// Temperature unit suffixes (°C, °F). Kelvin (" K") skipped — too
 		// likely to false-match. Players pick a unit once; repeating it on
