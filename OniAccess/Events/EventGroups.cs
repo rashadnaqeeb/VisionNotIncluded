@@ -42,18 +42,19 @@ namespace OniAccess.Events {
 			// What stands at a load is still news once the game runs.
 			Notification = Def("notification", EventGroups.Notifications, () => STRINGS.ONIACCESS.EVENTS.NOTIFICATION, heldAtLoad: true);
 
-			// A load replays no save: an autosave written before the game has run a second is news.
-			Saved = Def("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED, heldAtLoad: true);
-			ResourceDiscovered = Def("resource_discovered", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED);
-			DiagnosticWorsened = Def("diagnostic_worsened", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED);
+			Saved = Def("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED);
+			// The game restores these while a save settles, as 1.8.2 knew: dropped then.
+			ResourceDiscovered = Def("resource_discovered", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.RESOURCE_DISCOVERED, gatedAtLoad: true);
+			DiagnosticWorsened = Def("diagnostic_worsened", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.DIAGNOSTIC_WORSENED, gatedAtLoad: true);
 
-			// A duplicant walled in at a load must still be told once the game runs.
+			// A duplicant walled in at a load must still be told once the game runs, and
+			// freed after it, in order: both wait for the game to run.
 			DupeTrapped = Def("trapped", EventGroups.Duplicants, () => STRINGS.ONIACCESS.EVENTS.DUPE_TRAPPED, heldAtLoad: true);
-			DupeFreed = Def("freed", EventGroups.Duplicants, () => STRINGS.ONIACCESS.EVENTS.DUPE_FREED);
+			DupeFreed = Def("freed", EventGroups.Duplicants, () => STRINGS.ONIACCESS.EVENTS.DUPE_FREED, heldAtLoad: true);
 
 			WorldSwitched = Def("world_switched", Map.Cursor.MapOverlay.Group, () => STRINGS.ONIACCESS.EVENTS.WORLD_SWITCHED);
-			WorldDiscovered = Def("world_discovered", EventGroups.Worlds, () => STRINGS.ONIACCESS.EVENTS.WORLD_DISCOVERED);
-			WorldDiagnostic = Def("world_diagnostic", EventGroups.Worlds, () => STRINGS.ONIACCESS.EVENTS.WORLD_DIAGNOSTIC);
+			WorldDiscovered = Def("world_discovered", EventGroups.Worlds, () => STRINGS.ONIACCESS.EVENTS.WORLD_DISCOVERED, gatedAtLoad: true);
+			WorldDiagnostic = Def("world_diagnostic", EventGroups.Worlds, () => STRINGS.ONIACCESS.EVENTS.WORLD_DIAGNOSTIC, gatedAtLoad: true);
 
 			DemoliorDetected = Def("demolior_detected", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_DETECTED);
 			DemoliorImpacted = Def("demolior_impacted", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.DEMOLIOR_IMPACTED);
@@ -63,8 +64,8 @@ namespace OniAccess.Events {
 			MinnowNextSite = Def("quest_next_site", EventGroups.Story, () => STRINGS.ONIACCESS.EVENTS.MINNOW_NEXT_SITE);
 		}
 
-		private static EventDef Def(string key, EventGroup group, System.Func<string> label, bool heldAtLoad = false)
-			=> EventRegistry.Register(new EventDef(key, group, label, heldAtLoad: heldAtLoad));
+		private static EventDef Def(string key, EventGroup group, System.Func<string> label, bool heldAtLoad = false, bool gatedAtLoad = false)
+			=> EventRegistry.Register(new EventDef(key, group, label, heldAtLoad: heldAtLoad, gatedAtLoad: gatedAtLoad));
 
 		public static void Reset() {
 			Notification = Saved = ResourceDiscovered = DiagnosticWorsened = null;

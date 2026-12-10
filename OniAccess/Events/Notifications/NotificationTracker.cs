@@ -58,7 +58,7 @@ namespace OniAccess.Events.Notifications {
 				() => UnityEngine.Time.unscaledTimeAsDouble,
 				EventDispatcher.Settling,
 				() => Shown(manager),
-				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => Stands(manager, title))));
+				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first)));
 			manager.notificationAdded += OnAdded;
 			if (announceStanding) _announcer.Arrived();
 			else _announcer.Adopt();
@@ -77,12 +77,6 @@ namespace OniAccess.Events.Notifications {
 		private static List<Notification> Shown(NotificationManager manager) {
 			var screen = NotificationScreen.Instance;
 			return screen != null ? screen.notifications : manager.notifications;
-		}
-
-		private static bool Stands(NotificationManager manager, string title) {
-			foreach (var notification in Shown(manager))
-				if (notification.titleText == title) return true;
-			return false;
 		}
 	}
 
@@ -181,21 +175,16 @@ namespace OniAccess.Events.Notifications {
 		}
 	}
 
-	/// <summary>One title of notifications, announced. Dropped when the game has
-	/// taken every notification of the title away again before it was spoken
-	/// (<paramref name="stands"/> answers whether any still stands).</summary>
+	/// <summary>One title of notifications, announced. It is spoken even if the
+	/// game has taken it away again by then: it stood when it was counted.</summary>
 	public sealed class NotificationEvent: ModEvent {
 		private readonly string _text;
 		private readonly Notification _first;
-		private readonly System.Func<bool> _stands;
 
-		public NotificationEvent(string text, Notification first, System.Func<bool> stands) : base(GameEvents.Notification) {
+		public NotificationEvent(string text, Notification first) : base(GameEvents.Notification) {
 			_text = text;
 			_first = first;
-			_stands = stands;
 		}
-
-		public override bool Visible => _stands();
 
 		public override string GetMessage() => _text;
 

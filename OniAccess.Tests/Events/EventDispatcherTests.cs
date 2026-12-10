@@ -190,12 +190,25 @@ namespace OniAccess.Tests {
 			EventDispatcher.Raise(_cycle, "taken up, not yet spoken");
 			EventDispatcher.Tick();
 			EventDispatcher.Raise(_cycle, "raised, not yet taken up");
+			EventDispatcher.SceneLoading();
+			TickPastTheWindow();
+			EventTestKit.AssertLines(_spoken, "old colony");
+			Assert.Equal(0, EventDispatcher.History.Count);
+		}
+
+		// Switching the mod off and on keeps the history: its places are still the colony's.
+		[Fact]
+		public void The_mod_switched_off_drops_what_is_waiting_and_keeps_the_history() {
+			EventDispatcher.Raise(_cycle, "before");
+			TickPastTheWindow();
+			EventDispatcher.Raise(_cycle, "waiting");
+			EventDispatcher.Tick();
 			_loading = true;
 			EventDispatcher.Tick();
 			_loading = false;
 			TickPastTheWindow();
-			EventTestKit.AssertLines(_spoken, "old colony");
-			Assert.Equal(0, EventDispatcher.History.Count);
+			EventTestKit.AssertLines(_spoken, "before");
+			Assert.Equal(1, EventDispatcher.History.Count);
 		}
 
 		[Fact]
@@ -266,9 +279,10 @@ namespace OniAccess.Tests {
 
 		// What the game replays while it restores a save is not news.
 		[Fact]
-		public void An_event_raised_while_the_game_settles_is_dropped_for_good() {
+		public void A_gated_event_raised_while_the_game_settles_is_dropped_for_good() {
+			var restored = EventRegistry.Register(new EventDef("restored", EventTestKit.Colony, () => "restored", gatedAtLoad: true));
 			_settling = true;
-			EventDispatcher.Raise(_cycle, "restored");
+			EventDispatcher.Raise(restored, "restored");
 			EventDispatcher.Tick();
 			_settling = false;
 			_now += 1;
@@ -277,6 +291,15 @@ namespace OniAccess.Tests {
 			EventDispatcher.Tick();
 			Assert.Empty(_spoken);
 			Assert.Equal(0, EventDispatcher.History.Count);
+		}
+
+		// Nothing else is withheld while the game settles: a save made before the first unpause.
+		[Fact]
+		public void Any_other_event_raised_while_the_game_settles_is_spoken_as_it_happens() {
+			_settling = true;
+			EventDispatcher.Raise(_cycle, "Saved");
+			TickPastTheWindow();
+			EventTestKit.AssertLines(_spoken, "Saved");
 		}
 
 		// The notifications standing at load are held and spoken once the game runs.

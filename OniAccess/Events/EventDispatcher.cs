@@ -28,15 +28,16 @@ namespace OniAccess.Events {
 		/// <summary>A clock in seconds that does not stop with the game's pause.</summary>
 		public static Func<double> Now { get; set; }
 
-		/// <summary>True while a scene is loading, or the mod is switched off: nothing is spoken,
-		/// nothing waits, and the history is emptied, since its places belong to one colony.</summary>
+		/// <summary>True while a scene is loading, or the mod is switched off: nothing is spoken
+		/// and nothing waits. The history is kept; it is emptied when the game swaps scenes
+		/// (<see cref="SceneLoading"/>), since its places belong to one colony.</summary>
 		public static Func<bool> Loading { get; set; }
 
 		/// <summary>True from a load until the game has run for a moment (a loaded save starts
-		/// paused). The game is restoring its state through the code that otherwise raises events,
-		/// so an event raised now is dropped, or waits if it is <see cref="EventDef.HeldAtLoad"/>.
-		/// An answer to a key the player pressed is spoken all the same: the player may press the
-		/// overlay, pause and speed keys before the game has ever run.</summary>
+		/// paused). The game is restoring its state through the code that otherwise raises some
+		/// events: one that is <see cref="EventDef.GatedAtLoad"/> is dropped now, one that is
+		/// <see cref="EventDef.HeldAtLoad"/> waits until the game runs, and every other is spoken
+		/// as it happens.</summary>
 		public static Func<bool> Settling { get; set; }
 
 		/// <summary>The history of spoken events. Null until <see cref="Start"/>.</summary>
@@ -58,7 +59,7 @@ namespace OniAccess.Events {
 		public static void Raise(ModEvent e) {
 			if (e == null) throw new ArgumentNullException(nameof(e));
 			if (Loading() || Now() < _hushedUntil) return;
-			if (Settling() && !e.Def.HeldAtLoad) return;
+			if (e.Def.GatedAtLoad && Settling()) return;
 			_raised.Add(e);
 		}
 
@@ -87,17 +88,23 @@ namespace OniAccess.Events {
 		/// <summary>Every frame: take up what was raised, speak what is due.</summary>
 		public static void Tick() {
 			if (Loading()) {
-				Forget();
+				_raised.Clear();
+				_pipeline.Clear();
 				return;
 			}
-			// What was raised to be held waits here, and is asked for its line once the game runs.
-			if (Settling()) return;
+			bool settling = Settling();
 			double now = Now();
 			// Only what is present now: an event raised while another's line is worked out waits
-			// for the next tick.
+			// for the next tick. What is held waits here while the game settles, and is asked for
+			// its line once the game runs.
 			int n = _raised.Count;
-			for (int i = 0; i < n; i++) Dispatch(_raised[i], now);
-			_raised.RemoveRange(0, n);
+			int kept = 0;
+			for (int i = 0; i < n; i++) {
+				var e = _raised[i];
+				if (settling && e.Def.HeldAtLoad) _raised[kept++] = e;
+				else Dispatch(e, now);
+			}
+			_raised.RemoveRange(kept, n - kept);
 			_pipeline.Tick(now);
 		}
 

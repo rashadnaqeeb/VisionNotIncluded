@@ -14,9 +14,10 @@ namespace OniAccess.Events.Colony {
 	/// the next. It is kept up to date while a save settles, so the game
 	/// replaying its state is not news later; the trapped line itself is held
 	/// over a load, since a duplicant trapped in the save must still be told,
-	/// and is dropped if the world is no longer trapped when it would be
-	/// spoken. While the mod is switched off nothing is kept, so the first
-	/// check once it is back on announces what changed meanwhile.
+	/// and so is the freed line, so a duplicant freed before the game has run
+	/// is heard trapped and then freed. While the mod is switched off nothing
+	/// is kept, so the first check once it is back on announces what changed
+	/// meanwhile.
 	/// </summary>
 	[HarmonyPatch(typeof(TrappedDuplicantDiagnostic), nameof(TrappedDuplicantDiagnostic.CheckTrapped))]
 	internal static class TrappedDuplicantDiagnostic_CheckTrapped_Patch {
@@ -60,8 +61,7 @@ namespace OniAccess.Events.Colony {
 				string who = name();
 				_nameByWorld[worldId] = who;
 				EventDispatcher.Raise(new EventWithSound(GameEvents.DupeTrapped,
-					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, who), "Diagnostic_Active_Bad", place,
-					stillTrue: () => _trappedByWorld.TryGetValue(worldId, out bool now) && now));
+					string.Format(STRINGS.ONIACCESS.SPEECH.DUPE_TRAPPED, who), "Diagnostic_Active_Bad", place));
 			} else {
 				if (!_nameByWorld.TryGetValue(worldId, out string who))
 					who = STRINGS.UI.COLONY_DIAGNOSTICS.TRAPPEDDUPLICANTDIAGNOSTIC.STUCK;

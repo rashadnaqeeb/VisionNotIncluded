@@ -31,7 +31,7 @@ namespace OniAccess.Tests {
 			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
 			_announcer = new NotificationAnnouncer(() => _now, () => _settling, () => _standing,
-				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first, () => _standing.Exists(n => n.titleText == title))));
+				(title, text, first) => EventDispatcher.Raise(new NotificationEvent(text, first)));
 		}
 
 		public void Dispose() {
@@ -176,13 +176,13 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void ATitleGoneBeforeItIsSpokenIsNotSpoken() {
+		public void ATitleCountedIsSpokenEvenIfGoneByTheNextFrame() {
 			Add("Stress");
 			_now += 0.3;
 			_announcer.Tick();
 			Remove("Stress");
 			Wait(1);
-			Assert.Empty(_spoken);
+			EventTestKit.AssertLines(_spoken, "Stress");
 		}
 
 		[Fact]
@@ -247,13 +247,18 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void OnlyNotificationsSavesAndTrappedAreHeldOverALoad() {
+		public void OnlyWhat182GatedIsDroppedWhileASaveSettles() {
 			Assert.True(GameEvents.Notification.HeldAtLoad);
-			Assert.True(GameEvents.Saved.HeldAtLoad);
 			Assert.True(GameEvents.DupeTrapped.HeldAtLoad);
-			Assert.False(GameEvents.DupeFreed.HeldAtLoad);
-			Assert.False(GameEvents.ResourceDiscovered.HeldAtLoad);
-			Assert.False(GameEvents.DiagnosticWorsened.HeldAtLoad);
+			Assert.True(GameEvents.DupeFreed.HeldAtLoad);
+			Assert.True(GameEvents.ResourceDiscovered.GatedAtLoad);
+			Assert.True(GameEvents.DiagnosticWorsened.GatedAtLoad);
+			Assert.True(GameEvents.WorldDiscovered.GatedAtLoad);
+			Assert.True(GameEvents.WorldDiagnostic.GatedAtLoad);
+			foreach (var spoken in new[] { GameEvents.Saved, GameEvents.WorldSwitched, GameEvents.DemoliorDetected,
+				GameEvents.DemoliorImpacted, GameEvents.DemoliorDestroyed, GameEvents.DemoliorHealth,
+				GameEvents.MinnowRewards, GameEvents.MinnowNextSite })
+				Assert.False(spoken.GatedAtLoad || spoken.HeldAtLoad, spoken.Key);
 		}
 	}
 }

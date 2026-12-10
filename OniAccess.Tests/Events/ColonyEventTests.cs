@@ -74,12 +74,9 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void AnAutosaveBeforeTheGameHasRunIsSpokenOnceItRuns() {
+		public void AnAutosaveWhileTheSaveSettlesIsSpokenAtOnce() {
 			_settling = true;
 			SaveAnnouncement.Saved(isAutoSave: true);
-			Wait(1);
-			Assert.Empty(_spoken);
-			_settling = false;
 			Wait(1);
 			EventTestKit.AssertLines(_spoken, "Saved");
 		}
@@ -97,14 +94,15 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void ATrappedLineHeldOverALoadGoesIfFreedBeforeTheGameRuns() {
+		public void TrappedAndFreedBeforeTheGameRunsAreBothSpokenInOrderOnceItRuns() {
 			_settling = true;
 			Check(0, true);
 			Check(0, false);
-			_settling = false;
 			Wait(1);
 			Assert.Empty(_spoken);
-			Assert.Empty(_sounds);
+			_settling = false;
+			Wait(1);
+			EventTestKit.AssertLines(_spoken, "Maya is trapped", "Maya no longer trapped");
 		}
 
 		[Fact]
