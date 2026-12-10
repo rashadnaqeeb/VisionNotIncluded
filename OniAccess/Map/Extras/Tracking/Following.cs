@@ -21,6 +21,9 @@ namespace OniAccess.Map.Extras {
 		// The object the listeners are on, and whether the mod asked for it.
 		private static GameObject _target;
 		private static GameObject _requested;
+		// The errand last said: the game begins the same errand again as it
+		// steps through it, which is not news.
+		private static string _lastErrand;
 		private static bool _isDuplicant;
 		private static readonly Action<StatusItemGroup.Entry, StatusItemCategory> OnStatusAdded = StatusAdded;
 		private static readonly Action<StatusItemGroup.Entry, bool> OnStatusRemoved = StatusRemoved;
@@ -79,6 +82,7 @@ namespace OniAccess.Map.Extras {
 
 		private static void Attach(GameObject target) {
 			_target = target;
+			_lastErrand = null;
 			_isDuplicant = target.GetComponent<MinionIdentity>() != null;
 			var group = target.GetComponent<KSelectable>().GetStatusItemGroup();
 			group.OnAddStatusItem += OnStatusAdded;
@@ -118,7 +122,7 @@ namespace OniAccess.Map.Extras {
 				string name = entry.GetName();
 				// A status the game shows with no name says nothing.
 				if (Skipped(category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name, Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, name);
 			} catch (Exception e) {
 				Log.Error("Following: a status added to " + _target + " could not be announced: " + e);
 			}
@@ -128,7 +132,7 @@ namespace OniAccess.Map.Extras {
 			try {
 				string name = entry.GetName();
 				if (Skipped(entry.category) || string.IsNullOrWhiteSpace(name)) return;
-				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name), Place());
+				EventDispatcher.Raise(ExtrasEvents.FollowStatus, string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.STATUS_ENDED, name));
 			} catch (Exception e) {
 				Log.Error("Following: a status removed from " + _target + " could not be announced: " + e);
 			}
@@ -136,7 +140,13 @@ namespace OniAccess.Map.Extras {
 
 		private static void ErrandBegun(object data) {
 			try {
-				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target), Place());
+				// No errand: the game's own Idle status says so.
+				var driver = _target.GetComponent<ChoreDriver>();
+				if (driver == null || driver.GetCurrentChore() == null) return;
+				string errand = TrackedLines.Errand(_target);
+				if (errand == _lastErrand) return;
+				_lastErrand = errand;
+				EventDispatcher.Raise(ExtrasEvents.FollowErrand, errand, Place());
 			} catch (Exception e) {
 				Log.Error("Following: the new errand of " + _target + " could not be announced: " + e);
 			}
