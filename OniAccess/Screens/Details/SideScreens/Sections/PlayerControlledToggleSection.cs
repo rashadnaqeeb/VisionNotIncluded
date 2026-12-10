@@ -1,4 +1,5 @@
 using HarmonyLib;
+using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
@@ -11,12 +12,28 @@ namespace OniAccess.Screens.Details {
 	///
 	/// A click switches it at once while the game runs; while paused it only
 	/// requests the switch (or cancels a request), which applies on the next
-	/// tick. Either way the state spoken is what the switch will be once a
-	/// pending request applies, which is what the game's picture shows.
+	/// tick. The state spoken is what the switch will be once a pending
+	/// request applies, which is what the game's picture shows, and while a
+	/// request waits, the game's status for it after the state.
 	/// </summary>
 	internal sealed class PlayerControlledToggleSection: SideScreenSection<PlayerControlledToggleSideScreen> {
 		protected override void Build(GraphBuilder b, PlayerControlledToggleSideScreen screen, GameObject target) {
-			b.Toggle(screen.toggleButton, () => screen.target.ToggleRequested ^ screen.target.ToggledOn(), () => screen.GetTitle());
+			var button = screen.toggleButton;
+			b.Add(button, () => {
+				var node = GraphNodes.Switch(() => screen.GetTitle(),
+					() => State(screen.target.ToggleRequested ^ screen.target.ToggledOn(), screen.target.ToggleRequested),
+					() => Press.Click(button), () => Press.Enabled(button))
+					.WithTooltip(() => Spoken.Tooltip(button));
+				node.Target = button;
+				return node;
+			});
+		}
+
+		/// <summary>"on" or "off" as the switch will be, then, while a request
+		/// made while paused waits, the game's status for it.</summary>
+		internal static string State(bool willBeOn, bool pending) {
+			string state = Spoken.OnOff(willBeOn);
+			return pending ? state + ", " + STRINGS.BUILDING.STATUSITEMS.PLAYERCONTROLLEDTOGGLESIDESCREEN.NAME : state;
 		}
 	}
 
