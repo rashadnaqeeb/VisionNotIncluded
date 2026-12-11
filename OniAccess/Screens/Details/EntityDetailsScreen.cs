@@ -24,11 +24,10 @@ namespace OniAccess.Screens.Details {
 	///
 	/// A tab is entered at its top, as a new subject is.
 	///
-	/// What is kept between renders: the frame of the last tab press, the tab
-	/// the player last asked for and whether focus still has to land in it, the
-	/// subject the screen last started for, the subject it was showing when
-	/// a tool took the screen away (<see cref="DetailsReturn"/>), and the control
-	/// the player left for a secondary screen.
+	/// What is kept between renders says where focus is to land: the tab the
+	/// player has just asked for, and the place to come back to after a tool or a
+	/// game action (<see cref="DetailsReturn"/>) or a secondary screen. Each is
+	/// declared beside the code that uses it.
 	/// </summary>
 	public sealed class EntityDetailsScreen: GameScreen<DetailsScreen> {
 		/// <summary>The tabs, in the order they are cycled: the main panel's, the
@@ -115,16 +114,16 @@ namespace OniAccess.Screens.Details {
 		// on that frame: focus waits for the new tab instead of falling into another.
 		private int _tabPressedFrame = -1;
 
-		// The subject this visit is for. The game turns the screen to a new
-		// subject a frame before the screen starts afresh for it: until then
-		// nothing is declared, or the old focus would settle on, and read, a
-		// line of the new subject ahead of its name.
+		// The subject the screen last started for, until it is closed for good. The
+		// game turns the screen to a new subject a frame before the screen starts
+		// afresh for it: until then nothing is declared, or the old focus would
+		// settle on, and read, a line of the new subject ahead of its name.
 		private GameObject _visitFor;
 
 		protected override void Build(GraphBuilder b, DetailsScreen view) {
 			if (Time.frameCount <= _tabPressedFrame) return;
 			var target = view.target;
-			if (!ReferenceEquals(target, _visitFor)) return;
+			if (target is null || !ReferenceEquals(target, _visitFor)) return;
 			foreach (var tab in Tabs) {
 				if (!tab.Available(view) || !tab.Showing(view)) continue;
 				b.BeginStop(tab.Key);
@@ -164,24 +163,28 @@ namespace OniAccess.Screens.Details {
 
 		private DetailsTab CurrentTab() {
 			if (_asked != null && _asked.Available(View)) return _asked;
+			return FocusedTab() ?? FirstShowing();
+		}
+
+		private static DetailsTab FocusedTab() {
 			object stop = (Navigation.Active as GraphNavigator)?.FocusedStop;
+			return System.Array.Find(Tabs, tab => Equals(tab.Key, stop));
+		}
+
+		// The tabs of one part that the game offers.
+		private List<DetailsTab> TabsOf(TabGroup group) {
+			var tabs = new List<DetailsTab>();
 			foreach (var tab in Tabs)
-				if (Equals(tab.Key, stop)) return tab;
-			return FirstShowing();
+				if (tab.Group == group && tab.Available(View)) tabs.Add(tab);
+			return tabs;
 		}
 
 		/// <summary>Tab and Shift+Tab: the next or previous tab of the part focus is in, going round.</summary>
 		internal void CycleTab(int step) {
 			var current = CurrentTab();
 			if (current == null) return;
-			var group = new List<DetailsTab>();
-			foreach (var tab in Tabs)
-				if (tab.Group == current.Group && tab.Available(View)) group.Add(tab);
-			// Nowhere to go: silent, as on a screen with one part.
-			if (group.Count < 2) return;
-			int at = group.IndexOf(current) + step;
-			bool wrapped = at < 0 || at >= group.Count;
-			GoTo(group[(at + group.Count) % group.Count], wrapped);
+			var tabs = TabsOf(current.Group);
+			Cycle(tabs, tabs.IndexOf(current), step);
 		}
 
 		/// <summary>Ctrl+Tab and Ctrl+Shift+Tab: the first tab of the next or previous part, going round.</summary>
@@ -193,10 +196,15 @@ namespace OniAccess.Screens.Details {
 				if (!tab.Available(View)) continue;
 				if (firsts.Count == 0 || firsts[firsts.Count - 1].Group != tab.Group) firsts.Add(tab);
 			}
-			if (firsts.Count < 2) return;
-			int at = firsts.FindIndex(tab => tab.Group == current.Group) + step;
-			bool wrapped = at < 0 || at >= firsts.Count;
-			GoTo(firsts[(at + firsts.Count) % firsts.Count], wrapped);
+			Cycle(firsts, firsts.FindIndex(tab => tab.Group == current.Group), step);
+		}
+
+		private void Cycle(List<DetailsTab> tabs, int from, int step) {
+			// Nowhere to go: silent, as on a screen with one part.
+			if (tabs.Count < 2) return;
+			int at = from + step;
+			bool wrapped = at < 0 || at >= tabs.Count;
+			GoTo(tabs[(at + tabs.Count) % tabs.Count], wrapped);
 		}
 
 		private void GoTo(DetailsTab tab, bool wrapped) {
@@ -208,8 +216,8 @@ namespace OniAccess.Screens.Details {
 				_tabPressedFrame = Time.frameCount;
 			}
 			_asked = tab;
-			_landIn = tab;
 			_landing = true;
+			_landOn = new DetailsPlace(tab);
 			// The tab is entered at its top: the place in the tab being left, its
 			// open sections and a type-ahead search under way end here.
 			Navigation.Blur();
@@ -219,21 +227,20 @@ namespace OniAccess.Screens.Details {
 
 		// ---- landing ----
 
-		// Focus is owed a landing at the top of a tab: of _landIn after a tab key,
-		// of the first tab showing when the screen has just opened. The tab's
-		// name has been spoken by then (with the screen's name, or by the tab
-		// key), so a first line that only repeats it, as the Status tab's
-		// "STATUS" header does, is landed on without being read.
+		// Whether focus still has to land, and where: null is the top of the first
+		// tab showing. The tab's name has been spoken by then (with the screen's
+		// name, or by the tab key), so a top line that only repeats it, as the
+		// Status tab's "STATUS" header does, is landed on without being read.
+		// A line asked for is always read.
 		private bool _landing;
-		private DetailsTab _landIn;
-		// The line to land on in that tab, when it is there: the control the
-		// player left for a secondary screen (see OnUnfocus). It is read.
-		private ControlId _landAt;
+		private DetailsPlace _landOn;
 
 		// The tab focus lands in: the one asked for while the game shows it,
 		// else the first tab showing.
-		private DetailsTab LandingTab() =>
-			_landIn != null && _landIn.Available(View) && _landIn.Showing(View) ? _landIn : FirstShowing();
+		private DetailsTab LandingTab() {
+			var asked = _landOn?.Tab;
+			return asked != null && asked.Available(View) && asked.Showing(View) ? asked : FirstShowing();
+		}
 
 		private void Land(GraphNavigator nav) {
 			if (Time.frameCount <= _tabPressedFrame) return; // the tab's body is not there yet
@@ -245,36 +252,22 @@ namespace OniAccess.Screens.Details {
 			foreach (var node in render.Order) {
 				if (!Equals(node.StopKey, tab.Key)) continue;
 				if (first == null) first = node;
-				if (_landAt != null && node.Id.Equals(_landAt)) wanted = node;
+				if (_landOn?.Line != null && node.Id.Equals(_landOn.Line)) wanted = node;
 			}
 			if (first == null) return;
 			_landing = false;
-			_landIn = null;
-			_landAt = null;
+			_landOn = null;
 			if (wanted != null) Navigation.FocusNode(wanted.Id, quiet: _quiet);
-			else Navigation.FocusNode(first.Id, quiet: _quiet || SameSpoken(GraphAnnouncer.FirstPartText(first), tab.Name));
+			else Navigation.FocusNode(first.Id, quiet: _quiet || TabWriter.SameText(GraphAnnouncer.FirstPartText(first), tab.Name));
 			_quiet = false;
-		}
-
-		private static bool SameSpoken(string a, string b) {
-			var spoken = GraphAnnouncer.SpokenForm;
-			if (spoken != null) {
-				a = spoken(a ?? "");
-				b = spoken(b ?? "");
-			}
-			return string.Equals(a?.Trim(), b?.Trim(), System.StringComparison.OrdinalIgnoreCase);
 		}
 
 		// The tab's name, and with the verbose interface on its place among the tabs of its part.
 		private string TabLine(DetailsTab tab) {
 			if (!Verbosity.IsOn) return tab.Name;
-			int index = 0, count = 0;
-			foreach (var other in Tabs) {
-				if (other.Group != tab.Group || !other.Available(View)) continue;
-				count++;
-				if (other == tab) index = count;
-			}
-			return count < 2 ? tab.Name : tab.Name + ", " + string.Format(STRINGS.ONIACCESS.VERBOSE.TAB_OF, index, count);
+			var tabs = TabsOf(tab.Group);
+			return tabs.Count < 2 ? tab.Name
+				: tab.Name + ", " + string.Format(STRINGS.ONIACCESS.VERBOSE.TAB_OF, tabs.IndexOf(tab) + 1, tabs.Count);
 		}
 
 		// ---- coming and going ----
@@ -283,8 +276,10 @@ namespace OniAccess.Screens.Details {
 		// (see DetailsReturn). A reference to the live object, kept only to tell
 		// whether the game brings the screen back for the same thing.
 		private GameObject _leftFor;
-		// This visit continues the one a tool interrupted, and says nothing as it does.
-		private bool _resumed, _quiet;
+		// This visit continues an earlier one (back after a tool, or at a place kept
+		// by DetailsReturn.KeepPlace): the name is not said again, and while _quiet
+		// the line focus comes back to is not either.
+		private bool _continued, _quiet;
 
 		internal bool PlaceKept => _leftFor != null;
 
@@ -315,68 +310,37 @@ namespace OniAccess.Screens.Details {
 			// Closed for good (nothing is selected any more), not merely covered:
 			// the next visit is a new one, even for the same object. The game
 			// shares one selection object between all tiles.
-			if (_leftFor == null && !AnythingSelected()) _startedFor = null;
+			if (_leftFor == null && !AnythingSelected()) _visitFor = null;
 		}
-
-		// The thing the screen last started on the Status tab for, until the
-		// screen is closed.
-		private GameObject _startedFor;
 
 		public override void OnPush() {
 			base.OnPush();
+			var target = View.target;
+			bool placeKept = PlaceKept;
+			bool resumed = placeKept && ReferenceEquals(_leftFor, target);
+			_leftFor = null;
+			var restored = KeptPlace.Take(ref _kept, target);
+			var carried = KeptPlace.Take(ref _carried, target);
 			_asked = null;
 			_landing = false;
-			_landIn = null;
-			_landAt = null;
-			var target = View.target;
+			_landOn = carried ?? restored;
+			_continued = resumed || restored != null;
+			_quiet = _continued && DetailsReturn.TakeQuiet();
+			bool started = ReferenceEquals(_visitFor, target);
 			_visitFor = target;
-			_resumed = _leftFor != null && ReferenceEquals(_leftFor, target);
-			_restored = false;
-			if (_kept != null) {
-				switch (_kept.On(target)) {
-					case KeptPlace.Visit.Restore:
-						// Back for the thing a game action showed others in between:
-						// the place it was in, and no name, as after a tool.
-						_landIn = (DetailsTab)_kept.Tab;
-						_landAt = (ControlId)_kept.Line;
-						_restored = true;
-						_kept = null;
-						break;
-					case KeptPlace.Visit.Drop:
-						_kept = null;
-						break;
-				}
-			}
-			// The game turned to this subject while a secondary screen was up (the
-			// module picker's Build selects the new module): the screen starts
-			// afresh for it, and focus lands on the control the player left, which
-			// the game shows for the new subject too. Its name is said with that tab.
-			if (_carryFor != null && ReferenceEquals(_carryFor, target)) {
-				_landIn = _carryTab;
-				_landAt = _carryAt;
-			}
-			_carryFor = null;
-			_carryTab = null;
-			_carryAt = null;
-			_quiet = (_resumed || _restored) && DetailsReturn.TakeQuiet();
-			bool kept = _leftFor != null;
-			_leftFor = null;
-			if (_resumed) return;
-			if (_restored) {
-				if (kept) Navigation.ScreenClosed(this);
-				_startedFor = target;
-				var tab = _landIn;
-				if (tab != null && tab.Available(View) && !tab.Showing(View) && tab.Select(View))
-					_tabPressedFrame = Time.frameCount;
-				return;
-			}
-			if (kept) Navigation.ScreenClosed(this); // back for another thing: the kept place is void
+
+			if (resumed) return;
+			// Not the visit the tool interrupted: the place kept for that one is void.
+			if (placeKept) Navigation.ScreenClosed(this);
 			// A new subject starts on the Status tab, whichever tab the game kept.
 			// Coming back to the same thing from under a dialog leaves the tabs
 			// as they are.
-			if (ReferenceEquals(_startedFor, target)) return;
-			_startedFor = target;
-			if (Status.Available(View) && !Status.Showing(View) && Status.Select(View))
+			if (restored != null) ShowTab(_landOn.Tab);
+			else if (!started) ShowTab(Status);
+		}
+
+		private void ShowTab(DetailsTab tab) {
+			if (tab.Available(View) && !tab.Showing(View) && tab.Select(View))
 				_tabPressedFrame = Time.frameCount;
 		}
 
@@ -387,32 +351,36 @@ namespace OniAccess.Screens.Details {
 		}
 
 		public override void OnFocus() {
-			// Back after a tool: the player never left, so the name is not said again.
-			if (_resumed || _restored) return;
+			if (_continued) return;
 			base.OnFocus();
 		}
 
-		// A place kept for one subject through others (DetailsReturn.KeepPlace),
-		// and whether this visit restored it.
-		private KeptPlace _kept;
-		private bool _restored;
-
-		internal void KeepPlace(System.Func<bool> whileTrue) {
-			var nav = Navigation.Active as GraphNavigator;
-			if (!IsActive() || nav == null || nav.FocusedNodeId == null || ScreenManager.Focused != this) return;
-			DetailsTab tab = null;
-			foreach (var t in Tabs)
-				if (Equals(t.Key, nav.FocusedStop)) tab = t;
-			if (tab == null) return;
-			_kept = new KeptPlace(View.target, tab, nav.FocusedNodeId, whileTrue);
+		// Where focus is now, or null where that is in no tab.
+		private static DetailsPlace FocusedPlace() {
+			var line = (Navigation.Active as GraphNavigator)?.FocusedNodeId;
+			var tab = FocusedTab();
+			return line == null || tab == null ? null : new DetailsPlace(tab, line);
 		}
 
-		// Where focus was, and in which tab, when a secondary screen took the
-		// focus; and, once focus is back, the new subject the game turned to
-		// meanwhile, with that place carried over to it.
-		private ControlId _leftAt, _carryAt;
-		private DetailsTab _leftTab, _carryTab;
-		private GameObject _carryFor;
+		// The place kept for one subject through others (DetailsReturn.KeepPlace).
+		private KeptPlace _kept;
+
+		internal void KeepPlace(System.Func<bool> whileTrue) {
+			if (!IsActive() || ScreenManager.Focused != this) return;
+			var place = FocusedPlace();
+			if (place != null) _kept = new KeptPlace(View.target, place, whileTrue);
+		}
+
+		// ---- secondary screens ----
+
+		// Where focus was when a secondary screen took it.
+		private DetailsPlace _left;
+		// That place, carried over to the new subject the game turned to while the
+		// secondary screen was up (the module picker's Build selects the new
+		// module). The screen starts afresh for it, and focus lands on the control
+		// the player left, which the game shows for the new subject too; its name
+		// is said with that tab.
+		private KeptPlace _carried;
 		// The line the secondary screen says stands for what it shows now, when
 		// that is not the line that opened it (the recipe queue cycled to
 		// another recipe).
@@ -427,32 +395,25 @@ namespace OniAccess.Screens.Details {
 			// Only for a secondary screen: any other screen over this one leaves
 			// the subject alone.
 			if (View.activeSideScreen2 == null) return;
-			var nav = Navigation.Active as GraphNavigator;
-			if (nav == null || nav.FocusedNodeId == null) return;
-			_leftAt = nav.FocusedNodeId;
+			_left = FocusedPlace();
 			_returnTo = null;
-			_leftTab = null;
-			foreach (var tab in Tabs)
-				if (Equals(tab.Key, nav.FocusedStop)) _leftTab = tab;
 		}
 
 		public override void OnUpdate() {
 			// The first update since a secondary screen had the focus. With the
 			// same subject the navigator has kept the place. With a new one the
 			// base class starts the screen afresh, which drops it: carry it over.
-			if (_leftTab != null) {
-				var back = _returnTo ?? _leftAt;
+			if (_left != null) {
+				var back = _returnTo ?? _left.Line;
 				if (!ReferenceEquals(View.target, _visitFor)) {
-					_carryFor = View.target;
-					_carryTab = _leftTab;
-					_carryAt = back;
-				} else if (!back.Equals(_leftAt)) {
+					// Only for the next start, whatever that is for.
+					_carried = new KeptPlace(View.target, new DetailsPlace(_left.Tab, back), () => false);
+				} else if (!back.Equals(_left.Line)) {
 					// The secondary screen moved on to another thing: focus goes
 					// to that thing's line, which is read.
 					Navigation.FocusNode(back);
 				}
-				_leftTab = null;
-				_leftAt = null;
+				_left = null;
 				_returnTo = null;
 			}
 			base.OnUpdate();
@@ -473,31 +434,26 @@ namespace OniAccess.Screens.Details {
 			if (_landing) Land(nav);
 		}
 
-		// ---- copy settings ----
+		// ---- copy settings and copy building ----
 
 		/// <summary>Backslash: press the user menu's Copy Settings button, which the
 		/// game gives the same shortcut (<c>Action.BuildingUtility1</c>).</summary>
 		internal void CopySettings() {
-			var button = ActionsTab.CopySettingsButton(View);
-			if (button == null) {
-				Press.Refused();
-				Tts.Speak(STRINGS.ONIACCESS.TOOLS.COPY_SETTINGS_UNAVAILABLE, SpeechKind.KeyAnswer);
-				return;
-			}
-			Press.Click(button);
+			PressFor(ActionsTab.CopySettingsButton(View), STRINGS.ONIACCESS.TOOLS.COPY_SETTINGS_UNAVAILABLE);
 		}
-
-		// ---- copy building ----
 
 		/// <summary>Press the build menu's Copy button, which the game gives the
 		/// shortcut <c>Action.CopyBuilding</c>: the game starts placing a copy of
 		/// the selected building, with its material and facade. The build tool
 		/// takes over and the game hides this screen, which says nothing as it goes.</summary>
 		internal void CopyBuilding() {
-			var button = ActionsTab.CopyBuildingButton(View);
+			PressFor(ActionsTab.CopyBuildingButton(View), STRINGS.ONIACCESS.DETAILS.COPY_BUILDING_UNAVAILABLE);
+		}
+
+		private static void PressFor(Component button, string unavailable) {
 			if (button == null) {
 				Press.Refused();
-				Tts.Speak(STRINGS.ONIACCESS.DETAILS.COPY_BUILDING_UNAVAILABLE, SpeechKind.KeyAnswer);
+				Tts.Speak(unavailable, SpeechKind.KeyAnswer);
 				return;
 			}
 			Press.Click(button);

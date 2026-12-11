@@ -106,13 +106,10 @@ namespace OniAccess.Screens.Details {
 			_sectionOpen = true;
 		}
 
-		private static bool SameText(string a, string b) {
-			var spoken = GraphAnnouncer.SpokenForm;
-			if (spoken != null) {
-				a = spoken(a);
-				b = spoken(b);
-			}
-			return string.Equals(a?.Trim(), b?.Trim(), StringComparison.OrdinalIgnoreCase);
+		/// <summary>Whether two texts sound the same.</summary>
+		internal static bool SameText(string a, string b) {
+			var spoken = GraphAnnouncer.SpokenForm ?? (text => text);
+			return string.Equals(spoken(a ?? "")?.Trim(), spoken(b ?? "")?.Trim(), StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }
