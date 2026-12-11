@@ -77,9 +77,8 @@ namespace OniAccess.Screens.Details {
 
 		protected override void Build(GraphBuilder b, SelectedRecipeQueueScreen view) {
 			b.BeginStop("recipe queue");
-			var fab = view.target;
 			var first = view.firstSelectedRecipe;
-			Information(b, view, fab, first);
+			Information(b, view, first);
 			for (int i = 0; i < first.ingredients.Length; i++) Slot(b, view, i);
 			Count(b, view);
 			b.Toggle(view.InfiniteButton, () => IsForever(view));
@@ -89,7 +88,7 @@ namespace OniAccess.Screens.Details {
 
 		// ---- the recipe ----
 
-		private static void Information(GraphBuilder b, SelectedRecipeQueueScreen view, ComplexFabricator fab, ComplexRecipe first) {
+		private static void Information(GraphBuilder b, SelectedRecipeQueueScreen view, ComplexRecipe first) {
 			b.Line("recipe name", () => view.firstSelectedRecipe.GetUIName(includeAmounts: false));
 			b.Line("recipe description", () => view.firstSelectedRecipe.description);
 			b.Line("recipe duration", () => Duration(view.firstSelectedRecipe.time, view.target.GetTotalSpeedModifier()))

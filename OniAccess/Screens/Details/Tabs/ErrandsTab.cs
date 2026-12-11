@@ -1,5 +1,4 @@
 using System;
-using System.Text;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
@@ -90,23 +89,10 @@ namespace OniAccess.Screens.Details {
 		/// target, its priority number and how many errands like it follow. The
 		/// target is left out when the errand's name already ends with it.</summary>
 		private static string EntryText(MinionTodoChoreEntry entry) {
-			string label = Shown(entry.label);
-			string target = Shown(entry.subLabel);
-			var sb = new StringBuilder();
-			Append(sb, label);
-			if (!label.EndsWith(target, StringComparison.Ordinal)) Append(sb, target);
-			Append(sb, Shown(entry.priorityLabel));
-			Append(sb, Shown(entry.moreLabel));
-			return sb.ToString();
-		}
-
-		private static string Shown(LocText text) =>
-			text.gameObject.activeSelf ? Spoken.Text(text) : "";
-
-		private static void Append(StringBuilder sb, string text) {
-			if (text.Length == 0) return;
-			if (sb.Length > 0) sb.Append(", ");
-			sb.Append(text);
+			string label = StatusPanelRows.Shown(entry.label) ?? "";
+			string target = StatusPanelRows.Shown(entry.subLabel) ?? "";
+			return StatusPanelRows.Join(label, label.EndsWith(target, StringComparison.Ordinal) ? null : target,
+				StatusPanelRows.Shown(entry.priorityLabel), StatusPanelRows.Shown(entry.moreLabel));
 		}
 
 		/// <summary>The priority breakdown the entry's tooltip ends with: the total

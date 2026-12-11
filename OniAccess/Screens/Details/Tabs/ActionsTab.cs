@@ -19,7 +19,7 @@ namespace OniAccess.Screens.Details {
 	/// the details screen's user menu panel (<c>RootMenu.userMenu</c>). It throws
 	/// its buttons away and makes new ones on every refresh, and every press
 	/// refreshes it, so nothing here holds on to a button: a line knows its
-	/// button by a key (<see cref="KeyOf"/>) and finds the live one each time it
+	/// button by a key (<see cref="Buttons"/>) and finds the live one each time it
 	/// speaks or is pressed.
 	/// </summary>
 	internal sealed class ActionsTab: DetailsTab {
@@ -90,16 +90,27 @@ namespace OniAccess.Screens.Details {
 		// ---- the user menu's buttons ----
 
 		private static void DeclareMenuButtons(TabWriter w, UserMenuScreen menu, DetailsScreen view) {
-			if (!Current(menu, view)) return;
-			var infos = menu.buttonInfos;
-			for (int i = 0; i < infos.Count; i++) {
-				var info = infos[i];
-				// The menu itself skips an empty entry, and an entry has no object
-				// until the menu has made its buttons.
-				if (info == null || info.buttonGo == null || !info.buttonGo.activeInHierarchy) continue;
-				var key = KeyOf(infos, i);
+			foreach (var (key, info) in Buttons(menu, view)) {
+				// An entry has no object until the menu has made its buttons.
+				if (info.buttonGo == null || !info.buttonGo.activeInHierarchy) continue;
 				w.Line(Id(info.buttonGo, key), MenuButton(menu, view, key));
 			}
+		}
+
+		// The menu's buttons for the selected thing, each with its key. The menu
+		// itself skips an empty entry.
+		private static List<((string, int) key, KIconButtonMenu.ButtonInfo info)> Buttons(UserMenuScreen menu, DetailsScreen view) {
+			var buttons = new List<((string, int), KIconButtonMenu.ButtonInfo)>();
+			if (!Current(menu, view)) return buttons;
+			var counts = new Dictionary<string, int>();
+			foreach (var info in menu.buttonInfos) {
+				if (info == null) continue;
+				string family = Family(info);
+				counts.TryGetValue(family, out int earlier);
+				counts[family] = earlier + 1;
+				buttons.Add(((family, earlier), info));
+			}
+			return buttons;
 		}
 
 		// A button's key: its picture's name, and its place among the menu's
@@ -107,14 +118,6 @@ namespace OniAccess.Screens.Details {
 		// same picture and another text (Deconstruct and Cancel Deconstruct,
 		// Enable and Disable Building), so the key stays when a press flips it.
 		// A button with no picture has only its text.
-		private static (string, int) KeyOf(List<KIconButtonMenu.ButtonInfo> infos, int index) {
-			string family = Family(infos[index]);
-			int earlier = 0;
-			for (int i = 0; i < index; i++)
-				if (infos[i] != null && Family(infos[i]) == family) earlier++;
-			return (family, earlier);
-		}
-
 		private static string Family(KIconButtonMenu.ButtonInfo info) =>
 			string.IsNullOrEmpty(info.iconName) ? "text:" + info.text : info.iconName;
 
@@ -124,23 +127,13 @@ namespace OniAccess.Screens.Details {
 		// The menu's button with this key now, or null: the button is gone, or
 		// the menu has turned to another object.
 		private static KIconButtonMenu.ButtonInfo Find(UserMenuScreen menu, DetailsScreen view, (string, int) key) {
-			if (!Current(menu, view)) return null;
-			int earlier = 0;
-			foreach (var info in menu.buttonInfos) {
-				if (info == null || Family(info) != key.Item1) continue;
-				if (earlier++ == key.Item2) return info;
-			}
+			foreach (var button in Buttons(menu, view))
+				if (button.key.Equals(key)) return button.info;
 			return null;
 		}
 
-		private static List<(string, int)> Keys(UserMenuScreen menu, DetailsScreen view) {
-			var keys = new List<(string, int)>();
-			if (!Current(menu, view)) return keys;
-			var infos = menu.buttonInfos;
-			for (int i = 0; i < infos.Count; i++)
-				if (infos[i] != null) keys.Add(KeyOf(infos, i));
-			return keys;
-		}
+		private static List<(string, int)> Keys(UserMenuScreen menu, DetailsScreen view) =>
+			Buttons(menu, view).ConvertAll(button => button.key);
 
 		private static KButton ButtonOf(KIconButtonMenu.ButtonInfo info) =>
 			info == null || info.buttonGo == null ? null : info.buttonGo.GetComponent<KButton>();

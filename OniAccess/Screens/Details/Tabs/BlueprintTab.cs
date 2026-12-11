@@ -33,11 +33,9 @@ namespace OniAccess.Screens.Details {
 			bool duplicant = target.GetComponent<MinionIdentity>() != null;
 
 			w.Section(DetailsIds.For(panel, "blueprint"), () => Name);
-			var name = panel.nameLabel;
-			Text(w, name, () => Spoken.Text(name));
+			Text(w, panel.nameLabel);
 			// For a duplicant the game writes the outfit's items here, one line each.
-			var description = panel.descriptionLabel;
-			Text(w, description, () => Spoken.Text(description));
+			Text(w, panel.descriptionLabel);
 
 			Button(w, panel.editButton);
 			Rotate(w, panel.rotateButton, target);
@@ -51,9 +49,9 @@ namespace OniAccess.Screens.Details {
 			Vistas(w, panel);
 		}
 
-		private static void Text(TabWriter w, LocText label, Func<string> text) {
-			if (!Press.Shown(label) || Spoken.IsBlank(text())) return;
-			w.Text(DetailsIds.For(label.gameObject), text);
+		private static void Text(TabWriter w, LocText label) {
+			if (!Press.Shown(label) || Spoken.IsBlank(Spoken.Text(label))) return;
+			w.Text(DetailsIds.For(label.gameObject), () => Spoken.Text(label));
 		}
 
 		private static void Button(TabWriter w, KButton button) {

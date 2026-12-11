@@ -179,20 +179,11 @@ namespace OniAccess.Screens.Details {
 		private static void Vitals(TabWriter w, MinionVitalsPanel vitals) {
 			if (!PanelLines.Begin(w, vitals)) return;
 			var lines = new Dictionary<GameObject, System.Action>();
-			foreach (var line in vitals.amountsLines) {
-				if (!line.go.activeSelf) continue;
-				GameObject go = line.go;
-				LocText text = line.locText;
-				ToolTip tooltip = line.toolTip;
-				lines[go] = () => ValueLine(w, go, text, tooltip);
+			void Value(GameObject go, LocText text, ToolTip tooltip) {
+				if (go.activeSelf) lines[go] = () => ValueLine(w, go, text, tooltip);
 			}
-			foreach (var line in vitals.attributesLines) {
-				if (!line.go.activeSelf) continue;
-				GameObject go = line.go;
-				LocText text = line.locText;
-				ToolTip tooltip = line.toolTip;
-				lines[go] = () => ValueLine(w, go, text, tooltip);
-			}
+			foreach (var line in vitals.amountsLines) Value(line.go, line.locText, line.toolTip);
+			foreach (var line in vitals.attributesLines) Value(line.go, line.locText, line.toolTip);
 			foreach (var line in vitals.checkboxLines) {
 				if (!line.go.activeSelf) continue;
 				GameObject go = line.go;

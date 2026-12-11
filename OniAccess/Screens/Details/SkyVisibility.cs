@@ -47,7 +47,7 @@ namespace OniAccess.Screens.Details {
 		/// <summary>The line for the Properties tab: the sky is clear, or the
 		/// blocked cells. A flat scan gives its height once and then the columns.</summary>
 		internal static string Describe(GameObject target, SkyVisibilityInfo info) {
-			var blocked = GetBlockedColumns(target, info);
+			var blocked = BlockedCells(target, info);
 			bool flat = info.verticalStep == 0;
 			int origin = GridCoordinates.OriginCell();
 			int height = Grid.CellRow(Grid.OffsetCell(Grid.PosToCell(target), info.scanLeftOffset)) - Grid.CellRow(origin);
@@ -71,35 +71,24 @@ namespace OniAccess.Screens.Details {
 		/// <summary>The blocked cells of the scan, as grid columns and rows: the
 		/// left side from the building outwards, then the right side. Inside a
 		/// rocket nothing is blocked, as in the game.</summary>
-		internal static List<(int worldX, int worldY)> GetBlockedColumns(
-			GameObject target, SkyVisibilityInfo info) {
+		private static List<(int x, int y)> BlockedCells(GameObject target, SkyVisibilityInfo info) {
 			var blocked = new List<(int, int)>();
 			int centerCell = Grid.PosToCell(target);
 			WorldContainer world = ClusterManager.Instance.GetWorld(Grid.WorldIdx[centerCell]);
-			if (world.IsModuleInterior)
-				return blocked;
+			if (world.IsModuleInterior) return blocked;
 
-			int leftOrigin = Grid.OffsetCell(centerCell, info.scanLeftOffset);
-			CollectBlocked(blocked, leftOrigin, -1, info.verticalStep,
-				info.scanLeftCount, world);
-
-			int rightOrigin = Grid.OffsetCell(centerCell, info.scanRightOffset);
+			Collect(Grid.OffsetCell(centerCell, info.scanLeftOffset), -1, 0, info.scanLeftCount);
+			// Where both sides start at one cell, the left side has it.
 			int rightStart = info.scanLeftOffset == info.scanRightOffset ? 1 : 0;
-			for (int i = rightStart; i <= info.scanRightCount; i++) {
-				int cell = Grid.OffsetCell(rightOrigin, i, i * info.verticalStep);
-				if (!SkyVisibilityInfo.IsVisible(cell, world))
-					blocked.Add((Grid.CellColumn(cell), Grid.CellRow(cell)));
-			}
-
+			Collect(Grid.OffsetCell(centerCell, info.scanRightOffset), 1, rightStart, info.scanRightCount);
 			return blocked;
-		}
 
-		private static void CollectBlocked(List<(int, int)> blocked,
-			int originCell, int stepX, int stepY, int count, WorldContainer world) {
-			for (int i = 0; i <= count; i++) {
-				int cell = Grid.OffsetCell(originCell, i * stepX, i * stepY);
-				if (!SkyVisibilityInfo.IsVisible(cell, world))
-					blocked.Add((Grid.CellColumn(cell), Grid.CellRow(cell)));
+			void Collect(int origin, int side, int first, int last) {
+				for (int i = first; i <= last; i++) {
+					int cell = Grid.OffsetCell(origin, i * side, i * info.verticalStep);
+					if (!SkyVisibilityInfo.IsVisible(cell, world))
+						blocked.Add((Grid.CellColumn(cell), Grid.CellRow(cell)));
+				}
 			}
 		}
 	}

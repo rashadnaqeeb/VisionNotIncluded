@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
@@ -47,31 +46,17 @@ namespace OniAccess.Screens.Details {
 				var row = child.GetComponent<DetailLabel>();
 				if (row != null) rows.Add(row);
 			}
-			Folded(w, rows, row => row.label, row => Spoken.Tooltip(row.toolTip));
-		}
 
-		/// <summary>
-		/// Text rows where an indented run belongs to the row before it: each run
-		/// is one line, read live from the rows it was made of. A row that is
-		/// blank and has no run of its own (a spacer) is left out.
-		/// </summary>
-		public static void Folded<T>(TabWriter w, IReadOnlyList<T> rows, Func<T, LocText> text,
-			Func<T, string> tooltip = null) where T : Component {
-			// The raw text decides the indentation: the parsed text has no leading space.
-			var raw = new string[rows.Count];
-			for (int i = 0; i < rows.Count; i++) raw[i] = text(rows[i]).text;
+			// An indented run belongs to the row before it: each run is one line. A
+			// blank row with no run of its own is a spacer. The raw text decides the
+			// indentation: the parsed text has no leading space.
+			var raw = rows.ConvertAll(row => row.label.text);
 			foreach (var (start, end) in IndentFold.Runs(raw)) {
 				if (end - start == 1 && Spoken.IsBlank(raw[start])) continue;
-				var head = rows[start];
-				int first = start, last = end;
-				Func<string> line = () => {
-					var parts = new string[last - first];
-					for (int i = first; i < last; i++) parts[i - first] = text(rows[i]).text;
-					return IndentFold.Join(parts, 0, parts.Length);
-				};
-				var node = GraphNodes.Text(line);
-				if (tooltip != null) node = node.WithTooltip(() => tooltip(head));
-				w.Line(DetailsIds.For(head.gameObject), node);
+				var run = rows.GetRange(start, end - start);
+				w.Line(DetailsIds.For(run[0].gameObject),
+					GraphNodes.Text(() => IndentFold.Join(run.ConvertAll(row => row.label.text), 0, run.Count))
+						.WithTooltip(() => Spoken.Tooltip(run[0].toolTip)));
 			}
 		}
 	}
