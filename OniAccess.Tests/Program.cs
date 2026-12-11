@@ -60,13 +60,26 @@ namespace OniAccess.Tests {
 			}
 		}
 
+		// On .NET Framework (windows/test.ps1's evaluator run) some test classes
+		// cannot load, because the game's U60 assemblies use features that
+		// runtime lacks (default interface methods among them). Only the
+		// [EvaluatorTests] classes run there, so the rest may be skipped; in
+		// every other run a type that does not load is an error.
+		static IEnumerable<Type> LoadableTypes(bool evaluatorOnly) {
+			try {
+				return typeof(Program).Assembly.GetTypes();
+			} catch (ReflectionTypeLoadException e) when (evaluatorOnly) {
+				return e.Types.Where(t => t != null);
+			}
+		}
+
 		static int Run(string filter, bool excludeEvaluator, bool evaluatorOnly) {
 			OniAccess.Speech.TextFilter.KeyName = OfflineKeyName;
 			// The game's sounds go through Unity's native code, which the offline tests cannot reach.
 			OniAccess.UI.Controls.Press.PlaySound = name => { };
 			int passed = 0;
 			var failures = new List<string>();
-			var types = typeof(Program).Assembly.GetTypes().OrderBy(t => t.FullName, StringComparer.Ordinal);
+			var types = LoadableTypes(evaluatorOnly).OrderBy(t => t.FullName, StringComparer.Ordinal);
 			foreach (var type in types) {
 				bool evaluator = type.GetCustomAttribute<EvaluatorTestsAttribute>() != null;
 				if (evaluator && excludeEvaluator) continue;

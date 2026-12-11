@@ -31,6 +31,10 @@ Write-Host ""
 # unsafe code; .NET 8 honours the IgnoresAccessChecksTo attributes the
 # publicizer adds to the module instead. The tests themselves stay away from
 # private game members either way.
+#
+# test.runtimeconfig.json asks for the Windows Desktop runtime rather than the
+# bare .NET runtime: the game's Newtonsoft.Json loads System.Security.Permissions
+# when it serializes, and only the Desktop runtime ships that assembly.
 Write-Host "Running the tests on .NET 8 or newer..." -ForegroundColor Cyan
 dotnet exec --runtimeconfig "$PSScriptRoot\test.runtimeconfig.json" $TestExe --exclude-evaluator
 $CoreExit = $LASTEXITCODE
