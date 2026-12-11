@@ -20,7 +20,7 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>The area's keys. Each is registered once, in the map's input
 		/// context; its comment names the game hotkey it takes, where it takes one.</summary>
 		public static void RegisterInput() {
-			// The arrows. Not repeating: one press is one tile, as it has always been.
+			// The arrows. Not repeating: one press is one tile.
 			Move("map.move_up", KeyCode.UpArrow, StepDirection.Up);
 			Move("map.move_down", KeyCode.DownArrow, StepDirection.Down);
 			Move("map.move_left", KeyCode.LeftArrow, StepDirection.Left);

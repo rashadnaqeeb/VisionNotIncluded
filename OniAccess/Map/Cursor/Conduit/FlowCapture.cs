@@ -1,5 +1,3 @@
-using OniAccess.Map.Cursor.Readout;
-
 namespace OniAccess.Map.Cursor.ConduitTracking {
 	/// <summary>
 	/// Conduit flow history: the one place it is switched on and off. The
@@ -28,10 +26,7 @@ namespace OniAccess.Map.Cursor.ConduitTracking {
 			else Detach();
 		}
 
-		internal static void Dispose() {
-			Detach();
-			LineShapes.Reset();
-		}
+		internal static void Dispose() => Detach();
 
 		/// <summary>Make the trackers of a game and clear each when the game
 		/// rebuilds its conduits, which renumbers them.</summary>

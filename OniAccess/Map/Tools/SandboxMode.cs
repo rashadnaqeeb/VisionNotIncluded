@@ -15,9 +15,8 @@ namespace OniAccess.Map.Tools {
 	/// spawn, story trait, sample) act on the cursor cell.
 	///
 	/// A brush is driven as the game's brush stroke is: its cells are put in
-	/// <c>cellsInRadius</c> and its <c>Paint</c> runs, which is the tool
-	/// rectangle bypass the end state lists. The single-cell tools get the
-	/// game's click at the cursor.
+	/// <c>cellsInRadius</c> and its <c>Paint</c> runs. The single-cell tools
+	/// get the game's click at the cursor.
 	/// </summary>
 	internal sealed class SandboxMode: ToolMode {
 		public static readonly InputCategory Keys = new InputCategory("sandbox", () => STRINGS.ONIACCESS.KEY_CATEGORIES.SANDBOX, inMenus: false);

@@ -23,8 +23,8 @@ namespace OniAccess.Audio {
 			_sequence.Cancel();
 			_batches.Reset();
 			foreach (var set in _sets) {
-				if (!set.IsActive(overlayMode) || !set.IsEnabled) continue;
-				_batches.Volume = set.Volume;
+				if (!set.IsActive(overlayMode) || !set.Setting.On) continue;
+				_batches.Volume = set.Setting.Volume;
 				set.AddBatches(cell, _batches);
 			}
 			_sequence.Start();

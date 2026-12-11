@@ -8,9 +8,8 @@ namespace OniAccess.Audio {
 	/// Plays a short sequence of sounds on the game's FMOD core system: a
 	/// sound, a wait, a stop, in order. The first steps run at once; after a
 	/// wait the rest run on a later frame, from <see cref="Tick"/>. A wait
-	/// counts real time from the moment it is reached, as Unity's
-	/// <c>WaitForSecondsRealtime</c> did for 1.8.2's coroutines, so the
-	/// spacing of the tones is the same.
+	/// counts real time from the moment it is reached, so the spacing of the
+	/// tones does not change with the game's speed.
 	///
 	/// Starting a new sequence cancels the one running: its waiting steps are
 	/// dropped and the channels it started are stopped. A sequence that has

@@ -137,7 +137,7 @@ namespace OniAccess.Map.Cursor.Readout {
 
 		// A tube's shape: what the tube network says, plus the directions of
 		// the crossing on this cell. A neighbouring crossing's link is added
-		// only when the cell is not a crossing itself: adding both made a
+		// only when the cell is not a crossing itself: adding both would make a
 		// false tee junction where two crossings share an end.
 		private static void AppendTubeShape(
 				int cell, CellContext ctx, List<string> tokens) {

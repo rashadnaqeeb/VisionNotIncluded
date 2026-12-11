@@ -1,6 +1,6 @@
 namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
-	/// Skips until the radiation band changes. Uses 6 bands based on
+	/// Skips until the radiation band changes. None and five bands, based on
 	/// DUPLICANTSTATS.RADIATION_EXPOSURE_LEVELS thresholds. In the base
 	/// game without Spaced Out, radiation is always 0 so every cell
 	/// lands in band 0 and the skip never fires, which is harmless.

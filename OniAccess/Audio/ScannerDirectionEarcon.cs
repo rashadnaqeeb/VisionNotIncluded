@@ -16,10 +16,10 @@ namespace OniAccess.Audio {
 		/// measured from <paramref name="fromCell"/>.</summary>
 		public static void Play(int fromCell, int toCell) {
 			_sequence.Cancel();
-			if (!AudioSettings.ScannerDirection) return;
+			if (!AudioSettings.ScannerDirection.On) return;
 			int dx = Grid.CellColumn(toCell) - Grid.CellColumn(fromCell);
 			int dy = Grid.CellRow(toCell) - Grid.CellRow(fromCell);
-			_sequence.Tones(_tones, DirectionTones.ForScanner(dx, dy), AudioSettings.ScannerDirectionVolume);
+			_sequence.Tones(_tones, DirectionTones.ForScanner(dx, dy), AudioSettings.ScannerDirection.Volume);
 			_sequence.Start();
 		}
 

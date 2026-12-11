@@ -90,8 +90,7 @@ namespace OniAccess.Map.Extras {
 			}
 			// Arriving on another world says its alert, and that the alert of the
 			// world left is off where this one has none: after the world's name,
-			// which the switch raised before it landed, and after the cell, as
-			// 1.8.2 said them (the cell, then the alert, on the frame the world landed).
+			// which the switch raised before it landed, and after the cell.
 			if (world.id != _worldId) {
 				_worldId = world.id;
 				foreach (string line in ArrivalAlerts(_red, _yellow, red, yellow))

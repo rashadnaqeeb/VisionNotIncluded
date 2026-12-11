@@ -7,7 +7,7 @@ namespace OniAccess.Tests.Map.Extras {
 	/// every released version: its format must not change.
 	/// </summary>
 	public class FastTravelFileTests {
-		// As 1.8.2 writes it.
+		// As released versions write it.
 		private const string Released =
 			"Points:\n" +
 			"- Id: 3f2b6c0e9a8d4e57b1c2d3e4f5a6b7c8\n" +

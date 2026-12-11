@@ -56,7 +56,7 @@ namespace OniAccess.Map.Cursor {
 
 		internal static void Register() {
 			var cursor = new CategorySetting(TileCursorCategory, STRINGS.ONIACCESS.CONFIG.SECTION_TILE_CURSOR);
-			// The coordinate mode's values say what they place, as they always have.
+			// The coordinate mode's values say what they place.
 			_coordinateMode = PlacementSetting("coordinate_mode", STRINGS.ONIACCESS.CONFIG.COORDINATE_MODE,
 				STRINGS.ONIACCESS.TILE_CURSOR.COORD_OFF, STRINGS.ONIACCESS.TILE_CURSOR.COORD_APPEND, STRINGS.ONIACCESS.TILE_CURSOR.COORD_PREPEND);
 			_rectSizeMode = PlacementSetting("rect_size_mode", STRINGS.ONIACCESS.CONFIG.RECT_SIZE_MODE,

@@ -11,8 +11,7 @@ namespace OniAccess.Audio {
 	internal sealed class TemperatureBandEarconSet: EarconSet {
 		private int _lastBand = TemperatureBand.Vacuum;
 
-		public override bool IsEnabled => AudioSettings.TemperatureBand;
-		public override float Volume => AudioSettings.TemperatureBandVolume;
+		public override EarconSetting Setting => AudioSettings.TemperatureBand;
 		public override bool IsActive(HashedString overlayMode) => true;
 
 		public void Reset() => _lastBand = TemperatureBand.Vacuum;

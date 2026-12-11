@@ -16,9 +16,8 @@ namespace OniAccess.Map.Building {
 	/// said.
 	///
 	/// The cursor stands in for the mouse: the mod moves the build tool's
-	/// visualizer to the building's origin and clicks the tool there, as the
-	/// end state allows for placement (the game has no control to press). What
-	/// is spoken after a click is what the game built
+	/// visualizer to the building's origin and clicks the tool there, as the game
+	/// has no control to press. What is spoken after a click is what the game built
 	/// (<see cref="PlacementResults"/>).
 	/// </summary>
 	public static class Placement {
@@ -556,7 +555,7 @@ namespace OniAccess.Map.Building {
 			} finally {
 				PlacementResults.End();
 			}
-			// The whole path, as 1.8.2 said it: the game applies every cell of it,
+			// The whole path is counted: the game applies every cell of it,
 			// laying new pieces and joining the ones already there.
 			bool materials = PlacementResults.MaterialsAvailable;
 			if (path.Count == 1)

@@ -91,7 +91,7 @@ namespace OniAccess.Audio {
 			Array.Clear(_presence, 0, _presence.Length);
 			_presenceIndex = 0;
 			_presenceCount = 0;
-			AudioTrace.Write($"flow tone: start, volume {AudioSettings.FlowVolume:0.00} at full presence");
+			AudioTrace.Write($"flow tone: start, volume {AudioSettings.Flow.Volume:0.00} at full presence");
 		}
 
 		private static void StopChannel() {
@@ -114,7 +114,7 @@ namespace OniAccess.Audio {
 			float sum = 0f;
 			for (int i = 0; i < _presenceCount; i++) sum += _presence[i];
 			float average = sum / _presenceCount;
-			return Mathf.Pow(10f, SilenceDb * (1f - average) / 20f) * AudioSettings.FlowVolume;
+			return Mathf.Pow(10f, SilenceDb * (1f - average) / 20f) * AudioSettings.Flow.Volume;
 		}
 	}
 }

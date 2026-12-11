@@ -16,7 +16,7 @@ namespace OniAccess.Audio {
 	/// </summary>
 	internal static class FootstepPlayer {
 		public static void Play(int cell) {
-			if (!AudioSettings.Footsteps) return;
+			if (!AudioSettings.Footsteps.On) return;
 
 			if (Grid.Foundation[cell]) {
 				PlayEvent(FoundationCategory(cell) + "_footstep", cell);
@@ -53,7 +53,7 @@ namespace OniAccess.Audio {
 				Util.Log.Error($"FootstepPlayer: the game could not start '{sound}'");
 				return;
 			}
-			float volume = AudioSettings.FootstepVolume;
+			float volume = AudioSettings.Footsteps.Volume;
 			instance.setVolume(volume);
 			float depth = SoundUtil.GetLiquidDepth(cell);
 			if (depth > 0f) instance.setParameterByName("liquidDepth", depth);

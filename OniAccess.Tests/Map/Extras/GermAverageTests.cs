@@ -2,7 +2,7 @@ using OniAccess.Map.Extras.AreaScan;
 using Xunit;
 
 namespace OniAccess.Tests.Map.Extras {
-	/// <summary>The germ area scan averages over germ sources, as 1.8.2 did:
+	/// <summary>The germ area scan averages over germ sources:
 	/// a cell's water and the pipe over it are two sources, not one cell.</summary>
 	public class GermAverageTests {
 		[Fact]

@@ -33,7 +33,7 @@ namespace OniAccess.Audio {
 	/// The sound of the cursor's moves, hung off <see cref="TileCursor.Moved"/>,
 	/// so no path that moves the cursor can skip it. A cell in the fog plays
 	/// nothing, however the cursor got there. What plays on any other differs
-	/// by cause, as it did in 1.8.2, where each path called the players itself:
+	/// by cause:
 	///
 	/// - A step or a skip: everything, comparing the temperature band with the last cell.
 	/// - A jump, a pan's arrival and a world switch: everything, the band history reset first.
@@ -70,10 +70,9 @@ namespace OniAccess.Audio {
 
 		/// <summary>
 		/// The rule for a key that would have moved the cursor by this cause and
-		/// left it where it is: the cell's sounds play again, as 1.8.2 played
-		/// them after every such key, by the rule of the move. An arrow at the
-		/// edge is not a stay: it stops the sounds (<see cref="OnBlocked"/>).
-		/// Causes no key reports as a stay play nothing.
+		/// left it where it is: the cell's sounds play again, by the rule of the
+		/// move. An arrow at the edge is not a stay: it stops the sounds
+		/// (<see cref="OnBlocked"/>). Causes no key reports as a stay play nothing.
 		/// </summary>
 		public static LandingRule ForStay(MoveCause cause) {
 			switch (cause) {

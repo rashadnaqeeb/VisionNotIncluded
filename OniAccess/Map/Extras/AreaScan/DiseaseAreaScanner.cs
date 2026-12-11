@@ -5,8 +5,7 @@ using OniAccess.Map.Cursor;
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
 	/// Area scan for the Disease overlay: for each germ type, the average germ
-	/// count over the germ sources that carry it, as 1.8.2 said it. Every
-	/// source counts once: the cell's surface, the Building and FoundationTile
+	/// count over the germ sources that carry it. Every source counts once: the cell's surface, the Building and FoundationTile
 	/// objects, each item they store, each item lying there, the liquid and
 	/// gas pipe contents and the item on the rail. These are the sources
 	/// <see cref="GermSources"/> sums for a cell; it gives no count of them, so
