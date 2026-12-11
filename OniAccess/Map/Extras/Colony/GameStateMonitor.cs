@@ -22,13 +22,17 @@ namespace OniAccess.Map.Extras {
 	/// Ctrl+R for red alert, which press the game's own controls.
 	/// </summary>
 	internal static class GameStateMonitor {
+		private struct State {
+			public bool Paused;
+			public int Speed, Cycle, WorldId;
+			// The alerts of that world.
+			public bool Red, Yellow;
+		}
+
+		// The game the state was read from, and the state on the last frame.
 		private static Game _game;
-		private static int _worldId = -1;
-		private static bool _paused;
-		private static int _speed;
-		private static int _cycle;
-		private static bool _red;
-		private static bool _yellow;
+		private static State _state;
+
 		// The frame a key that changes this state was pressed on.
 		private static int _keyFrame = -10;
 
@@ -69,57 +73,47 @@ namespace OniAccess.Map.Extras {
 
 		/// <summary>Every frame while a game is loaded.</summary>
 		internal static void Tick() {
-			var speedScreen = SpeedControlScreen.Instance;
-			if (speedScreen == null) return;
+			var screen = SpeedControlScreen.Instance;
+			if (screen == null) return;
 			var world = ClusterManager.Instance.activeWorld;
-			bool paused = speedScreen.IsPaused;
-			int speed = speedScreen.GetSpeed();
-			int cycle = GameUtil.GetCurrentCycle();
-			bool red = world.IsRedAlert();
-			bool yellow = world.IsYellowAlert();
-
+			var last = _state;
+			var now = new State {
+				Paused = screen.IsPaused,
+				Speed = screen.GetSpeed(),
+				Cycle = GameUtil.GetCurrentCycle(),
+				WorldId = world.id,
+				Red = world.IsRedAlert(),
+				Yellow = world.IsYellowAlert(),
+			};
+			_state = now;
 			if (!ReferenceEquals(_game, Game.Instance)) {
 				_game = Game.Instance;
-				_worldId = world.id;
-				_paused = paused;
-				_speed = speed;
-				_cycle = cycle;
-				_red = red;
-				_yellow = yellow;
 				return;
 			}
+
 			// Arriving on another world says its alert, and that the alert of the
 			// world left is off where this one has none: after the world's name,
 			// which the switch raised before it landed, and after the cell.
-			if (world.id != _worldId) {
-				_worldId = world.id;
-				foreach (string line in ArrivalAlerts(_red, _yellow, red, yellow))
+			bool arrived = now.WorldId != last.WorldId;
+			if (arrived)
+				foreach (string line in ArrivalAlerts(last.Red, last.Yellow, now.Red, now.Yellow))
 					EventDispatcher.Raise(ExtrasEvents.WorldAlert, line);
-				_red = red;
-				_yellow = yellow;
-			}
 
-			if (paused != _paused) {
-				_paused = paused;
-				if (paused) Announce(ExtrasEvents.Paused, STRINGS.UI.TOOLTIPS.PAUSEBUTTON);
-				else Announce(ExtrasEvents.Unpaused, string.Format(STRINGS.ONIACCESS.GAME_STATE.UNPAUSED, SpeedName(speed)));
-			} else if (speed != _speed) {
-				Announce(ExtrasEvents.SpeedChanged, SpeedName(speed));
+			if (now.Paused != last.Paused) {
+				if (now.Paused) Announce(ExtrasEvents.Paused, STRINGS.UI.TOOLTIPS.PAUSEBUTTON);
+				else Announce(ExtrasEvents.Unpaused, string.Format(STRINGS.ONIACCESS.GAME_STATE.UNPAUSED, SpeedName(now.Speed)));
+			} else if (now.Speed != last.Speed) {
+				Announce(ExtrasEvents.SpeedChanged, SpeedName(now.Speed));
 			}
-			_speed = speed;
+			if (now.Cycle != last.Cycle)
+				EventDispatcher.Raise(ExtrasEvents.NewCycle, string.Format(STRINGS.ONIACCESS.GAME_STATE.CYCLE, now.Cycle));
 
-			if (cycle != _cycle) {
-				_cycle = cycle;
-				EventDispatcher.Raise(ExtrasEvents.NewCycle, string.Format(STRINGS.ONIACCESS.GAME_STATE.CYCLE, cycle));
-			}
-
+			if (arrived) return;
 			// Yellow alert is said only when red alert did not change with it.
-			if (red != _red)
-				Announce(ExtrasEvents.RedAlert, red ? (string)STRINGS.MISC.NOTIFICATIONS.REDALERT.NAME : (string)STRINGS.ONIACCESS.GAME_STATE.RED_ALERT_OFF);
-			else if (yellow != _yellow)
-				Announce(ExtrasEvents.YellowAlert, yellow ? (string)STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME : (string)STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF);
-			_red = red;
-			_yellow = yellow;
+			if (now.Red != last.Red)
+				Announce(ExtrasEvents.RedAlert, now.Red ? STRINGS.MISC.NOTIFICATIONS.REDALERT.NAME : STRINGS.ONIACCESS.GAME_STATE.RED_ALERT_OFF);
+			else if (now.Yellow != last.Yellow)
+				Announce(ExtrasEvents.YellowAlert, now.Yellow ? STRINGS.MISC.NOTIFICATIONS.YELLOWALERT.NAME : STRINGS.ONIACCESS.GAME_STATE.YELLOW_ALERT_OFF);
 		}
 
 		/// <summary>
@@ -152,7 +146,6 @@ namespace OniAccess.Map.Extras {
 
 		internal static void Reset() {
 			_game = null;
-			_worldId = -1;
 			_keyFrame = -10;
 		}
 	}

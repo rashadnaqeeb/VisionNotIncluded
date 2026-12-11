@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor;
+using OniAccess.Map.Cursor.Readout;
 
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
@@ -12,12 +13,9 @@ namespace OniAccess.Map.Extras.AreaScan {
 	/// they are walked here one by one.
 	/// </summary>
 	internal static class DiseaseAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			var cells = area.Cells;
-			if (cells.Count == 0) return string.Join(", ", tokens);
+			if (cells.Count == 0) return;
 
 			var totals = new GermAverage();
 			for (int i = 0; i < cells.Count; i++) {
@@ -29,10 +27,8 @@ namespace OniAccess.Map.Extras.AreaScan {
 				AddObject(foundation, totals);
 				AddStored(building, totals);
 				AddStored(foundation, totals);
-				var head = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-				if (head != null)
-					for (var item = head.GetComponent<Pickupable>().objectLayerListItem; item != null; item = item.nextItem)
-						totals.Add(item.pickupable.PrimaryElement);
+				for (var item = LooseItems.First(cell); item != null; item = item.nextItem)
+					totals.Add(item.pickupable.PrimaryElement);
 				AddPipe(UtilityNetworks.Liquid, cell, totals);
 				AddPipe(UtilityNetworks.Gas, cell, totals);
 				var rail = UtilityNetworks.Conveyor.SolidFlow;
@@ -49,7 +45,6 @@ namespace OniAccess.Map.Extras.AreaScan {
 						Db.Get().Diseases[totals.Types[t]].Name,
 						GameUtil.GetFormattedDiseaseAmount(totals.Average(t))));
 			}
-			return string.Join(", ", tokens);
 		}
 
 		// Not everything on the two layers has a primary element of its own.

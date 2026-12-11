@@ -8,12 +8,9 @@ namespace OniAccess.Map.Extras.AreaScan {
 	/// and polluted oxygen, each with its median mass.
 	/// </summary>
 	internal static class OxygenAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			var cells = area.Cells;
-			if (cells.Count == 0) return string.Join(", ", tokens);
+			if (cells.Count == 0) return;
 
 			var o2Masses = new List<float>();
 			var po2Masses = new List<float>();
@@ -36,8 +33,6 @@ namespace OniAccess.Map.Extras.AreaScan {
 					STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_MASS_PCT,
 					name, 0, ElementFormat.FormatGlanceMass(0f)));
 			}
-
-			return string.Join(", ", tokens);
 		}
 
 		private static void AddGas(List<string> tokens, SimHashes id, List<float> masses, int totalCells) {

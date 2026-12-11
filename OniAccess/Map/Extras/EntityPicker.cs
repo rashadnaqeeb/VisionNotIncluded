@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
+using OniAccess.Map.Cursor.Readout;
 using OniAccess.Map.Cursor.Tooltip;
 using OniAccess.Screens;
 using OniAccess.Speech;
@@ -142,10 +143,8 @@ namespace OniAccess.Map.Extras {
 			foreach (var minion in Components.LiveMinionIdentities.GetWorldItems(Grid.WorldIdx[cell]))
 				if (Grid.PosToCell(minion) == cell) Add(minion.gameObject, result, seen);
 
-			var head = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-			if (head != null)
-				for (var item = head.GetComponent<Pickupable>().objectLayerListItem; item != null; item = item.nextItem)
-					Add(item.gameObject, result, seen);
+			for (var item = LooseItems.First(cell); item != null; item = item.nextItem)
+				Add(item.gameObject, result, seen);
 
 			// The element's selection object is on no object layer.
 			Grid.CellToXY(cell, out int x, out int y);
