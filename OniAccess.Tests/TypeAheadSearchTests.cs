@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using OniAccess.UI;
 using Xunit;
-using SearchScope = OniAccess.UI.Graph.SearchScope;
 
 namespace OniAccess.Tests {
 	public class TypeAheadSearchTests {
@@ -17,20 +16,47 @@ namespace OniAccess.Tests {
 			search.OnNoMatch = missed.Add;
 		}
 
+		// The candidates made of a list of labels, the same ones each time the list is searched.
+		// "name, description" is a candidate with that name and that secondary text.
+		private readonly Dictionary<string[], List<SearchCandidate>> made = new Dictionary<string[], List<SearchCandidate>>();
+		private List<SearchCandidate> all = new List<SearchCandidate>();
+
+		private List<SearchCandidate> Candidates(string[] items) {
+			if (!made.TryGetValue(items, out var candidates)) {
+				candidates = items.Select(item => {
+					int comma = item == null ? -1 : item.IndexOf(", ");
+					return comma < 0 ? new SearchCandidate { Label = item }
+						: new SearchCandidate { Label = item.Substring(0, comma), Secondary = item.Substring(comma + 2) };
+				}).ToList();
+				made[items] = candidates;
+			}
+			return all = candidates;
+		}
+
+		// One search of the labels for the text typed so far. The place of each result landed
+		// on goes to "landed".
+		private void Search(string[] items) {
+			var candidates = Candidates(items);
+			search.Search(candidates, false, c => landed.Add(candidates.IndexOf(c)));
+		}
+
 		// Types the text the way the navigator does: one search per character.
 		private void Type(string[] items, string text) {
 			foreach (char c in text) {
 				search.AddChar(c);
-				search.Search(items.Length, i => items[i], landed.Add);
+				Search(items);
 			}
 		}
 
-		// The results in order, as original indices, read by stepping through them from the top.
+		// The place, in the list last searched, of the result the search stands on, or -1.
+		private int Selected => search.CurrentResult == null ? -1 : all.IndexOf(search.CurrentResult);
+
+		// The results in order, as places in the list, read by stepping through them from the top.
 		private int[] Order() {
 			var order = new int[search.ResultCount];
 			search.JumpToFirstResult();
 			for (int i = 0; i < order.Length; i++) {
-				order[i] = search.SelectedOriginalIndex;
+				order[i] = Selected;
 				search.NavigateResults(1);
 			}
 			return order;
@@ -295,7 +321,7 @@ namespace OniAccess.Tests {
 			Assert.Equal(1, landed.Last());      // still on Fig, where "fi" landed
 			Assert.Equal("fix", missed.Single());
 			Assert.Equal("fi", search.Buffer);
-			Assert.Equal(1, search.SelectedOriginalIndex);
+			Assert.Equal(1, Selected);
 			Assert.True(search.IsSearchActive);
 		}
 
@@ -313,7 +339,7 @@ namespace OniAccess.Tests {
 			Assert.Equal(2, landed.Last());      // Fishing Hut
 			Assert.True(search.Backspace());
 			Assert.Equal("fi", search.Buffer);
-			search.Search(Items.Length, i => Items[i], landed.Add);
+			Search(Items);
 			Assert.Equal(new[] { 1, 2 }, Order()); // Fig, then Fishing Hut again
 		}
 
@@ -342,19 +368,18 @@ namespace OniAccess.Tests {
 			Assert.True(search.Backspace());
 			Assert.False(search.HasUnmatched);   // "fi", on the hit
 			Assert.Equal("fi", search.Typed);
-			Assert.Equal(1, search.SelectedOriginalIndex);
+			Assert.Equal(1, Selected);
 		}
 
 		// ========================================
-		// Candidates and scopes
+		// Candidates
 		// ========================================
 
-		private static SearchCandidate Candidate(string label, int depth, bool hasChildren, params string[] groupPath) {
+		private static SearchCandidate Candidate(string label, int depth, params string[] groupPath) {
 			return new SearchCandidate {
 				Label = label,
 				Id = new object(),
 				Depth = depth,
-				HasChildren = hasChildren,
 				GroupPath = groupPath,
 			};
 		}
@@ -362,19 +387,22 @@ namespace OniAccess.Tests {
 		// Tools: Dig, Mop. Base: Tiles (Tile, Mesh Tile), Doors (Manual Airlock).
 		// Power: Generators (Manual Generator).
 		private static readonly SearchCandidate[] Tree = {
-			Candidate("Tools", 0, true),
-			Candidate("Dig", 1, false, "Tools"),
-			Candidate("Mop", 1, false, "Tools"),
-			Candidate("Base", 0, true),
-			Candidate("Tiles", 1, true, "Base"),
-			Candidate("Tile", 2, false, "Base", "Tiles"),
-			Candidate("Mesh Tile", 2, false, "Base", "Tiles"),
-			Candidate("Doors", 1, true, "Base"),
-			Candidate("Manual Airlock", 2, false, "Base", "Doors"),
-			Candidate("Power", 0, true),
-			Candidate("Generators", 1, true, "Power"),
-			Candidate("Manual Generator", 2, false, "Power", "Generators"),
+			Candidate("Tools", 0),
+			Candidate("Dig", 1, "Tools"),
+			Candidate("Mop", 1, "Tools"),
+			Candidate("Base", 0),
+			Candidate("Tiles", 1, "Base"),
+			Candidate("Tile", 2, "Base", "Tiles"),
+			Candidate("Mesh Tile", 2, "Base", "Tiles"),
+			Candidate("Doors", 1, "Base"),
+			Candidate("Manual Airlock", 2, "Base", "Doors"),
+			Candidate("Power", 0),
+			Candidate("Generators", 1, "Power"),
+			Candidate("Manual Generator", 2, "Power", "Generators"),
 		};
+
+		// The lines with nothing under them.
+		private static readonly SearchCandidate[] Leaves = { Tree[1], Tree[2], Tree[5], Tree[6], Tree[8], Tree[11] };
 
 		private static string[] Labels(IEnumerable<SearchCandidate> candidates) {
 			return candidates.Select(c => c.Label).ToArray();
@@ -391,34 +419,9 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void LeavesScopeSpansAllDepths() {
-			Assert.Equal(new[] { "Dig", "Mop", "Tile", "Mesh Tile", "Manual Airlock", "Manual Generator" },
-				Labels(TypeAheadSearch.InScope(Tree, SearchScope.Leaves, currentDepth: 0)));
-		}
-
-		[Fact]
-		public void CurrentLevelScopeUsesTheFocusDepth() {
-			Assert.Equal(new[] { "Dig", "Mop", "Tiles", "Doors", "Generators" },
-				Labels(TypeAheadSearch.InScope(Tree, SearchScope.CurrentLevel, currentDepth: 1)));
-		}
-
-		[Fact]
-		public void RootsScopeIgnoresTheFocusDepth() {
-			Assert.Equal(new[] { "Tools", "Base", "Power" },
-				Labels(TypeAheadSearch.InScope(Tree, SearchScope.Roots, currentDepth: 2)));
-		}
-
-		[Fact]
-		public void FixedSearchDepthIgnoresScopeAndFocusDepth() {
-			Assert.Equal(new[] { "Tile", "Mesh Tile", "Manual Airlock", "Manual Generator" },
-				Labels(TypeAheadSearch.InScope(Tree, SearchScope.Roots, currentDepth: 0, searchDepth: 2)));
-		}
-
-		[Fact]
 		public void ALeafInsideAnUnopenedGroupIsLandedOnWithItsOwnId() {
 			var landedOn = new List<SearchCandidate>();
-			var leaves = TypeAheadSearch.InScope(Tree, SearchScope.Leaves, currentDepth: 0);
-			Type(leaves, "air", landedOn);
+			Type(Leaves, "air", landedOn);
 			Assert.Same(Tree[8], landedOn.Last());
 			Assert.Same(Tree[8], search.CurrentResult);
 			Assert.Equal(new[] { "Base", "Doors" }, landedOn.Last().GroupPath);
@@ -426,13 +429,12 @@ namespace OniAccess.Tests {
 
 		[Fact]
 		public void GroupedResultsKeepEachRootTogether() {
-			var leaves = TypeAheadSearch.InScope(Tree, SearchScope.Leaves, currentDepth: 0);
 			// By rank alone the word start in Manual Generator beats the substring in Dig.
-			Assert.Equal(new[] { "Manual Generator", "Dig" }, Labels(Type(leaves, "g", new List<SearchCandidate>())));
+			Assert.Equal(new[] { "Manual Generator", "Dig" }, Labels(Type(Leaves, "g", new List<SearchCandidate>())));
 			search.Clear();
 			// Grouped, everything under Tools comes before anything under Power.
 			Assert.Equal(new[] { "Dig", "Manual Generator" },
-				Labels(Type(leaves, "g", new List<SearchCandidate>(), groupByRoot: true)));
+				Labels(Type(Leaves, "g", new List<SearchCandidate>(), groupByRoot: true)));
 		}
 
 		[Fact]
