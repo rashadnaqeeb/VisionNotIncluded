@@ -67,51 +67,33 @@ namespace OniAccess.Screens.Management {
 
 			sheet.Region(null, names);
 			var headers = new NodeVtable[columns.Count];
-			for (int i = 0; i < columns.Count; i++) {
-				var column = columns[i];
-				var game = view.columns[column.Key];
-				var header = GraphSheet.SortHeader(column.Name, () => DupeTables.SortOf(view, game, column.FirstIsDescending),
-					() => Press.Click(game.column_sort_toggle))
-					.WithTooltip(column.Description);
-				header.Target = game.column_sort_toggle;
-				headers[i] = header;
-			}
+			for (int i = 0; i < columns.Count; i++)
+				headers[i] = DupeTables.SortHeader(view, view.columns[columns[i].Key], columns[i].Name, columns[i].FirstIsDescending)
+					.WithTooltip(columns[i].Description);
 			sheet.HeaderRow(DupeTables.NameHeader(view), headers);
 
-			var worlds = DupeTables.Rows(view);
-			bool labels = WorldHeadings;
-			var landing = DupeTables.Landing(worlds, Filter);
-			foreach (var world in worlds) {
-				if (!Shows(world.World)) continue;
-				sheet.Region(labels ? DupeTables.WorldName(world.World) : null, names);
-				foreach (var row in world.Rows) {
-					var primary = NameCell(view, row);
-					var cells = new NodeVtable[columns.Count];
-					for (int i = 0; i < columns.Count; i++) {
-						var value = columns[i].Value;
-						// Not live: the vitals tick all the time.
-						cells[i] = DupeTables.Cell(row.Live != null ? (Func<string>)(() => value(row.Live)) : () => DupeTables.NotAvailable(row.Stored), live: false);
-					}
-					// The first vital, as today.
-					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
-					sheet.Row(primary, row.Identity, cells);
+			DupeRows(sheet, names, NameLine, row => {
+				var cells = new NodeVtable[columns.Count];
+				for (int i = 0; i < columns.Count; i++) {
+					var value = columns[i].Value;
+					// Not live: the vitals tick all the time.
+					cells[i] = DupeTables.Cell(() => row.Live != null ? value(row.Live) : DupeTables.NotAvailable(row.Stored), live: false);
 				}
-			}
+				return cells;
+			});
 			sheet.Finish();
 		}
 
 		// The name: Enter double-clicks the game's name button, which selects the duplicant
 		// and moves the camera to it (TableRow.SelectAndFocusMinion), and the tile cursor goes
 		// there too. Every cell of the row does the same.
-		private static NodeVtable NameCell(VitalsTableScreen view, DupeTables.DupeRow row) {
-			var button = row.Row.GetWidget(view.columns["Names"]).GetComponent<KButton>();
-			var node = GraphNodes.Text(() => row.Identity.GetProperName());
-			node.Target = button;
+		private NodeVtable NameLine(DupeTables.DupeRow row) {
+			var node = NameCell(row);
+			var button = row.Row.GetWidget(View.columns["Names"]).GetComponent<KButton>();
 			if (row.Live == null) return node; // a stored duplicant is nowhere to go
 			node.OnActivate = () => {
 				Press.DoubleClick(button);
-				int from = TileCursor.Cell;
-				ReturnPoint.Arm(from);
+				ReturnPoint.Arm(TileCursor.Cell);
 				TileCursor.JumpTo(Grid.PosToCell(row.Live), MoveCause.FromScreen, MoveSpeech.Silent);
 			};
 			node.StateText = () => STRINGS.ONIACCESS.VITALS_SCREEN.FOCUSED;
@@ -130,7 +112,7 @@ namespace OniAccess.Screens.Management {
 			var modifiers = amount.deltaAttribute.Modifiers;
 			for (int i = 0; i < modifiers.Count; i++)
 				parts.Add(modifiers[i].GetDescription() + ": " + formatter.GetFormattedModifier(modifiers[i]));
-			return string.Join(". ", parts.ToArray());
+			return string.Join(". ", parts);
 		}
 
 		private static string Stress(MinionIdentity mi) {
@@ -146,7 +128,7 @@ namespace OniAccess.Screens.Management {
 				string formatted = modifiers[i].GetFormattedString();
 				if (formatted != null) parts.Add(modifiers[i].GetDescription() + ": " + formatted);
 			}
-			return string.Join(". ", parts.ToArray());
+			return string.Join(". ", parts);
 		}
 
 		private static string PowerBanks(MinionIdentity mi) {
@@ -159,7 +141,7 @@ namespace OniAccess.Screens.Management {
 				foreach (var modifier in battery.Modifiers)
 					if (modifier.value != 0f) parts.Add(modifier.name);
 			}
-			return string.Join(". ", parts.ToArray());
+			return string.Join(". ", parts);
 		}
 
 		private static string Fullness(MinionIdentity mi) {
@@ -227,7 +209,7 @@ namespace OniAccess.Screens.Management {
 					parts.Add(item.modifier.Name);
 					parts.Add(item.GetStatusItem().GetTooltip(item.ExposureInfo));
 				}
-			return parts.Count == 0 ? null : string.Join(", ", parts.ToArray());
+			return parts.Count == 0 ? null : string.Join(", ", parts);
 		}
 	}
 }

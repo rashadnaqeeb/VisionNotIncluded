@@ -39,20 +39,15 @@ namespace OniAccess.Screens.Management {
 		private const string ShiftKey = "schedule.shift_row";
 		private const string ReorderKey = "schedule.reorder";
 
-		// The argument of the key being run, and what its entry has to say.
-		private static int _arg;
-		private static string _answer;
 		// The drag the paint-and-move keys make: the block painted last and how many in a row.
-		private static object _dragRow;
-		private static int _dragColumn = -1;
-		private static int _dragCount;
+		private object _dragRow;
+		private int _dragColumn = -1;
+		private int _dragCount;
 
 		public SchedulesScreen(ScheduleScreen view) : base(view) { }
 
 		public static void RegisterInput() {
-			InputManager.Register("schedule.options_back", () => STRINGS.ONIACCESS.HELP.GO_BACK, OptionsKeys, () => {
-				if (ScreenManager.Focused is OptionsScreen options) options.InvokeAction(ActionIds.Back);
-			}).AddBinding(KeyCode.LeftArrow);
+			ScheduleOptionsScreen.RegisterInput();
 			for (int i = 0; i < ScheduleHelper.BrushGroupIds.Length; i++) {
 				int n = i;
 				InputManager.Register("schedule.brush_" + (n + 1), () => STRINGS.ONIACCESS.SCHEDULE.HELP_SELECT_BRUSH, Keys, () => Brush(n))
@@ -64,7 +59,7 @@ namespace OniAccess.Screens.Management {
 			LineKey(PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 0, KeyCode.Home, shift: true);
 			LineKey(PaintRangeKey + "_end", PaintRangeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_PAINT_RANGE, 23, KeyCode.End, shift: true);
 			LineKey(EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 0, KeyCode.Home);
-			LineKey(EdgeKey + "_end", EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 1, KeyCode.End);
+			LineKey(EdgeKey + "_end", EdgeKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_JUMP_BLOCK, 23, KeyCode.End);
 			LineKey(RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, -1, KeyCode.LeftArrow, ctrl: true);
 			LineKey(RotateKey + "_right", RotateKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_ROTATE, 1, KeyCode.RightArrow, ctrl: true);
 			LineKey(ShiftKey, () => STRINGS.ONIACCESS.SCHEDULE.HELP_MOVE_ROW, -1, KeyCode.UpArrow, shift: true);
@@ -77,17 +72,8 @@ namespace OniAccess.Screens.Management {
 			LineKey(id, id, help, arg, key, ctrl, shift);
 
 		// A key that runs the focused line's entry for runKey with arg.
-		private static InputAction LineKey(string id, string runKey, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) {
-			return InputManager.Register(id, help, Keys, () => {
-				_arg = arg;
-				_answer = null;
-				if (!Navigation.RunKey(runKey)) Press.Refused();
-			}).AddBinding(key, ctrl: ctrl, shift: shift);
-		}
-
-		/// <summary>The options list's keys: Left closes it, as Escape does (as today).</summary>
-		public static readonly InputCategory OptionsKeys = new InputCategory("schedule_options", () => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME, inMenus: true);
-		private static readonly InputCategory[] OptionsCategories = { OptionsKeys, InputCategory.UI };
+		private static InputAction LineKey(string id, string runKey, System.Func<string> help, int arg, KeyCode key, bool ctrl = false, bool shift = false) =>
+			InputManager.Register(id, help, Keys, () => ArgumentKeys.Run(runKey, arg)).AddBinding(key, ctrl: ctrl, shift: shift);
 
 		public override string ScreenName => STRINGS.ONIACCESS.SCHEDULE.HANDLER_NAME;
 		// The grid's keys are live only while focus is in the grid: the duplicant list keeps the
@@ -183,15 +169,18 @@ namespace OniAccess.Screens.Management {
 				// Not live: the warnings are counted over the whole schedule, and every change of a
 				// block is a key's answer.
 				Announcements = new[] { GraphNodes.LabelPart(() => CellText(row, column)) },
-				OnActivate = () => PushChild(new OptionsScreen(this, row.Schedule, row.Index)),
+				OnActivate = () => PushChild(new ScheduleOptionsScreen(this, row.Schedule, row.Index)),
 			}
-				.On(PaintKey, () => _answer = Paint(view, row, column), () => _answer)
-				.On(PaintMoveKey, () => _answer = PaintAndMove(view, row, column, _arg), () => _answer)
-				.On(PaintRangeKey, () => _answer = PaintRange(view, row, column, _arg), () => _answer)
-				.On(EdgeKey, () => Navigation.FocusRow(row.Key, _arg == 0 ? 0 : 23, byKey: true), null)
-				.On(RotateKey, () => _answer = Rotate(row, column, _arg), () => _answer)
-				.On(ShiftKey, () => _answer = ShiftRow(row, _arg), () => _answer)
-				.On(ReorderKey, () => _answer = Reorder(row, _arg), () => _answer);
+				.OnKeys(PaintKey, _ => Paint(view, row, column))
+				.OnKeys(PaintMoveKey, direction => PaintAndMove(view, row, column, direction))
+				.OnKeys(PaintRangeKey, target => PaintRange(view, row, column, target))
+				.OnKeys(EdgeKey, target => {
+					Navigation.FocusRow(row.Key, target, byKey: true);
+					return null;
+				})
+				.OnKeys(RotateKey, direction => Rotate(row, column, direction))
+				.OnKeys(ShiftKey, direction => ShiftRow(row, direction))
+				.OnKeys(ReorderKey, direction => Reorder(row, direction));
 			node.Target = row.Entry.blockButtonsByTimetableRow[row.Object][column];
 			// Blocks are not searched: letters on the grid do nothing, so a search cannot take
 			// the Space that paints.
@@ -206,7 +195,7 @@ namespace OniAccess.Screens.Management {
 		private static void SetBlock(ScheduleScreen view, Row row, int column) =>
 			row.Schedule.SetBlockGroup(row.Index * 24 + column, Db.Get().ScheduleGroups.Get(view.SelectedPaint));
 
-		private static string Paint(ScheduleScreen view, Row row, int column) {
+		private string Paint(ScheduleScreen view, Row row, int column) {
 			_dragColumn = -1;
 			if (row.Schedule.GetBlock(row.Index * 24 + column).GroupId == view.SelectedPaint) {
 				ScheduleHelper.PlayPaintNoneSound();
@@ -219,7 +208,7 @@ namespace OniAccess.Screens.Management {
 
 		// Move one block, going round, and paint it. Presses in a row on from the last block
 		// painted raise the sound's drag count, as a drag over the blocks does.
-		private static string PaintAndMove(ScheduleScreen view, Row row, int column, int direction) {
+		private string PaintAndMove(ScheduleScreen view, Row row, int column, int direction) {
 			bool dragging = _dragColumn == column && Equals(_dragRow, row.Key);
 			_dragCount = dragging ? _dragCount + 1 : 0;
 			int target = (column + direction + 24) % 24;
@@ -231,7 +220,7 @@ namespace OniAccess.Screens.Management {
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_LABEL, GroupOf(view), target);
 		}
 
-		private static string PaintRange(ScheduleScreen view, Row row, int column, int target) {
+		private string PaintRange(ScheduleScreen view, Row row, int column, int target) {
 			_dragColumn = -1;
 			int from = Mathf.Min(column, target), to = Mathf.Max(column, target);
 			for (int c = from; c <= to; c++) SetBlock(view, row, c);
@@ -246,7 +235,7 @@ namespace OniAccess.Screens.Management {
 		}
 
 		// The row's shift buttons swap it with its neighbour; focus goes with it. Silent at the
-		// ends and with one row, as today.
+		// ends and with one row.
 		private static string ShiftRow(Row row, int direction) {
 			int target = row.Index + direction;
 			if (target < 0 || target >= ScheduleHelper.GetTimetableCount(row.Schedule)) return null;
@@ -326,108 +315,6 @@ namespace OniAccess.Screens.Management {
 					Press.Sound("HUD_Mouseover");
 					return;
 				}
-		}
-
-		// ---- the options ----
-
-		/// <summary>A schedule's options, each the game's own control: rename (the schedule's
-		/// title field), the alarm, duplicate, delete, and the timetable row's add (a copy below)
-		/// and delete.</summary>
-		private sealed class OptionsScreen: Screen {
-			private readonly SchedulesScreen _parent;
-			private readonly Schedule _schedule;
-			private readonly int _row;
-
-			public OptionsScreen(SchedulesScreen parent, Schedule schedule, int row) {
-				_parent = parent;
-				_schedule = schedule;
-				_row = row;
-			}
-
-			public override string Key => "schedule.options";
-			public override IReadOnlyList<InputCategory> InputCategories => OptionsCategories;
-			public override string ScreenName => _schedule.name;
-			public override int Layer => _parent.Layer;
-			public override bool IsActive() => _parent.IsActive() && Entry != null;
-
-			// The game makes its entries anew when the list of schedules changes.
-			private ScheduleScreenEntry Entry => _parent.View.scheduleEntries.Find(e => e.schedule == _schedule);
-
-			private void Close() => _parent.RemoveChild(this);
-
-			public override IEnumerable<ElementAction> GetActions() {
-				yield return new ElementAction(ActionIds.Back, Close);
-			}
-
-			public override void Build(GraphBuilder b) {
-				var entry = Entry;
-				if (entry == null) return;
-				b.BeginStop("options");
-				Item(b, "rename", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_RENAME, Rename));
-				// The game's own title for the alarm's state, as its field shows it.
-				System.Func<string> title = () => _schedule.alarmActivated
-					? (string)STRINGS.UI.SCHEDULESCREEN.ALARM_TITLE_ENABLED : STRINGS.UI.SCHEDULESCREEN.ALARM_TITLE_DISABLED;
-				var alarm = GraphNodes.Button(title, () => Press.Click(Entry.alarmButton));
-				alarm.StateText = title;
-				Item(b, "alarm", alarm);
-				Item(b, "duplicate", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_DUPLICATE, Duplicate));
-				Item(b, "delete", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_DELETE_SCHEDULE, Delete));
-				Item(b, "add_row", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_ADD_ROW, AddRow));
-				if (ScheduleHelper.GetTimetableCount(_schedule) > 1)
-					Item(b, "delete_row", GraphNodes.Button(() => STRINGS.ONIACCESS.SCHEDULE.OPTIONS_DELETE_ROW, DeleteRow));
-			}
-
-			private static void Item(GraphBuilder b, string key, NodeVtable node) => b.AddItem(ControlId.Structural(key), node);
-
-			private HierarchyReferences RowRefs => Entry.timetableRows[_row].GetComponent<HierarchyReferences>();
-
-			private void Rename() {
-				var field = Entry.title.inputField;
-				Close();
-				TextEdit.Begin(field, null, _schedule.name);
-			}
-
-			private void Duplicate() {
-				Press.Click(Entry.duplicateScheduleButton);
-				Close();
-				var schedules = ScheduleManager.Instance.GetSchedules();
-				var copy = schedules[schedules.Count - 1];
-				Tts.Speak(copy.name, SpeechKind.KeyAnswer);
-				Navigation.FocusRow((copy, 0), on: _parent);
-			}
-
-			// The game refuses to delete the last schedule without a word.
-			private void Delete() {
-				if (ScheduleManager.Instance.GetSchedules().Count <= 1) {
-					Press.Refused();
-					Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.CANNOT_DELETE_LAST, SpeechKind.KeyAnswer);
-					return;
-				}
-				Press.Click(Entry.deleteScheduleButton);
-				Close();
-				Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.SCHEDULE_DELETED, SpeechKind.KeyAnswer);
-				Navigation.FocusRow((ScheduleManager.Instance.GetSchedules()[0], 0), on: _parent);
-			}
-
-			// The row's duplicate button inserts a copy of the row below it.
-			private void AddRow() {
-				Press.Click(RowRefs.GetReference<KButton>("DuplicateButton"));
-				Close();
-				Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.TIMETABLE_ROW_ADDED, SpeechKind.KeyAnswer);
-				Navigation.FocusRow((_schedule, _row + 1), on: _parent);
-			}
-
-			// The game refuses to delete the last row without a word.
-			private void DeleteRow() {
-				if (ScheduleHelper.GetTimetableCount(_schedule) <= 1) {
-					Press.Refused();
-					Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.CANNOT_DELETE_LAST_ROW, SpeechKind.KeyAnswer);
-					return;
-				}
-				Press.Click(RowRefs.GetReference<KButton>("DeleteButton"));
-				Close();
-				Tts.Speak(STRINGS.ONIACCESS.SCHEDULE.TIMETABLE_ROW_DELETED, SpeechKind.KeyAnswer);
-			}
 		}
 	}
 }

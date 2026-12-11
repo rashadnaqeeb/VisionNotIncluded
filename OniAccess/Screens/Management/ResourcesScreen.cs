@@ -7,6 +7,7 @@ using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using UnityEngine;
+using NamedRow = System.Collections.Generic.KeyValuePair<string, AllResourcesScreen.ResourceRow>;
 
 namespace OniAccess.Screens.Management {
 	/// <summary>
@@ -52,7 +53,7 @@ namespace OniAccess.Screens.Management {
 		// Where the side panel does not show it, each pinned resource's own toggle is pressed.
 		private static void ClearPins() {
 			if (!(ScreenManager.Focused is ResourcesScreen screen)) return;
-			if (Inventory.pinnedResources.Count == 0) return; // silent with nothing pinned, as today
+			if (Inventory.pinnedResources.Count == 0) return; // silent with nothing pinned
 			var panel = PinnedResourcesPanel.Instance;
 			if (panel != null && Press.Shown(panel.clearAllButton)) Press.Click(panel.clearAllButton);
 			else
@@ -80,7 +81,7 @@ namespace OniAccess.Screens.Management {
 				var pinnedId = ControlId.Structural("pinned");
 				b.BeginGroup(pinnedId, GraphNodes.Group(() => STRINGS.ONIACCESS.RESOURCES.PINNED));
 				foreach (var tag in pinned)
-					if (view.resourceRows.TryGetValue(tag, out var row)) Resource(b, view, row, "pinned:", inPinned: true);
+					if (view.resourceRows.TryGetValue(tag, out var row)) Resource(b, row, "pinned:", inPinned: true);
 				b.EndGroup();
 			}
 
@@ -91,7 +92,7 @@ namespace OniAccess.Screens.Management {
 			categories.Sort((x, y) => x.GameObject.transform.GetSiblingIndex().CompareTo(y.GameObject.transform.GetSiblingIndex()));
 			// The game's resource rows by the category container they sit in, made once per render
 			// and only when a category is open (a search render opens them all).
-			Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>> byCategory = null;
+			Dictionary<Transform, List<NamedRow>> byCategory = null;
 			foreach (var category in categories) {
 				var tag = category.Tag;
 				// A category is not a search hit (the search ranges over lines with nothing under
@@ -102,51 +103,45 @@ namespace OniAccess.Screens.Management {
 				if (b.IsExpanded(id)) {
 					if (byCategory == null) byCategory = RowsByCategory(view);
 					if (byCategory.TryGetValue(category.FoldOutPanel.container.transform, out var rows))
-						foreach (var row in rows) Resource(b, view, row.Value, "resource:", inPinned: false);
+						foreach (var row in rows) Resource(b, row.Value, "resource:", inPinned: false);
 				}
 				b.EndGroup();
 			}
 		}
 
 		// The shown resource rows grouped by their category's container, each group by name.
-		private static Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>> RowsByCategory(AllResourcesScreen view) {
-			var groups = new Dictionary<Transform, List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>>();
+		private static Dictionary<Transform, List<NamedRow>> RowsByCategory(AllResourcesScreen view) {
+			var groups = new Dictionary<Transform, List<NamedRow>>();
 			foreach (var row in view.resourceRows.Values) {
 				if (!row.GameObject.activeSelf) continue;
 				var parent = row.GameObject.transform.parent;
-				if (!groups.TryGetValue(parent, out var list)) groups[parent] = list = new List<KeyValuePair<string, AllResourcesScreen.ResourceRow>>();
-				list.Add(new KeyValuePair<string, AllResourcesScreen.ResourceRow>(row.Tag.ProperNameStripLink(), row));
+				if (!groups.TryGetValue(parent, out var list)) groups[parent] = list = new List<NamedRow>();
+				list.Add(new NamedRow(row.Tag.ProperNameStripLink(), row));
 			}
 			foreach (var list in groups.Values) list.Sort((x, y) => x.Key.CompareTo(y.Key));
 			return groups;
 		}
 
-		private void Resource(GraphBuilder b, AllResourcesScreen view, AllResourcesScreen.ResourceRow row, string key, bool inPinned) {
+		private void Resource(GraphBuilder b, AllResourcesScreen.ResourceRow row, string key, bool inPinned) {
 			var tag = row.Tag;
-			var node = GraphNodes.Text(() => Label(view, tag))
+			var node = GraphNodes.Text(() => ResourceHelper.BuildResourceLabel(tag))
 				.On(PinKey, () => PressRow(row.pinToggle, row), () => Inventory.pinnedResources.Contains(tag)
 					? (string)STRINGS.ONIACCESS.RESOURCES.PINNED : STRINGS.ONIACCESS.RESOURCES.UNPINNED);
 			node.SearchText = () => tag.ProperNameStripLink();
 			node.ExcludeFromSearch = inPinned;
 			node.Target = row.pinToggle;
-			node.OnActivate = () => OpenPlaces(view, tag);
+			node.OnActivate = () => OpenPlaces(tag);
 			b.AddItem(ControlId.Referenced(row.GameObject, key + tag), node);
 		}
 
-		private static string Label(AllResourcesScreen view, Tag tag) {
-			var measure = view.units.TryGetValue(tag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
-			return ResourceHelper.BuildResourceLabel(tag, measure);
-		}
-
-		private void OpenPlaces(AllResourcesScreen view, Tag tag) {
+		private void OpenPlaces(Tag tag) {
 			if (ResourceHelper.GetInstances(tag).Count == 0) {
 				Press.Refused();
 				Tts.Speak(STRINGS.ONIACCESS.RESOURCES.NO_INSTANCES, SpeechKind.KeyAnswer);
 				return;
 			}
 			Press.Sound("HUD_Click_Open");
-			var measure = view.units.TryGetValue(tag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
-			PushChild(new PlacesScreen(this, tag, measure));
+			PushChild(new PlacesScreen(this, tag));
 		}
 
 		/// <summary>Where a resource is on the active world, by cell, largest first. Enter closes
@@ -154,12 +149,10 @@ namespace OniAccess.Screens.Management {
 		private sealed class PlacesScreen: Screen {
 			private readonly ResourcesScreen _parent;
 			private readonly Tag _tag;
-			private readonly GameUtil.MeasureUnit _measure;
 
-			public PlacesScreen(ResourcesScreen parent, Tag tag, GameUtil.MeasureUnit measure) {
+			public PlacesScreen(ResourcesScreen parent, Tag tag) {
 				_parent = parent;
 				_tag = tag;
-				_measure = measure;
 			}
 
 			public override string Key => "resources.places";
@@ -181,7 +174,7 @@ namespace OniAccess.Screens.Management {
 			}
 
 			private string Label(ResourceHelper.InstanceEntry entry) {
-				string amount = ResourceHelper.FormatAmount(entry.Amount, _measure);
+				string amount = ResourceHelper.FormatAmount(entry.Amount, ResourceHelper.GetMeasure(_tag));
 				string at = GridCoordinates.Format(entry.Cell);
 				return entry.Building != null
 					? string.Format(STRINGS.ONIACCESS.RESOURCES.INSTANCE_IN_BUILDING, amount, entry.Building.GetProperName(), at)

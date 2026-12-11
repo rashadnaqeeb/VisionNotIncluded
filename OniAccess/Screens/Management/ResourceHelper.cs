@@ -8,13 +8,11 @@ namespace OniAccess.Screens.Management {
 	/// only while the sidebar panel is shown.
 	/// </summary>
 	internal static class ResourceHelper {
-
-		/// <summary>
-		/// Builds a speech label for a category at level 0.
-		/// Format: "{name}: {total}[, rising/falling]"
-		/// </summary>
+		/// <summary>A category: "name: total[, rising or falling]".</summary>
 		internal static string BuildCategoryLabel(Tag categoryTag) {
-			var measure = GetMeasure(categoryTag);
+			var measure = GameTags.DisplayAsCalories.Contains(categoryTag) ? GameUtil.MeasureUnit.kcal
+				: GameTags.DisplayAsUnits.Contains(categoryTag) ? GameUtil.MeasureUnit.quantity
+				: GameUtil.MeasureUnit.mass;
 			var worldInventory = ClusterManager.Instance.activeWorld.worldInventory;
 			// Food totals through the ration tracker, as the game's own food readouts do.
 			float total = measure == GameUtil.MeasureUnit.kcal
@@ -25,33 +23,16 @@ namespace OniAccess.Screens.Management {
 			return trend != null ? label + ", " + trend : label;
 		}
 
-		/// <summary>
-		/// Builds a speech label for a resource at level 1.
-		/// Shows total, reserved (if any), available/overdrawn, and trend.
-		/// Format: "{name}: {total}[, {reserved} reserved, {available} available][, trend]"
-		///
-		/// Calorie amounts are converted via CaloriesPerUnit, matching the
-		/// game's ResourceEntry.GetAmounts conversion.
-		/// </summary>
-		internal static string BuildResourceLabel(Tag resourceTag, GameUtil.MeasureUnit measure) {
-			string name = resourceTag.ProperNameStripLink();
-			var worldInventory = ClusterManager.Instance.activeWorld.worldInventory;
+		/// <summary>A resource: "name: total[, reserved, available or overdrawn][, rising or
+		/// falling]".</summary>
+		internal static string BuildResourceLabel(Tag resourceTag) {
+			var world = ClusterManager.Instance.activeWorld;
+			var measure = GetMeasure(resourceTag);
+			float perUnit = PerUnit(resourceTag, measure);
+			float total = world.worldInventory.GetTotalAmount(resourceTag, false) * perUnit;
+			float reserved = MaterialNeeds.GetAmount(resourceTag, world.id, false) * perUnit;
 
-			float total;
-			float reserved;
-			if (measure == GameUtil.MeasureUnit.kcal) {
-				var foodInfo = EdiblesManager.GetFoodInfo(resourceTag.Name);
-				float calsPerUnit = foodInfo != null ? foodInfo.CaloriesPerUnit : 1f;
-				total = worldInventory.GetTotalAmount(resourceTag, false) * calsPerUnit;
-				reserved = MaterialNeeds.GetAmount(resourceTag,
-					ClusterManager.Instance.activeWorld.id, false) * calsPerUnit;
-			} else {
-				total = worldInventory.GetTotalAmount(resourceTag, false);
-				reserved = MaterialNeeds.GetAmount(resourceTag,
-					ClusterManager.Instance.activeWorld.id, false);
-			}
-
-			string label = name + ": " + FormatAmount(total, measure);
+			string label = resourceTag.ProperNameStripLink() + ": " + FormatAmount(total, measure);
 			if (reserved > 0f) {
 				label += ", " + string.Format(STRINGS.ONIACCESS.RESOURCES.RESERVED_AMOUNT, FormatAmount(reserved, measure));
 				float available = total - reserved;
@@ -61,15 +42,14 @@ namespace OniAccess.Screens.Management {
 			}
 
 			string trend = GetTrendWord(resourceTag);
-			if (trend != null)
-				label += ", " + trend;
-
-			return label;
+			return trend != null ? label + ", " + trend : label;
 		}
 
-		/// <summary>
-		/// Format a float amount according to measure unit.
-		/// </summary>
+		// A food counted in calories is so many calories a unit, as the game's
+		// ResourceEntry.GetAmounts converts it.
+		private static float PerUnit(Tag resourceTag, GameUtil.MeasureUnit measure) =>
+			measure == GameUtil.MeasureUnit.kcal ? EdiblesManager.GetFoodInfo(resourceTag.Name)?.CaloriesPerUnit ?? 1f : 1f;
+
 		internal static string FormatAmount(float amount, GameUtil.MeasureUnit measure) {
 			switch (measure) {
 				case GameUtil.MeasureUnit.mass:
@@ -84,85 +64,54 @@ namespace OniAccess.Screens.Management {
 		}
 
 		/// <summary>
-		/// Returns "rising", "falling", or null (stable/insufficient data).
-		///
-		/// Avoids Tracker.GetDelta which has a -1 sentinel that produces
-		/// bogus positive deltas when the tracker lacks 150s of history.
-		/// Instead compares recent average (last 30s) to longer-term
-		/// average (last 150s). A meaningful divergence indicates a trend.
+		/// "rising", "falling", or null for neither: the average of the last 30 seconds
+		/// against that of the last 150. <c>Tracker.GetDelta</c> is not used: its -1 for
+		/// a tracker that lacks 150 seconds of history makes a false rise.
 		/// </summary>
-		internal static string GetTrendWord(Tag tag) {
-			var tracker = TrackerTool.Instance.GetResourceStatistic(
-				ClusterManager.Instance.activeWorldId, tag);
+		private static string GetTrendWord(Tag tag) {
+			var tracker = TrackerTool.Instance.GetResourceStatistic(ClusterManager.Instance.activeWorldId, tag);
 			if (tracker == null) return null;
 
-			float recent = tracker.GetAverageValue(30f);
 			float longer = tracker.GetAverageValue(150f);
-			float diff = recent - longer;
-
-			// Ignore differences smaller than 1% of the longer-term average,
-			// with a floor of 0.5 to filter noise on small amounts.
+			float diff = tracker.GetAverageValue(30f) - longer;
+			// A difference under 1% of the longer average, or under 0.5, is noise.
 			float threshold = Mathf.Max(0.5f, Mathf.Abs(longer) * 0.01f);
-			if (diff > threshold) return (string)STRINGS.ONIACCESS.RESOURCES.RISING;
-			if (diff < -threshold) return (string)STRINGS.ONIACCESS.RESOURCES.FALLING;
+			if (diff > threshold) return STRINGS.ONIACCESS.RESOURCES.RISING;
+			if (diff < -threshold) return STRINGS.ONIACCESS.RESOURCES.FALLING;
 			return null;
 		}
 
-		/// <summary>
-		/// Returns the measure unit for a category tag using the same
-		/// tag sets the game uses (GameTags.DisplayAsCalories, DisplayAsUnits).
-		/// </summary>
-		internal static GameUtil.MeasureUnit GetMeasure(Tag categoryTag) {
-			if (GameTags.DisplayAsCalories.Contains(categoryTag))
-				return GameUtil.MeasureUnit.kcal;
-			if (GameTags.DisplayAsUnits.Contains(categoryTag))
-				return GameUtil.MeasureUnit.quantity;
-			return GameUtil.MeasureUnit.mass;
-		}
-
-		/// <summary>
-		/// Builds a speech block for reading pinned resources.
-		/// Returns NO_PINNED message if no resources are pinned.
-		/// </summary>
+		/// <summary>The pinned resources with their amounts, or that there are none.</summary>
 		internal static string BuildPinnedSpeech() {
 			var worldInventory = ClusterManager.Instance.activeWorld.worldInventory;
 			if (worldInventory.pinnedResources.Count == 0)
-				return (string)STRINGS.ONIACCESS.RESOURCES.NO_PINNED;
+				return STRINGS.ONIACCESS.RESOURCES.NO_PINNED;
 
-			var sb = new System.Text.StringBuilder();
+			var parts = new List<string>();
 			foreach (var tag in worldInventory.pinnedResources) {
-				if (sb.Length > 0) sb.Append(". ");
-				string name = tag.ProperNameStripLink();
-				var measure = GetMeasureForResource(tag);
-				float amount;
-				if (measure == GameUtil.MeasureUnit.kcal) {
-					amount = WorldResourceAmountTracker<RationTracker>.Get()
-						.CountAmountForItemWithID(tag.Name, worldInventory);
-				} else {
-					amount = worldInventory.GetTotalAmount(tag, false);
-				}
-				sb.Append(name).Append(": ").Append(FormatAmount(amount, measure));
+				var measure = GetMeasure(tag);
+				float amount = measure == GameUtil.MeasureUnit.kcal
+					? WorldResourceAmountTracker<RationTracker>.Get().CountAmountForItemWithID(tag.Name, worldInventory)
+					: worldInventory.GetTotalAmount(tag, false);
+				parts.Add(tag.ProperNameStripLink() + ": " + FormatAmount(amount, measure));
 			}
-			return sb.ToString();
+			return string.Join(". ", parts);
 		}
 
 		/// <summary>The unit the game's resource screen shows a resource in, from the
 		/// category it lists the resource under.</summary>
-		internal static GameUtil.MeasureUnit GetMeasureForResource(Tag resourceTag) =>
+		internal static GameUtil.MeasureUnit GetMeasure(Tag resourceTag) =>
 			AllResourcesScreen.Instance.units.TryGetValue(resourceTag, out var unit) ? unit : GameUtil.MeasureUnit.mass;
 
-		/// <summary>
-		/// Collects pickupable instances for a resource tag, deduplicated by cell.
-		/// Excludes StoredPrivate items and items on other worlds. Largest first.
-		/// </summary>
+		/// <summary>Where a resource lies on the active world, one entry per cell, largest
+		/// first. What the game keeps in private storage is left out.</summary>
 		internal static List<InstanceEntry> GetInstances(Tag resourceTag) {
 			var result = new List<InstanceEntry>();
 			var worldInventory = ClusterManager.Instance.activeWorld.worldInventory;
 			var pickupables = worldInventory.GetPickupables(resourceTag);
 			if (pickupables == null) return result;
 
-			var food = EdiblesManager.GetFoodInfo(resourceTag.Name);
-			float calories = food != null && GetMeasureForResource(resourceTag) == GameUtil.MeasureUnit.kcal ? food.CaloriesPerUnit : 1f;
+			float perUnit = PerUnit(resourceTag, GetMeasure(resourceTag));
 			var cellMap = new Dictionary<int, InstanceEntry>();
 			int worldId = ClusterManager.Instance.activeWorld.id;
 
@@ -174,14 +123,10 @@ namespace OniAccess.Screens.Management {
 				if (!Grid.IsValidCell(cell)) continue;
 
 				if (!cellMap.TryGetValue(cell, out var entry)) {
-					GameObject building = null;
-					if (p.storage != null)
-						building = p.storage.gameObject;
-					entry = new InstanceEntry(cell, 0f, building);
+					entry = new InstanceEntry { Cell = cell, Building = p.storage != null ? p.storage.gameObject : null };
 					cellMap[cell] = entry;
 				}
-				// A food is counted in calories, as its resource row is: units times calories per unit.
-				entry.Amount += p.TotalAmount * calories;
+				entry.Amount += p.TotalAmount * perUnit;
 			}
 
 			result.AddRange(cellMap.Values);
@@ -189,16 +134,11 @@ namespace OniAccess.Screens.Management {
 			return result;
 		}
 
-		internal class InstanceEntry {
+		internal sealed class InstanceEntry {
 			internal int Cell;
 			internal float Amount;
+			/// <summary>What holds it, or null for one lying loose.</summary>
 			internal GameObject Building;
-
-			internal InstanceEntry(int cell, float amount, GameObject building) {
-				Cell = cell;
-				Amount = amount;
-				Building = building;
-			}
 		}
 	}
 }

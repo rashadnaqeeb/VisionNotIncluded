@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
@@ -68,10 +67,11 @@ namespace OniAccess.Screens.Management {
 				b.BeginGroup(groupId, header, expanded: view.subrowContainerOpen[id]);
 				foreach (var criterion in view.criteriaRows[id]) {
 					string criterionId = criterion.Key;
-					var toggle = criterion.Value.GetComponent<HierarchyReferences>().GetReference<MultiToggle>("PinToggle");
+					var criterionRefs = criterion.Value.GetComponent<HierarchyReferences>();
+					var toggle = criterionRefs.GetReference<MultiToggle>("PinToggle");
 					System.Func<string> state = () => ColonyDiagnosticUtility.Instance.IsCriteriaEnabled(World, id, criterionId)
 						? (string)STRINGS.ONIACCESS.STATES.ENABLED : STRINGS.ONIACCESS.STATES.DISABLED;
-					var line = GraphNodes.Switch(() => Spoken.Text(criterion.Value.GetComponent<HierarchyReferences>().GetReference<LocText>("Label")),
+					var line = GraphNodes.Switch(() => Spoken.Text(criterionRefs.GetReference<LocText>("Label")),
 						state, () => Press.Click(toggle))
 						.On(PinKey, () => Press.Click(toggle), state);
 					line.Target = toggle;
@@ -83,14 +83,8 @@ namespace OniAccess.Screens.Management {
 		}
 
 		/// <summary>"name, message or opinion, value, pin state", as the sidebar shows it.</summary>
-		private static string Label(ColonyDiagnostic diagnostic) {
-			string message = diagnostic.LatestResult.Message;
-			string text = diagnostic.name + ", "
-				+ (string.IsNullOrWhiteSpace(message) ? DiagnosticOpinion.OpinionWord(diagnostic.LatestResult.opinion) : message);
-			string value = DiagnosticText.GetPresentedValue(diagnostic);
-			if (!string.IsNullOrEmpty(value)) text += ", " + value;
-			return text + ", " + PinState(diagnostic.id);
-		}
+		private static string Label(ColonyDiagnostic diagnostic) =>
+			diagnostic.name + ", " + DiagnosticText.Now(diagnostic) + ", " + PinState(diagnostic.id);
 
 		private static string PinState(string id) {
 			if (ColonyDiagnosticUtility.Instance.IsDiagnosticTutorialDisabled(id)) return STRINGS.ONIACCESS.DIAGNOSTICS.PIN_TUTORIAL_DISABLED;

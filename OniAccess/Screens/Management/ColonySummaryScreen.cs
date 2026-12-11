@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Database;
-using OniAccess.Speech;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
-using OniAccess.Util;
 using UnityEngine;
 
 namespace OniAccess.Screens.Management {
@@ -32,8 +30,8 @@ namespace OniAccess.Screens.Management {
 		private static bool InGame => SaveGame.Instance != null;
 		private static bool InDetail(RetiredColonyInfoScreen view) => !view.explorerRoot.activeSelf;
 
-		// In a retired colony's detail Escape goes back to the explorer, as today.
-		public override bool BackGoesToGame => !(InDetail(View) && !InGame);
+		// In a retired colony's detail Escape goes back to the explorer.
+		public override bool BackGoesToGame => InGame || !InDetail(View);
 
 		public override IEnumerable<ElementAction> GetActions() {
 			// Back to the explorer, on the colony that was open.
@@ -102,28 +100,27 @@ namespace OniAccess.Screens.Management {
 				var tile = kv.Value;
 				if (!tile.activeInHierarchy) continue;
 				var refs = tile.GetComponent<HierarchyReferences>();
-				Func<string> label = () => ColonyLabel(refs);
-				var node = b.Button(tile.GetComponent<KButton>(), label);
+				var button = tile.GetComponent<KButton>();
+				var node = b.Button(button, () => ColonyLabel(refs));
 				// The tile opens the colony's detail: its name, then its first duplicant.
 				var press = node.OnActivate;
-				var button = tile.GetComponent<KButton>();
 				node.OnActivate = () => {
 					_openedTile = button;
 					press();
 					Navigation.FocusStop("duplicants");
 				};
-				node.StateText = () => Spoken.Text(refs.GetReference<LocText>("ColonyNameLabel")) + ", "
-					+ Spoken.Text(refs.GetReference<LocText>("CycleCountLabel"));
+				node.StateText = () => NameAndCycles(refs);
 			}
 			Achievements(b, view, null);
 		}
 
 		private static string ColonyLabel(HierarchyReferences refs) {
-			string name = Spoken.Text(refs.GetReference<LocText>("ColonyNameLabel"));
-			string cycles = Spoken.Text(refs.GetReference<LocText>("CycleCountLabel"));
 			string date = Spoken.Text(refs.GetReference<LocText>("DateLabel"));
-			return Spoken.IsBlank(date) ? name + ", " + cycles : name + ", " + cycles + ", " + date;
+			return Spoken.IsBlank(date) ? NameAndCycles(refs) : NameAndCycles(refs) + ", " + date;
 		}
+
+		private static string NameAndCycles(HierarchyReferences refs) =>
+			Spoken.Text(refs.GetReference<LocText>("ColonyNameLabel")) + ", " + Spoken.Text(refs.GetReference<LocText>("CycleCountLabel"));
 
 		// ---- a colony's detail ----
 
@@ -150,7 +147,7 @@ namespace OniAccess.Screens.Management {
 				buildings.Sort((x, y) => y.second.CompareTo(x.second));
 				foreach (var building in buildings) {
 					var prefab = Assets.GetPrefab(new Tag(building.first));
-					if (prefab == null) continue; // a building this game no longer has
+					if (prefab == null) continue; // a building this game does not have
 					string count = string.Format(STRINGS.UI.RETIRED_COLONY_INFO_SCREEN.BUILDING_COUNT, building.second.ToString());
 					b.AddItem(ControlId.Structural("building:" + building.first), GraphNodes.Text(() => prefab.GetProperName() + ", " + count));
 				}
@@ -200,18 +197,13 @@ namespace OniAccess.Screens.Management {
 					b.AddItem(ControlId.Structural("victory"), GraphNodes.Text(() => STRINGS.ONIACCESS.PANELS.VICTORY_CONDITIONS));
 				}
 				var shown = achievement;
-				b.AddItem(ControlId.Referenced(widget, "achievement:" + achievement.Id),
-					Achievement(() => AchievementLabel(view, shown, data, widget), shown));
+				var node = GraphNodes.Text(() => AchievementLabel(view, shown, data, widget));
+				// Found by its name: type-ahead reads a search text for every line on each
+				// letter, and the label reads the game's progress widget.
+				node.SearchText = () => shown.Name;
+				b.AddItem(ControlId.Referenced(widget, "achievement:" + achievement.Id), node);
 			}
 			b.PopContext();
-		}
-
-		// Found by its name: type-ahead reads a search text for every line on each letter, and
-		// the label reads the game's progress widget.
-		private static NodeVtable Achievement(Func<string> label, ColonyAchievement achievement) {
-			var node = GraphNodes.Text(label);
-			node.SearchText = () => achievement.Name;
-			return node;
 		}
 
 		private static string AchievementLabel(RetiredColonyInfoScreen view, ColonyAchievement achievement, RetiredColonyData data, GameObject widget) {
@@ -219,11 +211,11 @@ namespace OniAccess.Screens.Management {
 			if (!string.IsNullOrEmpty(achievement.description)) text += ", " + achievement.description;
 			if (achievement.isVictoryCondition) {
 				var requirements = VictoryRequirements(achievement);
-				if (requirements.Count > 0) text += ". " + string.Join(". ", requirements.ToArray());
+				if (requirements.Count > 0) text += ". " + string.Join(". ", requirements);
 			}
 			if (InGame) {
 				var progress = Progress(widget);
-				if (progress.Count > 0) text += (text.EndsWith(".") ? " " : ". ") + string.Join(". ", progress.ToArray());
+				if (progress.Count > 0) text += (text.EndsWith(".") ? " " : ". ") + string.Join(". ", progress);
 			}
 			return text;
 		}
@@ -286,58 +278,6 @@ namespace OniAccess.Screens.Management {
 				if (!wasOpen) parent.gameObject.SetActive(false);
 			}
 			return list;
-		}
-	}
-
-	/// <summary>
-	/// The reader for achievements earned. The notification of new achievements opens the
-	/// colony summary; its owner (the events area) hands the achievement ids here before it
-	/// presses the notification. When the colony summary shows, each is spoken as
-	/// "achievement earned: name", the first after 1.5 seconds and then every 2 seconds, on
-	/// the game's flourish. They stop when the screen closes.
-	/// </summary>
-	public static class AchievementsEarned {
-		private static readonly List<string> Pending = new List<string>();
-		private static bool _showing;
-		private static float _next;
-
-		/// <summary>The ids of the achievements the notification is about to show.</summary>
-		public static void Announce(IEnumerable<string> achievementIds) {
-			Pending.Clear();
-			foreach (string id in achievementIds) Pending.Add(id);
-		}
-
-		internal static void ScreenShown() {
-			if (Pending.Count == 0 || _showing) return;
-			_showing = true;
-			_next = Time.unscaledTime + 1.5f;
-		}
-
-		internal static void ScreenGone() {
-			_showing = false;
-			Pending.Clear();
-		}
-
-		internal static void Tick() {
-			if (!_showing || Time.unscaledTime < _next) return;
-			if (Pending.Count == 0) {
-				_showing = false;
-				return;
-			}
-			string id = Pending[0];
-			Pending.RemoveAt(0);
-			var achievement = Db.Get().ColonyAchievements.TryGet(id);
-			if (achievement != null)
-				Tts.Speak(string.Format(STRINGS.ONIACCESS.NOTIFICATIONS.ACHIEVEMENT_EARNED, achievement.Name), SpeechKind.Event);
-			else
-				Log.Error("An achievement earned has no entry in the game's achievements: " + id);
-			if (Pending.Count == 0) _showing = false;
-			else _next = Time.unscaledTime + 2f;
-		}
-
-		internal static void Reset() {
-			Pending.Clear();
-			_showing = false;
 		}
 	}
 }

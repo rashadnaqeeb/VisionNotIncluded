@@ -7,15 +7,6 @@ using OniAccess.UI.Controls;
 using UnityEngine;
 
 namespace OniAccess.Screens.Management {
-	/// <summary>
-	/// What the three duplicant tables (priorities, consumables, vitals) share: the game's
-	/// rows grouped by world, the world filter on Tab, the game's sort state as a
-	/// <see cref="SheetSort"/>.
-	///
-	/// The rows are the game's own (<see cref="TableScreen.all_sortable_rows"/>), in the order
-	/// the game's sort left them, so a sort is the game's. They are grouped by world in the
-	/// cluster's order, then the stored duplicants (the game's world 255).
-	/// </summary>
 	/// <summary>A duplicant table over one of the game's table screens, with the world filter.</summary>
 	public abstract class DupeTableScreen<T>: GameScreen<T>, DupeTables.IFiltered where T : TableScreen {
 		protected DupeTableScreen(T view) : base(view) { }
@@ -34,10 +25,33 @@ namespace OniAccess.Screens.Management {
 			return null;
 		}
 
-		protected bool Shows(int world) => Filter == DupeTables.AllWorlds || Filter == world;
+		/// <summary>The duplicants' rows, a region for each world shown, named where the game
+		/// splits its tables by world and every world is shown. <paramref name="columns"/> names
+		/// the columns; focus lands on the first cell of <see cref="DupeTables.Landing"/>.</summary>
+		protected void DupeRows(GraphSheet sheet, string[] columns, System.Func<DupeTables.DupeRow, NodeVtable> name,
+			System.Func<DupeTables.DupeRow, NodeVtable[]> cells) {
+			var worlds = DupeTables.Rows(View);
+			var landing = DupeTables.Landing(worlds, Filter);
+			bool headings = DlcManager.FeatureClusterSpaceEnabled() && Filter == DupeTables.AllWorlds;
+			foreach (var world in worlds) {
+				if (!Shows(world.World)) continue;
+				sheet.Region(headings ? DupeTables.WorldName(world.World) : null, columns);
+				foreach (var row in world.Rows) {
+					var rowCells = cells(row);
+					if (ReferenceEquals(row.Identity, landing)) rowCells[0].LandHere = () => true;
+					sheet.Row(name(row), row.Identity, rowCells);
+				}
+			}
+		}
 
-		/// <summary>Whether the regions carry the worlds' names: in Spaced Out, with every world shown.</summary>
-		protected bool WorldHeadings => DupeTables.ShowsWorlds && Filter == DupeTables.AllWorlds;
+		/// <summary>The duplicant's name, over the game's own widget for it.</summary>
+		protected NodeVtable NameCell(DupeTables.DupeRow row) {
+			var node = GraphNodes.Text(() => row.Identity.GetProperName());
+			node.Target = row.Row.GetWidget(View.columns["Names"]);
+			return node;
+		}
+
+		protected bool Shows(int world) => Filter == DupeTables.AllWorlds || Filter == world;
 
 		// The filter is chosen when the game has its rows: on the first opening it fills them on
 		// its first update after showing the screen.
@@ -57,6 +71,15 @@ namespace OniAccess.Screens.Management {
 		}
 	}
 
+	/// <summary>
+	/// What the three duplicant tables (priorities, consumables, vitals) share: the game's
+	/// rows grouped by world, the world filter on Tab, the game's sort state as a
+	/// <see cref="SheetSort"/>.
+	///
+	/// The rows are the game's own (<see cref="TableScreen.all_sortable_rows"/>), in the order
+	/// the game's sort left them, so a sort is the game's. They are grouped by world in the
+	/// cluster's order, then the stored duplicants (the game's world 255).
+	/// </summary>
 	public static class DupeTables {
 		/// <summary>The keys of every duplicant table: Tab and Shift+Tab are the world filter.</summary>
 		public static readonly InputCategory Keys = new InputCategory("management_tables", () => STRINGS.ONIACCESS.KEY_CATEGORIES.MANAGEMENT_TABLES, inMenus: true);
@@ -123,13 +146,23 @@ namespace OniAccess.Screens.Management {
 			return container != null ? container.GetProperName() : world.ToString();
 		}
 
-		/// <summary>Whether the game splits its tables by world at all (Spaced Out).</summary>
-		public static bool ShowsWorlds => DlcManager.FeatureClusterSpaceEnabled();
+		/// <summary>A column's header, pressing the game's own sort toggle for it.
+		/// <paramref name="firstIsDescending"/> says which way the column's own comparison orders
+		/// the rows before the game reverses it.</summary>
+		public static NodeVtable SortHeader(TableScreen view, TableColumn column, System.Func<string> name,
+			bool firstIsDescending, bool alphabetical = false) {
+			var node = GraphSheet.SortHeader(name, () => SortOf(view, column, firstIsDescending),
+				() => Press.Click(column.column_sort_toggle), alphabetical);
+			node.Target = column.column_sort_toggle;
+			return node;
+		}
 
-		/// <summary>How a column of the game's table is sorted now. <paramref name="firstIsDescending"/>
-		/// says which way the column's own comparison orders the rows before the game reverses it.</summary>
-		public static SheetSort SortOf(TableScreen view, TableColumn column, bool firstIsDescending) {
-			if (column == null || view.active_sort_column != column) return SheetSort.None;
+		/// <summary>The header over the duplicants' names: the game's alphabetical sort.</summary>
+		public static NodeVtable NameHeader(TableScreen view) =>
+			SortHeader(view, view.columns["Names"], () => STRINGS.UI.VITALSSCREEN_NAME, firstIsDescending: false, alphabetical: true);
+
+		private static SheetSort SortOf(TableScreen view, TableColumn column, bool firstIsDescending) {
+			if (view.active_sort_column != column) return SheetSort.None;
 			bool descending = firstIsDescending != view.sort_is_reversed;
 			return descending ? SheetSort.Descending : SheetSort.Ascending;
 		}
@@ -157,7 +190,7 @@ namespace OniAccess.Screens.Management {
 			var screen = ScreenManager.Focused as IFiltered;
 			if (screen == null) return;
 			var worlds = screen.FilterWorlds();
-			if (worlds.Count <= 1) return; // one world: nothing to filter, as today
+			if (worlds.Count <= 1) return; // one world: nothing to filter
 			var cycle = new List<int>(worlds) { AllWorlds };
 			int at = cycle.IndexOf(screen.Filter);
 			if (at < 0) at = cycle.Count - 1;
@@ -191,16 +224,6 @@ namespace OniAccess.Screens.Management {
 				if (first == null) first = world.Rows[0].Identity;
 			}
 			return first;
-		}
-
-		/// <summary>The header over the duplicants' names: the game's alphabetical sort.</summary>
-		public static NodeVtable NameHeader(TableScreen view) {
-			var column = view.columns["Names"];
-			var node = GraphSheet.SortHeader(() => STRINGS.UI.VITALSSCREEN_NAME,
-				() => SortOf(view, column, firstIsDescending: false),
-				() => Press.Click(column.column_sort_toggle), alphabetical: true);
-			node.Target = column.column_sort_toggle;
-			return node;
 		}
 
 		/// <summary>What a stored duplicant's cell says: the game's "N/A" and why.</summary>

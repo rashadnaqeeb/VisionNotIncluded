@@ -103,8 +103,7 @@ namespace OniAccess.Screens.Management {
 				foreach (var type in shown) {
 					var group = ReportManager.Instance.ReportGroups[type];
 					var statId = ControlId.Structural("stat:" + type);
-					Func<string> label = () => StatLabel(view.currentReport.GetEntry(type), group);
-					var stat = GraphNodes.Group(label);
+					var stat = GraphNodes.Group(() => StatLabel(view.currentReport.GetEntry(type), group));
 					stat.SearchText = () => group.stringKey;
 					b.BeginGroup(statId, stat);
 					if (b.IsExpanded(statId)) Details(b, view, type, group);
@@ -113,8 +112,7 @@ namespace OniAccess.Screens.Management {
 				b.EndGroup();
 			}
 			// Without the button's tooltip, which the game leaves at "Close".
-			var summary = b.Button(view.summaryButton, () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY);
-			summary?.WithoutTooltip();
+			b.Button(view.summaryButton, () => STRINGS.ONIACCESS.REPORT.COLONY_SUMMARY).WithoutTooltip();
 		}
 
 		// A statistic's entries by duplicant or building, or, where it has none, its notes.
@@ -123,16 +121,15 @@ namespace OniAccess.Screens.Management {
 			if (entry.contextEntries.Count > 0) {
 				for (int i = 0; i < entry.contextEntries.Count; i++) {
 					var context = entry.contextEntries[i];
-					Func<string> text = () => ContextLabel(context, group);
-					b.AddItem(ControlId.Structural("context:" + type + ":" + i + ":" + context.context), GraphNodes.Text(text));
+					b.AddItem(ControlId.Structural("context:" + type + ":" + i + ":" + context.context),
+						GraphNodes.Text(() => ContextLabel(context, group)));
 				}
 				return;
 			}
 			var notes = Notes(entry, group);
 			for (int i = 0; i < notes.Count; i++) {
 				var note = notes[i];
-				Func<string> text = () => NoteLabel(note, group);
-				b.AddItem(ControlId.Structural("note:" + type + ":" + i), GraphNodes.Text(text));
+				b.AddItem(ControlId.Structural("note:" + type + ":" + i), GraphNodes.Text(() => NoteLabel(note, group)));
 			}
 		}
 
@@ -153,41 +150,37 @@ namespace OniAccess.Screens.Management {
 		/// one value. A group formatter divides by the game's denominators, as
 		/// <c>ReportScreenEntryRow.SetLine</c> does.</summary>
 		private static string StatLabel(ReportManager.ReportEntry entry, ReportManager.ReportGroup group) {
-			var parts = new List<string>();
-			bool both = entry.Positive != 0f && entry.Negative != 0f;
-			if (group.groupFormatfn != null) {
-				float added, removed, net;
-				if (entry.contextEntries.Count > 0) {
-					added = removed = net = entry.contextEntries.Count;
-				} else {
-					int positive = 0, negative = 0;
-					var notes = new List<ReportManager.ReportEntry.Note>();
-					entry.CollectNotes(notes);
-					foreach (var note in notes) {
-						if (note.value > 0f) positive++;
-						else if (note.value < 0f) negative++;
-					}
-					added = Math.Max(positive, 1f);
-					removed = Math.Max(negative, 1f);
-					net = Math.Max(positive + negative, 1f);
-				}
-				if (both) {
-					parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.NET, group.groupFormatfn(entry.Net, net)));
-					parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.ADDED, group.groupFormatfn(entry.Positive, added)));
-					parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.REMOVED, group.groupFormatfn(0f - entry.Negative, removed)));
-				} else {
-					parts.Add(group.groupFormatfn(entry.Net, net));
-				}
-			} else if (both) {
-				parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.NET, Format(entry.Net, group)));
-				parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.ADDED, Format(entry.Positive, group)));
-				parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.REMOVED, Format(0f - entry.Negative, group)));
-			} else {
-				parts.Add(Format(entry.Net, group));
-			}
+			float added = 1f, removed = 1f, net = 1f;
+			if (group.groupFormatfn != null) Denominators(entry, out added, out removed, out net);
+			string Say(float value, float denominator) =>
+				group.groupFormatfn != null ? group.groupFormatfn(value, denominator) : Format(value, group);
+
 			// The game's names end in a colon ("Calorie Generation:"); no comma after one.
 			string name = group.stringKey;
-			return name + (name.EndsWith(":") ? " " : ", ") + string.Join(", ", parts.ToArray());
+			name += name.EndsWith(":") ? " " : ", ";
+			if (entry.Positive == 0f || entry.Negative == 0f) return name + Say(entry.Net, net);
+			return name + string.Format(STRINGS.ONIACCESS.REPORT.NET, Say(entry.Net, net))
+				+ ", " + string.Format(STRINGS.ONIACCESS.REPORT.ADDED, Say(entry.Positive, added))
+				+ ", " + string.Format(STRINGS.ONIACCESS.REPORT.REMOVED, Say(0f - entry.Negative, removed));
+		}
+
+		// What a group formatter divides by: the number of entries by duplicant or building,
+		// or, where there are none, of the notes that added, removed and either.
+		private static void Denominators(ReportManager.ReportEntry entry, out float added, out float removed, out float net) {
+			if (entry.contextEntries.Count > 0) {
+				added = removed = net = entry.contextEntries.Count;
+				return;
+			}
+			int positive = 0, negative = 0;
+			var notes = new List<ReportManager.ReportEntry.Note>();
+			entry.CollectNotes(notes);
+			foreach (var note in notes) {
+				if (note.value > 0f) positive++;
+				else if (note.value < 0f) negative++;
+			}
+			added = Math.Max(positive, 1f);
+			removed = Math.Max(negative, 1f);
+			net = Math.Max(positive + negative, 1f);
 		}
 
 		private static string ContextLabel(ReportManager.ReportEntry context, ReportManager.ReportGroup group) {
@@ -197,9 +190,8 @@ namespace OniAccess.Screens.Management {
 			};
 			if (context.Positive != 0f) parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.ADDED, Format(context.Positive, group)));
 			if (context.Negative != 0f) parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.REMOVED, Format(0f - context.Negative, group)));
-			foreach (var note in Notes(context, group))
-				parts.Add(string.Format(STRINGS.ONIACCESS.REPORT.NOTE, note.note, Format(note.value, group)));
-			return string.Join(", ", parts.ToArray());
+			foreach (var note in Notes(context, group)) parts.Add(NoteLabel(note, group));
+			return string.Join(", ", parts);
 		}
 
 		private static string NoteLabel(ReportManager.ReportEntry.Note note, ReportManager.ReportGroup group) =>
