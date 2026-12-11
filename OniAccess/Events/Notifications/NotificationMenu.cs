@@ -15,7 +15,7 @@ namespace OniAccess.Events.Notifications {
 	/// </summary>
 	internal static class NotificationMenu {
 		/// <summary>The menu's own key: Delete dismisses the group under focus.</summary>
-		public static readonly InputCategory Keys = new InputCategory("notifications", () => STRINGS.ONIACCESS.NOTIFICATIONS.MENU_TITLE, inMenus: true);
+		public static readonly InputCategory Keys = new InputCategory("notifications", () => STRINGS.ONIACCESS.NOTIFICATIONS.MENU_TITLE, inMenus: true).LiveWith(InputCategory.UI);
 
 		internal const string DismissKey = "notifications.dismiss";
 

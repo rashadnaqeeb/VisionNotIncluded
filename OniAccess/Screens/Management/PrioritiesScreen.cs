@@ -28,7 +28,7 @@ namespace OniAccess.Screens.Management {
 	///  - Ctrl+R presses the game's reset button.
 	/// </summary>
 	public sealed class PrioritiesScreen: DupeTableScreen<JobsTableScreen> {
-		public static readonly InputCategory Keys = new InputCategory("priorities", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.HANDLER_NAME, inMenus: true);
+		public static readonly InputCategory Keys = new InputCategory("priorities", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.HANDLER_NAME, inMenus: true).LiveWith(DupeTables.Keys);
 		private static readonly InputCategory[] Categories = { Keys, DupeTables.Keys, InputCategory.UI };
 
 		private const string Stop = "priorities";

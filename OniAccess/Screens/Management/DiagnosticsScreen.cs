@@ -18,7 +18,7 @@ namespace OniAccess.Screens.Management {
 	/// Type-ahead searches the diagnostics' names.
 	/// </summary>
 	public sealed class DiagnosticsScreen: GameScreen<AllDiagnosticsScreen> {
-		public static readonly InputCategory Keys = new InputCategory("diagnostics", () => STRINGS.ONIACCESS.HANDLERS.DIAGNOSTICS, inMenus: true);
+		public static readonly InputCategory Keys = new InputCategory("diagnostics", () => STRINGS.ONIACCESS.HANDLERS.DIAGNOSTICS, inMenus: true).LiveWith(InputCategory.UI);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string PinKey = "diagnostics.pin";
 
