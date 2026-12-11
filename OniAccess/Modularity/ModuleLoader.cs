@@ -34,7 +34,7 @@ namespace OniAccess.Modularity {
 		private static Type _moduleType;
 		private static string _path;
 		private static System.DateTime _loadedWriteTime;
-		private static string _lastTickError;
+		private static readonly FailureLog _failures = new FailureLog();
 
 		/// <summary>Load the first generation. A module that cannot start is an
 		/// error: the mod is not working, and the player must find out.</summary>
@@ -64,7 +64,7 @@ namespace OniAccess.Modularity {
 				return "module: gen " + Generation + " unchanged (" + current + "): rebuild the module before reloading\n";
 
 			// 1. Check the new build. The running generation is untouched.
-			_lastTickError = null;
+			_failures.Clear();
 			if (!Prepare(out var asm, out var type, out var module, out var error)) {
 				FailedReloads++;
 				LastError = "[reload refused] " + error;
@@ -108,10 +108,7 @@ namespace OniAccess.Modularity {
 			try {
 				_module?.Tick();
 			} catch (Exception e) {
-				string message = e.GetType().Name + ": " + e.Message;
-				if (message == _lastTickError) return;
-				_lastTickError = message;
-				Log.Error("[module tick] " + e);
+				if (_failures.IsNew("tick", e)) Log.Error("[module tick] " + e);
 			}
 		}
 

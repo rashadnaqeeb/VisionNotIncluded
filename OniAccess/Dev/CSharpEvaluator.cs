@@ -55,14 +55,11 @@ namespace OniAccess.Dev {
 		private volatile bool _abortSent;
 		private long _runningSinceTicks;   // Stopwatch timestamp, 0 when idle
 
-		private long _compiles, _reuses, _aborts;
+		private long _compiles, _aborts;
 
 		/// <summary>Dynamic assemblies created by compiling since the game started. They are never
 		/// unloaded, so this is the number to watch in a long session.</summary>
 		public long Compiles => Interlocked.Read(ref _compiles);
-
-		/// <summary>Evals and waits served from the cache, costing no new assembly.</summary>
-		public long Reuses => Interlocked.Read(ref _reuses);
 
 		public long Aborts => Interlocked.Read(ref _aborts);
 
@@ -155,15 +152,10 @@ namespace OniAccess.Dev {
 		/// <summary>Compile source into a runnable method, or fetch it from the cache. Null with
 		/// <paramref name="error"/> set when it does not compile; null with no error when the source
 		/// compiles to nothing runnable (a using directive).</summary>
-		private CompiledMethod Compile(string source, bool cacheable, out string error) => Compile(source, cacheable, out error, out _);
-
 		private CompiledMethod Compile(string source, bool cacheable, out string error, out string warnings) {
 			error = null;
 			warnings = null;
-			if (cacheable && _compiled.TryGetValue(source, out var cached)) {
-				Interlocked.Increment(ref _reuses);
-				return cached;
-			}
+			if (cacheable && _compiled.TryGetValue(source, out var cached)) return cached;
 
 			_report.GetStringBuilder().Length = 0;
 			int before = SessionFields != null ? SessionSignature() : 0;
@@ -229,13 +221,10 @@ namespace OniAccess.Dev {
 			if (_evaluator == null) Initialize();
 			error = null;
 			string source = expression.Trim().TrimEnd(';');
-			if (_predicates.TryGetValue(source, out var cached)) {
-				Interlocked.Increment(ref _reuses);
-				return cached;
-			}
+			if (_predicates.TryGetValue(source, out var cached)) return cached;
 			// Evaluated as a lambda through the same path as /eval: the evaluator's separate
 			// expression entry point fails on some game types.
-			var method = Compile("new System.Func<bool>(() => (" + source + "));", cacheable: false, out error);
+			var method = Compile("new System.Func<bool>(() => (" + source + "));", cacheable: false, out error, out _);
 			if (method == null) {
 				error = error ?? "not a bool expression";
 				return null;

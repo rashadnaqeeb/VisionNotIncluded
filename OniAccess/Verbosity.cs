@@ -4,7 +4,7 @@ namespace OniAccess {
 	/// screen reader adds (the control's role, its position in a list, table row
 	/// and column counts), always at the end of an utterance so the
 	/// distinguishing word is never delayed. The announcer adds these; a label
-	/// never contains them. Off by default, as it always was.
+	/// never contains them. Off by default.
 	/// </summary>
 	public static class Verbosity {
 		/// <summary>Reads the live setting. Set when the settings are registered.</summary>

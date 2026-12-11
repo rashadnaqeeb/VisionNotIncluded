@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using HarmonyLib;
 using OniAccess.Events;
@@ -27,7 +26,6 @@ namespace OniAccess {
 		public const string TestedBuild = "U60-766861";
 
 		private Harmony _harmony;
-		private string _settingsMessage;
 
 		public void Load() {
 			// Exceptions leave Load on purpose: the loader disposes a module whose
@@ -48,7 +46,7 @@ namespace OniAccess {
 			BeforeAreaSettings();
 			foreach (var area in Areas.All) area.RegisterSettings();
 			CoreSettings.RegisterBindings(); // after every area's input, so every key gets a row
-			_settingsMessage = ModSettings.LoadMessage(ModSettings.Initialize(Mod.DataDir, imported));
+			string settingsMessage = ModSettings.LoadMessage(ModSettings.Initialize(Mod.DataDir, imported));
 
 			// 4. Speech, after the settings so the saved voice applies from the first word.
 			SpeechManager.Initialize();
@@ -82,7 +80,7 @@ namespace OniAccess {
 #endif
 
 			if (ModuleLoader.Generation > 1) Reattach();
-			if (_settingsMessage != null) Tts.Speak(_settingsMessage, SpeechKind.Event);
+			if (settingsMessage != null) Tts.Speak(settingsMessage, SpeechKind.Event);
 			WarnOnOtherBuild();
 			Log.Info($"Oni-Access module gen {ModuleLoader.Generation} loaded ({typeof(ModuleMain).Assembly.GetName().Name}): "
 				+ InputManager.Actions.Count + " keys");
@@ -93,8 +91,8 @@ namespace OniAccess {
 		private static void SceneLoading() {
 			try {
 				LoadGate.SceneLoading();
-				// A load has begun, as 1.8.2 said; the next screen's name ends it. Sent now:
-				// the game is held up until the new scene is in.
+				// A load has begun; the next screen's name ends it. Sent now: the game
+				// is held up until the new scene is in.
 				if (!ModToggle.StandsAside) {
 					Tts.Speak(STRINGS.ONIACCESS.HANDLERS.LOADING, SpeechKind.ScreenChange);
 					SpeechManager.Flush();
@@ -166,19 +164,14 @@ namespace OniAccess {
 			_wasAside = aside;
 		}
 
-		// The last failure of each stage, so a stage that throws every frame is
-		// logged once, not sixty times a second.
-		private static readonly Dictionary<string, string> _stageErrors = new Dictionary<string, string>();
+		private static readonly FailureLog _failures = new FailureLog();
 
 		private static void Stage(string what, System.Action run) {
 			try {
 				run();
 			} catch (Exception e) {
-				string message = e.GetType().Name + ": " + e.Message;
-				if (_stageErrors.TryGetValue(what, out string last) && last == message) return;
-				_stageErrors[what] = message;
 				// The player has lost whatever the stage does.
-				Log.Error("[tick] " + what + ": " + e);
+				if (_failures.IsNew(what, e)) Log.Error("[tick] " + what + ": " + e);
 			}
 		}
 
@@ -204,7 +197,7 @@ namespace OniAccess {
 			Step("mod toggle", ModToggle.Reset);
 			Step("load gate", LoadGate.Reset);
 			Step("translation registry", TranslationLoader.Unregister);
-			_stageErrors.Clear();
+			_failures.Clear();
 			_wasAside = false;
 		}
 
