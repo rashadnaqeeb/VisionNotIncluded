@@ -84,21 +84,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ExpandedStateWordAppendsToGroups() {
-			var group = Node("Combat");
-			group.Expandable = true;
-			group.Expanded = false;
-			try {
-				GraphAnnouncer.ExpandedStateText = e => e ? "expanded" : "collapsed";
-				Assert.Equal("Combat, collapsed", GraphAnnouncer.ComposeFull(group));
-				group.Expanded = true;
-				Assert.Equal("Combat, expanded", GraphAnnouncer.ComposeFull(group));
-				group.Vtable.SpeaksOwnExpansion = true; // adapter nodes carry their own state word
-				Assert.Equal("Combat", GraphAnnouncer.ComposeFull(group));
-			} finally { GraphAnnouncer.ExpandedStateText = null; }
-		}
-
-		[Fact]
 		public void DuplicateContainerLabelIsSkipped() {
 			// A "Game difficulty" section wrapping the "Game difficulty" control: the section stays silent.
 			var section = Context("Game difficulty");
@@ -359,14 +344,15 @@ namespace OniAccess.Tests.Graph {
 			group.Expanded = true;
 			var line = Node("Ladder", group);
 			var outside = Node("Dig");
-			GraphAnnouncer.ExpandedStateText = expanded => expanded ? "expanded" : "collapsed";
 			GraphAnnouncer.SubmenuText = () => "submenu";
 			try {
 				Assert.Equal("Base, submenu", GraphAnnouncer.LeafText(group));
 				// Stepping on from another submenu into this one: its name alone, then the line.
 				Assert.Equal("Base, Ladder", GraphAnnouncer.Compose(outside, line));
+				// A group whose own parts say the word is not given it again.
+				group.Vtable.SpeaksOwnExpansion = true;
+				Assert.Equal("Base", GraphAnnouncer.LeafText(group));
 			} finally {
-				GraphAnnouncer.ExpandedStateText = null;
 				GraphAnnouncer.SubmenuText = null;
 			}
 		}

@@ -329,9 +329,6 @@ namespace OniAccess.UI.Graph {
 		/// <summary>The down-right total order from the previous render. Null on first render.</summary>
 		public List<ControlId> KeyOrder;
 
-		/// <summary>If set, focus jumps here on the next render when present (consumed either way).</summary>
-		public ControlId NextSuggestedMove;
-
 		/// <summary>The logical column focus last sat on in a tabular row (see NodeVtable.Column), or
 		/// -1. The reconcile fallback slides to this column when the focused row vanished.</summary>
 		public int LastColumn = -1;

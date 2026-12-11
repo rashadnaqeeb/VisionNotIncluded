@@ -37,7 +37,7 @@ namespace OniAccess.UI.Graph {
 			} else {
 				for (int j = i; j < toPath.Count; j++) {
 					// A submenu gone into by stepping on from the one before it: its name.
-					var text = SubmenuText != null && j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
+					var text = j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
 					// Dedupe: a level whose label just duplicates the next level down (or the control
 					// itself: "a 'Game difficulty' section wrapping the 'Game difficulty' control").
@@ -172,13 +172,13 @@ namespace OniAccess.UI.Graph {
 				if (sb.Length > 0) sb.Append(Joint(sb));
 				sb.Append(t);
 			}
-			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && (SubmenuText != null || ExpandedStateText != null)) {
-				// Nothing opens or closes in submenus. That the line leads into one is a role word.
-				var state = SubmenuText == null ? ExpandedStateText(node.Expanded)
-					: PartFilter == null || PartFilter(node.Vtable.ControlType, RoleProbe) ? SubmenuText() : null;
-				if (!string.IsNullOrEmpty(state)) {
+			// That a line leads into a submenu is a role word.
+			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && SubmenuText != null
+				&& (PartFilter == null || PartFilter(node.Vtable.ControlType, RoleProbe))) {
+				var role = SubmenuText();
+				if (!string.IsNullOrEmpty(role)) {
 					if (sb.Length > 0) sb.Append(Joint(sb));
-					sb.Append(state);
+					sb.Append(role);
 				}
 			}
 
@@ -331,12 +331,8 @@ namespace OniAccess.UI.Graph {
 		private static readonly NodeAnnouncement AutoPositionProbe =
 			new NodeAnnouncement(() => null, kind: AnnouncementKinds.Position);
 
-		/// <summary>Pluggable expanded/collapsed wording for group headers (localized by the module);
-		/// null = groups don't speak their state.</summary>
-		public static Func<bool, string> ExpandedStateText;
-
-		/// <summary>Set while groups are submenus and not a tree: the role word of a line that leads into
-		/// one.</summary>
+		/// <summary>Pluggable role word of a line that leads into a submenu (localized by the module);
+		/// null = none.</summary>
 		public static Func<string> SubmenuText;
 
 		private static readonly NodeAnnouncement RoleProbe = new NodeAnnouncement(() => null, kind: AnnouncementKinds.Role);

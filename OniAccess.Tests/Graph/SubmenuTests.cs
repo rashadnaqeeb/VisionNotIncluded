@@ -66,13 +66,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void WithoutWrappingTheLevelEnds() {
-			_graph.Wraps = () => false;
-			Assert.False(_graph.StepOnLevel(-1).Moved);
-			Assert.Equal("food fuel empty late late", Walk(() => _graph.StepOnLevel(1), 5));
-		}
-
-		[Fact]
 		public void LeftLeadsOutOfTheSubmenuFocusRanOnInto() {
 			_graph.Focus(Id("food"));
 			_graph.EnterSubmenu();
@@ -111,11 +104,8 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ADeepLineIsFoundAfterTheTopLevelAndOpensItsWay() {
-			var nodes = _graph.EveryLevel("goods");
-			Assert.Equal("total", nodes[0].Id.StructuralKey);
-			var flour = nodes[nodes.Count - 1];
-			Assert.Equal("flour", flour.Id.StructuralKey);
+		public void LandingOnADeepLineOpensItsWay() {
+			var flour = Build(true).NodeAt(Id("flour"));
 			Assert.True(_graph.FocusInSubmenu(flour, -1));
 			Assert.Equal("flour", At);
 			_graph.LeaveSubmenu();

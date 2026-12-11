@@ -24,8 +24,7 @@ namespace OniAccess.UI.Graph {
 	public sealed class SearchCandidate {
 		/// <summary>The node, from the render the search read. It may sit inside a closed group or
 		/// submenu and so be absent from the current render; land on it with
-		/// <see cref="KeyGraph.FocusInSubmenu"/> or <see cref="KeyGraph.FocusInTree"/>, which open
-		/// the way to it.</summary>
+		/// <see cref="KeyGraph.FocusInSubmenu"/>, which opens the way to it.</summary>
 		public GraphNode Node;
 
 		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
@@ -142,39 +141,6 @@ namespace OniAccess.UI.Graph {
 				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
 			}
 			return found;
-		}
-
-		/// <summary>
-		/// Focus a node of the all-open render (a search result) in a tree: the closed groups around
-		/// it are opened, and no other group is closed. False when it is not there.
-		/// </summary>
-		/// <param name="column">The table column to land on in the node's row, or -1.</param>
-		/// <param name="searchOpened">The groups this search has opened so far. Those the node is
-		/// not inside are closed again, and the ones opened now are added, so stepping through
-		/// results leaves only the last result's groups open. Null = nothing is closed or
-		/// recorded.</param>
-		public bool FocusInTree(GraphNode wanted, int column, List<ControlId> searchOpened = null) {
-			if (!Rerender()) return false;
-			if (searchOpened != null) {
-				var around = new HashSet<ControlId>();
-				for (var p = SubmenuOf(wanted); p != null; p = SubmenuOf(p)) around.Add(p.Id);
-				bool closed = false;
-				for (int i = searchOpened.Count - 1; i >= 0; i--) {
-					if (around.Contains(searchOpened[i])) continue;
-					var group = _current.NodeAt(searchOpened[i]);
-					if (group != null && group.Expanded) {
-						SetExpanded(group, false);
-						closed = true;
-					}
-					searchOpened.RemoveAt(i);
-				}
-				if (closed && !Rerender()) return false;
-			}
-			if (Reveal(wanted, searchOpened) == null) return false;
-			var target = _current.NodeAt(SlideToColumn(_current, wanted.Id, column));
-			if (target == null) return false;
-			SetCurrent(target);
-			return true;
 		}
 	}
 }

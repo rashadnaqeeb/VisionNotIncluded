@@ -263,9 +263,6 @@ namespace OniAccess.UI {
 		private float _failingSince = -1f;
 		private bool BuildFailing => _failingSince >= 0f;
 
-		// Whether groups are submenus and not a tree with groups opened in place.
-		private static bool Submenus => GraphAnnouncer.SubmenuText != null;
-
 		private GraphRender BuildRender(Screens.Screen screen, bool openAll = false) {
 			var b = new GraphBuilder(_state.Expanded) { OpenAll = openAll };
 			try {
@@ -527,17 +524,7 @@ namespace OniAccess.UI {
 			if (VtableActivate()) return true;
 			if (!_graph.CurrentNode.Expandable) return true;
 			ClearSearch(announce: false); // going into a group ends a search
-			if (Submenus) {
-				Side(_graph.EnterSubmenu());
-				return true;
-			}
-			switch (_graph.ToggleExpanded().Kind) {
-				case KeyGraph.TreeMove.Expanded:
-				case KeyGraph.TreeMove.Collapsed:
-					SpeakFocusedState();
-					break;
-				// A group with nothing in it: the key is taken and nothing is said.
-			}
+			Side(_graph.EnterSubmenu()); // a group with nothing in it: the key is taken and nothing is said
 			return true;
 		}
 
@@ -579,8 +566,7 @@ namespace OniAccess.UI {
 				return true;
 			}
 
-			bool submenus = Submenus && _graph.HasSubmenus();
-			if (submenus && !sideways) {
+			if (!sideways && _graph.HasSubmenus()) {
 				var step = _graph.StepOnLevel(dir == NavDirection.Down ? 1 : -1);
 				if (step.Moved) AnnounceMove(step, sound: true);
 				return true;
@@ -595,24 +581,16 @@ namespace OniAccess.UI {
 			}
 
 			// No edge that way. Left and Right go into and out of a group.
-			if (sideways) {
-				bool right = dir == NavDirection.Right;
-				if (Side(submenus ? right ? _graph.EnterSubmenu() : _graph.LeaveSubmenu()
-					: right ? _graph.TreeRight() : _graph.TreeLeft())) return true;
-			}
+			if (sideways && Side(dir == NavDirection.Right ? _graph.EnterSubmenu() : _graph.LeaveSubmenu())) return true;
 
-			// Nothing moved: the key is taken inside a tree, and falls through from a plain list
+			// Nothing moved: the key is taken inside a group, and falls through from a plain list
 			// so an unfocused screen's arrows reach the map.
-			return KeyGraph.InTree(focusNode);
+			return KeyGraph.InGroup(focusNode);
 		}
 
 		// Say what a step into or out of a group did, with no sound. False when it did not apply.
 		private bool Side(KeyGraph.TreeResult tr) {
 			switch (tr.Kind) {
-				case KeyGraph.TreeMove.Expanded:
-				case KeyGraph.TreeMove.Collapsed:
-					SpeakFocusedState();
-					return true;
 				case KeyGraph.TreeMove.EmptyGroup:
 					return true; // a group with nothing in it: taken in silence
 				case KeyGraph.TreeMove.Descended:
@@ -626,16 +604,14 @@ namespace OniAccess.UI {
 			}
 		}
 
-		private bool InSubmenu => Submenus && KeyGraph.SubmenuOf(_graph?.CurrentNode) != null;
-
 		// Ctrl+Up and Ctrl+Down: to the first line of the previous or next group. On the top
 		// level of a stop with groups they are Up and Down. In a table or under headings they
 		// jump between its regions. A flat list leaves them alone.
 		private bool JumpGroup(int dir) {
 			var node = _graph?.CurrentNode;
 			if (node == null) return false;
-			if (Submenus && _graph.HasSubmenus()) {
-				var step = InSubmenu ? _graph.StepSubmenu(dir) : _graph.StepOnLevel(dir);
+			if (_graph.HasSubmenus()) {
+				var step = KeyGraph.SubmenuOf(node) != null ? _graph.StepSubmenu(dir) : _graph.StepOnLevel(dir);
 				if (step.Moved) AnnounceMove(step, sound: true);
 				return true;
 			}
@@ -643,15 +619,6 @@ namespace OniAccess.UI {
 			var result = _graph.MoveRegion(dir);
 			if (result.Moved) AnnounceMove(result, sound: true);
 			return true;
-		}
-
-		// Speak the focused group's state after it opened or closed in place.
-		private void SpeakFocusedState() {
-			var node = _graph.CurrentNode;
-			if (node == null) return;
-			Speak(GraphAnnouncer.LeafText(node), SpeechKind.KeyAnswer);
-			Spoke(node);
-			_live.Rebaseline();
 		}
 
 		private bool Tab(int step) {
@@ -707,10 +674,8 @@ namespace OniAccess.UI {
 			var focusNode = _graph?.CurrentNode;
 			if (focusNode == null) return false;
 
-			MoveResult move;
-			if (Submenus && _graph.HasSubmenus()) move = _graph.MoveToSubmenuEdge(first);
-			else if (KeyGraph.InTree(focusNode)) move = _graph.MoveToSiblingEdge(first);
-			else move = _graph.MoveToEdge(first ? GraphDir.Up : GraphDir.Down);
+			var move = _graph.HasSubmenus() ? _graph.MoveToSubmenuEdge(first)
+				: _graph.MoveToEdge(first ? GraphDir.Up : GraphDir.Down);
 
 			if (move.Moved) {
 				AnnounceMove(move, sound: true);
@@ -984,8 +949,6 @@ namespace OniAccess.UI {
 		private Screens.Screen _lastTypeaheadScreen;
 		// The table column focus was on when the search began: every result lands in it.
 		private int _searchColumn = -1;
-		// The groups this search opened in a tree, so stepping on closes them again.
-		private readonly List<ControlId> _searchOpened = new List<ControlId>();
 
 		/// <summary>Whether typed letters go to the type-ahead search now: a node is focused on a
 		/// screen that allows the search and does not take the raw keyboard, and the focused part
@@ -1120,9 +1083,7 @@ namespace OniAccess.UI {
 		// and may be gone by now: then nothing moves.
 		private void Land(UI.SearchCandidate result) {
 			var wanted = ((Graph.SearchCandidate)result.Id).Node;
-			bool there = Submenus ? _graph.FocusInSubmenu(wanted, _searchColumn)
-				: _graph.FocusInTree(wanted, _searchColumn, _searchOpened);
-			if (!there) return;
+			if (!_graph.FocusInSubmenu(wanted, _searchColumn)) return;
 			var node = _graph.CurrentNode;
 			// The group a result is in opens without a word: the player asked for the thing in it.
 			var from = KeyGraph.SubmenuOf(node) ?? _lastSpokenNode;
@@ -1136,7 +1097,6 @@ namespace OniAccess.UI {
 			_search.Clear();
 			_searchFocusId = null;
 			_searchColumn = -1;
-			_searchOpened.Clear();
 			if (announce && had) Speak(STRINGS.ONIACCESS.SEARCH.CLEARED, SpeechKind.KeyAnswer);
 		}
 	}

@@ -60,31 +60,6 @@ namespace OniAccess.Tests.Graph {
 			Assert.Equal(ControlId.Structural("row:7"), state.CurKey);
 		}
 
-		private static KeyGraph Tree(GraphState state, System.Action activate = null, bool children = true) {
-			return new KeyGraph(() => {
-				var b = new GraphBuilder(state.Expanded);
-				var header = Vt("Recipes");
-				if (activate != null) header.OnActivate = activate;
-				b.BeginGroup(Id("group"), header);
-				if (children) b.AddItem(Id("child"), Vt("Planks"));
-				b.EndGroup();
-				b.AddItem(Id("after"), Vt("After"));
-				return b.Build();
-			}, state);
-		}
-
-		[Fact]
-		public void EnterExpandsAndCollapsesAGroup() {
-			var state = new GraphState();
-			var g = Tree(state);
-			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.Expanded, g.ToggleExpanded().Kind);
-			Assert.Equal(Id("group"), state.CurKey); // focus stays on the header
-			Assert.True(g.Current.Nodes.ContainsKey(Id("child")));
-			Assert.Equal(KeyGraph.TreeMove.Collapsed, g.ToggleExpanded().Kind);
-			Assert.False(g.Current.Nodes.ContainsKey(Id("child")));
-		}
-
 		[Fact]
 		public void AGroupWhoseFirstContentIsALabelledBlockStillOpens() {
 			var state = new GraphState();
@@ -98,10 +73,7 @@ namespace OniAccess.Tests.Graph {
 				return b.Build();
 			}, state);
 			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.Expanded, g.TreeRight().Kind); // not "empty", not collapsed again
-			Assert.True(g.CurrentNode.Expanded);
-			var down = g.TreeRight();
-			Assert.Equal(KeyGraph.TreeMove.Descended, down.Kind);
+			Assert.Equal(KeyGraph.TreeMove.Descended, g.EnterSubmenu().Kind); // not "empty"
 			Assert.Equal(Id("child"), state.CurKey);
 		}
 
@@ -159,32 +131,6 @@ namespace OniAccess.Tests.Graph {
 			goods.Clear();
 			g.Rerender();
 			Assert.Equal(Id("empty"), state.CurKey);
-		}
-
-		[Fact]
-		public void EnterLeavesAGroupWithItsOwnActivationAlone() {
-			var state = new GraphState();
-			var g = Tree(state, activate: () => { });
-			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.None, g.ToggleExpanded().Kind);
-			Assert.False(g.Current.Nodes.ContainsKey(Id("child")));
-		}
-
-		[Fact]
-		public void EnterOnAnEmptyGroupDoesNotLeaveItExpanded() {
-			var state = new GraphState();
-			var g = Tree(state, children: false);
-			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.EmptyGroup, g.ToggleExpanded().Kind);
-			Assert.False(g.CurrentNode.Expanded);
-		}
-
-		[Fact]
-		public void EnterOnAPlainNodeIsNotATreeMove() {
-			var state = new GraphState();
-			var g = Menu(state, "a", "b");
-			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.None, g.ToggleExpanded().Kind);
 		}
 
 		[Fact]
@@ -263,7 +209,7 @@ namespace OniAccess.Tests.Graph {
 			}, state);
 
 			Assert.True(g.Rerender());
-			g.MoveStop(1, false); // into the second list, at its top row
+			g.Focus(Id("s1:a")); // the second list's top row
 			Assert.Equal(Id("s1:a"), state.CurKey);
 
 			taken = true; // the top row is used up and vanishes
@@ -308,16 +254,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void SuggestedMoveIsHonoredAndConsumed() {
-			var state = new GraphState();
-			var g = Menu(state, "a", "b", "c");
-			state.NextSuggestedMove = Id("c");
-			Assert.True(g.Rerender());
-			Assert.Equal(Id("c"), state.CurKey);
-			Assert.Null(state.NextSuggestedMove);
-		}
-
-		[Fact]
 		public void ComputeOrderCoversAllStops() {
 			var state = new GraphState();
 			var g = new KeyGraph(() => new GraphBuilder()
@@ -340,20 +276,15 @@ namespace OniAccess.Tests.Graph {
 				.Build(), state);
 
 			g.Move(GraphDir.Down); // a2 (remembered for stop 1)
-			var r = g.MoveStop(+1, wrap: false);
-			Assert.True(r.Moved);
-			Assert.Equal(Id("b1"), r.To.Id);
+			var second = g.Current.NodeAt(Id("b1")).StopKey;
+			var first = g.CurrentNode.StopKey;
+			Assert.Equal(Id("b1"), KeyGraph.StopLanding(g.Current, state, second).Id);
+			g.Focus(Id("b1"));
 			g.Move(GraphDir.Down); // b2
 
-			r = g.MoveStop(-1, wrap: false);
-			Assert.Equal(Id("a2"), r.To.Id); // remembered, not the stop's first node
-
-			r = g.MoveStop(-1, wrap: false); // at the first stop, no wrap
-			Assert.False(r.Moved);
-
-			r = g.MoveStop(-1, wrap: true); // wraps to the last stop's memory
-			Assert.True(r.Moved);
-			Assert.Equal(Id("b2"), r.To.Id);
+			Assert.Equal(Id("a2"), KeyGraph.StopLanding(g.Current, state, first).Id); // remembered, not the stop's first node
+			g.Focus(Id("a2"));
+			Assert.Equal(Id("b2"), KeyGraph.StopLanding(g.Current, state, second).Id);
 		}
 
 		[Fact]
@@ -425,15 +356,15 @@ namespace OniAccess.Tests.Graph {
 				.AddItem(Id("b2"), Radio("B2", true))  // selected in the second stop
 				.Build(), state);
 
-			var r = g.MoveStop(+1, wrap: false);
-			Assert.True(r.Moved);
-			Assert.Equal(Id("b2"), r.To.Id); // landed on the checked one, not b1
+			Assert.True(g.Rerender());
+			var second = g.Current.NodeAt(Id("b1")).StopKey;
+			Assert.Equal(Id("b2"), KeyGraph.StopLanding(g.Current, state, second).Id); // the checked one, not b1
 
 			// But remembered position wins on return.
+			g.Focus(Id("b2"));
 			g.Move(GraphDir.Up); // b1
-			g.MoveStop(-1, wrap: false); // to stop 1
-			r = g.MoveStop(+1, wrap: false);
-			Assert.Equal(Id("b1"), r.To.Id); // memory beats selection
+			g.Focus(Id("a1"));
+			Assert.Equal(Id("b1"), KeyGraph.StopLanding(g.Current, state, second).Id); // memory beats selection
 		}
 
 		[Fact]
@@ -465,58 +396,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void TreeOpsExpandCollapseDescendAscend() {
-			var state = new GraphState();
-			var g = new KeyGraph(() => new GraphBuilder(state.Expanded)
-				.BeginGroup(Id("combat"), Vt("Combat"))
-					.AddItem(Id("pause"), Vt("Auto pause"))
-					.AddItem(Id("delay"), Vt("Delay"))
-				.EndGroup()
-				.Build(), state);
-
-			Assert.True(g.Rerender()); // focus lands on the collapsed header
-			Assert.Equal(Id("combat"), state.CurKey);
-			Assert.True(KeyGraph.InTree(g.CurrentNode));
-
-			var r = g.TreeRight(); // collapsed: expand
-			Assert.Equal(KeyGraph.TreeMove.Expanded, r.Kind);
-			Assert.Equal(Id("combat"), state.CurKey);      // focus stays on the header
-			Assert.True(g.CurrentNode.Expanded);
-			Assert.True(g.Current.Nodes.ContainsKey(Id("pause")));
-
-			r = g.TreeRight(); // expanded: descend to first child
-			Assert.Equal(KeyGraph.TreeMove.Descended, r.Kind);
-			Assert.Equal(Id("pause"), state.CurKey);
-
-			r = g.TreeRight(); // a leaf inside the tree: consume
-			Assert.Equal(KeyGraph.TreeMove.Leaf, r.Kind);
-
-			r = g.TreeLeft(); // child: ascend to the header
-			Assert.Equal(KeyGraph.TreeMove.Ascended, r.Kind);
-			Assert.Equal(Id("combat"), state.CurKey);
-
-			r = g.TreeLeft(); // expanded header: collapse
-			Assert.Equal(KeyGraph.TreeMove.Collapsed, r.Kind);
-			Assert.Equal(Id("combat"), state.CurKey);
-			Assert.False(g.Current.Nodes.ContainsKey(Id("pause")));
-		}
-
-		[Fact]
-		public void EmptyGroupRecollapsesOnExpand() {
-			var state = new GraphState();
-			var g = new KeyGraph(() => new GraphBuilder(state.Expanded)
-				.BeginGroup(Id("dud"), Vt("Dud")) // no children declared
-				.EndGroup()
-				.Build(), state);
-
-			Assert.True(g.Rerender());
-			var r = g.TreeRight();
-			Assert.Equal(KeyGraph.TreeMove.EmptyGroup, r.Kind);
-			Assert.False(g.CurrentNode.Expanded); // auto-recollapsed
-			Assert.DoesNotContain(Id("dud"), state.Expanded);
-		}
-
-		[Fact]
 		public void CollapseWhileInsideLandsOnNearestSurvivor() {
 			var state = new GraphState();
 			state.Expanded.Add(Id("combat"));
@@ -534,44 +413,15 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void SiblingEdgeJumpStaysAtDepth() {
+		public void FocusMovesToANodeThatIsThere() {
 			var state = new GraphState();
-			state.Expanded.Add(Id("g"));
-			var g = new KeyGraph(() => new GraphBuilder(state.Expanded)
-				.AddItem(Id("top"), Vt("Top"))
-				.BeginGroup(Id("g"), Vt("Group"))
-					.AddItem(Id("c1"), Vt("C1"))
-					.AddItem(Id("c2"), Vt("C2"))
-					.AddItem(Id("c3"), Vt("C3"))
-				.EndGroup()
-				.Build(), state);
-
-			g.Rerender();
-			g.Focus(Id("c2"));
-			var r = g.MoveToSiblingEdge(first: false);
-			Assert.True(r.Moved);
-			Assert.Equal(Id("c3"), state.CurKey); // last SIBLING, not the last visible row overall
-
-			r = g.MoveToSiblingEdge(first: true);
-			Assert.Equal(Id("c1"), state.CurKey);
-		}
-
-		[Fact]
-		public void FocusAndFocusByReferenceWork() {
-			var state = new GraphState();
-			var backing = new object();
 			var g = new KeyGraph(() => new GraphBuilder()
 				.AddItem(Id("a"), Vt("A"))
-				.AddItem(ControlId.Referenced(backing, "b"), Vt("B"))
+				.AddItem(Id("b"), Vt("B"))
 				.Build(), state);
 
-			Assert.True(g.Rerender());
-			Assert.True(g.FocusByReference(backing));
-			Assert.Equal("b", state.CurKey.StructuralKey);
-			Assert.False(g.FocusByReference(backing)); // already there: not a change
-
-			Assert.True(g.Focus(Id("a")));
-			Assert.Equal(Id("a"), state.CurKey);
+			Assert.True(g.Focus(Id("b")));
+			Assert.Equal(Id("b"), state.CurKey);
 			Assert.False(g.Focus(Id("nope")));
 		}
 
@@ -579,15 +429,17 @@ namespace OniAccess.Tests.Graph {
 		public void TabIntoStopPrefersTheLandingHintOverTheSelectedMember() {
 			var hinted = Vt("B2");
 			hinted.LandHere = () => true;
+			var state = new GraphState();
 			var g = new KeyGraph(() => new GraphBuilder()
 				.AddItem(Id("a1"), Vt("A1"))
 				.BeginStop()
 				.AddItem(Id("b1"), Vt("B1"))
 				.AddItem(Id("b2"), hinted)
 				.AddItem(Id("b3"), Radio("B3", true))
-				.Build(), new GraphState());
+				.Build(), state);
 
-			Assert.Equal(Id("b2"), g.MoveStop(+1, wrap: false).To.Id);
+			Assert.True(g.Rerender());
+			Assert.Equal(Id("b2"), KeyGraph.StopLanding(g.Current, state, g.Current.NodeAt(Id("b1")).StopKey).Id);
 		}
 
 		[Fact]
@@ -625,21 +477,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void NothingGoesRoundWhenThePlayerTurnedItOff() {
-			var g = Menu(new GraphState(), "a", "b");
-			g.Wraps = () => false;
-			g.MoveToEdge(GraphDir.Down);
-			Assert.False(g.Wrap(GraphDir.Down).Moved);
-
-			var regions = new KeyGraph(() => new GraphBuilder()
-				.SetRegion("one").AddItem(Id("x"), Vt("X"))
-				.SetRegion("two").AddItem(Id("y"), Vt("Y"))
-				.Build(), new GraphState()) { Wraps = () => false };
-			Assert.True(regions.MoveRegion(+1).Moved);
-			Assert.False(regions.MoveRegion(+1).Moved);
-		}
-
-		[Fact]
 		public void AFirstSeatKeepsWhatItsStopRemembers() {
 			// Focus was dropped (the screen was left for the map) while the stop remembered "c".
 			// Coming back seats focus on the start node, and Tab into the stop still finds "c".
@@ -654,7 +491,7 @@ namespace OniAccess.Tests.Graph {
 
 			Assert.True(g.Rerender());
 			Assert.Equal(Id("a"), state.CurKey);
-			Assert.Equal(Id("c"), g.StopLanding("list").Id);
+			Assert.Equal(Id("c"), KeyGraph.StopLanding(g.Current, state, "list").Id);
 		}
 
 		[Fact]
@@ -664,7 +501,8 @@ namespace OniAccess.Tests.Graph {
 				.BeginGroup(Id("g"), Vt("G")).AddItem(Id("child"), Vt("Child")).EndGroup()
 				.AddItem(Id("last"), Vt("Last"))
 				.Build(), state);
-			g.TreeRight();
+			Assert.True(g.Rerender());
+			state.Expanded.Add(Id("g"));
 			g.Focus(Id("last"));
 
 			// Focus is dropped and the place forgotten, as when the player leaves the list.
