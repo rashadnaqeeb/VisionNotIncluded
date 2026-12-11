@@ -7,7 +7,7 @@ namespace OniAccess.Tests.SpaceCosmetics {
 		// game lists twice, each get a line with a key of its own.
 		[Fact]
 		public void EveryLineHasItsOwnKey() {
-			var section = new StarmapHelper.Section("modules", () => "Modules");
+			var section = new StarmapSection("modules", () => "Modules");
 			var module = new object();
 			var other = new object();
 			section.Add("module", () => "A", module);
@@ -26,8 +26,8 @@ namespace OniAccess.Tests.SpaceCosmetics {
 		public void KeysAreTheSameOnEveryBuild() {
 			var module = new object();
 			var condition = new object();
-			System.Func<StarmapHelper.Section> build = () => {
-				var section = new StarmapHelper.Section("checklist", () => "Checklist");
+			System.Func<StarmapSection> build = () => {
+				var section = new StarmapSection("checklist", () => "Checklist");
 				section.Add("check", () => "A", condition);
 				section.Add("check", () => "A", condition);
 				section.Add("check", () => "B", module);

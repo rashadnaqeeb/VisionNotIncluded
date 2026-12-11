@@ -103,7 +103,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				b.BeginGroup(ControlId.Referenced(r.launchConditions, key), header, expanded: _open.Contains(r.id));
 				// A closed rocket's sections are not built: type-ahead finds rockets by name.
 				if (_open.Contains(r.id))
-					foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
+					foreach (var section in StarmapSections.Of(r)) Section(b, r.launchConditions, key, section);
 				b.EndGroup();
 			}
 			b.PopContext();
@@ -193,7 +193,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				// The game names the button by what a press does now: analyse, pause analysis, or
 				// analysis complete (no click then). Enter on any line of the details presses it too.
 				var analyze = view.analyzeButton;
-				foreach (var section in StarmapHelper.DestinationSections(dest, active))
+				foreach (var section in StarmapSections.Of(dest, active))
 					Section(b, dest, key, section, () => AnalyzeFromLine(analyze, dest));
 				b.Button(analyze, () => analyze.onClick != null);
 			}
@@ -202,7 +202,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		// ---- shared ----
 
-		private static void Section(GraphBuilder b, object owner, string key, StarmapHelper.Section section, System.Action activate = null) {
+		private static void Section(GraphBuilder b, object owner, string key, StarmapSection section, System.Action activate = null) {
 			string sectionKey = key + ":" + section.Key;
 			b.BeginGroup(ControlId.Referenced(owner, sectionKey), GraphNodes.Group(section.Name));
 			foreach (var line in section.Lines) {
