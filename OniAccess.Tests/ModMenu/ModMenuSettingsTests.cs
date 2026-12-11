@@ -15,7 +15,7 @@ namespace OniAccess.Tests.ModMenu {
 	/// The settings menu over the tree every area registers, as the module's
 	/// load builds it: every setting it shows has a line, every key category
 	/// has a name, the Interface section sits after Speech without moving a
-	/// saved name, and the numbers step as 1.8.2's did.
+	/// saved name, and the numbers step by their four sizes.
 	/// </summary>
 	public class ModMenuSettingsTests: IDisposable {
 		private readonly Action<bool> _setIme = Navigation.SetIme;
@@ -100,7 +100,7 @@ namespace OniAccess.Tests.ModMenu {
 			Assert.Equal(new[] { "verbose_ui", "check_for_updates" }, section.Children.Select(c => c.FullPath).ToArray());
 		}
 
-		// Two areas fill the section; the order is 1.8.2's whichever registers first.
+		// Two areas fill the section; the order is the same whichever registers first.
 		[Fact]
 		public void TheMiscellaneousSectionIsLastAndInOrder() {
 			var section = (CategorySetting)ModSettings.Root.Children.Last(c => !c.Hidden);

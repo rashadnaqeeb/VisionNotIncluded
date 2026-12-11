@@ -80,7 +80,7 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginStop(DupesStop);
 			b.PushContext(STRINGS.ONIACCESS.SKILLS.DUPES_TAB);
 			var selected = Target(Selected);
-			// By name, those in storage last, as today; the game's own rows, whatever order it keeps them in.
+			// By name, those in storage last: the game's own rows, whatever order it keeps them in.
 			var rows = new List<SkillMinionWidget>();
 			foreach (var row in view.sortableRows)
 				if (row != null && !row.assignableIdentity.IsNullOrDestroyed()) rows.Add(row);
@@ -90,14 +90,13 @@ namespace OniAccess.Screens.Knowledge {
 				return string.CompareOrdinal(x.assignableIdentity.GetProperName(), y.assignableIdentity.GetProperName());
 			});
 			foreach (var row in rows) {
-				var widget = row;
 				var identity = row.assignableIdentity;
 				var node = GraphNodes.Text(() => SkillsHelper.BuildDupeLabel(identity));
 				node.SearchText = () => identity.GetProperName();
-				node.Target = widget;
+				node.Target = row;
 				// Landing selects the duplicant, so the skills and the tree show whoever focus is
 				// on. Enter goes into the duplicant's Dupe Info.
-				node.SelectsOnLanding(widget, () => Target(identity) == Target(Selected), () => {
+				node.SelectsOnLanding(row, () => Target(identity) == Target(Selected), () => {
 					_infoOpen = true;
 					Navigation.FocusNode(InfoLine(0), byKey: true);
 				});
@@ -157,7 +156,7 @@ namespace OniAccess.Screens.Knowledge {
 
 		// The game's hat list (its DropDown): Enter or Right opens it, Enter on a row picks it,
 		// and the game makes the choice (no hat applies at once; a hat the duplicant owns starts
-		// the chore to put it on). The line keeps today's words, "hat: name", as its label: the
+		// the chore to put it on). The line's label is "hat: name": the
 		// dropdown shows its choice as a picture, so it has no value of its own to read.
 		private void HatList(GraphBuilder b, SkillsScreen view) {
 			System.Func<string> label = () => SkillsHelper.HatLabel(SkillsHelper.GetResume(Selected));
@@ -174,9 +173,8 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginGroup(id, GraphNodes.Group(name, searchInside: true));
 			if (b.IsExpanded(id))
 				foreach (var skill in SkillsHelper.GetSkillsInBucket(bucket, Selected, model)) {
-					var s = skill;
-					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, s)),
-						SkillNode(view, s, () => SkillsHelper.BuildSkillLabel(s, Selected)));
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, skill)),
+						SkillNode(view, skill, () => SkillsHelper.BuildSkillLabel(skill, Selected)));
 				}
 			b.EndGroup();
 		}
@@ -187,7 +185,7 @@ namespace OniAccess.Screens.Knowledge {
 		// Unassign buttons, reached with Right; Up and Down keep the column and say the row. A
 		// button that cannot act says why.
 		private void BoosterLines(GraphBuilder b, SkillsScreen view, MinionIdentity minion) {
-			var summary = GraphNodes.Text(() => SkillsHelper.BuildSlotSummary(minion));
+			var summary = GraphNodes.Text(() => BoosterHelper.SlotSummary(minion));
 			summary.ExcludeFromSearch = true;
 			b.AddItem(ControlId.Structural("skills.booster_slots"), summary);
 			var sheet = new GraphSheet(b, "skills.boosters");
@@ -201,17 +199,17 @@ namespace OniAccess.Screens.Knowledge {
 				// shows only under the mouse.
 				var toggle = row.GetComponent<MultiToggle>();
 				var name = GraphNodes.Text(() => Assets.GetPrefab(tag).GetProperName())
-					.WithValue(() => SkillsHelper.BuildBoosterDetail(minion, tag), live: false);
+					.WithValue(() => BoosterHelper.Detail(minion, tag), live: false);
 				name.ExcludeFromSearch = true;
 				name.Target = row;
 
 				string assigned = null;
 				var assign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGN, () => {
-					int before = SkillsHelper.AssignedBoosters(minion, tag);
+					int before = BoosterHelper.Assigned(minion, tag);
 					Press.Click(toggle);
 					// The game's row assigns only while a slot is free by its own count, which
 					// differs from the refusal above for a slot still ejecting its booster.
-					assigned = SkillsHelper.AssignedBoosters(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED
+					assigned = BoosterHelper.Assigned(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED
 						: (string)STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
 				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false);
 				assign.StateText = () => assigned;
@@ -222,7 +220,7 @@ namespace OniAccess.Screens.Knowledge {
 				var unassign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN, () => {
 					Unassign(view, minion, tag);
 					unassigned = STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED;
-				}, () => SkillsHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false);
+				}, () => BoosterHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false);
 				unassign.StateText = () => unassigned;
 				unassign.ExcludeFromSearch = true;
 				unassign.Target = row;
@@ -235,8 +233,8 @@ namespace OniAccess.Screens.Knowledge {
 		// Why the game's row cannot assign one, or null when it can: no free booster of the
 		// kind, or no slot that is unlocked, empty and not ejecting one.
 		private static string AssignRefusal(MinionIdentity minion, Tag tag) {
-			if (SkillsHelper.FreeBoosters(minion, tag) <= 0) return STRINGS.ONIACCESS.SKILLS.NO_BOOSTERS_AVAILABLE;
-			if (!SkillsHelper.HasEmptySlot(minion)) return STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
+			if (BoosterHelper.Free(minion, tag) <= 0) return STRINGS.ONIACCESS.SKILLS.NO_BOOSTERS_AVAILABLE;
+			if (!BoosterHelper.HasEmptySlot(minion)) return STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
 			return null;
 		}
 
@@ -245,9 +243,9 @@ namespace OniAccess.Screens.Knowledge {
 		// slot's icon on its booster bar, which unassigns that slot and refreshes the panel:
 		// it is pressed. Where the bar does not show the slot's icon, what the icon does is
 		// called directly: AssignableSlotInstance.Unassign and the panel's refresh (an allowed
-		// call, see the rulings).
+		// direct call, see docs/decisions.md).
 		private static void Unassign(SkillsScreen view, MinionIdentity minion, Tag tag) {
-			int slot = SkillsHelper.SlotToUnassign(minion, tag);
+			int slot = BoosterHelper.SlotToUnassign(minion, tag);
 			if (slot < 0) return;
 			var icon = slot < view.boosterSlotIcons.Count
 				? view.boosterSlotIcons[slot].transform.GetChild(0).GetComponent<MultiToggle>() : null;
@@ -282,18 +280,17 @@ namespace OniAccess.Screens.Knowledge {
 						columns[group.Id] = col;
 						groups.Add(group);
 					}
-					var s = skill;
-					var node = SkillNode(view, s, () => SkillsHelper.BuildSkillLabel(s, Selected, inTree: true))
-						.Links(this, () => SkillsHelper.GetParents(s, SkillsHelper.GetDupeModel(Selected)),
-							() => SkillsHelper.GetChildren(s, SkillsHelper.GetDupeModel(Selected)),
+					var node = SkillNode(view, skill, () => SkillsHelper.BuildSkillLabel(skill, Selected, inTree: true))
+						.Links(this, () => SkillsHelper.GetParents(skill, SkillsHelper.GetDupeModel(Selected)),
+							() => SkillsHelper.GetChildren(skill, SkillsHelper.GetDupeModel(Selected)),
 							x => SkillsHelper.NameAndStatus(x, Selected),
 							() => STRINGS.ONIACCESS.RESEARCH.ROOT_NODE, () => STRINGS.ONIACCESS.SKILLS.DEAD_END);
 					// Tab into the tree lands on the first skill the duplicant can learn.
-					if (!landing && SkillsHelper.ClassifySkill(s, SkillsHelper.GetResume(selected), selected) == SkillsHelper.Bucket.Available) {
+					if (!landing && SkillsHelper.ClassifySkill(skill, SkillsHelper.GetResume(selected), selected) == SkillsHelper.Bucket.Available) {
 						landing = true;
 						node.LandHere = () => true;
 					}
-					entries.Add(new TierGrid.Entry { Item = s, Tier = s.tier, Column = col, Order = order, Node = node });
+					entries.Add(new TierGrid.Entry { Item = skill, Tier = skill.tier, Column = col, Order = order, Node = node });
 				}
 			}
 			// The game counts tiers from 0; the player from 1.
@@ -311,10 +308,7 @@ namespace OniAccess.Screens.Knowledge {
 			node.SearchText = () => skill.Name;
 			var widget = view.skillWidgets.TryGetValue(skill.Id, out var go) ? go.GetComponent<SkillWidget>() : null;
 			node.Target = widget;
-			string answer = null;
-			node.OnActivate = () => answer = Learn(widget, skill);
-			node.StateText = () => answer;
-			return node;
+			return node.OnEnter(() => Learn(widget, skill));
 		}
 
 		private string Learn(SkillWidget widget, Skill skill) {

@@ -29,8 +29,6 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			else ClosetSpeech.Later(() => Spoken.Text(screen.errorMessage));
 		}
 
-		internal static void Reset() => _requested = default;
-
 		/// <summary>
 		/// "{rarity}, {category}, {name}, {description}". A mystery box has the
 		/// loyalty rarity and the box's own name and description. A building's
@@ -73,7 +71,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				if (!string.IsNullOrEmpty(permit.Description)) parts.Add(permit.Description);
 			}
 
-			return string.Join(", ", parts.ToArray());
+			return string.Join(", ", parts);
 		}
 	}
 

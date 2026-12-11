@@ -6,8 +6,8 @@ namespace OniAccess.Screens.FrontEnd {
 	/// control to press. This does what that handler does once it has the link,
 	/// in the same order: the label's own override, the "page not found" page
 	/// for an entry the codex does not show, opening the codex, then
-	/// <c>CodexScreen.ChangeArticle</c> and the anchor. An allowed direct call
-	/// (rulings, "following a codex text link").
+	/// <c>CodexScreen.ChangeArticle</c> and the anchor (an allowed direct call,
+	/// see docs/decisions.md).
 	/// </summary>
 	internal static class CodexLinks {
 		/// <summary>Follow the link <paramref name="linkId"/> (as written in the

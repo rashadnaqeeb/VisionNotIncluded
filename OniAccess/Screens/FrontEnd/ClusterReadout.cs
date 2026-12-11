@@ -98,14 +98,12 @@ namespace OniAccess.Screens.FrontEnd {
 			b.Line("distant", () => Labeled(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.HEADER_ASTEROID_DISTANT, Asteroids(belt, distant: true)));
 
 			foreach (var world in Worlds(belt)) {
-				var w = world;
-				string key = "world:" + w.filePath;
-				b.PushContext(w.GetProperName());
-				b.Line(key + ":description", () => Labeled(STRINGS.UI.FRONTEND.SCENARIOS_MENU.SCENARIO_DESCRIPTION, w.GetProperDescription()));
-				var traits = Traits(belt, w);
+				string key = "world:" + world.filePath;
+				b.PushContext(world.GetProperName());
+				b.Line(key + ":description", () => Labeled(STRINGS.UI.FRONTEND.SCENARIOS_MENU.SCENARIO_DESCRIPTION, world.GetProperDescription()));
+				var traits = Traits(belt, world);
 				foreach (var trait in traits) {
-					var t = trait;
-					b.Line(key + ":trait:" + t.text, () => WithTooltip(t));
+					b.Line(key + ":trait:" + trait.text, () => WithTooltip(trait));
 				}
 				if (traits.Count == 0)
 					b.Line(key + ":no_traits", () => STRINGS.WORLD_TRAITS.NO_TRAITS.NAME + ", " + STRINGS.WORLD_TRAITS.NO_TRAITS.DESCRIPTION);
@@ -131,11 +129,10 @@ namespace OniAccess.Screens.FrontEnd {
 			b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.TRAITS_HEADER);
 			bool any = false;
 			foreach (var descriptor in belt.GetTraitDescriptors()) {
-				var d = descriptor;
-				if (d.text == null) continue;
-				string text = d.text.Trim();
-				if (text.StartsWith("<i>")) b.Line("note:" + text, () => d.text);
-				else if (IsTrait(d)) b.Line("trait:" + text, () => WithTooltip(d));
+				if (descriptor.text == null) continue;
+				string text = descriptor.text.Trim();
+				if (text.StartsWith("<i>")) b.Line("note:" + text, () => descriptor.text);
+				else if (IsTrait(descriptor)) b.Line("trait:" + text, () => WithTooltip(descriptor));
 				else continue;
 				any = true;
 			}

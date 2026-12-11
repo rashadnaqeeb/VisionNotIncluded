@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
@@ -22,15 +23,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.Line(view.itemLabel);
 			b.Line(view.transactionDescriptionLabel);
 			b.Line(view.largeCostLabel);
-			var confirm = view.confirmButton;
-			b.Add(confirm, () => {
-				var node = ControlNodes.Button(confirm);
-				node.OnActivate = () => {
-					Press.Click(confirm);
-					Navigation.FocusNode(ControlNodes.Id(view.resultLabel), byKey: true);
-				};
-				return node;
-			});
+			b.Button(view.confirmButton).OnActivate = () => {
+				Press.Click(view.confirmButton);
+				Navigation.FocusNode(ControlNodes.Id(view.resultLabel), byKey: true);
+			};
 			b.Button(view.cancelButton);
 			b.Line(view.resultLabel);
 			b.Line(view.mainResultLabel);
@@ -42,7 +38,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// Complete" or "Incomplete"), the result line with the reason on a failure,
 		/// and the filaments a sale brought.</summary>
 		internal static string Result(BarterConfirmationScreen view) {
-			var parts = new System.Collections.Generic.List<string>();
+			var parts = new List<string>();
 			foreach (var label in new[] { view.panelHeaderLabel, view.mainResultLabel, view.resultFilamentLabel }) {
 				string text = Spoken.Text(label);
 				if (!Spoken.IsBlank(text)) parts.Add(text);

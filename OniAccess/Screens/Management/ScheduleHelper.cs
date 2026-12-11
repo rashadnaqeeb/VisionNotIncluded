@@ -4,35 +4,27 @@ using OniAccess.Util;
 
 namespace OniAccess.Screens.Management {
 	internal static class ScheduleHelper {
-		/// Game ScheduleGroup IDs in number-key order: 1=Worktime, 2=Hygene,
-		/// 3=Recreation, 4=Sleep. Differs from the game's allGroups insertion
-		/// order (Hygene first) for usability — Work as key 1 is more natural.
+		/// <summary>The game's schedule group ids in the order of the number keys: work,
+		/// hygiene, recreation, sleep. The game's own order puts hygiene first.</summary>
 		internal static readonly string[] BrushGroupIds = {
 			"Worktime", "Hygene", "Recreation", "Sleep"
 		};
 
 		internal static string BuildDupeLabel(MinionIdentity mi) {
-			string name = mi.GetProperName();
+			string label = mi.GetProperName();
 			var traits = mi.GetComponent<Klei.AI.Traits>();
-			string traitTag = null;
 			if (traits.HasTrait("NightOwl"))
-				traitTag = Db.Get().traits.Get("NightOwl").Name;
+				label += ", " + Db.Get().traits.Get("NightOwl").Name;
 			else if (traits.HasTrait("EarlyBird"))
-				traitTag = Db.Get().traits.Get("EarlyBird").Name;
-			string scheduleName = ScheduleManager.Instance.GetSchedule(mi.GetComponent<Schedulable>()).name;
-
-			if (traitTag != null)
-				return $"{name}, {traitTag}, {scheduleName}";
-			return $"{name}, {scheduleName}";
+				label += ", " + Db.Get().traits.Get("EarlyBird").Name;
+			return label + ", " + ScheduleManager.Instance.GetSchedule(mi.GetComponent<Schedulable>()).name;
 		}
 
 		internal static string GetGroupName(string groupId) => Db.Get().ScheduleGroups.Get(groupId).Name;
 
 		internal static string BuildCellLabel(global::Schedule schedule, int timetableIdx, int col) {
-			int blockIdx = timetableIdx * 24 + col;
-			var block = schedule.GetBlock(blockIdx);
-			string groupName = GetGroupName(block.GroupId);
-			string label = string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_LABEL, groupName, col);
+			string group = GetGroupName(schedule.GetBlock(timetableIdx * 24 + col).GroupId);
+			string label = string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_LABEL, group, col);
 			if (col < TUNING.TRAITS.EARLYBIRD_SCHEDULEBLOCK)
 				label += ", " + STRINGS.ONIACCESS.SCHEDULE.MORNING;
 			else if (col >= 21)
@@ -41,47 +33,33 @@ namespace OniAccess.Screens.Management {
 		}
 
 		internal static string BuildWarnings(global::Schedule schedule) {
-			var blockTypeCounts = new Dictionary<string, int>();
-			foreach (var bt in Db.Get().ScheduleBlockTypes.resources)
-				blockTypeCounts[bt.Id] = 0;
-			foreach (var block in schedule.GetBlocks()) {
-				foreach (var at in block.allowed_types)
-					blockTypeCounts[at.Id]++;
-			}
 			var warnings = new List<string>();
-			foreach (var kvp in blockTypeCounts) {
-				if (kvp.Value == 0) {
-					string typeName = Db.Get().ScheduleBlockTypes.Get(kvp.Key).Name;
-					warnings.Add(string.Format(
-						STRINGS.UI.SCHEDULEGROUPS.NOTIME, typeName));
-				}
-			}
+			foreach (var type in Db.Get().ScheduleBlockTypes.resources)
+				if (!schedule.GetBlocks().Exists(block => block.allowed_types.Contains(type)))
+					warnings.Add(string.Format(STRINGS.UI.SCHEDULEGROUPS.NOTIME, type.Name));
 			return warnings.Count > 0 ? string.Join(". ", warnings) : null;
 		}
 
-		internal static int GetTimetableCount(global::Schedule schedule) {
-			return schedule.GetBlocks().Count / 24;
-		}
+		internal static int GetTimetableCount(global::Schedule schedule) => schedule.GetBlocks().Count / 24;
 
-		// A missing sound is an error: the paint is heard, not seen.
 		internal static void PlayPaintSound(int dragCount) {
-			string sound = GlobalAssets.GetSound("ScheduleMenu_Select");
-			if (sound == null) {
-				Log.Error("The schedule paint sound ScheduleMenu_Select is missing");
-				return;
-			}
+			string sound = PaintSound("ScheduleMenu_Select");
+			if (sound == null) return;
 			var instance = SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition());
 			instance.setParameterByName("Drag_Count", dragCount);
 			SoundEvent.EndOneShot(instance);
 		}
 
 		internal static void PlayPaintNoneSound() {
-			string sound = GlobalAssets.GetSound("ScheduleMenu_Select_none");
-			if (sound == null) {
-				Log.Error("The schedule sound ScheduleMenu_Select_none is missing");
-				return;
-			}
-			SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition()));
+			string sound = PaintSound("ScheduleMenu_Select_none");
+			if (sound != null) SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition()));
+		}
+
+		// A missing sound is an error: the paint is heard, not seen.
+		private static string PaintSound(string name) {
+			string sound = GlobalAssets.GetSound(name);
+			if (sound == null) Log.Error("The schedule sound " + name + " is missing");
+			return sound;
 		}
 	}
 }

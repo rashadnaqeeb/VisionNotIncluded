@@ -25,11 +25,7 @@ namespace OniAccess.Settings {
 		}
 
 		// Math.Clamp does not exist on .NET Framework.
-		internal static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
-
-		public int Get() => Value;
-
-		public override void ResetToDefault() => Set(Default);
+		private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
 
 		public void Set(int value) {
 			value = Clamp(value, Min, Max);

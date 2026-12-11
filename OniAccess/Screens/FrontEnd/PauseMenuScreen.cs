@@ -24,10 +24,9 @@ namespace OniAccess.Screens.FrontEnd {
 			b.BeginStop("buttons");
 			bool copyDeclared = false;
 			foreach (var info in view.buttons) {
-				var entry = info;
-				if (!Press.Shown(entry.uibutton)) continue; // not made yet, or hidden
-				b.AddItem(ControlId.Referenced(entry, "button:" + entry.text),
-					ControlNodes.Button(entry.uibutton, () => entry.text).WithTooltip(() => entry.toolTip));
+				if (!Press.Shown(info.uibutton)) continue; // not made yet, or hidden
+				b.AddItem(ControlId.Referenced(info, "button:" + info.text),
+					ControlNodes.Button(info.uibutton, () => info.text).WithTooltip(() => info.toolTip));
 				if (!copyDeclared) {
 					CopyButton(b, view);
 					copyDeclared = true;

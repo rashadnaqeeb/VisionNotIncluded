@@ -72,28 +72,28 @@ namespace OniAccess.Screens.Knowledge {
 				_opening = false;
 				b.Open(Available);
 				foreach (var tech in techs)
-					if (Bucket(tech) == 0) {
+					if (BucketOf(tech) == Bucket.Available) {
 						b.SetStart(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, tech)));
 						break;
 					}
 			}
-			Bucket(b, view, techs, Available, 0, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_AVAILABLE);
-			Bucket(b, view, techs, Locked, 1, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_LOCKED);
-			Bucket(b, view, techs, Completed, 2, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_COMPLETED);
+			TechBucket(b, view, techs, Available, Bucket.Available, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_AVAILABLE);
+			TechBucket(b, view, techs, Locked, Bucket.Locked, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_LOCKED);
+			TechBucket(b, view, techs, Completed, Bucket.Completed, () => STRINGS.ONIACCESS.RESEARCH.BUCKET_COMPLETED);
 			b.PopContext();
 		}
 
-		// 0 available (every prerequisite complete), 1 locked, 2 completed.
-		private static int Bucket(Tech tech) =>
-			tech.IsComplete() ? 2 : tech.ArePrerequisitesComplete() ? 0 : 1;
+		private enum Bucket { Available, Locked, Completed }
 
-		private void Bucket(GraphBuilder b, global::ResearchScreen view, List<Tech> techs, ControlId id, int bucket, System.Func<string> name) {
+		private static Bucket BucketOf(Tech tech) =>
+			tech.IsComplete() ? Bucket.Completed : tech.ArePrerequisitesComplete() ? Bucket.Available : Bucket.Locked;
+
+		private static void TechBucket(GraphBuilder b, global::ResearchScreen view, List<Tech> techs, ControlId id, Bucket bucket, System.Func<string> name) {
 			b.BeginGroup(id, GraphNodes.Group(name, searchInside: true));
 			if (b.IsExpanded(id))
 				foreach (var tech in techs) {
-					if (Bucket(tech) != bucket) continue;
-					var t = tech;
-					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, t)), TechNode(view, t, () => ResearchHelper.BuildTechLabel(t)));
+					if (BucketOf(tech) != bucket) continue;
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, tech)), TechNode(view, tech, () => ResearchHelper.BuildTechLabel(tech)));
 				}
 			b.EndGroup();
 		}
@@ -121,22 +121,22 @@ namespace OniAccess.Screens.Knowledge {
 					return tech.Name; // cancelled a moment ago
 				});
 				node.SearchText = () => tech.Name;
-				string answer = null;
-				node.OnActivate = () => {
-					if (!view.entryMap.TryGetValue(tech, out var entry)) {
-						Log.Error("Research: the game's screen has no entry for queued " + tech.Id);
-						return;
-					}
-					bool others = global::Research.Instance.GetResearchQueue().Count > 1;
-					// The game's toggle on a queued tech cancels it, and with it the whole queue.
-					Press.Click(entry.toggle);
-					answer = string.Format(others ? STRINGS.ONIACCESS.RESEARCH.CANCELED_QUEUE_CLEARED : STRINGS.ONIACCESS.RESEARCH.CANCELED, tech.Name);
-				};
-				node.StateText = () => answer;
+				node.OnEnter(() => Cancel(view, tech));
 				node.Target = view.entryMap.TryGetValue(tech, out var shown) ? shown.toggle : null;
 				b.AddItem(ControlId.Structural(new TierGrid.ItemKey(QueueStop, tech)), node);
 			}
 			b.PopContext();
+		}
+
+		// The game's toggle on a queued tech cancels it, and with it the whole queue.
+		private static string Cancel(global::ResearchScreen view, Tech tech) {
+			if (!view.entryMap.TryGetValue(tech, out var entry)) {
+				Log.Error("Research: the game's screen has no entry for queued " + tech.Id);
+				return null;
+			}
+			bool others = global::Research.Instance.GetResearchQueue().Count > 1;
+			Press.Click(entry.toggle);
+			return string.Format(others ? STRINGS.ONIACCESS.RESEARCH.CANCELED_QUEUE_CLEARED : STRINGS.ONIACCESS.RESEARCH.CANCELED, tech.Name);
 		}
 
 		// ---- Tree ----
@@ -154,21 +154,20 @@ namespace OniAccess.Screens.Knowledge {
 			var entries = new List<TierGrid.Entry>(techs.Count);
 			bool landing = false;
 			foreach (var tech in techs) {
-				var t = tech;
-				var node = TechNode(view, t, () => ResearchHelper.BuildTreeLabel(t))
-					.Links(this, () => t.requiredTech, () => t.unlockedTech, ResearchHelper.NameAndState,
+				var node = TechNode(view, tech, () => ResearchHelper.BuildTreeLabel(tech))
+					.Links(this, () => tech.requiredTech, () => tech.unlockedTech, ResearchHelper.NameAndState,
 						() => STRINGS.ONIACCESS.RESEARCH.ROOT_NODE, () => STRINGS.ONIACCESS.RESEARCH.DEAD_END);
-				node.SearchText = () => t.Name;
+				node.SearchText = () => tech.Name;
 				// Tab into the tree lands on the research under way, else the first available tech.
-				if (!landing && (active != null ? t == active : Bucket(t) == 0)) {
+				if (!landing && (active != null ? tech == active : BucketOf(tech) == Bucket.Available)) {
 					landing = true;
 					node.LandHere = () => true;
 				}
 				entries.Add(new TierGrid.Entry {
-					Item = t,
-					Tier = t.tier,
-					Column = columns.TryGetValue(t.category, out int col) ? col : titles.Count,
-					Order = -t.center.y,
+					Item = tech,
+					Tier = tech.tier,
+					Column = columns.TryGetValue(tech.category, out int col) ? col : titles.Count,
+					Order = -tech.center.y,
 					Node = node,
 				});
 			}
@@ -187,10 +186,7 @@ namespace OniAccess.Screens.Knowledge {
 			node.SearchText = () => tech.Name;
 			node.SearchSecondary = () => ResearchHelper.BuildSearchSecondary(tech);
 			if (view.entryMap.TryGetValue(tech, out var entry)) node.Target = entry.toggle;
-			string answer = null;
-			node.OnActivate = () => answer = Select(view, tech);
-			node.StateText = () => answer;
-			return node;
+			return node.OnEnter(() => Select(view, tech));
 		}
 
 		// Queue a tech by pressing its toggle, and say what came of it.

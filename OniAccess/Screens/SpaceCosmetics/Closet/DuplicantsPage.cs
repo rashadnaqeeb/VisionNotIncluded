@@ -35,7 +35,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				node.SearchText = dupe.GetName;
 				var id = ControlId.Referenced(pair.Value, "duplicant:" + dupe.GetUniqueId());
 				b.AddItem(id, node);
-				if (toggle.CurrentState == 1) b.SetStart(id);
+				if (selected()) b.SetStart(id);
 			}
 		}
 
@@ -68,8 +68,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			} else {
 				b.Line(m.outfitDescriptionPanel.outfitNameLabel);
 				foreach (var category in OutfitHelper.GetSlotCategories(m.currentOutfitType)) {
-					var slot = category;
-					b.Line("slot:" + slot, () => OutfitHelper.GetSlotLine(slot,
+					b.Line("slot:" + category, () => OutfitHelper.GetSlotLine(category,
 						m.selectedOutfit.HasValue ? m.selectedOutfit.Value.ReadItems() : OutfitDescriptionPanel.NO_ITEMS));
 				}
 			}

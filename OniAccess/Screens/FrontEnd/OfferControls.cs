@@ -4,13 +4,12 @@ using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
 using OniAccess.Util;
-using UnityEngine;
 
 namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
 	/// What the duplicant selection and the Printing Pod share beyond the
-	/// lines of an offer: the offers in the order the game shows them, a
-	/// button's name, and the answer a press gives.
+	/// lines of an offer: the offers in the order the game shows them, and the
+	/// answer a press gives.
 	/// </summary>
 	internal static class OfferControls {
 		/// <summary>The containers in the order the game shows them. The
@@ -21,13 +20,6 @@ namespace OniAccess.Screens.FrontEnd {
 			shown.Sort((x, y) => x.GetGameObject().transform.GetSiblingIndex().CompareTo(y.GetGameObject().transform.GetSiblingIndex()));
 			return shown;
 		}
-
-		/// <summary>The text a button shows, or the game's name for it where it
-		/// shows none (a picture).</summary>
-		public static Func<string> NameOr(Component button, Func<string> fallback) => () => {
-			string text = Spoken.Texts(button);
-			return Spoken.IsBlank(text) ? fallback() : text;
-		};
 
 		/// <summary>Speak <paramref name="answer"/> after a press of the node, as
 		/// the answer to the key, unless the press was refused.</summary>
@@ -80,8 +72,6 @@ namespace OniAccess.Screens.FrontEnd {
 			b.AddItem(ControlNodes.Id(dropdown), node);
 		}
 
-		private static readonly List<DropDownEntry> _rows = new List<DropDownEntry>();
-
 		private static void Step(DropDown dropdown, Func<IListableOption, bool> chosen, int sign) {
 			if (!Press.Enabled(dropdown.openButton)) {
 				Press.Click(dropdown.openButton); // the button's own refusal
@@ -90,24 +80,23 @@ namespace OniAccess.Screens.FrontEnd {
 			// The game builds its rows the first time the list opens, and shows
 			// them only while it is open.
 			if (!dropdown.open) Press.Click(dropdown.openButton);
-			_rows.Clear();
+			var rows = new List<DropDownEntry>();
 			var list = dropdown.contentContainer;
 			for (int i = 0; i < list.childCount; i++) {
 				var entry = list.GetChild(i).GetComponent<DropDownEntry>();
-				if (entry != null && Press.Shown(entry.button)) _rows.Add(entry);
+				if (entry != null && Press.Shown(entry.button)) rows.Add(entry);
 			}
-			if (_rows.Count == 0) {
+			if (rows.Count == 0) {
 				Log.Error("The duplicant filter '" + dropdown.name + "' opened with no rows: the filter cannot be changed");
 				if (dropdown.open) Press.Click(dropdown.openButton);
 				return;
 			}
-			int at = _rows.FindIndex(row => chosen((IListableOption)row.entryData));
+			int at = rows.FindIndex(row => chosen((IListableOption)row.entryData));
 			if (at < 0) {
 				Log.Error("The duplicant filter '" + dropdown.name + "' shows no row for its current choice: stepping from its first row");
 				at = 0;
 			}
-			var next = _rows[(at + sign + _rows.Count) % _rows.Count];
-			_rows.Clear();
+			var next = rows[(at + sign + rows.Count) % rows.Count];
 			// The row's click makes the game's choice, closes the list and rerolls the duplicant.
 			Press.Click(next.button);
 		}
@@ -118,13 +107,12 @@ namespace OniAccess.Screens.FrontEnd {
 	/// The title's edit button turns the name into its input field at the end
 	/// of the frame (<c>EditableTitleBar.PreToggleNameEditingRoutine</c>); the
 	/// random name button, which the game shows only while the name is being
-	/// edited, puts a new name in at once and opens the field again, filled
-	/// with the name and holding the keyboard. Rename types there; when the edit ends,
-	/// focus is back on the line it started from, which says the name. Shuffle
+	/// edited, puts a new name in at once and opens the field again, filled with
+	/// the name and holding the keyboard. Rename types there; when the edit ends, focus is back on the line it started from, which says the name. Shuffle
 	/// name ends the game's edit at once, keeping the new name, and says it.
 	/// </summary>
 	internal static class CharacterNaming {
-		public static void Rename(CharacterContainer c, Screen screen) {
+		public static void Rename(CharacterContainer c) {
 			var bar = c.characterNameTitle;
 			if (!Press.Enabled(bar.editNameButton)) {
 				Press.Click(bar.editNameButton); // the button's own refusal
@@ -133,14 +121,14 @@ namespace OniAccess.Screens.FrontEnd {
 			// A title already showing its field: the edit button would put the
 			// field away again. It is typed into as it is.
 			if (bar.inputField.gameObject.activeInHierarchy) {
-				Begin(c, screen);
+				Begin(c);
 				return;
 			}
-			WhenEditing(bar, screen, () => Begin(c, screen));
+			WhenEditing(bar, () => Begin(c));
 			Press.Click(bar.editNameButton);
 		}
 
-		public static void Shuffle(CharacterContainer c, Screen screen) {
+		public static void Shuffle(CharacterContainer c) {
 			var bar = c.characterNameTitle;
 			if (Press.Shown(bar.randomNameButton)) {
 				ShuffleNow(c);
@@ -151,7 +139,7 @@ namespace OniAccess.Screens.FrontEnd {
 				return;
 			}
 			// The edit button first, which shows the random name button.
-			WhenEditing(bar, screen, () => ShuffleNow(c));
+			WhenEditing(bar, () => ShuffleNow(c));
 			Press.Click(bar.editNameButton);
 		}
 
@@ -173,7 +161,7 @@ namespace OniAccess.Screens.FrontEnd {
 		private static int _frames;
 		private const int MaxFrames = 10;
 
-		private static void WhenEditing(EditableTitleBar bar, Screen screen, System.Action then) {
+		private static void WhenEditing(EditableTitleBar bar, System.Action then) {
 			_bar = bar;
 			_then = then;
 			_frames = 0;
@@ -205,7 +193,7 @@ namespace OniAccess.Screens.FrontEnd {
 			_then = null;
 		}
 
-		private static void Begin(CharacterContainer c, Screen screen) {
+		private static void Begin(CharacterContainer c) {
 			if (!TextEdit.Begin(c.characterNameTitle.inputField))
 				Log.Error("The duplicant's name field has the keyboard but its edit could not be started");
 		}

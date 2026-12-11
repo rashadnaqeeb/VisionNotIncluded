@@ -18,10 +18,8 @@ namespace OniAccess.Tests {
 		private IntSetting _int;
 		private ChoiceSetting _choice;
 		private StringSetting _text;
-		private NullableBoolSetting _inheritBool, _inheritBoolOn;
-		private NullableIntSetting _inheritInt;
-		private NullableChoiceSetting _inheritChoice, _inheritChoiceB;
 		private JsonSetting _json;
+		private BoolSetting _last;
 
 		public ModSettingsTests() {
 			ModSettings.Reset();
@@ -42,12 +40,8 @@ namespace OniAccess.Tests {
 			_cat.Add(_int = new IntSetting("int", "Int", 50, 0, 100, 5));
 			_cat.Add(_choice = new ChoiceSetting("choice", "Choice", choices, "a"));
 			_cat.Add(_text = new StringSetting("text", "Text"));
-			_cat.Add(_inheritBool = new NullableBoolSetting("ibool", "IBool", _bool));
-			_cat.Add(_inheritBoolOn = new NullableBoolSetting("iboolon", "IBoolOn", _bool, defaultValue: true));
-			_cat.Add(_inheritInt = new NullableIntSetting("iint", "IInt", _int, 0, 100));
-			_cat.Add(_inheritChoice = new NullableChoiceSetting("ichoice", "IChoice", choices));
-			_cat.Add(_inheritChoiceB = new NullableChoiceSetting("ichoiceb", "IChoiceB", choices, defaultId: "b"));
 			_cat.Add(_json = new JsonSetting("json", "Json", new JArray()));
+			_cat.Add(_last = new BoolSetting("last", "Last", false));
 			ModSettings.Root.Add(_cat);
 			beforeTheFileIsRead?.Invoke();
 			return ModSettings.Initialize(_dir.Path, null);
@@ -78,9 +72,6 @@ namespace OniAccess.Tests {
 			_int.Set(80);
 			_choice.Set("b");
 			_text.Set("hello");
-			_inheritBool.SetExplicit(false);
-			_inheritInt.SetExplicit(30);
-			_inheritChoice.SetExplicit("b");
 			_json.Set(new JArray(1, "two"));
 
 			Assert.Equal(LoadOutcome.Loaded, Load());
@@ -89,9 +80,6 @@ namespace OniAccess.Tests {
 			Assert.Equal("b", _choice.ValueId);
 			Assert.Equal("B", _choice.Current.Label);
 			Assert.Equal("hello", _text.Value);
-			Assert.Equal(false, _inheritBool.LocalValue);
-			Assert.Equal(30, _inheritInt.LocalValue);
-			Assert.Equal("b", _inheritChoice.LocalValue);
 			Assert.True(JToken.DeepEquals(new JArray(1, "two"), _json.Get()));
 			Assert.Empty(_log.Errors);
 			Assert.Empty(_log.Warnings);
@@ -109,31 +97,24 @@ namespace OniAccess.Tests {
 
 		[Fact]
 		public void NumbersStopAtTheirLimits() {
-			_dir.Write(FileName, "{ \"settings_version\": 1, \"cat.int\": 500, \"cat.iint\": -7 }");
+			_dir.Write(FileName, "{ \"settings_version\": 1, \"cat.int\": 500 }");
 			Load();
 			Assert.Equal(100, _int.Value);
-			Assert.Equal(0, _inheritInt.LocalValue);
 			_int.Set(-5);
 			Assert.Equal(0, _int.Value);
-			_inheritInt.SetExplicit(500);
-			Assert.Equal(100, _inheritInt.Resolved);
 		}
 
 		[Fact]
 		public void AnOptionThatIsNotOfferedIsRefused() {
-			_dir.Write(FileName, "{ \"settings_version\": 1, \"cat.choice\": \"gone\", \"cat.ichoice\": \"gone\", \"cat.int\": 60 }");
+			_dir.Write(FileName, "{ \"settings_version\": 1, \"cat.choice\": \"gone\", \"cat.int\": 60 }");
 			Load();
 			Assert.Equal("a", _choice.ValueId);
-			Assert.Null(_inheritChoice.LocalValue);
 			Assert.Equal(60, _int.Value);
-			Assert.Equal(2, _log.Warnings.Count);
-			Assert.Contains("cat.choice", _log.Warnings[0]);
+			Assert.Contains("cat.choice", Assert.Single(_log.Warnings));
 			Assert.Empty(_log.Errors);
 
 			_choice.Set("gone");
-			_inheritChoice.SetExplicit("gone");
 			Assert.Equal("a", _choice.ValueId);
-			Assert.Null(_inheritChoice.LocalValue);
 		}
 
 		[Fact]
@@ -221,31 +202,14 @@ namespace OniAccess.Tests {
 		[InlineData("cat.int", "1e99")]
 		[InlineData("cat.choice", "3")]
 		[InlineData("cat.text", "5")]
-		[InlineData("cat.ibool", "\"on\"")]
-		[InlineData("cat.iint", "true")]
-		[InlineData("cat.ichoice", "null")]
+		[InlineData("cat.choice", "null")]
 		[InlineData("cat.json", "{}")]
 		public void AValueOfTheWrongKindIsAnErrorAndTheRestStillLoad(string key, string value) {
-			_dir.Write(FileName, "{ \"settings_version\": 1, \"" + key + "\": " + value + ", \"cat.iboolon\": false }");
+			_dir.Write(FileName, "{ \"settings_version\": 1, \"" + key + "\": " + value + ", \"cat.last\": true }");
 			Load();
 			Assert.Contains(key, Assert.Single(_log.Errors));
 			Assert.True(ModSettings.GetSetting<Setting>(key).IsDefault);
-			Assert.Equal(false, _inheritBoolOn.LocalValue);
-		}
-
-		[Fact]
-		public void ASubtreeBuiltAfterTheLoadTakesItsSavedValues() {
-			_dir.Write(FileName, "{ \"settings_version\": 1, \"late.x\": true, \"late.other\": 4 }");
-			Load();
-			var x = new BoolSetting("x", "X", false);
-			ModSettings.Root.Add(new CategorySetting("late", "Late").Add(x));
-			ModSettings.Reindex();
-			ModSettings.ReapplyUnknown();
-			Assert.True(x.Value);
-
-			// Back at its default the key leaves the file; the one still unknown stays.
-			x.Set(false);
-			Assert.Equal(new[] { "settings_version", "late.other" }, SavedKeys());
+			Assert.True(_last.Value);
 		}
 
 		// A file of an earlier build can hold values of settings that are gone: the switches
@@ -273,67 +237,27 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void AnOverrideFollowsItsFallbackUntilItIsSet() {
-			Load();
-			_bool.Set(true);
-			_int.Set(40);
-			Assert.True(_inheritBool.Resolved);
-			Assert.Equal(40, _inheritInt.Resolved);
-			Assert.False(_inheritBool.IsOverridden);
-
-			_inheritBool.ToggleExplicit();
-			_inheritInt.SetExplicit(10);
-			Assert.False(_inheritBool.Resolved);
-			Assert.Equal(10, _inheritInt.Resolved);
-
-			_inheritBool.Reset();
-			_inheritInt.Reset();
-			Assert.True(_inheritBool.Resolved);
-			Assert.Equal(40, _inheritInt.Resolved);
-
-			_inheritChoice.ResolveInherited = () => _choice.ValueId;
-			Assert.Equal("A", _inheritChoice.ResolvedLabel);
-			_inheritChoice.SetExplicit("b");
-			Assert.Equal("B", _inheritChoice.ResolvedLabel);
-		}
-
-		[Fact]
-		public void AnOverrideThatIsOnByDefaultStaysInheritedAcrossARestart() {
-			Load();
-			_inheritBoolOn.Reset();
-			_inheritChoiceB.Reset();
-			Load();
-			Assert.False(_inheritBoolOn.IsOverridden);
-			Assert.False(_inheritChoiceB.IsOverridden);
-
-			_cat.ResetToDefault();
-			Assert.Equal(true, _inheritBoolOn.LocalValue);
-			Assert.Equal("b", _inheritChoiceB.LocalValue);
-			Assert.Equal(new[] { "settings_version" }, SavedKeys());
-		}
-
-		[Fact]
-		public void ResettingACategoryRestoresEveryLeafAndTellsItsListeners() {
+		public void ASettingPutBackTellsItsListenersAndLeavesTheFile() {
 			Load();
 			_bool.Set(true);
 			_int.Set(80);
 			_choice.Set("b");
 			_text.Set("hello");
-			_inheritBool.SetExplicit(true);
-			_inheritInt.SetExplicit(5);
-			_inheritChoice.SetExplicit("b");
 			_json.Set(new JArray(1));
 			var told = new List<string>();
 			_bool.Changed += v => told.Add("bool " + v);
 			_int.Changed += v => told.Add("int " + v);
 			_choice.Changed += v => told.Add("choice " + v);
 			_text.Changed += v => told.Add("text " + v);
-			_inheritChoice.Changed += v => told.Add("ichoice " + (v ?? "inherit"));
 			_json.Changed += () => told.Add("json");
 
-			ModSettings.Batch(_cat.ResetToDefault);
+			_bool.Set(false);
+			_int.Set(50);
+			_choice.Set("a");
+			_text.Set("");
+			_json.Set(new JArray());
 
-			Assert.Equal(new[] { "bool False", "int 50", "choice a", "text ", "ichoice inherit", "json" }, told.ToArray());
+			Assert.Equal(new[] { "bool False", "int 50", "choice a", "text ", "json" }, told.ToArray());
 			Assert.True(_cat.Children.All(c => c.IsDefault));
 			Assert.Equal(new[] { "settings_version" }, SavedKeys());
 		}
@@ -364,13 +288,13 @@ namespace OniAccess.Tests {
 
 		[Fact]
 		public void PathsLeaveOutGroupingCategoriesAndButtons() {
-			Load();
 			var flag = new BoolSetting("flag", "Flag", false);
 			var deep = new BoolSetting("x", "X", false);
-			ModSettings.Root.Add(new CategorySetting("group", "Group", includeInPath: false).Add(flag));
-			_cat.Add(new CategorySetting("sub", "Sub").Add(deep));
-			_cat.Add(new ActionSetting("go", "Go"));
-			ModSettings.Reindex();
+			Load(() => {
+				ModSettings.Root.Add(new CategorySetting("group", "Group", includeInPath: false).Add(flag));
+				_cat.Add(new CategorySetting("sub", "Sub").Add(deep));
+				_cat.Add(new ActionSetting("go", "Go"));
+			});
 			flag.Set(true);
 			deep.Set(true);
 

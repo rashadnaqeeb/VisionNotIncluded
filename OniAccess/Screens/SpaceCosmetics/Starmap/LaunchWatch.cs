@@ -46,7 +46,5 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			Log.Error("Starmap: the game did not launch " + rocket.GetRocketName() + " and none of its launch conditions fails");
 			return string.Format(STRINGS.ONIACCESS.STARMAP.NOT_LAUNCHED, rocket.GetRocketName());
 		}
-
-		public static void Reset() => _watching.Clear();
 	}
 }

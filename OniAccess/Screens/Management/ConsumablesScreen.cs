@@ -38,7 +38,6 @@ namespace OniAccess.Screens.Management {
 			if (view.header_row == null || view.default_row == null) return; // the game fills the table on its first update
 			ChooseFilter();
 			var consumables = Consumables(view);
-			var morale = view.columns["QOLExpectations"];
 			var names = new string[consumables.Count + 1];
 			names[0] = STRINGS.UI.VITALSSCREEN.QUALITYOFLIFE_EXPECTATIONS;
 			for (int i = 0; i < consumables.Count; i++) names[i + 1] = consumables[i].consumable_info.ConsumableName;
@@ -49,44 +48,27 @@ namespace OniAccess.Screens.Management {
 			sheet.Region(null, names);
 			var header = view.header_row.GetComponent<TableRow>();
 			var headers = new NodeVtable[consumables.Count + 1];
-			headers[0] = GraphSheet.SortHeader(() => STRINGS.UI.VITALSSCREEN.QUALITYOFLIFE_EXPECTATIONS,
-				// The game's comparison puts the lowest expectation first.
-				() => DupeTables.SortOf(view, morale, firstIsDescending: false),
-				() => Press.Click(morale.column_sort_toggle));
-			headers[0].Target = morale.column_sort_toggle;
+			// The game's comparison puts the lowest expectation first.
+			headers[0] = DupeTables.SortHeader(view, view.columns["QOLExpectations"],
+				() => STRINGS.UI.VITALSSCREEN.QUALITYOFLIFE_EXPECTATIONS, firstIsDescending: false);
 			for (int i = 0; i < consumables.Count; i++) headers[i + 1] = HeaderCell(view, header, consumables[i]);
 			sheet.HeaderRow(DupeTables.NameHeader(view), headers);
 
-			var worlds = DupeTables.Rows(view);
-			var landing = DupeTables.Landing(worlds, Filter);
-			foreach (var world in worlds) {
-				if (!Shows(world.World)) continue;
-				sheet.Region(WorldHeadings ? DupeTables.WorldName(world.World) : null, names);
-				foreach (var row in world.Rows) {
-					var primary = GraphNodes.Text(() => row.Identity.GetProperName());
-					primary.Target = row.Row.GetWidget(view.columns["Names"]);
-					var cells = new NodeVtable[consumables.Count + 1];
-					cells[0] = Text(() => row.Live != null ? MoraleOf(row.Live) : DupeTables.NotAvailable(row.Stored));
-					// The first column, as today.
-					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
-					for (int i = 0; i < consumables.Count; i++) cells[i + 1] = DupeCell(row, consumables[i]);
-					sheet.Row(primary, row.Identity, cells);
-				}
-			}
+			DupeRows(sheet, names, NameCell, row => {
+				var cells = new NodeVtable[consumables.Count + 1];
+				cells[0] = DupeTables.Cell(() => row.Live != null ? MoraleOf(row.Live) : DupeTables.NotAvailable(row.Stored), live: true);
+				for (int i = 0; i < consumables.Count; i++) cells[i + 1] = DupeCell(row, consumables[i]);
+				return cells;
+			});
 
 			var defaults = view.default_row.GetComponent<TableRow>();
 			sheet.Region(null, names);
 			var defaultCells = new NodeVtable[consumables.Count + 1];
-			defaultCells[0] = Text(() => "");
+			defaultCells[0] = DupeTables.Cell(() => "", live: true);
 			for (int i = 0; i < consumables.Count; i++) defaultCells[i + 1] = DefaultCell(defaults, consumables[i]);
 			sheet.Row(GraphNodes.Text(() => STRINGS.UI.JOBSCREEN_DEFAULT), defaults, defaultCells);
 			sheet.Finish();
 		}
-
-		private static NodeVtable Text(System.Func<string> value) => new NodeVtable {
-			ControlType = ControlTypes.Text,
-			Announcements = new[] { GraphNodes.ValuePart(value) },
-		};
 
 		private static string MoraleOf(MinionIdentity mi) => Db.Get().Attributes.QualityOfLife.Lookup(mi).GetFormattedValue();
 
@@ -139,14 +121,15 @@ namespace OniAccess.Screens.Management {
 		private static NodeVtable DupeCell(DupeTables.DupeRow row, ConsumableInfoTableColumn column) {
 			var info = column.consumable_info;
 			var toggle = row.Row.GetWidget(column).GetComponent<MultiToggle>();
-			var node = Text(() => row.Live != null ? Value(row.Live, info) : DupeTables.NotAvailable(row.Stored));
+			System.Func<string> value = () => row.Live != null ? Value(row.Live, info) : DupeTables.NotAvailable(row.Stored);
+			var node = DupeTables.Cell(value, live: true);
 			node.Target = toggle;
 			node.OnActivate = () => {
 				// Storage and a diet the duplicant cannot eat are not the check box's to change.
 				if (row.Live == null || row.Live.GetComponent<ConsumableConsumer>().IsDietRestricted(info.ConsumableId)) return;
 				Press.Click(toggle);
 			};
-			node.StateText = () => row.Live != null ? Value(row.Live, info) : DupeTables.NotAvailable(row.Stored);
+			node.StateText = value;
 			return node;
 		}
 
@@ -156,7 +139,7 @@ namespace OniAccess.Screens.Management {
 			System.Func<string> value = () => ConsumerManager.instance.DefaultForbiddenTagsList.Contains(info.ConsumableId.ToTag())
 				? (string)STRINGS.ONIACCESS.CONSUMABLES_SCREEN.FORBIDDEN
 				: (string)STRINGS.ONIACCESS.CONSUMABLES_SCREEN.PERMITTED;
-			var node = Text(value);
+			var node = DupeTables.Cell(value, live: true);
 			node.Target = toggle;
 			node.OnActivate = () => Press.Click(toggle);
 			node.StateText = value;

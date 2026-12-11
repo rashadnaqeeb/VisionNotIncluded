@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using OniAccess.Input;
 using OniAccess.Modularity;
@@ -8,13 +9,8 @@ using UnityEngine;
 
 namespace OniAccess.Screens.ModMenu {
 	/// <summary>
-	/// The mod's own menus: settings, key rebinding, generated help, the voice list, the update check.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
+	/// The mod's own menus: settings, key rebinding, generated help, the voice
+	/// list, the update check.
 	/// </summary>
 	internal static class ModMenuRegistration {
 		public const string SettingsKey = "mod.settings";
@@ -44,8 +40,8 @@ namespace OniAccess.Screens.ModMenu {
 			KeyRebinding.NoteDefaults();
 
 			// The verbose switch is the settings layer's own, at the top of the tree;
-			// the menu shows it under Interface, after Speech, as 1.8.2 did. The
-			// section adds nothing to the saved names.
+			// the menu shows it under Interface, after Speech. The section adds
+			// nothing to the saved names.
 			var root = ModSettings.Root;
 			var verbose = root.GetByKey("verbose_ui");
 			var speech = root.GetByKey("speech");
@@ -69,7 +65,7 @@ namespace OniAccess.Screens.ModMenu {
 		// Put a section right after another among the root's sections, keeping
 		// every other section where its area put it.
 		private static void PlaceAfter(CategorySetting root, Setting before, Setting section) {
-			var after = new System.Collections.Generic.List<Setting>();
+			var after = new List<Setting>();
 			bool past = before == null;
 			foreach (var child in root.Children) {
 				if (past) after.Add(child);

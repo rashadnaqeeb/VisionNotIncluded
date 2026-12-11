@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Speech;
@@ -49,15 +48,8 @@ namespace OniAccess.Screens.Management {
 			}
 			shown.Sort((x, y) => x.LatestResult.opinion.CompareTo(y.LatestResult.opinion));
 			var parts = new List<string>();
-			foreach (var diagnostic in shown) {
-				string message = diagnostic.LatestResult.Message;
-				string entry = diagnostic.name + ": "
-					+ (string.IsNullOrWhiteSpace(message) ? DiagnosticOpinion.OpinionWord(diagnostic.LatestResult.opinion) : message);
-				string value = DiagnosticText.GetPresentedValue(diagnostic);
-				if (!string.IsNullOrEmpty(value)) entry += ", " + value;
-				parts.Add(entry);
-			}
-			Tts.Speak(string.Join(". ", parts.ToArray()), SpeechKind.KeyAnswer);
+			foreach (var diagnostic in shown) parts.Add(diagnostic.name + ": " + DiagnosticText.Now(diagnostic));
+			Tts.Speak(string.Join(". ", parts), SpeechKind.KeyAnswer);
 		}
 
 		private static void OpenDiagnostics() {

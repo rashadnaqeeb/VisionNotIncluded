@@ -59,21 +59,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var sub in subcategories) {
 				// The game hides a subcategory with nothing to show.
 				if (!sub.gameObject.activeInHierarchy) continue;
-				var header = GraphNodes.Group(() => Spoken.Text(sub.label));
-				header.OnExpand = () => Press.Click(sub.expandButton);
-				header.OnCollapse = () => Press.Click(sub.expandButton);
-				header.Target = sub.expandButton;
-				b.BeginGroup(ControlId.Referenced(sub.gameObject, "subcategory:" + sub.subcategoryID), header, expanded: sub.IsOpen);
-				if (sub.IsOpen) {
-					var grid = sub.gridLayout.transform;
-					for (int i = 0; i < grid.childCount; i++) {
-						var toggle = grid.GetChild(i).GetComponent<MultiToggle>();
-						// The grid's padding cells are no blueprint.
-						if (toggle == null || !toggle.gameObject.activeSelf || !permits.TryGetValue(toggle, out var permit)) continue;
-						Item(b, toggle, permit);
-					}
-				}
-				b.EndGroup();
+				ClosetControls.Subcategory(b, sub, toggle => {
+					if (permits.TryGetValue(toggle, out var permit)) Item(b, toggle, permit);
+				});
 			}
 		}
 
@@ -84,7 +72,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			node.SearchText = () => permit.Name;
 			var id = ControlId.Referenced(toggle.gameObject, "permit:" + permit.Id);
 			b.AddItem(id, node.WithoutTooltip());
-			if (toggle.CurrentState == 1) b.SetStart(id);
+			if (selected()) b.SetStart(id);
 		}
 
 		private static void Filters(GraphBuilder b, KleiInventoryScreen k) {

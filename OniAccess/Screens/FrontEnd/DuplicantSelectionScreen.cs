@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
@@ -31,7 +32,7 @@ namespace OniAccess.Screens.FrontEnd {
 		// a name edit.
 		public override bool BackGoesToGame => Equals(Navigation.FocusedStop, ColonyStop);
 
-		public override System.Collections.Generic.IEnumerable<ElementAction> GetActions() {
+		public override IEnumerable<ElementAction> GetActions() {
 			var view = Live();
 			if (view == null || Equals(Navigation.FocusedStop, ColonyStop)) yield break;
 			var name = view.GetComponent<BaseNaming>().inputField;
@@ -80,11 +81,11 @@ namespace OniAccess.Screens.FrontEnd {
 			var naming = view.GetComponent<BaseNaming>();
 			b.TextField(naming.inputField, () => STRINGS.ONIACCESS.PANELS.COLONY_NAME);
 			b.Button(naming.shuffleBaseNameButton,
-					OfferControls.NameOr(naming.shuffleBaseNameButton, () => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME))
+					ButtonNames.TextOr(naming.shuffleBaseNameButton, () => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME))
 				.WithoutTooltip()
 				.Answer(() => STRINGS.ONIACCESS.PANELS.COLONY_NAME + ", " + naming.inputField.text);
-			b.Button(view.proceedButton, OfferControls.NameOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.EMBARK));
-			b.Button(view.backButton, OfferControls.NameOr(view.backButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.BACK));
+			b.Button(view.proceedButton, ButtonNames.TextOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.EMBARK));
+			b.Button(view.backButton, ButtonNames.TextOr(view.backButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.BACK));
 
 			int slot = 0;
 			foreach (var offer in OfferControls.Ordered(view.containers)) {
@@ -97,7 +98,7 @@ namespace OniAccess.Screens.FrontEnd {
 			}
 		}
 
-		private void Slot(GraphBuilder b, CharacterContainer c) {
+		private static void Slot(GraphBuilder b, CharacterContainer c) {
 			CharacterReader.DeclareName(b, c);
 
 			// The name buttons of the title bar. The game shows its random name
@@ -106,7 +107,7 @@ namespace OniAccess.Screens.FrontEnd {
 			var edit = c.characterNameTitle.editNameButton;
 			if (Press.Shown(edit)) {
 				var rename = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.RENAME,
-					() => CharacterNaming.Rename(c, this), () => Press.Enabled(edit));
+					() => CharacterNaming.Rename(c), () => Press.Enabled(edit));
 				rename.Target = edit;
 				// The name after Rename: when the edit ends, focus is back on this
 				// line, and it says the name the player gave.
@@ -115,7 +116,7 @@ namespace OniAccess.Screens.FrontEnd {
 				// The duplicant's title bar has no random name button in every version of the game.
 				if (c.characterNameTitle.randomNameButton != null) {
 					var shuffle = GraphNodes.Button(() => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME,
-						() => CharacterNaming.Shuffle(c, this), () => Press.Enabled(edit));
+						() => CharacterNaming.Shuffle(c), () => Press.Enabled(edit));
 					shuffle.Target = edit;
 					shuffle.WithValue(() => CharacterReader.Name(c), live: false);
 					b.AddItem(OfferIds.Of(c, "shuffle_name"), shuffle);
@@ -126,7 +127,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 			FilterPicker.Interest(b, c);
 			FilterPicker.Species(b, c);
-			b.Button(c.reshuffleButton, OfferControls.NameOr(c.reshuffleButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.SHUFFLE))
+			b.Button(c.reshuffleButton, ButtonNames.TextOr(c.reshuffleButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.SHUFFLE))
 				.Answer(() => CharacterReader.NameAndInterests(c));
 		}
 	}

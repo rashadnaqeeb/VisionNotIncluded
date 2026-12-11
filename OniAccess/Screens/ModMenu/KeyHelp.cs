@@ -10,9 +10,9 @@ namespace OniAccess.Screens.ModMenu {
 	/// The keys that do something right now, generated from the registrations:
 	/// every mod key whose combo is live, the focused screen's first, then the
 	/// keys that work everywhere; Escape over a game screen, which the game
-	/// handles; the menus' type-ahead; and on the map the
-	/// game's own hotkeys the map leaves to the game
-	/// (<see cref="MapInput.GameKeys"/>), named by the key the player has bound.
+	/// handles; the menus' type-ahead; and on the map the game's own hotkeys the
+	/// map leaves to the game (<see cref="MapInput.GameKeys"/>), named by the key
+	/// the player has bound.
 	/// Keys with the same help line share one line ("Up, Down: Navigate items").
 	/// Nothing here names a screen or a feature, so a key another area registers
 	/// is listed by itself.
@@ -70,11 +70,11 @@ namespace OniAccess.Screens.ModMenu {
 		internal static Lines Compose(IReadOnlyList<InputAction> ordered, System.Func<InputBinding, bool> isLive, bool adjusts, out Lines everywhere) {
 			var lines = new Lines();
 			var steps = new Lines();
+			var always = new Lines();
 			everywhere = new Lines();
-			var global = new Lines();
 			foreach (var action in ordered) {
-				var into = action.Category == InputCategory.Always ? everywhere
-					: action.Category == InputCategory.Global ? global : lines;
+				var into = action.Category == InputCategory.Always ? always
+					: action.Category == InputCategory.Global ? everywhere : lines;
 				bool hasSteps = action.Bindings.Any(b => KeyRebinding.IsVariant(action, b, action.Bindings));
 				foreach (var binding in action.Bindings) {
 					if (!isLive(binding)) continue;
@@ -87,8 +87,7 @@ namespace OniAccess.Screens.ModMenu {
 				}
 			}
 			lines.AddAll(steps);
-			global.AddAll(everywhere);
-			everywhere = global;
+			everywhere.AddAll(always);
 			return lines;
 		}
 

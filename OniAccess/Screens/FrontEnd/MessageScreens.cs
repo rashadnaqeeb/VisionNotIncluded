@@ -17,7 +17,7 @@ namespace OniAccess.Screens.FrontEnd {
 			if (!view.dialog.activeInHierarchy) return; // the birth animation is still playing
 			b.BeginStop("welcome");
 			b.Line("welcome.text", WelcomeText);
-			b.Button(view.button, () => LabelOrOk(view.button));
+			b.Button(view.button, ButtonNames.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
 		}
 
 		// The text the game puts in the dialog, chosen as WattsonMessage.OnPrefabInit
@@ -27,13 +27,6 @@ namespace OniAccess.Screens.FrontEnd {
 			string welcome = CustomGameSettings.Instance.GetCurrentClusterLayout().welcomeMessage;
 			if (welcome != null) return Strings.TryGet(welcome, out var entry) ? entry.String : welcome;
 			return DlcManager.IsExpansion1Active() ? STRINGS.UI.WELCOMEMESSAGEBODY_SPACEDOUT : STRINGS.UI.WELCOMEMESSAGEBODY;
-		}
-
-		/// <summary>The text the game shows in a dialog's button, or the game's
-		/// "OK" where it shows none.</summary>
-		internal static string LabelOrOk(KButton button) {
-			string text = Spoken.Texts(button);
-			return Spoken.IsBlank(text) ? (string)STRINGS.UI.CONFIRMDIALOG.OK : text;
 		}
 	}
 
@@ -51,7 +44,7 @@ namespace OniAccess.Screens.FrontEnd {
 			if (Spoken.IsBlank(Message(view))) return;
 			b.BeginStop("story");
 			b.Line("story.text", () => Message(view));
-			b.Button(view.button, () => WelcomeMessageScreen.LabelOrOk(view.button));
+			b.Button(view.button, ButtonNames.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
 		}
 
 		private static string Message(StoryMessageScreen view) {

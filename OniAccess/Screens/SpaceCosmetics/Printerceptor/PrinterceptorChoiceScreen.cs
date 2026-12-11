@@ -72,7 +72,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		private static void Group(GraphBuilder b, PrinterceptorScreen view, string key, System.Func<string> name, List<Printable.Entry> entries) {
 			if (entries.Count == 0) return;
-			Printable.SortByName(entries);
+			Printable.SortByName(entries, entry => entry.Name);
 			b.BeginGroup(ControlId.Structural(key), GraphNodes.Group(name));
 			foreach (var entry in entries) {
 				var toggle = entry.Toggle;

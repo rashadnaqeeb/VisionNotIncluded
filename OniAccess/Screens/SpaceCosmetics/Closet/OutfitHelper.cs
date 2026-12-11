@@ -33,9 +33,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// the colony does not own.</summary>
 		internal static string GetOutfitLabel(ClothingOutfitTarget outfit) {
 			string name = outfit.ReadName();
-			if (outfit.DoesContainLockedItems())
-				return name + ", " + STRINGS.ONIACCESS.WARDROBE.CONTAINS_LOCKED;
-			return name;
+			return outfit.DoesContainLockedItems() ? name + ", " + STRINGS.ONIACCESS.WARDROBE.CONTAINS_LOCKED : name;
 		}
 
 		/// <summary>The overjoyed response a duplicant has: "Overjoyed Response:

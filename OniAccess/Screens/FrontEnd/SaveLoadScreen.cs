@@ -95,9 +95,9 @@ namespace OniAccess.Screens.FrontEnd {
 
 		private static void Colonies(GraphBuilder b, LoadScreen view) {
 			b.BeginStop(ColoniesStop);
-			b.Button(view.colonyInfoButton, () => Named(view.colonyInfoButton, () => STRINGS.ONIACCESS.SAVE_LOAD.SAVE_INFO));
-			b.Button(view.colonyCloudButton, () => Named(view.colonyCloudButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_CLOUD));
-			b.Button(view.colonyLocalButton, () => Named(view.colonyLocalButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_LOCAL));
+			b.Button(view.colonyInfoButton, ButtonNames.TextOr(view.colonyInfoButton, () => STRINGS.ONIACCESS.SAVE_LOAD.SAVE_INFO));
+			b.Button(view.colonyCloudButton, ButtonNames.TextOr(view.colonyCloudButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_CLOUD));
+			b.Button(view.colonyLocalButton, ButtonNames.TextOr(view.colonyLocalButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_LOCAL));
 
 			// The game's colony rows, in the order it shows them. They come from a
 			// pool, so one row object stands for different colonies in turn: a
@@ -134,10 +134,10 @@ namespace OniAccess.Screens.FrontEnd {
 			// The colony's own conversion, shown while cloud saves are: one of the
 			// two, by where the colony is now. Each is a picture with a tooltip.
 			b.Button(Ref<KButton>(entry, "CloudButton"),
-				() => Named(Ref<KButton>(entry, "CloudButton"), () => global::STRINGS.UI.FRONTEND.LOADSCREEN.CONVERT_COLONY_TO_LOCAL, tooltip: true),
+				() => ControlNodes.NameOf(Ref<KButton>(entry, "CloudButton"), () => global::STRINGS.UI.FRONTEND.LOADSCREEN.CONVERT_COLONY_TO_LOCAL),
 				id: ControlId.Structural("colony.cloud:" + name));
 			b.Button(Ref<KButton>(entry, "LocalButton"),
-				() => Named(Ref<KButton>(entry, "LocalButton"), () => global::STRINGS.UI.FRONTEND.LOADSCREEN.CONVERT_COLONY_TO_CLOUD, tooltip: true),
+				() => ControlNodes.NameOf(Ref<KButton>(entry, "LocalButton"), () => global::STRINGS.UI.FRONTEND.LOADSCREEN.CONVERT_COLONY_TO_CLOUD),
 				id: ControlId.Structural("colony.local:" + name));
 		}
 
@@ -211,9 +211,9 @@ namespace OniAccess.Screens.FrontEnd {
 			foreach (string name in new[] { "Title", "Date", "InfoWorld", "InfoCycles", "InfoDupes", "FileSize", "Filename", "AutoInfo" })
 				b.Line(Ref<LocText>(refs, name));
 			var load = Ref<KButton>(selected.GetComponent<HierarchyReferences>(), "LoadButton");
-			b.Button(load, () => Named(load, () => global::STRINGS.UI.FRONTEND.LOADSCREEN.TITLE));
+			b.Button(load, ButtonNames.TextOr(load, () => global::STRINGS.UI.FRONTEND.LOADSCREEN.TITLE));
 			var delete = Ref<KButton>(refs, "DeleteButton");
-			var deleteNode = b.Button(delete, () => Named(delete, () => STRINGS.ONIACCESS.SAVE_LOAD.DELETE));
+			var deleteNode = b.Button(delete, ButtonNames.TextOr(delete, () => STRINGS.ONIACCESS.SAVE_LOAD.DELETE));
 			deleteNode.OnActivate = () => {
 				var row = view.selectedSave.button;
 				Press.Click(delete);
@@ -275,18 +275,6 @@ namespace OniAccess.Screens.FrontEnd {
 				if (!Spoken.IsBlank(text)) parts.Add(text);
 			}
 			return parts.Count == 0 ? null : string.Join(", ", parts);
-		}
-
-		// The text inside a button, or for a button that is only a picture its
-		// tooltip where asked, or the given name.
-		private static string Named(KButton button, System.Func<string> fallback, bool tooltip = false) {
-			string text = Spoken.Texts(button);
-			if (!Spoken.IsBlank(text)) return text;
-			if (tooltip) {
-				text = Spoken.Tooltip(button);
-				if (!Spoken.IsBlank(text)) return text;
-			}
-			return fallback();
 		}
 	}
 }

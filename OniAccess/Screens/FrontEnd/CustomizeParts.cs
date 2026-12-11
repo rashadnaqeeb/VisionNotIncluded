@@ -22,18 +22,15 @@ namespace OniAccess.Screens.FrontEnd {
 	internal static class CustomizeParts {
 		internal static void Build(GraphBuilder b, ColonyDestinationSelectScreen view, int tab, object stopKey) {
 			b.BeginStop(stopKey);
-			switch (tab) {
-				case 3:
-					b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.MIXING_SETTINGS_HEADER);
-					int before = b.NodeCount;
-					Mixing(b, view.mixingPanel);
-					if (b.NodeCount == before)
-						b.Line("mixing.none", () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.MIXING_NO_OPTIONS);
-					break;
-				default:
-					b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.STORY_TRAITS_HEADER);
-					Stories(b, view);
-					break;
+			if (tab == DestinationScreen.MixingTab) {
+				b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.MIXING_SETTINGS_HEADER);
+				int before = b.NodeCount;
+				Mixing(b, view.mixingPanel);
+				if (b.NodeCount == before)
+					b.Line("mixing.none", () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.MIXING_NO_OPTIONS);
+			} else {
+				b.PushContext(STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.STORY_TRAITS_HEADER);
+				Stories(b, view);
 			}
 			b.PopContext();
 		}
@@ -44,12 +41,7 @@ namespace OniAccess.Screens.FrontEnd {
 		internal static void Settings(GraphBuilder b, ColonyDestinationSelectScreen view, object stopKey) {
 			b.BeginStop(stopKey);
 			b.PushContext(STRINGS.UI.FRONTEND.NEWGAMESETTINGS.HEADER);
-			SettingsRows(b, view.newGameSettingsPanel);
-			b.PopContext();
-		}
-
-		private static void SettingsRows(GraphBuilder b, NewGameSettingsPanel panel) {
-			foreach (var widget in panel.widgets) {
+			foreach (var widget in view.newGameSettingsPanel.widgets) {
 				if (!Press.Shown(widget)) continue;
 				switch (widget) {
 					case CustomGameSettingListWidget list:
@@ -63,6 +55,7 @@ namespace OniAccess.Screens.FrontEnd {
 						break;
 				}
 			}
+			b.PopContext();
 		}
 
 		// A row's name as the game shows it; before the row has been laid out, the setting's own name.
@@ -95,14 +88,10 @@ namespace OniAccess.Screens.FrontEnd {
 
 		// "Label, seed". Enter presses the row's randomize button and says the new seed.
 		private static void SeedRow(GraphBuilder b, CustomGameSettingSeed row) {
-			Func<string> label = () => {
+			b.AddItem(ControlNodes.Id(row), ControlNodes.Button(row.RandomizeButton, () => {
 				string name = Spoken.Text(row.Label);
 				return Spoken.IsBlank(name) ? (string)STRINGS.ONIACCESS.PANELS.SEED : name;
-			};
-			var node = ControlNodes.Button(row.RandomizeButton, label).WithValue(() => row.Input.text);
-			var refused = node.StateText;
-			node.StateText = () => refused() ?? row.Input.text;
-			b.AddItem(ControlNodes.Id(row), node);
+			}).WithValue(() => row.Input.text).Answer(() => row.Input.text));
 		}
 
 		// ---- Scramble DLCs ----
@@ -191,12 +180,11 @@ namespace OniAccess.Screens.FrontEnd {
 			var rows = view.storyContentPanel.storyRows;
 			foreach (var story in Db.Get().Stories.resources) {
 				if (!rows.TryGetValue(story.Id, out var row) || !row.activeSelf) continue;
-				var s = story;
 				var checkbox = row.GetComponent<HierarchyReferences>().GetReference<MultiToggle>("checkbox");
-				var node = GraphNodes.Switch(() => Strings.Get(s.StoryTrait.name), () => StoryState(s), () => Press.Click(checkbox))
-					.WithTooltip(() => StoryDescription(s));
+				var node = GraphNodes.Switch(() => Strings.Get(story.StoryTrait.name), () => StoryState(story), () => Press.Click(checkbox))
+					.WithTooltip(() => StoryDescription(story));
 				node.Target = checkbox;
-				b.AddItem(ControlId.Referenced(row, s.Id), node);
+				b.AddItem(ControlId.Referenced(row, story.Id), node);
 			}
 		}
 

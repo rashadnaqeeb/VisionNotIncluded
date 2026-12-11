@@ -54,17 +54,16 @@ namespace OniAccess.Screens.ModMenu {
 			// With no voice saved the operating system's own is in use.
 			string inUse = config.HasSavedVoice ? null : SpeechManager.CurrentVoiceLabel;
 			foreach (var voice in _voices) {
-				var v = voice;
-				b.AddItem(Id(v), GraphNodes.ChoiceOption(() => v.Label, () => IsSaved(config, v), () => Keep(v)));
-				if (IsSaved(config, v) || v.Label == inUse) b.SetStart(Id(v));
+				b.AddItem(Id(voice), GraphNodes.ChoiceOption(() => voice.Label, () => IsSaved(config, voice), () => Keep(voice)));
+				if (IsSaved(config, voice) || voice.Label == inUse) b.SetStart(Id(voice));
 			}
 		}
 
 		// The saved voice: by its lasting id where it has one, else by name and language.
 		private static bool IsSaved(SpeechConfig config, VoiceOffer voice) =>
-			!config.HasSavedVoice ? false
-			: config.VoicePick.Length > 0 ? config.VoicePick == voice.Pick
-				: config.VoiceName == voice.Name && config.VoiceLanguage == voice.Language;
+			config.HasSavedVoice && (config.VoicePick.Length > 0
+				? config.VoicePick == voice.Pick
+					: config.VoiceName == voice.Name && config.VoiceLanguage == voice.Language);
 
 		// The line focus lands on is spoken at the end of this frame, after this:
 		// switching here makes it speak in its own voice.

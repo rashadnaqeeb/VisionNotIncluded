@@ -18,7 +18,7 @@ namespace OniAccess.Screens.Management {
 	///
 	/// The keys:
 	///  - 0 to 5 set the focused cell. The game has no control that sets a priority to a
-	///    value; this is the end state's allowed direct call, <c>IPersonalPriorityManager.SetPersonalPriority</c>.
+	///    value; this is an allowed direct call, <c>IPersonalPriorityManager.SetPersonalPriority</c>.
 	///  - Shift+Up and Shift+Down press the cell (a left click raises, a right click lowers).
 	///    At 5 and at 0 the cell is not pressed, because the game's click goes round.
 	///  - Shift+0 to 5 press the column header's priority list, which sets the whole column.
@@ -38,44 +38,31 @@ namespace OniAccess.Screens.Management {
 		private const string ColumnAdjustKey = "priorities.column_adjust";
 		private const string RowAdjustKey = "priorities.row_adjust";
 
-		// The argument of the key being run: the digit or the step. Set by the key's handler
-		// just before it runs the focused cell's entry.
-		private static int _arg;
-		// What the entry has to say, read by its state line right after it ran.
-		private static string _answer;
-
 		public PrioritiesScreen(JobsTableScreen view) : base(view) { }
 
 		public static void RegisterInput() {
 			for (int digit = 0; digit <= 5; digit++) {
 				int n = digit;
-				InputManager.Register("priorities.set_" + n, () => STRINGS.ONIACCESS.PRIORITY_SCREEN.SET_PRIORITY, Keys, () => Run(SetKey, n))
+				InputManager.Register("priorities.set_" + n, () => STRINGS.ONIACCESS.PRIORITY_SCREEN.SET_PRIORITY, Keys, () => ArgumentKeys.Run(SetKey, n))
 					.AddBinding(KeyCode.Alpha0 + n).AddBinding(KeyCode.Keypad0 + n);
-				InputManager.Register("priorities.column_set_" + n, () => STRINGS.ONIACCESS.PRIORITY_SCREEN.SET_COLUMN, Keys, () => Run(ColumnSetKey, n))
+				InputManager.Register("priorities.column_set_" + n, () => STRINGS.ONIACCESS.PRIORITY_SCREEN.SET_COLUMN, Keys, () => ArgumentKeys.Run(ColumnSetKey, n))
 					.AddBinding(KeyCode.Alpha0 + n, shift: true).AddBinding(KeyCode.Keypad0 + n, shift: true);
 			}
-			InputManager.Register("priorities.cell_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_CELL, Keys, () => Run(AdjustKey, 1))
+			InputManager.Register("priorities.cell_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_CELL, Keys, () => ArgumentKeys.Run(AdjustKey, 1))
 				.AddBinding(KeyCode.UpArrow, shift: true).Repeating();
-			InputManager.Register("priorities.cell_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_CELL, Keys, () => Run(AdjustKey, -1))
+			InputManager.Register("priorities.cell_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_CELL, Keys, () => ArgumentKeys.Run(AdjustKey, -1))
 				.AddBinding(KeyCode.DownArrow, shift: true).Repeating();
-			InputManager.Register("priorities.column_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_COLUMN, Keys, () => Run(ColumnAdjustKey, 1))
+			InputManager.Register("priorities.column_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_COLUMN, Keys, () => ArgumentKeys.Run(ColumnAdjustKey, 1))
 				.AddBinding(KeyCode.UpArrow, ctrl: true);
-			InputManager.Register("priorities.column_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_COLUMN, Keys, () => Run(ColumnAdjustKey, -1))
+			InputManager.Register("priorities.column_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_COLUMN, Keys, () => ArgumentKeys.Run(ColumnAdjustKey, -1))
 				.AddBinding(KeyCode.DownArrow, ctrl: true);
-			InputManager.Register("priorities.row_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_ROW, Keys, () => Run(RowAdjustKey, 1))
+			InputManager.Register("priorities.row_up", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_ROW, Keys, () => ArgumentKeys.Run(RowAdjustKey, 1))
 				.AddBinding(KeyCode.RightArrow, ctrl: true);
-			InputManager.Register("priorities.row_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_ROW, Keys, () => Run(RowAdjustKey, -1))
+			InputManager.Register("priorities.row_down", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.ADJUST_ROW, Keys, () => ArgumentKeys.Run(RowAdjustKey, -1))
 				.AddBinding(KeyCode.LeftArrow, ctrl: true);
-			// Ctrl+R stays Control on the Mac (KeyboardBinding.ForPlatform), as today.
+			// Ctrl+R stays Control on the Mac (KeyboardBinding.ForPlatform).
 			InputManager.Register("priorities.reset", () => STRINGS.ONIACCESS.PRIORITY_SCREEN.RESET, Keys, Reset)
 				.AddBinding(KeyCode.R, ctrl: true);
-		}
-
-		private static void Run(string key, int arg) {
-			_arg = arg;
-			_answer = null;
-			// The toolbar and the names have nothing for most of these keys.
-			if (!Navigation.RunKey(key)) Press.Refused();
 		}
 
 		private static void Reset() {
@@ -116,35 +103,25 @@ namespace OniAccess.Screens.Management {
 			sheet.Row(ResetNode(), view.resetSettingsButton, new[] { ProximityNode() });
 
 			sheet.Region(null, names);
-			var header = view.header_row.GetComponent<TableRow>();
 			var headerCells = new NodeVtable[groups.Count];
-			for (int i = 0; i < groups.Count; i++) headerCells[i] = HeaderCell(view, header, groups[i], columns[i]);
+			for (int i = 0; i < groups.Count; i++) headerCells[i] = HeaderCell(view, groups[i], columns[i]);
 			sheet.HeaderRow(DupeTables.NameHeader(view), headerCells);
 
-			var worlds = DupeTables.Rows(View);
-			var landing = DupeTables.Landing(worlds, Filter);
-			bool labels = WorldHeadings;
-			foreach (var world in worlds) {
-				if (!Shows(world.World)) continue;
-				sheet.Region(labels ? DupeTables.WorldName(world.World) : null, names);
-				foreach (var row in world.Rows) {
-					var primary = NameCell(row);
-					var cells = new NodeVtable[groups.Count];
-					for (int i = 0; i < groups.Count; i++) cells[i] = DupeCell(view, row, groups[i], columns[i]);
-					// The first errand type, as today.
-					if (ReferenceEquals(row.Identity, landing)) cells[0].LandHere = () => true;
-					sheet.Row(primary, row.Identity, cells);
-				}
+			NodeVtable[] Cells(TableRow row, IAssignableIdentity identity) {
+				var cells = new NodeVtable[groups.Count];
+				for (int i = 0; i < groups.Count; i++) cells[i] = Cell(view, row, identity, groups[i], columns[i]);
+				return cells;
 			}
+			DupeRows(sheet, names,
+				row => NameCell(row).OnKeys(RowAdjustKey, step => AdjustRow(view, row.Row, step)),
+				row => Cells(row.Row, row.Identity));
 
 			if (view.default_row != null) {
 				var defaults = view.default_row.GetComponent<TableRow>();
 				sheet.Region(null, names);
-				var cells = new NodeVtable[groups.Count];
-				for (int i = 0; i < groups.Count; i++) cells[i] = DefaultCell(view, defaults, groups[i], columns[i]);
 				var primary = GraphNodes.Text(() => STRINGS.UI.JOBSCREEN_DEFAULT)
-					.On(RowAdjustKey, () => _answer = AdjustRow(view, defaults, _arg), () => _answer);
-				sheet.Row(primary, defaults, cells);
+					.OnKeys(RowAdjustKey, step => AdjustRow(view, defaults, step));
+				sheet.Row(primary, defaults, Cells(defaults, null));
 			}
 			sheet.Finish();
 		}
@@ -179,17 +156,12 @@ namespace OniAccess.Screens.Management {
 
 		// ---- the header ----
 
-		private NodeVtable HeaderCell(JobsTableScreen view, TableRow header, ChoreGroup group, PrioritizationGroupTableColumn column) {
-			var node = GraphSheet.SortHeader(() => group.Name,
-				// The game's comparison puts the highest priority first.
-				() => DupeTables.SortOf(view, column, firstIsDescending: true),
-				() => Press.Click(column.column_sort_toggle))
+		private NodeVtable HeaderCell(JobsTableScreen view, ChoreGroup group, PrioritizationGroupTableColumn column) =>
+			// The game's comparison puts the highest priority first.
+			DupeTables.SortHeader(view, column, () => group.Name, firstIsDescending: true)
 				.WithTooltip(() => group.description + ". " + string.Format(STRINGS.ONIACCESS.PRIORITY_SCREEN.AFFECTED_ERRANDS, Errands(group)))
-				.On(ColumnSetKey, () => _answer = SetColumn(view, header, group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer);
-			node.Target = column.column_sort_toggle;
-			return node;
-		}
+				.OnKeys(ColumnSetKey, value => SetColumn(view, group, column, value))
+				.OnKeys(ColumnAdjustKey, step => AdjustColumn(group, step));
 
 		// Each errand once, as the game's header tooltip lists them; ". " between them so line
 		// review steps one errand per line.
@@ -197,44 +169,20 @@ namespace OniAccess.Screens.Management {
 			var seen = new List<string>();
 			foreach (var type in group.choreTypes)
 				if (!seen.Contains(type.Name)) seen.Add(type.Name);
-			return string.Join(". ", seen.ToArray());
+			return string.Join(". ", seen);
 		}
 
 		// ---- the cells ----
 
-		private NodeVtable NameCell(DupeTables.DupeRow row) {
-			var names = (TableColumn)View.columns["Names"];
-			var node = GraphNodes.Text(() => row.Identity.GetProperName())
-				.On(RowAdjustKey, () => _answer = AdjustRow(View, row.Row, _arg), () => _answer);
-			node.Target = row.Row.GetWidget(names);
-			return node;
-		}
-
-		private NodeVtable DupeCell(JobsTableScreen view, DupeTables.DupeRow row, ChoreGroup group, PrioritizationGroupTableColumn column) {
-			var node = new NodeVtable {
-				ControlType = ControlTypes.Text,
-				Announcements = new[] { GraphNodes.ValuePart(() => CellText(view, row.Row, row.Identity, group)) },
-			}
-				.On(SetKey, () => _answer = SetCell(view, row.Row, row.Identity, group, column, _arg), () => _answer)
-				.On(AdjustKey, () => _answer = AdjustCell(view, row.Row, row.Identity, group, column, _arg), () => _answer)
-				.On(ColumnSetKey, () => _answer = SetColumn(view, view.header_row.GetComponent<TableRow>(), group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer)
-				.On(RowAdjustKey, () => _answer = AdjustRow(view, row.Row, _arg), () => _answer);
-			node.Target = row.Row.GetWidget(column);
-			return node;
-		}
-
-		private NodeVtable DefaultCell(JobsTableScreen view, TableRow defaults, ChoreGroup group, PrioritizationGroupTableColumn column) {
-			var node = new NodeVtable {
-				ControlType = ControlTypes.Text,
-				Announcements = new[] { GraphNodes.ValuePart(() => CellText(view, defaults, null, group)) },
-			}
-				.On(SetKey, () => _answer = SetCell(view, defaults, null, group, column, _arg), () => _answer)
-				.On(AdjustKey, () => _answer = AdjustCell(view, defaults, null, group, column, _arg), () => _answer)
-				.On(ColumnSetKey, () => _answer = SetColumn(view, view.header_row.GetComponent<TableRow>(), group, column, _arg), () => _answer)
-				.On(ColumnAdjustKey, () => _answer = AdjustColumn(group, _arg), () => _answer)
-				.On(RowAdjustKey, () => _answer = AdjustRow(view, defaults, _arg), () => _answer);
-			node.Target = defaults.GetWidget(column);
+		// A cell of a duplicant's row, or of the new duplicants' row (identity null).
+		private NodeVtable Cell(JobsTableScreen view, TableRow row, IAssignableIdentity identity, ChoreGroup group, PrioritizationGroupTableColumn column) {
+			var node = DupeTables.Cell(() => CellText(view, row, identity, group), live: true)
+				.OnKeys(SetKey, value => SetCell(view, row, identity, group, column, value))
+				.OnKeys(AdjustKey, step => AdjustCell(view, row, identity, group, column, step))
+				.OnKeys(ColumnSetKey, value => SetColumn(view, group, column, value))
+				.OnKeys(ColumnAdjustKey, step => AdjustColumn(group, step))
+				.OnKeys(RowAdjustKey, step => AdjustRow(view, row, step));
+			node.Target = row.GetWidget(column);
 			return node;
 		}
 
@@ -303,8 +251,8 @@ namespace OniAccess.Screens.Management {
 
 		// The header's priority list: its button opens the list, and an entry sets every row.
 		// The entries are made from Very High down to Disallowed.
-		private static string SetColumn(JobsTableScreen view, TableRow header, ChoreGroup group, TableColumn column, int value) {
-			var refs = header.GetWidget(column).GetComponent<HierarchyReferences>();
+		private static string SetColumn(JobsTableScreen view, ChoreGroup group, TableColumn column, int value) {
+			var refs = view.header_row.GetComponent<TableRow>().GetWidget(column).GetComponent<HierarchyReferences>();
 			var list = ((HierarchyReferences)refs.GetReference("PrioritizationWidget")).GetReference("ItemPanel").gameObject;
 			// The list closes itself when it loses the selection, which a plain press clears.
 			if (!list.activeInHierarchy) Press.ClickKeepingSelection(refs.GetReference<KButton>("PrioritizeButton"));
@@ -321,7 +269,7 @@ namespace OniAccess.Screens.Management {
 			// Allowed direct call: the game has no control that steps a whole column (a mod
 			// invention the owner kept). Stands in for SetPersonalPriority on each row the world
 			// filter shows and on the new duplicants' row, skipping stored duplicants and jobs a
-			// trait rules out, as today.
+			// trait rules out.
 			var rows = new List<TableRow>();
 			foreach (var world in DupeTables.Rows(view))
 				if (Shows(world.World))

@@ -16,23 +16,6 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			public const string Unknown = "Unknown";
 		}
 
-		private static readonly string[] _categoryOrder = {
-			Categories.All,
-			Categories.Asteroids,
-			Categories.Rockets,
-			Categories.POIs,
-			Categories.Meteors,
-			Categories.Unknown,
-		};
-
-		/// <summary>A category's place in the order; an unknown key comes last.</summary>
-		public static int CategorySortIndex(string name) {
-			for (int i = 0; i < _categoryOrder.Length; i++) {
-				if (_categoryOrder[i] == name) return i;
-			}
-			return _categoryOrder.Length;
-		}
-
 		/// <summary>The categories as the scanner's core takes them.</summary>
 		public static ScanTaxonomy Create() {
 			var t = new ScanTaxonomy(() => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.ALL);

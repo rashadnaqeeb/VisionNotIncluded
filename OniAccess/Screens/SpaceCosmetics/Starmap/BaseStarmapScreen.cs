@@ -90,20 +90,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			var rockets = SpacecraftManager.instance.GetSpacecraft();
 			if (rockets.Count == 0) b.Line("rockets.none", () => STRINGS.ONIACCESS.STARMAP.NO_ROCKETS);
 			foreach (var rocket in rockets) {
-				var r = rocket;
-				var header = GraphNodes.Group(() => StarmapHelper.RocketLabel(r));
+				var header = GraphNodes.Group(() => StarmapHelper.RocketLabel(rocket));
 				header.Announcements = new List<NodeAnnouncement>(header.Announcements) {
-					GraphNodes.SelectedPart(() => ActiveRocket(View) == r),
+					GraphNodes.SelectedPart(() => ActiveRocket(View) == rocket),
 				};
-				header.SearchText = () => r.GetRocketName();
-				header.Target = RowToggle(view, r);
-				header.OnExpand = () => Open(r);
-				header.OnCollapse = () => _open.Remove(r.id);
-				string key = "rocket:" + r.id;
-				b.BeginGroup(ControlId.Referenced(r.launchConditions, key), header, expanded: _open.Contains(r.id));
+				header.SearchText = () => rocket.GetRocketName();
+				header.Target = RowToggle(view, rocket);
+				header.OnExpand = () => Open(rocket);
+				header.OnCollapse = () => _open.Remove(rocket.id);
+				string key = "rocket:" + rocket.id;
+				b.BeginGroup(ControlId.Referenced(rocket.launchConditions, key), header, expanded: _open.Contains(rocket.id));
 				// A closed rocket's sections are not built: type-ahead finds rockets by name.
-				if (_open.Contains(r.id))
-					foreach (var section in StarmapHelper.RocketSections(r)) Section(b, r.launchConditions, key, section);
+				if (_open.Contains(rocket.id))
+					foreach (var section in StarmapSections.Of(rocket)) Section(b, rocket.launchConditions, key, section);
 				b.EndGroup();
 			}
 			b.PopContext();
@@ -139,13 +138,12 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				b.BeginGroup(ControlId.Structural("tier:" + t), GraphNodes.Group(() => StarmapHelper.TierLabel(t)));
 				foreach (var dest in destinations) {
 					if (dest.OneBasedDistance != t) continue;
-					var d = dest;
-					var planet = PlanetButton(view, d);
+					var planet = PlanetButton(view, dest);
 					// The game gives a planet beyond the explored distances no click.
-					var node = GraphNodes.Button(() => StarmapHelper.DestinationLabel(d), () => Choose(d),
+					var node = GraphNodes.Button(() => StarmapHelper.DestinationLabel(dest), () => Choose(dest),
 						() => planet.onClick != null, () => STRINGS.ONIACCESS.STARMAP.TOO_FAR);
 					node.Target = planet;
-					b.AddItem(ControlId.Referenced(d, "destination:" + d.id), node);
+					b.AddItem(ControlId.Referenced(dest, "destination:" + dest.id), node);
 				}
 				b.EndGroup();
 			}
@@ -193,7 +191,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				// The game names the button by what a press does now: analyse, pause analysis, or
 				// analysis complete (no click then). Enter on any line of the details presses it too.
 				var analyze = view.analyzeButton;
-				foreach (var section in StarmapHelper.DestinationSections(dest, active))
+				foreach (var section in StarmapSections.Of(dest, active))
 					Section(b, dest, key, section, () => AnalyzeFromLine(analyze, dest));
 				b.Button(analyze, () => analyze.onClick != null);
 			}
@@ -202,7 +200,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 		// ---- shared ----
 
-		private static void Section(GraphBuilder b, object owner, string key, StarmapHelper.Section section, System.Action activate = null) {
+		private static void Section(GraphBuilder b, object owner, string key, StarmapSection section, System.Action activate = null) {
 			string sectionKey = key + ":" + section.Key;
 			b.BeginGroup(ControlId.Referenced(owner, sectionKey), GraphNodes.Group(section.Name));
 			foreach (var line in section.Lines) {

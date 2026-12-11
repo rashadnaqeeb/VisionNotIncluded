@@ -28,8 +28,8 @@ namespace OniAccess.Screens.FrontEnd {
 				Mod(b, mods[shown.mod_index], entry);
 			}
 			b.Button(view.toggleAllButton);
-			b.Button(view.workshopButton, () => Named(view.workshopButton, () => global::STRINGS.UI.FRONTEND.SCENARIOS_MENU.BUTTON_WORKSHOP));
-			b.Button(view.closeButton, () => Named(view.closeButton, () => global::STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
+			b.Button(view.workshopButton, ButtonNames.TextOr(view.workshopButton, () => global::STRINGS.UI.FRONTEND.SCENARIOS_MENU.BUTTON_WORKSHOP));
+			b.Button(view.closeButton, ButtonNames.TextOr(view.closeButton, () => global::STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
 		}
 
 		private static void Mod(GraphBuilder b, KMod.Mod mod, HierarchyReferences entry) {
@@ -51,13 +51,7 @@ namespace OniAccess.Screens.FrontEnd {
 			b.AddItem(ControlId.Structural("mod:" + key), node);
 
 			var manage = entry.GetReference<KButton>("ManageButton");
-			b.Button(manage, () => Named(manage, () => STRINGS.ONIACCESS.BUTTONS.MANAGE), id: ControlId.Structural("manage:" + key));
-		}
-
-		// The text inside a button, or the given name for one that shows none.
-		private static string Named(KButton button, System.Func<string> fallback) {
-			string text = Spoken.Texts(button);
-			return Spoken.IsBlank(text) ? fallback() : text;
+			b.Button(manage, ButtonNames.TextOr(manage, () => STRINGS.ONIACCESS.BUTTONS.MANAGE), id: ControlId.Structural("manage:" + key));
 		}
 	}
 }

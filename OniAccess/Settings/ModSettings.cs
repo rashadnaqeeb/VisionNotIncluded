@@ -30,9 +30,8 @@ namespace OniAccess.Settings {
 	/// Only settings that differ from their default are written (<see cref="Setting.IsDefault"/>), so
 	/// a default changed in a later version reaches every player who never changed that setting. A
 	/// file that still lists defaults loads normally and is trimmed by the next save. Saved keys with
-	/// no setting (another build's, or an area not registered yet) are kept across saves, and held
-	/// for <see cref="ReapplyUnknown"/> (subtrees built after load). A value that fails to load is
-	/// logged and skipped; the rest still load.
+	/// no setting (another build's) are kept across saves. A value that fails to load is logged and
+	/// skipped; the rest still load.
 	///
 	/// A file that is not valid JSON is copied to <c>settings.bad.json</c>, everything starts from
 	/// defaults, and Initialize leaves the original in place (the first real change overwrites it).
@@ -48,19 +47,27 @@ namespace OniAccess.Settings {
 		public const string BadFileName = "settings.bad.json";
 		public const string OldFileName = "settings.old.json";
 
-		public static RootCategorySetting Root { get; } = new RootCategorySetting();
+		/// <summary>The tree's root, whose key is in no path.</summary>
+		public static CategorySetting Root => _state.Root;
 
 		// A serializer of this layer's own: JsonConvert's default settings are process-wide, and
 		// another mod may have changed them.
 		internal static readonly JsonSerializer Serializer = JsonSerializer.Create();
 
-		private static bool _dirty;
-		private static string _path;
-		// True when a file that had to be set aside could not be copied: nothing is written then, so
-		// the only copy of the player's file is not lost.
-		private static bool _keepOriginal;
-		private static readonly Dictionary<string, Setting> _byPath = new Dictionary<string, Setting>();
-		private static readonly Dictionary<string, JToken> _unknownKeys = new Dictionary<string, JToken>();
+		// Everything that lasts from one Initialize to the next Reset.
+		private sealed class State {
+			public readonly CategorySetting Root = new CategorySetting("", "", includeInPath: false);
+			public readonly Dictionary<string, Setting> ByPath = new Dictionary<string, Setting>();
+			public readonly Dictionary<string, JToken> UnknownKeys = new Dictionary<string, JToken>();
+			public string FilePath;
+			public bool Dirty;
+			public int BatchDepth;
+			// True when a file that had to be set aside could not be copied: nothing is written
+			// then, so the only copy of the player's file is not lost.
+			public bool KeepOriginal;
+		}
+
+		private static State _state = new State();
 
 		/// <summary>The settings file format. A saved file with any other version is discarded.</summary>
 		public const int SchemaVersion = 1;
@@ -77,7 +84,7 @@ namespace OniAccess.Settings {
 		public static LoadOutcome Initialize(string settingsDir, LegacyImport.Result imported) {
 			try { Directory.CreateDirectory(settingsDir); }
 			catch (Exception e) { Log.Error("Settings: could not create the folder " + settingsDir + ": " + e.Message); }
-			_path = Path.Combine(settingsDir, FileName);
+			_state.FilePath = Path.Combine(settingsDir, FileName);
 			Reindex();
 			var outcome = Load();
 			if (outcome == LoadOutcome.NoFile && imported != null && imported.CustomScannerCategories.Count > 0)
@@ -85,7 +92,7 @@ namespace OniAccess.Settings {
 			// Normalize the file (changed values and preserved unknown keys), unless it could not be
 			// read: then the original stays as it is, beside its settings.bad.json copy.
 			if (outcome != LoadOutcome.Unreadable) Save();
-			Log.Info("Settings: " + outcome + " at " + _path);
+			Log.Info("Settings: " + outcome + " at " + _state.FilePath);
 			return outcome;
 		}
 
@@ -106,20 +113,14 @@ namespace OniAccess.Settings {
 		/// module Dispose, so the next Load builds the tree fresh instead of adding to it.</summary>
 		public static void Reset() {
 			SaveIfDirty();
-			foreach (var child in new List<Setting>(Root.Children)) Root.Remove(child);
-			_byPath.Clear();
-			_unknownKeys.Clear();
-			_path = null;
-			_keepOriginal = false;
-			_dirty = false;
-			_batchDepth = 0;
+			_state = new State();
 		}
 
-		public static void MarkDirty() { _dirty = true; SaveIfDirty(); }
-		public static void SaveIfDirty() { if (_dirty) Save(); }
+		public static void MarkDirty() { _state.Dirty = true; SaveIfDirty(); }
+		private static void SaveIfDirty() { if (_state.Dirty) Save(); }
 
 		public static T GetSetting<T>(string path) where T : Setting
-			=> (_byPath.TryGetValue(path, out var s) ? s : null) as T;
+			=> (_state.ByPath.TryGetValue(path, out var s) ? s : null) as T;
 
 		/// <summary>Resolve a CATEGORY by dotted path, walking segment-wise from Root: the flat index
 		/// holds leaves only, and category paths never contain dotted keys (unlike action-key leaves).</summary>
@@ -132,32 +133,30 @@ namespace OniAccess.Settings {
 			return cat;
 		}
 
-		/// <summary>Rebuild the flat index of settings by FullPath. Call after the tree is built or changes.</summary>
+		/// <summary>Rebuild the flat index of settings by FullPath from the tree as it is now.</summary>
 		public static void Reindex() {
-			_byPath.Clear();
-			Walk(Root);
+			_state.ByPath.Clear();
+			Index(Root);
 		}
 
-		private static void Walk(CategorySetting cat) {
+		private static void Index(CategorySetting cat) {
 			foreach (var c in cat.Children) {
-				if (c is CategorySetting cc) Walk(cc);
-				else _byPath[c.FullPath] = c; // flat: dotted keys (e.g. action keys) are stored verbatim
+				if (c is CategorySetting cc) Index(cc);
+				else _state.ByPath[c.FullPath] = c; // flat: dotted keys (e.g. action keys) are stored verbatim
 			}
 		}
 
-		/// <summary>Apply the saved file over the defaults. On <see cref="LoadOutcome.Unreadable"/>
-		/// nothing is applied, and the caller should not overwrite the file with a normalizing
-		/// save.</summary>
-		public static LoadOutcome Load() {
-			_unknownKeys.Clear();
-			if (_path == null || !File.Exists(_path)) return LoadOutcome.NoFile;
+		// Apply the saved file over the defaults. On LoadOutcome.Unreadable nothing is applied,
+		// and the caller should not overwrite the file with a normalizing save.
+		private static LoadOutcome Load() {
+			if (_state.FilePath == null || !File.Exists(_state.FilePath)) return LoadOutcome.NoFile;
 			JObject doc;
 			try {
-				doc = Parse(File.ReadAllText(_path));
+				doc = Parse(File.ReadAllText(_state.FilePath));
 			} catch (Exception e) {
 				// A warning: the session goes on with defaults, the file is kept, and the caller is
 				// told so the player hears it.
-				Log.Warn("Settings: could not read " + _path + " (using defaults; a copy is kept as " + BadFileName + "): " + e.Message);
+				Log.Warn("Settings: could not read " + _state.FilePath + " (using defaults; a copy is kept as " + BadFileName + "): " + e.Message);
 				SetAside(BadFileName);
 				return LoadOutcome.Unreadable;
 			}
@@ -191,8 +190,8 @@ namespace OniAccess.Settings {
 
 		// One saved value: onto its setting when there is one, else kept for a later save.
 		private static void Apply(string path, JToken value) {
-			if (_byPath.TryGetValue(path, out var s)) LoadOne(path, s, value);
-			else _unknownKeys[path] = value;
+			if (_state.ByPath.TryGetValue(path, out var s)) LoadOne(path, s, value);
+			else _state.UnknownKeys[path] = value;
 		}
 
 		// One saved value onto its setting. A value that throws is skipped (the setting keeps its
@@ -205,52 +204,38 @@ namespace OniAccess.Settings {
 		// Copy the settings file beside itself under another name. When that fails nothing is saved
 		// for the rest of the session, so the file is still there to be recovered.
 		private static void SetAside(string name) {
-			try { File.Copy(_path, Path.Combine(Path.GetDirectoryName(_path), name), overwrite: true); }
+			try { File.Copy(_state.FilePath, Path.Combine(Path.GetDirectoryName(_state.FilePath), name), overwrite: true); }
 			catch (Exception e) {
-				_keepOriginal = true;
+				_state.KeepOriginal = true;
 				Log.Error("Settings: could not copy the file to " + name + " (nothing will be saved this session): " + e.Message);
 			}
 		}
 
-		/// <summary>Apply previously-unknown saved keys to settings that now exist (subtrees created
-		/// after the initial Load). Call after creating the new settings + Reindex.</summary>
-		public static void ReapplyUnknown() {
-			if (_unknownKeys.Count == 0) return;
-			var applied = new List<string>();
-			foreach (var kv in _unknownKeys)
-				if (_byPath.TryGetValue(kv.Key, out var s)) { LoadOne(kv.Key, s, kv.Value); applied.Add(kv.Key); }
-			foreach (var k in applied) _unknownKeys.Remove(k);
-		}
-
-		private static int _batchDepth;
-
-		/// <summary>Suppress the per-change file writes while mutating MANY settings (the Reset
-		/// buttons touch hundreds, and a save each is a visible stall); one save when the batch ends.
+		/// <summary>Suppress the per-change file writes while mutating MANY settings (resetting
+		/// the keys touches hundreds, and a save each is a visible stall); one save when the batch ends.
 		/// Direct Save() calls inside the batch defer too.</summary>
 		public static void Batch(System.Action action) {
-			_batchDepth++;
+			_state.BatchDepth++;
 			try { action(); }
-			finally { _batchDepth--; if (_batchDepth == 0) SaveIfDirty(); }
+			finally { _state.BatchDepth--; if (_state.BatchDepth == 0) SaveIfDirty(); }
 		}
 
 		public static void Save() {
-			if (_batchDepth > 0) { _dirty = true; return; } // deferred to the batch end
-			_dirty = false;
-			if (_path == null || _keepOriginal) return;
+			if (_state.BatchDepth > 0) { _state.Dirty = true; return; } // deferred to the batch end
+			_state.Dirty = false;
+			if (_state.FilePath == null || _state.KeepOriginal) return;
 			try {
 				var doc = new JObject { [VersionKey] = SchemaVersion };
-				foreach (var kv in _byPath) {
+				foreach (var kv in _state.ByPath) {
 					if (kv.Value.IsDefault) continue; // defaults are not persisted
 					var boxed = kv.Value.BoxedValue;
-					doc[kv.Key] = boxed == null ? JValue.CreateNull() // null = an inheriting override
-						: boxed is JToken token ? token.DeepClone()
-						: JToken.FromObject(boxed, Serializer);
+					doc[kv.Key] = boxed is JToken token ? token.DeepClone() : JToken.FromObject(boxed, Serializer);
 				}
-				foreach (var kv in _unknownKeys)
+				foreach (var kv in _state.UnknownKeys)
 					if (doc.Property(kv.Key) == null) doc[kv.Key] = kv.Value.DeepClone();
-				WriteAtomic(_path, doc.ToString(Formatting.Indented));
+				WriteAtomic(_state.FilePath, doc.ToString(Formatting.Indented));
 			} catch (Exception e) {
-				Log.Error("Settings: could not save " + _path + ": " + e.Message);
+				Log.Error("Settings: could not save " + _state.FilePath + ": " + e.Message);
 			}
 		}
 

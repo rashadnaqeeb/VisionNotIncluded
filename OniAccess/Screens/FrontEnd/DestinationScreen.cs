@@ -38,7 +38,7 @@ namespace OniAccess.Screens.FrontEnd {
 		// The game's tab indices, in the order Tab walks them.
 		private const int DestinationTab = 1;
 		private const int StoryTab = 2;
-		private const int MixingTab = 3;
+		internal const int MixingTab = 3;
 		private static readonly int[] TabOrder = { DestinationTab, StoryTab, MixingTab };
 		private const string SettingsStop = "settings";
 
@@ -109,9 +109,7 @@ namespace OniAccess.Screens.FrontEnd {
 			b.AddItem(ClusterId, cluster);
 
 			// The game rerolls the seed at once; the answer is the new traits.
-			var shuffle = b.Button(view.shuffleButton);
-			var refused = shuffle.StateText;
-			shuffle.StateText = () => refused?.Invoke() ?? ClusterReadout.WorldTraits(Belt(view));
+			b.Button(view.shuffleButton).Answer(() => ClusterReadout.WorldTraits(Belt(view)));
 
 			b.TextField(view.coordinate, () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.COORDINATE);
 
@@ -123,12 +121,7 @@ namespace OniAccess.Screens.FrontEnd {
 			};
 
 			b.Button(view.launchButton);
-			b.Button(view.backButton, label: () => BackLabel(view));
-		}
-
-		private static string BackLabel(ColonyDestinationSelectScreen view) {
-			string text = Spoken.Texts(view.backButton);
-			return Spoken.IsBlank(text) ? (string)STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.CANCEL : text;
+			b.Button(view.backButton, ButtonNames.TextOr(view.backButton, () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.CANCEL));
 		}
 
 		// ---- the tabs and the settings panel ----

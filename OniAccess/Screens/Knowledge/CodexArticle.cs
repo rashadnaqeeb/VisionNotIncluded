@@ -52,118 +52,22 @@ namespace OniAccess.Screens.Knowledge {
 		public static List<CodexLine> Lines(CodexEntry entry) {
 			var lines = new List<CodexLine>();
 			if (entry?.contentContainers == null) return lines;
-			string entryId = entry.id;
-			string prefix = "codex:" + entryId + "/c";
-
-			// In a building's article the conversions are one grouped line per converter.
-			var converterSummary = CodexWidgetText.GetConverterSummary(entryId);
+			var conversions = CodexConversions.Of(entry.id);
 
 			string lastLockedId = null;
-			for (int ci = 0; ci < entry.contentContainers.Count; ci++) {
-				var cc = entry.contentContainers[ci];
+			for (int i = 0; i < entry.contentContainers.Count; i++) {
+				var cc = entry.contentContainers[i];
 				if (!CodexHelper.IsContainerVisible(cc)) continue;
-				string key = prefix + ci;
+				var container = new Container(lines, entry, i, conversions);
 
 				if (CodexHelper.IsContainerLocked(cc)) {
 					// One line per run of containers behind the same lock, as the game shows one indicator.
-					if (cc.lockID != lastLockedId) {
-						lastLockedId = cc.lockID;
-						lines.Add(new CodexLine {
-							Id = ControlId.Referenced(cc, key + "/locked"),
-							Text = STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT,
-							ContainerIndex = ci,
-							Shown = cc.go,
-						});
-					}
+					if (cc.lockID != lastLockedId) container.AddLocked();
+					lastLockedId = cc.lockID;
 					continue;
 				}
 				lastLockedId = null;
-
-				if (cc.content == null) continue;
-				if (TryAddSubEntriesLine(lines, cc, ci, key, entry)) continue;
-
-				for (int w = 0; w < cc.content.Count; w++) {
-					var widget = cc.content[w];
-					if (!CodexHelper.IsWidgetVisible(widget)) continue;
-					string wkey = key + "/w" + w;
-
-					if (converterSummary != null) {
-						// The game's rows the grouped conversions repeat. The per-cycle
-						// conversion panels stay: they give cycle totals the summary does not.
-						string raw = widget is CodexText rawCt ? rawCt.text
-							: widget is CodexTextWithTooltip rawCtwt ? rawCtwt.text : null;
-						if (raw != null && CodexWidgetText.IsSuppressedRow(raw, converterSummary)) continue;
-					}
-
-					if (widget is CodexElementCategoryList ecl) {
-						AddElementCategoryLines(lines, ecl, ci, wkey, cc);
-						continue;
-					}
-
-					if (widget is CodexPreTitleLinks preTitleLinks) {
-						AddPreTitleLinkLines(lines, preTitleLinks, ci, wkey, cc);
-						continue;
-					}
-
-					// A label with an icon and the body text after it are one line (a critter's drops).
-					if (widget is CodexIndentedLabelWithIcon cili) {
-						string label = CodexWidgetText.Text(cili, entryId);
-						var body = NextBodyText(cc.content, ref w);
-						string text = body == null ? label : string.IsNullOrEmpty(label) ? body.text : label + ", " + body.text;
-						if (Spoken.IsBlank(text)) continue;
-						lines.Add(new CodexLine {
-							Id = ControlId.Referenced(cili, wkey),
-							Text = text,
-							ContainerIndex = ci,
-							Shown = cc.go,
-							Links = body != null && HasLinkMarkup(body.text) ? () => TextLinksOf(body.text) : (Func<List<TextLink>>)null,
-						});
-						continue;
-					}
-
-					var parts = CodexWidgetText.Lines(widget, entryId);
-					if (parts != null) {
-						bool heading = CodexWidgetText.IsHeading(widget);
-						string tooltip = CodexWidgetText.Tooltip(widget);
-						var video = widget as CodexVideo;
-						for (int p = 0; p < parts.Count; p++) {
-							string part = parts[p];
-							var line = new CodexLine {
-								Id = ControlId.Referenced(widget, parts.Count == 1 ? wkey : wkey + "/l" + p),
-								Text = part,
-								Heading = heading && parts.Count == 1,
-								ContainerIndex = ci,
-								Shown = cc.go,
-								Video = video,
-								// The tooltip goes with the last line of the text it belongs to.
-								Tooltip = p == parts.Count - 1 ? tooltip : null,
-							};
-							var panel = widget;
-							bool textLinks = (widget is CodexText || widget is CodexTextWithTooltip) && HasLinkMarkup(part);
-							bool panelLinks = parts.Count == 1 && CodexWidgetText.HasPanelLinks(widget);
-							if (textLinks || panelLinks)
-								line.Links = () => {
-									var links = textLinks ? TextLinksOf(part) : new List<TextLink>();
-									if (panelLinks) links.AddRange(CodexWidgetText.PanelLinks(panel));
-									return links;
-								};
-							lines.Add(line);
-						}
-					}
-
-					// The grouped conversions go right under the Effects heading.
-					if (converterSummary != null && widget is CodexText headingCt
-							&& headingCt.style == CodexTextStyle.Subtitle
-							&& headingCt.text == (string)STRINGS.CODEX.HEADERS.BUILDINGEFFECTS) {
-						for (int g = 0; g < converterSummary.GroupedItems.Count; g++)
-							lines.Add(new CodexLine {
-								Id = ControlId.Referenced(widget, wkey + "/converter" + g),
-								Text = converterSummary.GroupedItems[g],
-								ContainerIndex = ci,
-								Shown = cc.go,
-							});
-					}
-				}
+				if (cc.content != null) container.AddContent();
 			}
 			return lines;
 		}
@@ -193,108 +97,171 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static bool HasLinkMarkup(string rawText) => rawText.IndexOf("<link", StringComparison.OrdinalIgnoreCase) >= 0;
 
+		// The pages already named in the log: the article's lines are laid out on every render.
 		private static readonly HashSet<string> s_warnedPages = new HashSet<string>();
 
-		private static void AddPreTitleLinkLines(List<CodexLine> lines, CodexPreTitleLinks widget, int ci, string wkey, ContentContainer cc) {
-			foreach (var (label, pageId, _) in widget.links) {
-				if (!CodexCache.entries.ContainsKey(pageId)) {
-					// The game's button would land on its page-not-found article. Said once per
-					// page: the article's lines are laid out on every render.
-					if (s_warnedPages.Add(pageId))
-						Util.Log.Warn("Codex: the reference link to '" + pageId + "' is not a codex entry");
-					continue;
-				}
-				string id = pageId;
-				lines.Add(new CodexLine {
-					Id = ControlId.Referenced(widget, wkey + "/ref:" + pageId),
-					Text = label,
-					ContainerIndex = ci,
-					Shown = cc.go,
-					Links = () => new List<TextLink> { new TextLink(id, label) },
-				});
+		/// <summary>One container of the article, adding its lines to the article's.</summary>
+		private sealed class Container {
+			private readonly List<CodexLine> _lines;
+			private readonly CodexEntry _entry;
+			private readonly int _index;
+			private readonly ContentContainer _container;
+			private readonly CodexConversions _conversions; // null where the article has none
+
+			public Container(List<CodexLine> lines, CodexEntry entry, int index, CodexConversions conversions) {
+				_lines = lines;
+				_entry = entry;
+				_index = index;
+				_container = entry.contentContainers[index];
+				_conversions = conversions;
 			}
-		}
 
-		// The category's header, then every element the game lists under it.
-		private static void AddElementCategoryLines(List<CodexLine> lines, CodexElementCategoryList widget, int ci, string wkey, ContentContainer cc) {
-			if (!string.IsNullOrEmpty(widget.label))
-				lines.Add(new CodexLine {
-					Id = ControlId.Referenced(widget, wkey),
-					Text = widget.label,
-					Heading = true,
-					ContainerIndex = ci,
-					Shown = cc.go,
-				});
-			foreach (var prefab in Assets.GetPrefabsWithTag(widget.categoryTag))
-				lines.Add(new CodexLine {
-					Id = ControlId.Referenced(prefab, wkey + "/" + prefab.PrefabID()),
-					Text = prefab.GetProperName(),
-					ContainerIndex = ci,
-					Shown = cc.go,
-				});
-		}
+			// A line for something of the container: the game object it comes from, and a key
+			// for it within the container.
+			private CodexLine Add(object source, string key, string text) {
+				var line = new CodexLine {
+					Id = ControlId.Referenced(source, "codex:" + _entry.id + "/c" + _index + "/" + key),
+					Text = text,
+					ContainerIndex = _index,
+					Shown = _container.go,
+				};
+				_lines.Add(line);
+				return line;
+			}
 
-		/// <summary>The next shown widget after <paramref name="w"/> when it is body
-		/// text, which then counts as read; else null.</summary>
-		private static CodexText NextBodyText(List<ICodexWidget> widgets, ref int w) {
-			for (int i = w + 1; i < widgets.Count; i++) {
-				if (!CodexHelper.IsWidgetVisible(widgets[i])) continue;
-				if (widgets[i] is CodexText ct && ct.style == CodexTextStyle.Body) {
+			public void AddLocked() => Add(_container, "locked", STRINGS.ONIACCESS.CODEX.LOCKED_CONTENT);
+
+			public void AddContent() {
+				if (AddSubEntries()) return;
+				for (int w = 0; w < _container.content.Count; w++) {
+					var widget = _container.content[w];
+					if (!CodexHelper.IsWidgetVisible(widget)) continue;
+					if (_conversions != null && _conversions.Replaces(widget)) continue;
+					string key = "w" + w;
+					switch (widget) {
+						case CodexElementCategoryList category:
+							AddElementCategory(category, key);
+							break;
+						case CodexPreTitleLinks links:
+							AddPreTitleLinks(links, key);
+							break;
+						case CodexIndentedLabelWithIcon label:
+							AddIconLabel(label, key, ref w);
+							break;
+						default:
+							AddWidget(widget, key);
+							break;
+					}
+				}
+			}
+
+			private void AddWidget(ICodexWidget widget, string key) {
+				var parts = CodexWidgetText.Lines(widget, _entry.id);
+				if (parts != null) {
+					bool whole = parts.Count == 1;
+					bool isText = widget is CodexText || widget is CodexTextWithTooltip;
+					bool panelLinks = whole && CodexWidgetText.HasPanelLinks(widget);
+					for (int p = 0; p < parts.Count; p++) {
+						string part = parts[p];
+						var line = Add(widget, whole ? key : key + "/l" + p, part);
+						line.Heading = whole && CodexWidgetText.IsHeading(widget);
+						line.Video = widget as CodexVideo;
+						// The tooltip goes with the last line of the text it belongs to.
+						if (p == parts.Count - 1) line.Tooltip = CodexWidgetText.Tooltip(widget);
+						bool textLinks = isText && HasLinkMarkup(part);
+						if (textLinks || panelLinks)
+							line.Links = () => {
+								var links = textLinks ? TextLinksOf(part) : new List<TextLink>();
+								if (panelLinks) links.AddRange(CodexWidgetText.PanelLinks(widget));
+								return links;
+							};
+					}
+				}
+
+				// The conversions go right under the Effects heading.
+				if (_conversions != null && widget is CodexText heading
+					&& heading.style == CodexTextStyle.Subtitle
+					&& heading.text == (string)STRINGS.CODEX.HEADERS.BUILDINGEFFECTS)
+					for (int g = 0; g < _conversions.Lines.Count; g++)
+						Add(widget, key + "/converter" + g, _conversions.Lines[g]);
+			}
+
+			// A label with an icon and the body text after it are one line (a critter's drops).
+			private void AddIconLabel(CodexIndentedLabelWithIcon widget, string key, ref int w) {
+				string label = CodexWidgetText.Text(widget, _entry.id);
+				var body = NextBodyText(ref w);
+				string text = body == null ? label : string.IsNullOrEmpty(label) ? body.text : label + ", " + body.text;
+				if (Spoken.IsBlank(text)) return;
+				var line = Add(widget, key, text);
+				if (body != null && HasLinkMarkup(body.text)) line.Links = () => TextLinksOf(body.text);
+			}
+
+			// The next shown widget after w when it is body text, which then counts as read; else null.
+			private CodexText NextBodyText(ref int w) {
+				var widgets = _container.content;
+				for (int i = w + 1; i < widgets.Count; i++) {
+					if (!CodexHelper.IsWidgetVisible(widgets[i])) continue;
+					if (!(widgets[i] is CodexText text) || text.style != CodexTextStyle.Body) return null;
 					w = i;
-					return ct;
+					return text;
 				}
-				break;
+				return null;
 			}
-			return null;
-		}
 
-		/// <summary>
-		/// The container that lists the article's own sub-entries, as one heading
-		/// line: "entries: Sweetle, Grubgrub", which follows those links. Found by
-		/// its shape: one subtitle and body texts that are all links to this
-		/// article's sub-entries, nothing else but space. A container that links
-		/// anywhere else is read as it is.
-		/// </summary>
-		private static bool TryAddSubEntriesLine(List<CodexLine> lines, ContentContainer cc, int ci, string key, CodexEntry entry) {
-			if (entry.subEntries == null || entry.subEntries.Count < 2) return false;
-
-			CodexText header = null;
-			var names = new List<string>();
-			var links = new List<TextLink>();
-			foreach (var widget in cc.content) {
-				if (!CodexHelper.IsWidgetVisible(widget)) continue;
-				if (widget is CodexSpacer) continue;
-				if (!(widget is CodexText ct)) return false;
-				if (ct.style == CodexTextStyle.Subtitle) {
-					if (header != null) return false;
-					header = ct;
-					continue;
+			private void AddPreTitleLinks(CodexPreTitleLinks widget, string key) {
+				foreach (var (label, pageId, _) in widget.links) {
+					if (!CodexCache.entries.ContainsKey(pageId)) {
+						// The game's button would land on its page-not-found article.
+						if (s_warnedPages.Add(pageId))
+							Util.Log.Warn("Codex: the reference link to '" + pageId + "' is not a codex entry");
+						continue;
+					}
+					var link = new TextLink(pageId, label);
+					Add(widget, key + "/ref:" + pageId, label).Links = () => new List<TextLink> { link };
 				}
-				var widgetLinks = TextLinks.In(ct.text);
-				if (widgetLinks.Count == 0) return false;
-				foreach (var link in widgetLinks)
-					if (!IsSubEntryOf(link.Id, entry)) return false;
-				names.Add(ct.text);
-				links.AddRange(widgetLinks);
 			}
-			if (header == null || names.Count < 2) return false;
 
-			string text = string.Format(STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT, string.Join(", ", names));
-			lines.Add(new CodexLine {
-				Id = ControlId.Referenced(cc, key + "/entries"),
-				Text = text,
-				Heading = true,
-				ContainerIndex = ci,
-				Shown = cc.go,
-				Links = () => new List<TextLink>(links),
-			});
-			return true;
-		}
+			// The category's header, then every element the game lists under it.
+			private void AddElementCategory(CodexElementCategoryList widget, string key) {
+				if (!string.IsNullOrEmpty(widget.label)) Add(widget, key, widget.label).Heading = true;
+				foreach (var prefab in Assets.GetPrefabsWithTag(widget.categoryTag))
+					Add(prefab, key + "/" + prefab.PrefabID(), prefab.GetProperName());
+			}
 
-		private static bool IsSubEntryOf(string linkId, CodexEntry entry) {
-			foreach (var sub in entry.subEntries)
-				if (string.Equals(sub.id, linkId, StringComparison.OrdinalIgnoreCase)) return true;
-			return false;
+			// The container that lists the article's own sub-entries, as one heading
+			// line: "entries: Sweetle, Grubgrub", which follows those links. Found by
+			// its shape: one subtitle and body texts that are all links to this
+			// article's sub-entries, nothing else but space. A container that links
+			// anywhere else is read as it is.
+			private bool AddSubEntries() {
+				if (_entry.subEntries == null || _entry.subEntries.Count < 2) return false;
+
+				bool header = false;
+				var names = new List<string>();
+				var links = new List<TextLink>();
+				foreach (var widget in _container.content) {
+					if (!CodexHelper.IsWidgetVisible(widget)) continue;
+					if (widget is CodexSpacer) continue;
+					if (!(widget is CodexText text)) return false;
+					if (text.style == CodexTextStyle.Subtitle) {
+						if (header) return false;
+						header = true;
+						continue;
+					}
+					var textLinks = TextLinks.In(text.text);
+					if (textLinks.Count == 0) return false;
+					foreach (var link in textLinks)
+						if (!_entry.subEntries.Exists(sub => string.Equals(sub.id, link.Id, StringComparison.OrdinalIgnoreCase))) return false;
+					names.Add(text.text);
+					links.AddRange(textLinks);
+				}
+				if (!header || names.Count < 2) return false;
+
+				var line = Add(_container, "entries", string.Format(STRINGS.ONIACCESS.CODEX.SUBENTRIES_FMT, string.Join(", ", names)));
+				line.Heading = true;
+				line.Links = () => new List<TextLink>(links);
+				return true;
+			}
 		}
 	}
 }

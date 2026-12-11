@@ -51,10 +51,9 @@ namespace OniAccess.Screens.ModMenu {
 				b.BeginGroup(groupId, GraphNodes.Group(() => category.Name, searchInside: true));
 				if (b.IsExpanded(groupId)) {
 					foreach (var setting in settings.Where(s => s.Action.Category.Name == name)) {
-						var s = setting;
-						b.AddItem(ControlId.Structural("key:" + s.Action.Key),
-							GraphNodes.Button(() => s.Action.Label, () => screen.PushChild(new KeyOptionsScreen(screen, s)))
-								.WithValue(() => Keys(s.Action)));
+						b.AddItem(ControlId.Structural("key:" + setting.Action.Key),
+							GraphNodes.Button(() => setting.Action.Label, () => screen.PushChild(new KeyOptionsScreen(screen, setting)))
+								.WithValue(() => Keys(setting.Action)));
 					}
 				}
 				b.EndGroup();

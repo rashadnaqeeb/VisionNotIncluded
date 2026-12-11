@@ -60,7 +60,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				node.SearchText = () => target.HasValue ? target.Value.ReadName() : KleiItemsUI.GetNoneOutfitName(o.state.CurrentOutfitType);
 				var id = ControlId.Referenced(item, "outfit:" + (target.HasValue ? target.Value.OutfitId : "none"));
 				b.AddItem(id, node.WithoutTooltip());
-				if (toggle.CurrentState == 1) b.SetStart(id);
+				if (selected()) b.SetStart(id);
 			}
 
 			var add = o.addButtonGridItem.GetComponent<MultiToggle>();
@@ -91,9 +91,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.Line(o.selectionHeaderLabel);
 			if (o.state.SelectedOutfitOpt.HasValue)
 				foreach (var category in OutfitHelper.GetSlotCategories(o.state.CurrentOutfitType)) {
-					var slot = category;
-					b.Line("slot:" + slot, () => o.state.SelectedOutfitOpt.HasValue
-						? OutfitHelper.GetSlotLine(slot, o.state.SelectedOutfitOpt.Value.ReadItems())
+					b.Line("slot:" + category, () => o.state.SelectedOutfitOpt.HasValue
+						? OutfitHelper.GetSlotLine(category, o.state.SelectedOutfitOpt.Value.ReadItems())
 						: null);
 				}
 			var panel = o.outfitDescriptionPanel;

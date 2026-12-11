@@ -13,7 +13,7 @@ namespace OniAccess.Tests.ModMenu {
 	/// <summary>
 	/// The settings key always ends in settings or out of it: it closes settings
 	/// only from settings, closes the help list, and brings settings above another
-	/// mod screen that is over it, as 1.8.2 put settings on top.
+	/// mod screen that is over it.
 	/// </summary>
 	public class SettingsKeyTests: IDisposable {
 		private sealed class SilentNavigator: Navigator {
