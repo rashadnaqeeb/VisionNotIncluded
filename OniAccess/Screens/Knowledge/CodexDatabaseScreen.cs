@@ -69,6 +69,7 @@ namespace OniAccess.Screens.Knowledge {
 		public override IEnumerable<ElementAction> GetActions() {
 			yield return new ElementAction(ActionIds.Back, RevealArticle);
 		}
+
 		public override IReadOnlyList<InputCategory> InputCategories => Categories;
 		public override object InitialFocusStop => CategoriesStop;
 
@@ -286,7 +287,7 @@ namespace OniAccess.Screens.Knowledge {
 				// categories deep (a building under its build category) only in a search, and a
 				// player reaches them by the links on their category's page. So this follows
 				// that link: CodexScreen.ChangeArticle, as the game's link handler calls it (an
-				// allowed direct call, see the rulings).
+				// allowed direct call, see docs/decisions.md).
 				View.ChangeArticle(entry.id, playClickSound: true);
 			}
 			Opened(sub, byKey: true);
@@ -409,9 +410,9 @@ namespace OniAccess.Screens.Knowledge {
 		/// Follow a link to an entry or a sub-entry. The game's link handler needs
 		/// the mouse over the text, so this calls what it calls:
 		/// <c>CodexScreen.ChangeArticle(id, playClickSound: true)</c> (an allowed
-		/// direct call, see the rulings). A link to a sub-entry lands on its section.
+		/// direct call, see docs/decisions.md). A link to a sub-entry lands on its section.
 		/// </summary>
-		internal void Follow(string id) {
+		private void Follow(string id) {
 			var sub = CodexCache.entries.ContainsKey(id) ? null : CodexCache.FindSubEntry(id);
 			View.ChangeArticle(id, playClickSound: true);
 			Opened(sub, byKey: true);

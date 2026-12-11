@@ -11,15 +11,6 @@ namespace OniAccess.Screens.Knowledge {
 	/// links are read from it.
 	/// </summary>
 	internal static class CodexWidgetText {
-		/// <summary>
-		/// "name, amount" for each item, joined by "; ". Skipped items leave no
-		/// separator behind.
-		/// </summary>
-		private static void AppendItemList(StringBuilder sb, int count,
-				Func<int, Tag> getTag, Func<int, string> getFormatted,
-				Func<int, bool> skip = null) =>
-			sb.Append(ItemList(count, getTag, getFormatted, skip));
-
 		// "name, amount; name, amount": the items of a recipe or a conversion.
 		private static string ItemList(int count, Func<int, Tag> getTag, Func<int, string> getFormatted,
 				Func<int, bool> skip = null) {
@@ -193,9 +184,9 @@ namespace OniAccess.Screens.Knowledge {
 			var sb = new StringBuilder();
 			sb.Append(recipe.Result.ProperName());
 			sb.Append(". ");
-			AppendItemList(sb, recipe.Ingredients.Count,
+			sb.Append(ItemList(recipe.Ingredients.Count,
 				i => recipe.Ingredients[i].tag,
-				i => GameUtil.GetFormattedByTag(recipe.Ingredients[i].tag, recipe.Ingredients[i].amount));
+				i => GameUtil.GetFormattedByTag(recipe.Ingredients[i].tag, recipe.Ingredients[i].amount)));
 			return sb.ToString();
 		}
 
@@ -214,8 +205,7 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static void AddPrefabLink(List<TextLink> links, Tag tag) {
 			var prefab = Assets.TryGetPrefab(tag);
-			string name = prefab != null ? prefab.GetProperName() : tag.ProperName();
-			links.Add(new TextLink(STRINGS.UI.ExtractLinkID(name), STRINGS.UI.StripLinkFormatting(name)));
+			AddNameLink(links, prefab != null ? prefab.GetProperName() : tag.ProperName());
 		}
 
 		// ---- conversion panel ----
@@ -235,7 +225,7 @@ namespace OniAccess.Screens.Knowledge {
 
 			if (ins != null && ins.Length > 0) {
 				if (sb.Length > 0) sb.Append(". ");
-				AppendItemList(sb, ins.Length, i => ins[i].tag, i => UsageAmount(ins[i]), skip: i => ins[i].tag == Tag.Invalid);
+				sb.Append(ItemList(ins.Length, i => ins[i].tag, i => UsageAmount(ins[i]), skip: i => ins[i].tag == Tag.Invalid));
 			}
 
 			if (outs != null && outs.Length > 0) {
@@ -348,148 +338,12 @@ namespace OniAccess.Screens.Knowledge {
 			var ingredients = data.GetIngredients();
 			if (ingredients != null && ingredients.Length > 0) {
 				sb.Append(". ");
-				AppendItemList(sb, ingredients.Length,
+				sb.Append(ItemList(ingredients.Length,
 					i => ingredients[i].GetIDSets()[0],
 					i => GameUtil.GetFormattedByTag(ingredients[i].GetIDSets()[0], ingredients[i].GetAmount()),
-					skip: i => ingredients[i].GetIDSets().Length == 0);
+					skip: i => ingredients[i].GetIDSets().Length == 0));
 			}
 			return sb.ToString();
-		}
-
-		// ---- grouped converter effects ----
-
-		/// <summary>
-		/// The conversions of a building article, as the mod speaks them.
-		/// <see cref="GroupedItems"/> are one line per converter, each input with
-		/// its outputs and their temperatures. <see cref="SuppressedRows"/> are the
-		/// exact texts of the game's descriptor rows those lines replace (trimmed,
-		/// without the indent and bullet the game puts before them).
-		/// </summary>
-		internal sealed class ConverterSummary {
-			public List<string> GroupedItems;
-			public HashSet<string> SuppressedRows;
-		}
-
-		// The game's building definitions by their codex entry id, which is the prefab id in
-		// upper case. The definitions are made once when the game loads and never change.
-		private static Dictionary<string, BuildingDef> s_buildingsByEntryId;
-
-		private static Dictionary<string, BuildingDef> BuildingsByEntryId() {
-			if (s_buildingsByEntryId != null) return s_buildingsByEntryId;
-			var map = new Dictionary<string, BuildingDef>();
-			foreach (var def in Assets.BuildingDefs) map[def.PrefabID.ToUpperInvariant()] = def;
-			return s_buildingsByEntryId = map;
-		}
-
-		/// <summary>The conversion summary for a building article, or null when the
-		/// article is not a building or the building has no element converter.</summary>
-		internal static ConverterSummary GetConverterSummary(string entryId) {
-			if (entryId == null || !BuildingsByEntryId().TryGetValue(entryId, out var buildingDef)) return null;
-
-			var converters = buildingDef.BuildingComplete.GetComponents<ElementConverter>();
-			if (converters == null || converters.Length == 0) return null;
-
-			// A converter with inputs starts a group. One without (the Algae
-			// Terrarium's second converter, which only emits Polluted Water) adds its
-			// outputs to the group before it.
-			var groups = new List<(List<ElementConverter.ConsumedElement> inputs, List<ElementConverter.OutputElement> outputs)>();
-			foreach (var converter in converters) {
-				if (!converter.showDescriptors) continue;
-				var inputs = new List<ElementConverter.ConsumedElement>();
-				if (converter.consumedElements != null)
-					foreach (var input in converter.consumedElements)
-						if (input.IsActive) inputs.Add(input);
-				if (inputs.Count > 0 || groups.Count == 0)
-					groups.Add((inputs, new List<ElementConverter.OutputElement>()));
-				if (converter.outputElements != null)
-					foreach (var output in converter.outputElements)
-						if (output.IsActive) groups[groups.Count - 1].outputs.Add(output);
-			}
-			if (groups.Count == 0) return null;
-
-			var byproduct = buildingDef.BuildingComplete.GetDefImplementingInterface<IConverterByproduct>();
-			bool byproductSpoken = false;
-			var groupedItems = new List<string>();
-			foreach (var (inputs, outputs) in groups) {
-				var taken = new List<string>();
-				foreach (var input in inputs)
-					taken.Add(input.Name + ", " + GameUtil.GetFormattedMass(input.MassConsumptionRate, GameUtil.TimeSlice.PerSecond));
-
-				var made = new List<string>();
-				foreach (var output in outputs) {
-					var element = ElementLoader.FindElementByHash(output.elementHash);
-					if (element == null) continue;
-					string temperature = output.useEntityTemperature ? (string)STRINGS.ONIACCESS.CODEX.BUILDING_TEMPERATURE
-						: output.minOutputTemperature > 0f ? string.Format(STRINGS.ONIACCESS.CODEX.MINIMUM_TEMPERATURE,
-							GameUtil.GetFormattedTemperature(output.minOutputTemperature))
-						: (string)STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE;
-					made.Add(element.tag.ProperName() + ", "
-						+ GameUtil.GetFormattedMass(output.massGenerationRate, GameUtil.TimeSlice.PerSecond) + ", " + temperature);
-				}
-
-				// A byproduct (the Gleaner's Caviar) is another output of the conversion
-				// its input belongs to; the game only delivers it another way. It is
-				// spoken with that group, at input temperature as its descriptor says.
-				if (byproduct != null && !byproductSpoken && byproduct.ByproductRate > 0f) {
-					foreach (var input in inputs) {
-						if (input.Tag != byproduct.ByproductAssociatedInputTag) continue;
-						made.Add(byproduct.ByproductTag.ProperName() + ", "
-							+ GameUtil.GetFormattedMass(byproduct.ByproductRate, GameUtil.TimeSlice.PerSecond) + ", "
-							+ STRINGS.ONIACCESS.CODEX.INPUT_TEMPERATURE);
-						byproductSpoken = true;
-						break;
-					}
-				}
-				string line = string.Format(STRINGS.ONIACCESS.CODEX.TAKES_FMT, string.Join(". ", taken));
-				if (made.Count > 0) line += ". " + string.Format(STRINGS.ONIACCESS.CODEX.PRODUCES_FMT, string.Join(". ", made));
-				groupedItems.Add(line);
-			}
-
-			return new ConverterSummary {
-				GroupedItems = groupedItems,
-				SuppressedRows = BuildSuppressedRows(buildingDef.BuildingComplete, converters),
-			};
-		}
-
-		/// <summary>
-		/// The exact texts of the game's rows for converter data in a building
-		/// article: the "Inputs:" heading, each converter's own descriptor rows,
-		/// the per-converter "input names:" group headers in the Effects section,
-		/// and the byproduct's rows. All trimmed.
-		/// </summary>
-		private static HashSet<string> BuildSuppressedRows(UnityEngine.GameObject go, ElementConverter[] converters) {
-			var rows = new HashSet<string> { ((string)STRINGS.UI.BUILDINGEFFECTS.OPERATIONINPUTS).Trim() };
-
-			foreach (var converter in converters) {
-				var descriptors = new List<Descriptor>();
-				converter.CollectDescriptors(go, descriptors);
-				foreach (var d in descriptors) rows.Add(d.text.Trim());
-
-				// The Effects group header: the input names joined, with a colon
-				// (as GameUtil.BuildPartitionedEffects writes it).
-				if (converter.consumedElements != null && converter.consumedElements.Length > 0) {
-					var names = new List<string>();
-					foreach (var input in converter.consumedElements) names.Add(input.Name);
-					rows.Add(string.Join(", ", names) + ":");
-				}
-			}
-
-			var byproduct = go.GetDefImplementingInterface<IConverterByproduct>();
-			if (byproduct != null && byproduct.ByproductRate > 0f) {
-				var descriptors = new List<Descriptor>();
-				byproduct.GetByproductDescriptors(go, descriptors);
-				foreach (var d in descriptors) rows.Add(d.text.Trim());
-			}
-			return rows;
-		}
-
-		/// <summary>Whether a row of the game's duplicates the converter summary: its
-		/// text without indent and bullet is one of the suppressed rows.</summary>
-		internal static bool IsSuppressedRow(string rawText, ConverterSummary summary) {
-			if (string.IsNullOrEmpty(rawText)) return false;
-			string t = rawText.Trim();
-			if (t.StartsWith("•")) t = t.Substring(1).TrimStart();
-			return summary.SuppressedRows.Contains(t);
 		}
 	}
 }

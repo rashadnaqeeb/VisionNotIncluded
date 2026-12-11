@@ -7,9 +7,7 @@ using Klei.AI;
 namespace OniAccess.Screens.Knowledge {
 	/// <summary>What the skills screen says of a duplicant, a skill, a hat and a booster, read live.</summary>
 	internal static class SkillsHelper {
-		// ========================================
-		// DUPE QUERIES
-		// ========================================
+		// ---- duplicants ----
 
 		internal static void ResolveDupe(
 			IAssignableIdentity identity,
@@ -46,9 +44,7 @@ namespace OniAccess.Screens.Knowledge {
 			return minionIdentity == null;
 		}
 
-		// ========================================
-		// SKILL QUERIES
-		// ========================================
+		// ---- skills ----
 
 		internal static List<Skill> GetSkillsForModel(Tag model) {
 			var result = new List<Skill>();
@@ -95,9 +91,7 @@ namespace OniAccess.Screens.Knowledge {
 			return parents;
 		}
 
-		// ========================================
-		// BUCKET CLASSIFICATION
-		// ========================================
+		// ---- which skills a duplicant can learn ----
 
 		internal enum Bucket { Available, Locked, Mastered }
 
@@ -120,21 +114,16 @@ namespace OniAccess.Screens.Knowledge {
 			if (resume != null) {
 				if (resume.HasMasteredSkill(skill.Id))
 					return Bucket.Mastered;
-				var conditions = resume.GetSkillMasteryConditions(skill.Id);
-				if (resume.CanMasterSkill(conditions))
-					return Bucket.Available;
-				return Bucket.Locked;
+				return resume.CanMasterSkill(resume.GetSkillMasteryConditions(skill.Id)) ? Bucket.Available : Bucket.Locked;
 			}
-			// Stored minion: check MasteryBySkillID directly
+			// In storage.
 			ResolveDupe(identity, out _, out var stored);
 			if (stored != null && stored.HasMasteredSkill(skill.Id))
 				return Bucket.Mastered;
 			return Bucket.Locked;
 		}
 
-		// ========================================
-		// LABEL BUILDERS
-		// ========================================
+		// ---- labels ----
 
 		internal static string BuildDupeLabel(IAssignableIdentity identity) {
 			var parts = new List<string>();
@@ -167,38 +156,23 @@ namespace OniAccess.Screens.Knowledge {
 		/// </summary>
 		internal static string BuildSkillLabel(
 			Skill skill, IAssignableIdentity identity, bool inTree = false) {
-			var parts = new List<string>();
-			parts.Add(skill.Name);
-
-			var group = Db.Get().SkillGroups.Get(skill.skillGroup);
-			if (!inTree && group != null && !string.IsNullOrEmpty(group.Name))
-				parts.Add(group.Name);
+			var parts = new List<string> { skill.Name };
+			if (!inTree) parts.Add(Db.Get().SkillGroups.Get(skill.skillGroup).Name);
 
 			var resume = GetResume(identity);
 			AddStatusDetail(parts, skill, resume, identity);
 
-			if (!string.IsNullOrEmpty(skill.description))
-				parts.Add(skill.description);
+			parts.Add(skill.description);
+			parts.Add(BuildPerksList(skill));
 
-			string perks = BuildPerksList(skill);
-			if (perks != null)
-				parts.Add(perks);
-
-			var bucket = ClassifySkill(skill, resume, identity);
-			if (bucket != Bucket.Mastered) {
-				bool granted = resume != null && resume.HasBeenGrantedSkill(skill);
-				if (!granted) {
-					int moraleCost = skill.GetMoraleExpectation();
-					if (moraleCost > 0)
-						parts.Add(string.Format(
-							STRINGS.ONIACCESS.SKILLS.MORALE_NEED, moraleCost));
-				}
-			}
+			bool granted = resume != null && resume.HasBeenGrantedSkill(skill);
+			int moraleCost = skill.GetMoraleExpectation();
+			if (moraleCost > 0 && !granted && ClassifySkill(skill, resume, identity) != Bucket.Mastered)
+				parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.MORALE_NEED, moraleCost));
 
 			int masteryCount = CountMasters(skill.Id);
 			if (masteryCount > 0)
-				parts.Add(string.Format(
-					STRINGS.ONIACCESS.SKILLS.MASTERED_BY, masteryCount));
+				parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.MASTERED_BY, masteryCount));
 
 			if (inTree) {
 				var model = GetDupeModel(identity);
@@ -227,52 +201,42 @@ namespace OniAccess.Screens.Knowledge {
 		private static void AddStatusDetail(
 			List<string> parts, Skill skill,
 			MinionResume resume, IAssignableIdentity identity) {
-			if (resume != null) {
-				if (resume.HasMasteredSkill(skill.Id)) {
-					parts.Add(resume.HasBeenGrantedSkill(skill)
+			switch (ClassifySkill(skill, resume, identity)) {
+				case Bucket.Mastered:
+					parts.Add(resume != null && resume.HasBeenGrantedSkill(skill)
 						? (string)STRINGS.ONIACCESS.SKILLS.GRANTED
 						: (string)STRINGS.ONIACCESS.SKILLS.MASTERED);
-					return;
-				}
-				var conditions = resume.GetSkillMasteryConditions(skill.Id);
-				if (resume.CanMasterSkill(conditions)) {
+					break;
+				case Bucket.Available:
 					parts.Add(STRINGS.ONIACCESS.SKILLS.AVAILABLE);
-					if (Array.Exists(conditions,
-						c => c == MinionResume.SkillMasteryConditions.StressWarning))
+					var conditions = resume.GetSkillMasteryConditions(skill.Id);
+					if (Has(conditions, MinionResume.SkillMasteryConditions.StressWarning))
 						parts.Add(STRINGS.ONIACCESS.SKILLS.MORALE_DEFICIT);
-					if (Array.Exists(conditions,
-						c => c == MinionResume.SkillMasteryConditions.SkillAptitude))
+					if (Has(conditions, MinionResume.SkillMasteryConditions.SkillAptitude))
 						parts.Add(STRINGS.ONIACCESS.SKILLS.INTERESTED);
-				} else {
-					parts.Add(GetLockReason(skill, resume));
-				}
-				return;
+					break;
+				default:
+					parts.Add(resume != null ? GetLockReason(skill, resume) : (string)STRINGS.ONIACCESS.SKILLS.LOCKED);
+					break;
 			}
-			// Stored
-			ResolveDupe(identity, out _, out var stored);
-			if (stored != null && stored.HasMasteredSkill(skill.Id)) {
-				parts.Add(STRINGS.ONIACCESS.SKILLS.MASTERED);
-				return;
-			}
-			parts.Add(STRINGS.ONIACCESS.SKILLS.LOCKED);
 		}
+
+		private static bool Has(MinionResume.SkillMasteryConditions[] conditions, MinionResume.SkillMasteryConditions condition) =>
+			Array.IndexOf(conditions, condition) >= 0;
 
 		internal static string GetLockReason(Skill skill, MinionResume resume) {
 			var conditions = resume.GetSkillMasteryConditions(skill.Id);
-			if (Array.Exists(conditions,
-				c => c == MinionResume.SkillMasteryConditions.UnableToLearn)) {
+			if (Has(conditions, MinionResume.SkillMasteryConditions.UnableToLearn)) {
 				string traitName = GetBlockingTraitName(skill, resume);
 				return traitName != null
 					? string.Format(STRINGS.ONIACCESS.SKILLS.BLOCKED_BY, traitName)
 					: (string)STRINGS.ONIACCESS.SKILLS.CANNOT_LEARN;
 			}
-			if (Array.Exists(conditions,
-				c => c == MinionResume.SkillMasteryConditions.MissingPreviousSkill)) {
+			if (Has(conditions, MinionResume.SkillMasteryConditions.MissingPreviousSkill)) {
 				var missing = GetMissingPrereqs(skill, resume);
 				return string.Format(STRINGS.ONIACCESS.RESEARCH.NEEDS_FMT, string.Join(", ", missing));
 			}
-			if (Array.Exists(conditions,
-				c => c == MinionResume.SkillMasteryConditions.NeedsSkillPoints))
+			if (Has(conditions, MinionResume.SkillMasteryConditions.NeedsSkillPoints))
 				return STRINGS.ONIACCESS.SKILLS.NO_SKILL_POINTS;
 			return STRINGS.ONIACCESS.SKILLS.LOCKED;
 		}
@@ -319,9 +283,7 @@ namespace OniAccess.Screens.Knowledge {
 			return count;
 		}
 
-		// ========================================
-		// DUPE INFO LABELS
-		// ========================================
+		// ---- Dupe Info ----
 
 		internal static List<string> BuildDupeInfoLabels(IAssignableIdentity identity) {
 			var labels = new List<string>();
@@ -400,10 +362,6 @@ namespace OniAccess.Screens.Knowledge {
 			return string.Join(". ", parts);
 		}
 
-		// ========================================
-		// HAT QUERIES
-		// ========================================
-
 		internal static string GetCurrentHatName(MinionResume resume) {
 			string hatId = string.IsNullOrEmpty(resume.TargetHat)
 				? resume.CurrentHat
@@ -416,85 +374,10 @@ namespace OniAccess.Screens.Knowledge {
 			return hatId;
 		}
 
-		// ========================================
-		// BOOSTER QUERIES (DLC3-safe)
-		// ========================================
-
 		internal static bool IsBionic(IAssignableIdentity identity) {
 			if (!DlcManager.IsContentSubscribed(DlcManager.DLC3_ID))
 				return false;
 			return GetDupeModel(identity) == GameTags.Minions.Models.Bionic;
-		}
-
-		internal static string BuildSlotSummary(MinionIdentity minionIdentity) {
-			var smi = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>();
-			return string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_SLOTS,
-				smi.AssignedSlotCount, smi.UnlockedSlotCount);
-		}
-
-		/// <summary>
-		/// One kind of booster for a bionic duplicant, as the game's booster row counts it:
-		/// assigned is the duplicant's slots holding one of this kind, available the boosters
-		/// of this kind on the duplicant's world assigned to nobody.
-		/// </summary>
-		internal static string BuildBoosterDetail(MinionIdentity minionIdentity, Tag tag) {
-			int assigned = AssignedBoosters(minionIdentity, tag);
-			var parts = new List<string>();
-			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.ASSIGNED, assigned));
-			parts.Add(string.Format(STRINGS.ONIACCESS.SKILLS.BOOSTER_AVAILABLE, FreeBoosters(minionIdentity, tag)));
-			if (BionicUpgradeComponentConfig.UpgradesData.TryGetValue(tag, out var upgradeData)
-				&& !string.IsNullOrEmpty(upgradeData.stateMachineDescription))
-				parts.Add(upgradeData.stateMachineDescription);
-			return ResearchHelper.Sentences(parts);
-		}
-
-		/// <summary>The boosters of a kind on the duplicant's world that nobody has.</summary>
-		internal static int FreeBoosters(MinionIdentity minionIdentity, Tag tag) {
-			var items = ClusterManager.Instance.GetWorld(minionIdentity.GetMyWorldId()).worldInventory.CreatePickupablesList(tag);
-			int free = 0;
-			if (items != null)
-				foreach (var item in items)
-					if (item.GetComponent<Assignable>().assignee == null) free++;
-			return free;
-		}
-
-		/// <summary>Whether the duplicant has a slot a new booster can go in: unlocked,
-		/// holding no assignment and no installed booster (one being ejected).</summary>
-		internal static bool HasEmptySlot(MinionIdentity minionIdentity) {
-			foreach (var slot in minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots)
-				if (!slot.IsLocked && !slot.HasUpgradeComponentAssigned && !slot.HasUpgradeInstalled)
-					return true;
-			return false;
-		}
-
-		/// <summary>How many of the duplicant's slots hold a booster of this kind.</summary>
-		internal static int AssignedBoosters(MinionIdentity minionIdentity, Tag tag) {
-			int count = 0;
-			foreach (var slot in minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots)
-				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag) count++;
-			return count;
-		}
-
-		/// <summary>
-		/// The slot to take a booster of this kind out of, in the order the game's own
-		/// decrement means to (its button tests its condition the wrong way round and does
-		/// nothing): the last one whose booster is installed and is the one assigned, else the
-		/// last one holding this kind. -1 when none does.
-		/// </summary>
-		internal static int SlotToUnassign(MinionIdentity minionIdentity, Tag tag) {
-			var slots = minionIdentity.GetSMI<BionicUpgradesMonitor.Instance>().upgradeComponentSlots;
-			for (int i = slots.Length - 1; i >= 0; i--) {
-				var slot = slots[i];
-				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag
-					&& slot.HasUpgradeInstalled && slot.AssignedUpgradeMatchesInstalledUpgrade)
-					return i;
-			}
-			for (int i = slots.Length - 1; i >= 0; i--) {
-				var slot = slots[i];
-				if (slot.assignedUpgradeComponent != null && slot.assignedUpgradeComponent.PrefabID() == tag)
-					return i;
-			}
-			return -1;
 		}
 	}
 }
