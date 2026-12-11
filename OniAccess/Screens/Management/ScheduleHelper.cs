@@ -33,9 +33,12 @@ namespace OniAccess.Screens.Management {
 		}
 
 		internal static string BuildWarnings(global::Schedule schedule) {
+			// The game's list holds every block type twice: the type's constructor adds it
+			// to the set, and the set's own Add call adds it again.
+			var seen = new HashSet<string>();
 			var warnings = new List<string>();
 			foreach (var type in Db.Get().ScheduleBlockTypes.resources)
-				if (!schedule.GetBlocks().Exists(block => block.allowed_types.Contains(type)))
+				if (seen.Add(type.Id) && !schedule.GetBlocks().Exists(block => block.allowed_types.Contains(type)))
 					warnings.Add(string.Format(STRINGS.UI.SCHEDULEGROUPS.NOTIME, type.Name));
 			return warnings.Count > 0 ? string.Join(". ", warnings) : null;
 		}
