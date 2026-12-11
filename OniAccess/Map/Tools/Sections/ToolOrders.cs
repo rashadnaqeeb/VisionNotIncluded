@@ -14,17 +14,14 @@ namespace OniAccess.Map.Tools.Sections {
 			return pri != null ? string.Format(withPriority, PriorityFormat.FormatPriority(pri.GetMasterPriority())) : plain;
 		}
 
-		// One readout's scratch.
-		private static readonly List<OrderHit> _hits = new List<OrderHit>();
-
-		/// <summary>The orders of the given kinds on a cell, by the object that
-		/// carries each. The caller clears the map.</summary>
-		public static void ByTarget(int cell, Dictionary<GameObject, OrderKind> into, params OrderKind[] kinds) {
-			_hits.Clear();
-			foreach (var kind in kinds) Orders.Collect(cell, kind, _hits);
-			foreach (var hit in _hits)
-				if (!into.ContainsKey(hit.Target)) into[hit.Target] = hit.Type.Kind;
-			_hits.Clear();
+		/// <summary>The orders of the given kinds on a cell, by the object that carries each.</summary>
+		public static Dictionary<GameObject, OrderKind> ByTarget(int cell, params OrderKind[] kinds) {
+			var hits = new List<OrderHit>();
+			foreach (var kind in kinds) Orders.Collect(cell, kind, hits);
+			var orders = new Dictionary<GameObject, OrderKind>();
+			foreach (var hit in hits)
+				if (!orders.ContainsKey(hit.Target)) orders[hit.Target] = hit.Type.Kind;
+			return orders;
 		}
 
 		/// <summary>Whether a tool readout claims what it read: a building, tile
@@ -36,18 +33,6 @@ namespace OniAccess.Map.Tools.Sections {
 			if (building == null) return true;
 			var layer = building.Def.ObjectLayer;
 			return layer == ObjectLayer.Building || layer == ObjectLayer.FoundationTile || layer == ObjectLayer.Backwall;
-		}
-
-		/// <summary>The game's name for a loose item: "Loose Sandstone", "Bottled Water".</summary>
-		public static string ItemName(GameObject go) => DebrisNameHelper.GetDisplayName(go);
-
-		/// <summary>A critter's name, with "ready to shear" when it is, as the
-		/// tile readout's creature line says.</summary>
-		public static void AddCritter(GameObject go, string name, List<string> into) {
-			into.Add(name);
-			// Only a critter that grows something to shear has this state machine.
-			var shearable = go.GetSMI<IShearable>();
-			if (shearable != null && shearable.IsFullyGrown()) into.Add(STRINGS.ONIACCESS.STATES.READY_TO_SHEAR);
 		}
 	}
 }

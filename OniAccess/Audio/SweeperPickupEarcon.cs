@@ -22,11 +22,11 @@ namespace OniAccess.Audio {
 		/// turn away all but the arm under the cursor.
 		/// </summary>
 		public static void OnPickup(GameObject sweeper) {
-			if (!AudioSettings.SweeperPickup || !TileCursor.Active) return;
+			if (!AudioSettings.SweeperPickup.On || !TileCursor.Active) return;
 			// A sweeper claims every cell it covers on the building layer, so
 			// this matches wherever along the arm the cursor sits.
 			if (Grid.Objects[TileCursor.Cell, (int)ObjectLayer.Building] != sweeper) return;
-			EarconScheduler.PlayOneShot(ClipName, AudioSettings.SweeperPickupVolume);
+			EarconScheduler.PlayOneShot(ClipName, AudioSettings.SweeperPickup.Volume);
 		}
 	}
 }

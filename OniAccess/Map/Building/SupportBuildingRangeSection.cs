@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Screens.Details;
 using OniAccess.UI;
@@ -35,7 +34,7 @@ namespace OniAccess.Map.Building {
 			w.Section(ControlId.Structural("supportRange"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
 			foreach (var receptor in receptors) {
 				var go = receptor.gameObject;
-				var node = GraphNodes.Button(() => Line(receptor, support), () => Select(go));
+				var node = GraphNodes.Button(() => Line(receptor, support), () => Extras.Tracking.Select(go));
 				node.SearchText = () => receptor.GetComponent<KSelectable>().GetName();
 				w.Line(DetailsIds.For(go, "supportRange"), node);
 			}
@@ -57,8 +56,5 @@ namespace OniAccess.Map.Building {
 			Grid.CellToXY(Grid.PosToCell(receptor), out int x, out int y);
 			return Mathf.Max(Mathf.Abs(x - px), Mathf.Abs(y - py));
 		}
-
-		// Selecting from a list the mod shows, as the tracking keys select.
-		private static void Select(GameObject go) => Extras.Tracking.Select(go);
 	}
 }

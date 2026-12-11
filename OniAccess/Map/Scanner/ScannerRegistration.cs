@@ -1,4 +1,3 @@
-using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Scanner.Custom;
 using OniAccess.Screens;
@@ -17,7 +16,7 @@ namespace OniAccess.Map.Scanner {
 	internal static class ScannerRegistration {
 		/// <summary>The scanner's keys, in the map's input context. None of the Page
 		/// keys, Home or End is bound by the game. Home moves the cursor to the
-		/// entry and End says how far it is, as ATS's scanner has them.</summary>
+		/// entry and End says how far it is.</summary>
 		public static void RegisterInput() {
 			MapInput.Category.Register("map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(1))
 				.AddBinding(KeyCode.PageDown, ctrl: true);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.GameHelpers;
 using OniAccess.Input;
 
 namespace OniAccess.Map.Cursor {
@@ -48,6 +49,13 @@ namespace OniAccess.Map.Cursor {
 		public static void Refuse(string why) {
 			UI.Controls.Press.Refused();
 			Speech.Tts.Speak(why, Speech.SpeechKind.KeyAnswer);
+		}
+
+		/// <summary>Whether a key is refused because the cell it would act on is in the fog: it has then said so.</summary>
+		public static bool RefusedInFog(int cell) {
+			if (Fog.IsRevealed(cell)) return false;
+			Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+			return true;
 		}
 
 		/// <summary>Play one of the game's interface sounds by name.</summary>

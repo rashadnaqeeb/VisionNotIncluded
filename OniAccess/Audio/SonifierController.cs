@@ -22,7 +22,7 @@ namespace OniAccess.Audio {
 		private static UtilityType _network;
 
 		public static void OnCursorMoved(int cell, HashedString overlayMode) {
-			var network = AudioSettings.Flow ? UtilityNetworks.ForOverlay(overlayMode) : null;
+			var network = AudioSettings.Flow.On ? UtilityNetworks.ForOverlay(overlayMode) : null;
 			bool sonified = network == UtilityNetworks.Power
 				? Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) != null
 				: network != null && network.HasFlow && HasConduit(network, cell);
@@ -39,7 +39,7 @@ namespace OniAccess.Audio {
 		/// <summary>Every frame.</summary>
 		public static void Tick() {
 			if (_network == null) return;
-			if (!AudioSettings.Flow || !StillShown(UtilityNetworks.ActiveOverlay)) {
+			if (!AudioSettings.Flow.On || !StillShown(UtilityNetworks.ActiveOverlay)) {
 				Stop();
 				return;
 			}
@@ -52,7 +52,7 @@ namespace OniAccess.Audio {
 			Sonifier.Stop();
 		}
 
-		// As in 1.8.2: the tone goes on through a change to another overlay
+		// The tone goes on through a change to another overlay
 		// with flow, and stops on a change to one without.
 		private static bool StillShown(HashedString overlay) {
 			var network = UtilityNetworks.ForOverlay(overlay);

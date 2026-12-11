@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -9,22 +10,22 @@ namespace OniAccess.Map.Scanner.Sources {
 	public static class ElementRouter {
 		private static readonly Dictionary<Tag, string> _solidSubcategories =
 			new Dictionary<Tag, string> {
-				{ GameTags.Metal, ScannerTaxonomy.Subcategories.Ores },
-				{ GameTags.RefinedMetal, ScannerTaxonomy.Subcategories.Ores },
-				{ GameTags.Alloy, ScannerTaxonomy.Subcategories.Ores },
-				{ GameTags.BuildableRaw, ScannerTaxonomy.Subcategories.Stone },
-				{ GameTags.ConsumableOre, ScannerTaxonomy.Subcategories.Consumables },
-				{ GameTags.Filter, ScannerTaxonomy.Subcategories.Consumables },
-				{ GameTags.CookingIngredient, ScannerTaxonomy.Subcategories.Consumables },
-				{ GameTags.Sublimating, ScannerTaxonomy.Subcategories.Consumables },
-				{ GameTags.Other, ScannerTaxonomy.Subcategories.Consumables },
-				{ GameTags.Organics, ScannerTaxonomy.Subcategories.Organics },
-				{ GameTags.Farmable, ScannerTaxonomy.Subcategories.Organics },
-				{ GameTags.Agriculture, ScannerTaxonomy.Subcategories.Organics },
-				{ GameTags.Liquifiable, ScannerTaxonomy.Subcategories.Ice },
-				{ GameTags.BuildableProcessed, ScannerTaxonomy.Subcategories.Refined },
-				{ GameTags.ManufacturedMaterial, ScannerTaxonomy.Subcategories.Refined },
-				{ GameTags.RareMaterials, ScannerTaxonomy.Subcategories.Refined },
+				{ GameTags.Metal, Subcategories.Ores },
+				{ GameTags.RefinedMetal, Subcategories.Ores },
+				{ GameTags.Alloy, Subcategories.Ores },
+				{ GameTags.BuildableRaw, Subcategories.Stone },
+				{ GameTags.ConsumableOre, Subcategories.Consumables },
+				{ GameTags.Filter, Subcategories.Consumables },
+				{ GameTags.CookingIngredient, Subcategories.Consumables },
+				{ GameTags.Sublimating, Subcategories.Consumables },
+				{ GameTags.Other, Subcategories.Consumables },
+				{ GameTags.Organics, Subcategories.Organics },
+				{ GameTags.Farmable, Subcategories.Organics },
+				{ GameTags.Agriculture, Subcategories.Organics },
+				{ GameTags.Liquifiable, Subcategories.Ice },
+				{ GameTags.BuildableProcessed, Subcategories.Refined },
+				{ GameTags.ManufacturedMaterial, Subcategories.Refined },
+				{ GameTags.RareMaterials, Subcategories.Refined },
 			};
 
 		private static readonly HashSet<SimHashes> _waters = new HashSet<SimHashes> {
@@ -48,17 +49,17 @@ namespace OniAccess.Map.Scanner.Sources {
 		public static string GetSolidSubcategory(Element element) {
 			if (_solidSubcategories.TryGetValue(element.materialCategory, out string sub))
 				return sub;
-			return ScannerTaxonomy.Subcategories.Consumables;
+			return Subcategories.Consumables;
 		}
 
 		public static string GetLiquidSubcategory(Element element) {
 			if (_waters.Contains(element.id))
-				return ScannerTaxonomy.Subcategories.Waters;
+				return Subcategories.Waters;
 			if (_fuels.Contains(element.id))
-				return ScannerTaxonomy.Subcategories.Fuels;
+				return Subcategories.Fuels;
 			if (_molten.Contains(element.id))
-				return ScannerTaxonomy.Subcategories.Molten;
-			return ScannerTaxonomy.Subcategories.Misc;
+				return Subcategories.Molten;
+			return Subcategories.Misc;
 		}
 
 		/// <summary>
@@ -68,11 +69,11 @@ namespace OniAccess.Map.Scanner.Sources {
 		/// </summary>
 		public static string GetGasSubcategory(Element element) {
 			if (element.HasTag(GameTags.Breathable))
-				return ScannerTaxonomy.Subcategories.Safe;
+				return Subcategories.Safe;
 			float rate = GetGasExposureRate(element.id);
 			return rate >= 1.0f
-				? ScannerTaxonomy.Subcategories.Unsafe
-				: ScannerTaxonomy.Subcategories.Safe;
+				? Subcategories.Unsafe
+				: Subcategories.Safe;
 		}
 
 		// The game fills its table of exposure rates the first time it needs it

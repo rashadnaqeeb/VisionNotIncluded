@@ -10,11 +10,16 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.Reset();
 		}
 
+		private static string Text() {
+			var blocks = TooltipCapture.GetTooltipLines();
+			return blocks == null ? null : string.Join(", ", blocks);
+		}
+
 		[Fact]
 		public void EmptyFrameReturnsNull() {
 			TooltipCapture.BeginFrame();
 			TooltipCapture.EndFrame();
-			Assert.Null(TooltipCapture.GetTooltipText());
+			Assert.Null(Text());
 		}
 
 		[Fact]
@@ -22,7 +27,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.BeginFrame();
 			TooltipCapture.AppendText("orphan");
 			TooltipCapture.EndFrame();
-			Assert.Null(TooltipCapture.GetTooltipText());
+			Assert.Null(Text());
 		}
 
 		[Fact]
@@ -31,7 +36,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.BeginBlock();
 			TooltipCapture.AppendText("Copper Ore");
 			TooltipCapture.EndFrame();
-			Assert.Equal("Copper Ore", TooltipCapture.GetTooltipText());
+			Assert.Equal("Copper Ore", Text());
 		}
 
 		[Fact]
@@ -42,7 +47,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.BeginBlock();
 			TooltipCapture.AppendText("Hot");
 			TooltipCapture.EndFrame();
-			Assert.Equal("Copper Ore, Hot", TooltipCapture.GetTooltipText());
+			Assert.Equal("Copper Ore, Hot", Text());
 		}
 
 		[Fact]
@@ -53,7 +58,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.AppendText(".3");
 			TooltipCapture.AppendText(" g");
 			TooltipCapture.EndFrame();
-			Assert.Equal("1657.3 g", TooltipCapture.GetTooltipText());
+			Assert.Equal("1657.3 g", Text());
 		}
 
 		[Fact]
@@ -67,7 +72,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.AppendText("1657");
 			TooltipCapture.AppendText(".3 g");
 			TooltipCapture.EndFrame();
-			Assert.Equal("OXYGEN, Breathable Gas, 1657.3 g", TooltipCapture.GetTooltipText());
+			Assert.Equal("OXYGEN, Breathable Gas, 1657.3 g", Text());
 		}
 
 		[Fact]
@@ -79,7 +84,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.AppendText("   ");
 			TooltipCapture.AppendText("real");
 			TooltipCapture.EndFrame();
-			Assert.Equal("real", TooltipCapture.GetTooltipText());
+			Assert.Equal("real", Text());
 		}
 
 		[Fact]
@@ -88,7 +93,7 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.BeginBlock();
 			TooltipCapture.AppendText("should vanish");
 			TooltipCapture.Reset();
-			Assert.Null(TooltipCapture.GetTooltipText());
+			Assert.Null(Text());
 		}
 
 		[Fact]
@@ -115,9 +120,9 @@ namespace OniAccess.Tests.Map {
 			TooltipCapture.BeginFrame();
 			TooltipCapture.BeginBlock();
 			TooltipCapture.AppendText("Iron Ore");
-			Assert.Equal("Copper Ore", TooltipCapture.GetTooltipText());
+			Assert.Equal("Copper Ore", Text());
 			TooltipCapture.EndFrame();
-			Assert.Equal("Iron Ore", TooltipCapture.GetTooltipText());
+			Assert.Equal("Iron Ore", Text());
 			Assert.Equal(new[] { "Iron Ore" }, TooltipCapture.GetTooltipLines());
 		}
 	}

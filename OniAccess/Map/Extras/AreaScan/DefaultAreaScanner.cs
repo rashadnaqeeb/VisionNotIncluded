@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor;
+using OniAccess.Map.Cursor.Readout;
 
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
@@ -17,10 +18,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			OrderKind.Harvest, OrderKind.Uproot, OrderKind.Sweep,
 		};
 
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			int solid = 0, liquid = 0, gas = 0, vacuum = 0;
 			var buildings = new Dictionary<string, int>();
 			var seenBuildings = new HashSet<UnityEngine.GameObject>();
@@ -77,9 +75,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 					STRINGS.ONIACCESS.BIG_CURSOR.ORDER_COUNT,
 					kv.Value, kv.Key));
 
-			return tokens.Count > 0
-				? string.Join(", ", tokens)
-				: (string)STRINGS.ONIACCESS.BIG_CURSOR.EMPTY;
+			if (tokens.Count == 0) tokens.Add(STRINGS.ONIACCESS.BIG_CURSOR.EMPTY);
 		}
 
 		private static void AddStatePercent(List<string> tokens, string label,
@@ -102,10 +98,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			if (!seen.Add(go)) return;
 			string name = GetBuildingName(go);
 			if (name == null) return;
-			if (buildings.ContainsKey(name))
-				buildings[name]++;
-			else
-				buildings[name] = 1;
+			AreaScanUtil.Count(buildings, name);
 		}
 
 		// A building under construction counts under the same name as a
@@ -125,10 +118,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			if (Grid.Objects[cell, (int)ObjectLayer.Minion] != null)
 				dupeCount++;
 
-			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-			if (go == null) return;
-			for (var item = go.GetComponent<Pickupable>().objectLayerListItem;
-				item != null; item = item.nextItem) {
+			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
 				if (item.gameObject.GetComponent<CreatureBrain>() != null)
 					critterCount++;
 			}
@@ -143,11 +133,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 				Orders.Collect(cell, CountedOrders[k], hits);
 				for (int h = 0; h < hits.Count; h++) {
 					if (!seen.Add((CountedOrders[k], hits[h].Target))) continue;
-					string label = OrderName(CountedOrders[k]);
-					if (orders.ContainsKey(label))
-						orders[label]++;
-					else
-						orders[label] = 1;
+					AreaScanUtil.Count(orders, OrderName(CountedOrders[k]));
 				}
 			}
 		}

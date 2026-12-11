@@ -7,11 +7,10 @@ namespace OniAccess.Map.Tools.Sections {
 	/// "liquid", "gas", "solid", "wire".</summary>
 	public sealed class DisconnectToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
 			foreach (var network in UtilityNetworks.Conduits)
-				if ((tool == null || tool.IsActiveLayer(network.LineLayer)) && HasConduit(network, cell))
+				if (ToolFilter.Allows(network.LineLayer) && HasConduit(network, cell))
 					into.Add(ConduitName(network.ConduitType));
-			if ((tool == null || tool.IsActiveLayer(UtilityNetworks.Power.LineLayer)) && Grid.Objects[cell, (int)UtilityNetworks.Power.LineLayer] != null)
+			if (ToolFilter.Allows(UtilityNetworks.Power.LineLayer) && Grid.Objects[cell, (int)UtilityNetworks.Power.LineLayer] != null)
 				into.Add(STRINGS.ONIACCESS.GLANCE.WIRE);
 		}
 

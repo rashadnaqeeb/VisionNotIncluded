@@ -18,33 +18,26 @@ namespace OniAccess.Map.Tools.Sections {
 			ObjectLayer.DigPlacer, ObjectLayer.MopPlacer, ObjectLayer.Pickupables,
 		};
 
-		private static readonly Dictionary<GameObject, OrderKind> _orders = new Dictionary<GameObject, OrderKind>();
-
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
-			_orders.Clear();
-			ToolOrders.ByTarget(cell, _orders, OrderKind.Build, OrderKind.Replace, OrderKind.Deconstruct, OrderKind.Dig, OrderKind.Mop);
+			var orders = ToolOrders.ByTarget(cell, OrderKind.Build, OrderKind.Replace, OrderKind.Deconstruct, OrderKind.Dig, OrderKind.Mop);
 			var seen = new HashSet<GameObject>();
 			foreach (var layer in Layers) {
 				var go = Grid.Objects[cell, (int)layer];
 				if (go == null || !seen.Add(go)) continue;
 				if (layer != ObjectLayer.Pickupables) {
-					if (ReadErrand(go, tool, into) && ToolOrders.Claimable(go)) ctx.Claim(go);
+					if (ReadErrand(go, orders, into) && ToolOrders.Claimable(go)) ctx.Claim(go);
 					continue;
 				}
-				var pickupable = go.GetComponent<Pickupable>();
-				if (pickupable == null) continue;
-				for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
+				for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
 					var obj = item.gameObject;
 					if (obj == null || obj.GetComponent<MinionIdentity>() != null) continue;
-					if (ReadErrand(obj, tool, into)) ctx.Claim(obj);
+					if (ReadErrand(obj, orders, into)) ctx.Claim(obj);
 				}
 			}
-			_orders.Clear();
 		}
 
-		private static bool ReadErrand(GameObject go, FilteredDragTool tool, List<string> into) {
-			if (tool != null && !tool.IsActiveLayer(tool.GetFilterLayerFromGameObject(go))) return false;
+		private static bool ReadErrand(GameObject go, Dictionary<GameObject, OrderKind> orders, List<string> into) {
+			if (!ToolFilter.Allows(go)) return false;
 			var pri = go.GetComponent<Prioritizable>();
 			if (pri == null || !pri.showIcon || !pri.IsPrioritizable()) return false;
 			string priority = PriorityFormat.FormatPriority(pri.GetMasterPriority());
@@ -53,11 +46,10 @@ namespace OniAccess.Map.Tools.Sections {
 			if (Orders.IsMarkedForSweep(go)) {
 				// The item is claimed, so the debris line does not name it: it is named here.
 				into.Add(string.Format(STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, priority));
-				into.Add(ToolOrders.ItemName(go));
+				into.Add(DebrisNameHelper.GetDisplayName(go));
 				return true;
 			}
-			_orders.TryGetValue(go, out var kind);
-			if (!_orders.ContainsKey(go)) {
+			if (!orders.TryGetValue(go, out var kind)) {
 				if (sel == null) return false;
 				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.ORDER_PRIORITY, name, priority));
 				return true;

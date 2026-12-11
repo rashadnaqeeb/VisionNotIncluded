@@ -118,66 +118,47 @@ namespace OniAccess.Map.Extras {
 			return !diagnostic.CanReachAnyEscape(minion, navigator);
 		}
 
-		private abstract class Check {
-			public abstract string Read(MinionIdentity minion, KSelectable selectable);
-		}
-
-		private sealed class ItemCheck: Check {
-			private readonly StatusItem _item;
-			private readonly System.Func<string> _label;
-			public ItemCheck(StatusItem item, System.Func<string> label) { _item = item; _label = label; }
-			public override string Read(MinionIdentity minion, KSelectable selectable) => selectable.HasStatusItem(_item) ? _label() : null;
-		}
-
-		private sealed class TestCheck: Check {
-			private readonly System.Func<MinionIdentity, bool> _test;
-			private readonly System.Func<string> _label;
-			public TestCheck(System.Func<MinionIdentity, bool> test, System.Func<string> label) { _test = test; _label = label; }
-			public override string Read(MinionIdentity minion, KSelectable selectable) => _test(minion) ? _label() : null;
-		}
-
-		private sealed class NameCheck: Check {
-			private readonly System.Func<MinionIdentity, string> _name;
-			public NameCheck(System.Func<MinionIdentity, string> name) { _name = name; }
-			public override string Read(MinionIdentity minion, KSelectable selectable) => _name(minion);
-		}
-
 		// The statuses a duplicant is announced with, in speaking order. Built
 		// on first use: the game's database is not up when the module loads.
-		private static Check[] _duplicantChecks;
+		private static System.Func<MinionIdentity, string>[] _duplicantChecks;
 
-		private static Check[] DuplicantChecks() {
+		private static System.Func<MinionIdentity, string>[] DuplicantChecks() {
 			if (_duplicantChecks != null) return _duplicantChecks;
 			var items = Db.Get().DuplicantStatusItems;
 			var creatures = Db.Get().CreatureStatusItems;
-			_duplicantChecks = new Check[] {
-				new NameCheck(m => LiveName(m, items.SuffocatingIncapacitated)),
-				new TestCheck(m => m.GetComponent<Health>().State == Health.HealthState.Incapacitated, () => STRINGS.ONIACCESS.DUPES.INCAPACITATED),
-				new TestCheck(m => m.GetComponent<Health>().State == Health.HealthState.Critical, () => STRINGS.ONIACCESS.DUPES.HEALTH_CRITICAL),
-				new TestCheck(m => m.GetComponent<Health>().State == Health.HealthState.Injured, () => STRINGS.ONIACCESS.DUPES.HEALTH_INJURED),
-				new ItemCheck(items.SevereWounds, () => STRINGS.DUPLICANTS.STATUSITEMS.SEVEREWOUNDS.NAME),
-				new ItemCheck(items.Suffocating, () => STRINGS.DUPLICANTS.STATUSITEMS.SUFFOCATING.NAME),
-				new ItemCheck(items.HoldingBreath, () => STRINGS.DUPLICANTS.STATUSITEMS.HOLDINGBREATH.NAME),
-				new ItemCheck(items.NervousBreakdown, () => STRINGS.DUPLICANTS.STATUSITEMS.NERVOUSBREAKDOWN.NAME),
-				new ItemCheck(items.Stressed, () => STRINGS.DUPLICANTS.STATUSITEMS.STRESSED.NAME),
-				new ItemCheck(creatures.Scalding, () => STRINGS.CREATURES.STATUSITEMS.SCALDING.NAME),
-				new ItemCheck(items.ExitingHot, () => STRINGS.DUPLICANTS.STATUSITEMS.EXITINGHOT.NAME),
-				new ItemCheck(items.ExitingCold, () => STRINGS.DUPLICANTS.STATUSITEMS.EXITINGCOLD.NAME),
-				new TestCheck(m => m.GetComponent<MinionModifiers>().sicknesses.IsInfected(), () => STRINGS.ONIACCESS.DUPES.SICK),
-				new ItemCheck(items.Starving, () => STRINGS.DUPLICANTS.STATUSITEMS.STARVING.NAME),
-				new ItemCheck(items.EntombedChore, () => STRINGS.DUPLICANTS.STATUSITEMS.ENTOMBEDCHORE.NAME),
-				new ItemCheck(items.Fleeing, () => STRINGS.DUPLICANTS.STATUSITEMS.FLEEING.NAME),
-				new ItemCheck(items.BionicCriticalBattery, () => STRINGS.DUPLICANTS.STATUSITEMS.BIONICCRITICALBATTERY.NAME),
-				new ItemCheck(items.BionicOfflineIncapacitated, () => STRINGS.DUPLICANTS.STATUSITEMS.BIONICOFFLINEINCAPACITATED.NAME),
-				new NameCheck(WornSuit.GetName),
+			_duplicantChecks = new System.Func<MinionIdentity, string>[] {
+				m => LiveName(m, items.SuffocatingIncapacitated),
+				When(m => m.GetComponent<Health>().State == Health.HealthState.Incapacitated, () => STRINGS.ONIACCESS.DUPES.INCAPACITATED),
+				When(m => m.GetComponent<Health>().State == Health.HealthState.Critical, () => STRINGS.ONIACCESS.DUPES.HEALTH_CRITICAL),
+				When(m => m.GetComponent<Health>().State == Health.HealthState.Injured, () => STRINGS.ONIACCESS.DUPES.HEALTH_INJURED),
+				WhenShown(items.SevereWounds, () => STRINGS.DUPLICANTS.STATUSITEMS.SEVEREWOUNDS.NAME),
+				WhenShown(items.Suffocating, () => STRINGS.DUPLICANTS.STATUSITEMS.SUFFOCATING.NAME),
+				WhenShown(items.HoldingBreath, () => STRINGS.DUPLICANTS.STATUSITEMS.HOLDINGBREATH.NAME),
+				WhenShown(items.NervousBreakdown, () => STRINGS.DUPLICANTS.STATUSITEMS.NERVOUSBREAKDOWN.NAME),
+				WhenShown(items.Stressed, () => STRINGS.DUPLICANTS.STATUSITEMS.STRESSED.NAME),
+				WhenShown(creatures.Scalding, () => STRINGS.CREATURES.STATUSITEMS.SCALDING.NAME),
+				WhenShown(items.ExitingHot, () => STRINGS.DUPLICANTS.STATUSITEMS.EXITINGHOT.NAME),
+				WhenShown(items.ExitingCold, () => STRINGS.DUPLICANTS.STATUSITEMS.EXITINGCOLD.NAME),
+				When(m => m.GetComponent<MinionModifiers>().sicknesses.IsInfected(), () => STRINGS.ONIACCESS.DUPES.SICK),
+				WhenShown(items.Starving, () => STRINGS.DUPLICANTS.STATUSITEMS.STARVING.NAME),
+				WhenShown(items.EntombedChore, () => STRINGS.DUPLICANTS.STATUSITEMS.ENTOMBEDCHORE.NAME),
+				WhenShown(items.Fleeing, () => STRINGS.DUPLICANTS.STATUSITEMS.FLEEING.NAME),
+				WhenShown(items.BionicCriticalBattery, () => STRINGS.DUPLICANTS.STATUSITEMS.BIONICCRITICALBATTERY.NAME),
+				WhenShown(items.BionicOfflineIncapacitated, () => STRINGS.DUPLICANTS.STATUSITEMS.BIONICOFFLINEINCAPACITATED.NAME),
+				WornSuit.GetName,
 			};
 			return _duplicantChecks;
 		}
 
+		private static System.Func<MinionIdentity, string> When(System.Func<MinionIdentity, bool> test, System.Func<string> label) =>
+			minion => test(minion) ? label() : null;
+
+		private static System.Func<MinionIdentity, string> WhenShown(StatusItem item, System.Func<string> label) =>
+			When(minion => minion.GetComponent<KSelectable>().HasStatusItem(item), label);
+
 		private static void AddDuplicantStatuses(MinionIdentity minion, List<string> parts) {
-			var selectable = minion.GetComponent<KSelectable>();
 			foreach (var check in DuplicantChecks()) {
-				string label = check.Read(minion, selectable);
+				string label = check(minion);
 				if (!string.IsNullOrEmpty(label)) parts.Add(label);
 			}
 		}

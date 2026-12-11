@@ -1,22 +1,17 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
-using UnityEngine;
 
 namespace OniAccess.Map.Tools.Sections {
 	/// <summary>Each order on the cell the cancel tool's filters allow:
 	/// "constructing" and the building, "marked for deconstruct", "dig order",
 	/// "mop order".</summary>
 	public sealed class CancelToolSection: CellSection {
-		private static readonly Dictionary<GameObject, OrderKind> _orders = new Dictionary<GameObject, OrderKind>();
-
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
-			_orders.Clear();
-			ToolOrders.ByTarget(cell, _orders, OrderKind.Build, OrderKind.Replace, OrderKind.Deconstruct, OrderKind.Dig, OrderKind.Mop);
-			foreach (var pair in _orders) {
+			var orders = ToolOrders.ByTarget(cell, OrderKind.Build, OrderKind.Replace, OrderKind.Deconstruct, OrderKind.Dig, OrderKind.Mop);
+			foreach (var pair in orders) {
 				var go = pair.Key;
-				if (tool != null && !tool.IsActiveLayer(tool.GetFilterLayerFromGameObject(go))) continue;
+				if (!ToolFilter.Allows(go)) continue;
 				switch (pair.Value) {
 					case OrderKind.Dig:
 						into.Add(STRINGS.ONIACCESS.TOOLS.DIG_ORDER);
@@ -34,7 +29,6 @@ namespace OniAccess.Map.Tools.Sections {
 				}
 				if (ToolOrders.Claimable(go)) ctx.Claim(go);
 			}
-			_orders.Clear();
 		}
 	}
 }

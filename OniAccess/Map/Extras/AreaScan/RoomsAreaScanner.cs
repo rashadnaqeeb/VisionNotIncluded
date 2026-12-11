@@ -7,10 +7,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 	/// rooms of no type counted together as uncategorized.
 	/// </summary>
 	internal static class RoomsAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			var roomNames = new Dictionary<string, int>();
 			int uncategorized = 0;
 			var seenCavities = new HashSet<CavityInfo>();
@@ -25,33 +22,22 @@ namespace OniAccess.Map.Extras.AreaScan {
 					|| cavity.room.roomType == Db.Get().RoomTypes.Neutral) {
 					uncategorized++;
 				} else {
-					string name = cavity.room.roomType.Name;
-					if (roomNames.ContainsKey(name))
-						roomNames[name]++;
-					else
-						roomNames[name] = 1;
+					AreaScanUtil.Count(roomNames, cavity.room.roomType.Name);
 				}
 			}
 
-			var parts = new List<string>();
 			foreach (var kv in roomNames) {
 				if (kv.Value > 1)
-					parts.Add(string.Format(STRINGS.ONIACCESS.BIG_CURSOR.ROOM_COUNT, kv.Value, kv.Key));
+					tokens.Add(string.Format(STRINGS.ONIACCESS.BIG_CURSOR.ROOM_COUNT, kv.Value, kv.Key));
 				else
-					parts.Add(kv.Key);
+					tokens.Add(kv.Key);
 			}
 			if (uncategorized > 0)
-				parts.Add(string.Format(
+				tokens.Add(string.Format(
 					STRINGS.ONIACCESS.BIG_CURSOR.UNCATEGORIZED_ROOMS,
 					uncategorized));
-
-			if (parts.Count == 0) {
+			if (seenCavities.Count == 0)
 				tokens.Add(STRINGS.ONIACCESS.BIG_CURSOR.NO_ROOMS);
-			} else {
-				tokens.Add(string.Join(", ", parts));
-			}
-
-			return string.Join(", ", tokens);
 		}
 	}
 }

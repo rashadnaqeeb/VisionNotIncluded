@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -79,10 +80,10 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public static string Route(int kinds) {
 			if ((kinds & NotDebris) != 0) return null;
-			if ((kinds & Bottle) != 0) return ScannerTaxonomy.Subcategories.Bottles;
-			if ((kinds & Food) != 0) return ScannerTaxonomy.Subcategories.Food;
-			if ((kinds & Item) != 0) return ScannerTaxonomy.Subcategories.Items;
-			return ScannerTaxonomy.Subcategories.Materials;
+			if ((kinds & Bottle) != 0) return Subcategories.Bottles;
+			if ((kinds & Food) != 0) return Subcategories.Food;
+			if ((kinds & Item) != 0) return Subcategories.Items;
+			return Subcategories.Materials;
 		}
 
 		/// <summary>

@@ -45,7 +45,7 @@ namespace OniAccess.Audio {
 			Sweepers.PickupCompleted += SweeperPickupEarcon.OnPickup;
 			TileScanner.Landed += ScannerDirectionEarcon.Play;
 			// The shape is heard, so the readout does not say it.
-			LineShapes.ShapesSpoken = () => !AudioSettings.PipeShape;
+			LineShapes.ShapesSpoken = () => !AudioSettings.PipeShape.On;
 		}
 
 		/// <summary>Every frame, after the screens.</summary>

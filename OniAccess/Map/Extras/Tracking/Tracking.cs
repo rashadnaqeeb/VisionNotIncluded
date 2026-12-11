@@ -1,14 +1,11 @@
+using System;
 using System.Collections.Generic;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Speech;
 using UnityEngine;
 
 namespace OniAccess.Map.Extras {
-	/// <summary>The two kinds of thing the tracking keys walk.</summary>
-	internal enum TrackedKind { Duplicants, Bots }
-
 	/// <summary>
 	/// Duplicant and robot tracking: the bracket keys walk the living
 	/// duplicants (or, with Shift, the bots) of the active world, and the
@@ -21,19 +18,36 @@ namespace OniAccess.Map.Extras {
 	/// spoken is read from the game when the key is pressed.
 	/// </summary>
 	internal static class Tracking {
-		private static TrackedKind _kind = TrackedKind.Duplicants;
-		private static GameObject _duplicant;
-		private static GameObject _bot;
+		/// <summary>One of the two kinds of thing the keys walk.</summary>
+		private sealed class Walk {
+			/// <summary>The things, in the order they are walked.</summary>
+			public readonly Func<List<GameObject>> List;
+			/// <summary>What is said when there are none.</summary>
+			public readonly Func<string> None;
+			/// <summary>The thing last walked to.</summary>
+			public GameObject Kept;
+
+			public Walk(Func<List<GameObject>> list, Func<string> none) {
+				List = list;
+				None = none;
+			}
+		}
+
+		private static readonly Walk _duplicants = new Walk(Duplicants, () => STRINGS.ONIACCESS.DUPES.NO_DUPLICANTS);
+		private static readonly Walk _bots = new Walk(Bots, () => STRINGS.ONIACCESS.BOTS.NO_BOTS);
+
+		// The walk the Backslash keys act on: the one last taken.
+		private static Walk _walk = _duplicants;
 
 		internal static void RegisterInput() {
 			// [ and ] are the game's BuildingUtility2 and 3 in its building context, not on the map.
-			InputManager.Register("map.duplicant_previous", () => STRINGS.ONIACCESS.DUPES.HELP_CYCLE, MapInput.Category, () => Cycle(TrackedKind.Duplicants, -1))
+			InputManager.Register("map.duplicant_previous", () => STRINGS.ONIACCESS.DUPES.HELP_CYCLE, MapInput.Category, () => Cycle(_duplicants, -1))
 				.AddBinding(KeyCode.LeftBracket);
-			InputManager.Register("map.duplicant_next", () => STRINGS.ONIACCESS.DUPES.HELP_CYCLE, MapInput.Category, () => Cycle(TrackedKind.Duplicants, 1))
+			InputManager.Register("map.duplicant_next", () => STRINGS.ONIACCESS.DUPES.HELP_CYCLE, MapInput.Category, () => Cycle(_duplicants, 1))
 				.AddBinding(KeyCode.RightBracket);
-			InputManager.Register("map.bot_previous", () => STRINGS.ONIACCESS.BOTS.HELP_CYCLE, MapInput.Category, () => Cycle(TrackedKind.Bots, -1))
+			InputManager.Register("map.bot_previous", () => STRINGS.ONIACCESS.BOTS.HELP_CYCLE, MapInput.Category, () => Cycle(_bots, -1))
 				.AddBinding(KeyCode.LeftBracket, shift: true);
-			InputManager.Register("map.bot_next", () => STRINGS.ONIACCESS.BOTS.HELP_CYCLE, MapInput.Category, () => Cycle(TrackedKind.Bots, 1))
+			InputManager.Register("map.bot_next", () => STRINGS.ONIACCESS.BOTS.HELP_CYCLE, MapInput.Category, () => Cycle(_bots, 1))
 				.AddBinding(KeyCode.RightBracket, shift: true);
 			// \ is the game's BuildingUtility1 in its building context, not on the map.
 			InputManager.Register("map.tracked_jump", () => STRINGS.ONIACCESS.DUPES.HELP_JUMP, MapInput.Category, JumpOrSelect)
@@ -49,7 +63,7 @@ namespace OniAccess.Map.Extras {
 		// ---- the lists ----
 
 		/// <summary>The living duplicants of the active world, in the game's order.</summary>
-		internal static List<GameObject> Duplicants() {
+		private static List<GameObject> Duplicants() {
 			var list = new List<GameObject>();
 			foreach (var minion in Components.LiveMinionIdentities.GetWorldItems(ClusterManager.Instance.activeWorldId))
 				list.Add(minion.gameObject);
@@ -62,7 +76,7 @@ namespace OniAccess.Map.Extras {
 		/// dock. In the order the game made them, so the walk and the numbers of
 		/// same-named bots stay put.
 		/// </summary>
-		internal static List<GameObject> Bots() {
+		private static List<GameObject> Bots() {
 			int worldId = ClusterManager.Instance.activeWorldId;
 			var list = new List<GameObject>();
 			foreach (var brain in Components.Brains.GetWorldItems(worldId))
@@ -76,49 +90,43 @@ namespace OniAccess.Map.Extras {
 			return list;
 		}
 
-		private static List<GameObject> List(TrackedKind kind) => kind == TrackedKind.Duplicants ? Duplicants() : Bots();
-
-		/// <summary>The thing of the kind last walked that the keys act on: the
-		/// one walked to while it is still in the list, else the first.</summary>
-		internal static GameObject Current(TrackedKind kind, List<GameObject> list) {
-			var kept = kind == TrackedKind.Duplicants ? _duplicant : _bot;
-			if (kept != null && list.Contains(kept)) return kept;
-			return list.Count > 0 ? list[0] : null;
-		}
-
-		private static string NoneLine(TrackedKind kind) => kind == TrackedKind.Duplicants
-			? (string)STRINGS.ONIACCESS.DUPES.NO_DUPLICANTS
-			: (string)STRINGS.ONIACCESS.BOTS.NO_BOTS;
-
 		// ---- the keys ----
 
-		private static void Cycle(TrackedKind kind, int direction) {
-			_kind = kind;
-			var list = List(kind);
+		private static void Cycle(Walk walk, int direction) {
+			_walk = walk;
+			var list = walk.List();
 			if (list.Count == 0) {
-				MapInput.Refuse(NoneLine(kind));
+				MapInput.Refuse(walk.None());
 				return;
 			}
-			var kept = kind == TrackedKind.Duplicants ? _duplicant : _bot;
-			int index = kept == null ? -1 : list.IndexOf(kept);
+			int index = walk.Kept == null ? -1 : list.IndexOf(walk.Kept);
 			// From nothing (or from one that is gone) the walk starts at an end.
 			index = index < 0
 				? (direction > 0 ? 0 : list.Count - 1)
 				: ((index + direction) % list.Count + list.Count) % list.Count;
 			var next = list[index];
-			if (kind == TrackedKind.Duplicants) _duplicant = next;
-			else _bot = next;
+			walk.Kept = next;
 			Tts.Speak(TrackedLines.Announcement(next, list, TileCursor.Cell), SpeechKind.KeyAnswer);
 			// A follow the mod started moves to the new one, without a word of its
 			// own: the line above says who it is.
 			if (Following.IsModFollow) Following.Follow(next);
 		}
 
+		// The thing the Backslash keys act on: the one walked to while it is
+		// still in the list, else the first. With none the key is refused.
+		private static bool TryTarget(out GameObject target, out List<GameObject> list) {
+			list = _walk.List();
+			target = null;
+			if (list.Count == 0) {
+				MapInput.Refuse(_walk.None());
+				return false;
+			}
+			target = _walk.Kept != null && list.Contains(_walk.Kept) ? _walk.Kept : list[0];
+			return true;
+		}
+
 		private static void JumpOrSelect() {
-			var list = List(_kind);
-			var target = Current(_kind, list);
-			if (target == null) {
-				MapInput.Refuse(NoneLine(_kind));
+			if (!TryTarget(out var target, out _)) {
 				TileCursor.Stay(MoveCause.Jump);
 				return;
 			}
@@ -151,29 +159,20 @@ namespace OniAccess.Map.Extras {
 		}
 
 		private static void StartFollow() {
-			var list = List(_kind);
-			var target = Current(_kind, list);
-			if (target == null) {
-				MapInput.Refuse(NoneLine(_kind));
-				return;
-			}
+			if (!TryTarget(out var target, out var list)) return;
 			Following.Follow(target);
 			Tts.Speak(string.Format(STRINGS.ONIACCESS.DUPES.FOLLOW.FOLLOWING, TrackedLines.Name(target, list)), SpeechKind.KeyAnswer);
 		}
 
 		private static void CheckPath() {
-			var target = Current(_kind, List(_kind));
-			if (target == null) {
-				MapInput.Refuse(NoneLine(_kind));
-				return;
-			}
-			Tts.Speak(PathCheck.Check(target, TileCursor.Cell), SpeechKind.KeyAnswer);
+			if (TryTarget(out var target, out _))
+				Tts.Speak(PathCheck.Check(target, TileCursor.Cell), SpeechKind.KeyAnswer);
 		}
 
 		internal static void Reset() {
-			_kind = TrackedKind.Duplicants;
-			_duplicant = null;
-			_bot = null;
+			_walk = _duplicants;
+			_duplicants.Kept = null;
+			_bots.Kept = null;
 		}
 	}
 }

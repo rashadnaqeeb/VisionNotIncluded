@@ -32,11 +32,11 @@ namespace OniAccess.Audio {
 				return;
 			}
 			_sequence.Cancel();
-			if (!AudioSettings.FollowMovement) return;
+			if (!AudioSettings.FollowMovement.On) return;
 			int dx = Grid.CellColumn(toCell) - Grid.CellColumn(fromCell);
 			int dy = Grid.CellRow(toCell) - Grid.CellRow(fromCell);
 			if (!DirectionTones.ForMove(dx, dy, out var step)) return;
-			_sequence.Play(_tones[step.Tone], DirectionTones.Name(step.Tone), AudioSettings.FollowMovementVolume, step.Pan);
+			_sequence.Play(_tones[step.Tone], DirectionTones.Name(step.Tone), AudioSettings.FollowMovement.Volume, step.Pan);
 			_sequence.Start();
 		}
 

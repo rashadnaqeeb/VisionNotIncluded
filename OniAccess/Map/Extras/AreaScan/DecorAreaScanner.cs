@@ -5,12 +5,9 @@ using OniAccess.Map.Cursor;
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>Area scan for the Decor overlay: the mean decor, each cell capped at the game's maximum.</summary>
 	internal static class DecorAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			var cells = area.Cells;
-			if (cells.Count == 0) return string.Join(", ", tokens);
+			if (cells.Count == 0) return;
 
 			float sum = 0f;
 			for (int i = 0; i < cells.Count; i++) {
@@ -23,7 +20,6 @@ namespace OniAccess.Map.Extras.AreaScan {
 			tokens.Add(string.Format(
 				STRINGS.ONIACCESS.BIG_CURSOR.AVG_DECOR,
 				sign + avg));
-			return string.Join(", ", tokens);
 		}
 	}
 }

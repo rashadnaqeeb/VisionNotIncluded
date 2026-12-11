@@ -58,7 +58,7 @@ namespace OniAccess.Map.Building {
 			TileCursor.Moved -= Placement.CursorMoved;
 			ActionMenu.Reset();
 			Placement.Reset();
-			PlacementResults.Reset();
+			PlacementResults.End();
 			PlacementScreen.Reset();
 			SupportBuildingRange.Reset();
 		}

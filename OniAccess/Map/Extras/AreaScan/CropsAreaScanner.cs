@@ -6,10 +6,7 @@ using OniAccess.Map.Cursor;
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>Area scan for the Crops overlay: plants by name, most first, with their average growth.</summary>
 	internal static class CropsAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			// Group plants by name, tracking count and sum of growth %
 			var plantCounts = new Dictionary<string, int>();
 			var growthSums = new Dictionary<string, float>();
@@ -44,8 +41,6 @@ namespace OniAccess.Map.Extras.AreaScan {
 						kv.Value, kv.Key, growthPct));
 				}
 			}
-
-			return string.Join(", ", tokens);
 		}
 	}
 }

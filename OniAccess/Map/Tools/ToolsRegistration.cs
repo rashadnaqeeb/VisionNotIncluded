@@ -102,7 +102,7 @@ namespace OniAccess.Map.Tools {
 		public static void Dispose() {
 			ToolModes.Reset();
 			SandboxToggle.Reset();
-			DragToolPatches.SuppressConfirmSound = false;
+			DragTool_GetConfirmSound_Patch.Suppress = false;
 			CopyBuildingSettings_ApplyCopy_Patch.Recording = false;
 			CopyBuildingSettings_ApplyCopy_Patch.Applied.Clear();
 		}

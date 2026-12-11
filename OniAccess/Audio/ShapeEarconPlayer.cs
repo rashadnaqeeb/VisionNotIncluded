@@ -24,13 +24,13 @@ namespace OniAccess.Audio {
 
 		public static void OnCursorMoved(int cell, HashedString overlayMode) {
 			_sequence.Cancel();
-			if (!AudioSettings.PipeShape) return;
+			if (!AudioSettings.PipeShape.On) return;
 			var network = UtilityNetworks.ForOverlay(overlayMode);
 			if (network == null || Grid.Objects[cell, (int)network.LineLayer] == null) return;
 			var steps = DirectionTones.ForShape(Connections(network, cell));
 			if (steps == null) return;
 			bool wire = network == UtilityNetworks.Power || network == UtilityNetworks.Automation;
-			_sequence.Tones(wire ? _wireTones : _pipeTones, steps, AudioSettings.PipeShapeVolume);
+			_sequence.Tones(wire ? _wireTones : _pipeTones, steps, AudioSettings.PipeShape.Volume);
 			_sequence.Start();
 		}
 

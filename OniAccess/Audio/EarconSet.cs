@@ -1,11 +1,10 @@
 namespace OniAccess.Audio {
 	/// <summary>
-	/// One kind of landing earcon: whether it plays in an overlay, its
-	/// setting and volume, and the clips it plays for a cell.
+	/// One kind of landing earcon: its setting, whether it plays in an
+	/// overlay, and the clips it plays for a cell.
 	/// </summary>
 	internal abstract class EarconSet {
-		public abstract bool IsEnabled { get; }
-		public abstract float Volume { get; }
+		public abstract EarconSetting Setting { get; }
 		public abstract bool IsActive(HashedString overlayMode);
 
 		/// <summary>Add this cell's batches, each begun with <see cref="EarconBatches.Begin"/>.</summary>
@@ -22,7 +21,7 @@ namespace OniAccess.Audio {
 		private readonly Sequencer _sequencer;
 		private bool _any;
 
-		/// <summary>The volume of the set adding batches now.</summary>
+		/// <summary>The volume of the set adding batches.</summary>
 		public float Volume;
 
 		public EarconBatches(Sequencer sequencer) {

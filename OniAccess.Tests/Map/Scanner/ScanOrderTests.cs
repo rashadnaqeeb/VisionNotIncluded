@@ -235,7 +235,7 @@ namespace OniAccess.Tests.Map.Scanner {
 			// As far as each other: the earlier row wins, then the earlier column, then the first found.
 			foreach (var (x, y) in new[] { (2, 1), (1, 2), (3, 0), (3, 0), (0, 3) })
 				entries.Add(new ScanEntry { Category = C.Solids, Subcategory = S.Ores, ItemName = "Iron", Key = new ScanKey("k", entries.Count) }.At(new ScanPos(x, y)));
-			var view = ScanSnap.Category(_taxonomy, _taxonomy.Find(C.Solids), entries, default, _geometry);
+			var view = new SnapBuilder().Category(_taxonomy, _taxonomy.Find(C.Solids), entries, default, _geometry);
 			var item = view.Subcategories[0].Items[0];
 			Assert.Same(entries[2], item.Nearest);
 			Assert.Equal(new List<long> { 2, 3, 0, 1, 4 }, item.Instances.Select(i => i.Entry.Key.A).ToList());

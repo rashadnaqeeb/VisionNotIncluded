@@ -14,13 +14,13 @@ namespace OniAccess.Tests.Audio {
 	/// What the mod's sounds play, worked out without FMOD: which sounds each
 	/// cause of a cursor move plays, the tones of a line's shape, the
 	/// scanner's direction and a follow step, the temperature band earcon,
-	/// the tone samples, and the settings with their 1.8.2 defaults.
+	/// the tone samples, and the settings with their defaults.
 	/// </summary>
 	public class AudioRulesTests {
 		// ---- the moved event, per cause ----
 
-		// The rule per cause, as 1.8.2 played it from each path. Columns: lands,
-		// band reset, shape tones, footstep, follow tone.
+		// The rule per cause. Columns: lands, band reset, shape tones, footstep,
+		// follow tone.
 		[Theory]
 		[InlineData(MoveCause.Step, true, false, true, true, false)]
 		[InlineData(MoveCause.Skip, true, false, true, true, false)]
@@ -72,8 +72,7 @@ namespace OniAccess.Tests.Audio {
 				LandingAudio.For(cause);
 		}
 
-		// Footsteps never play where 1.8.2 had none: only on the player's own
-		// moves and the arrivals that ended them.
+		// Footsteps play only on the player's own moves and the arrivals that end them.
 		[Fact]
 		public void NoFootstepOnMovesThatHadNone() {
 			var withFootsteps = Enum.GetValues(typeof(MoveCause)).Cast<MoveCause>()
@@ -83,8 +82,7 @@ namespace OniAccess.Tests.Audio {
 		}
 
 		// A key that leaves the cursor where it is replays the cell by the rule
-		// of the move it would have been (1.8.2 ran the same cell update after
-		// it): a skip at the edge keeps the band history, a jump with nowhere
+		// of the move it would have been: a skip at the edge keeps the band history, a jump with nowhere
 		// to go resets it, an auto-move onto the cursor's cell plays no
 		// footstep or shape. No other cause is reported as a stay.
 		[Theory]
@@ -223,7 +221,7 @@ namespace OniAccess.Tests.Audio {
 		[InlineData("utility.flow_sonification", false, "utility.flow_sonification_volume", 5)]
 		[InlineData("misc.follow_movement_earcons", false, "misc.follow_movement_volume", 11)]
 		[InlineData("misc.sweeper_pickup_earcons", true, "misc.sweeper_pickup_volume", 100)]
-		public void EarconSettingsKeepTheir182Defaults(string switchPath, bool on, string volumePath, int percent) {
+		public void EarconSettingsKeepTheirDefaults(string switchPath, bool on, string volumePath, int percent) {
 			ModSettings.Reset();
 			try {
 				AudioSettings.Register();

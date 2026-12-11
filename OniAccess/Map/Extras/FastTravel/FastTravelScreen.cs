@@ -121,7 +121,7 @@ namespace OniAccess.Map.Extras {
 			Tts.Speak(string.Format(STRINGS.ONIACCESS.FAST_TRAVEL.RELOCATED, point.Name), SpeechKind.KeyAnswer);
 		}
 
-		// No confirmation, as today. Focus goes back to the list of points: the
+		// No confirmation. Focus goes back to the list of points: the
 		// point that took the deleted one's place, else the one before it.
 		private static void Delete(FastTravelPoint point) {
 			var before = FastTravelStorage.ForWorld(point.WorldId);

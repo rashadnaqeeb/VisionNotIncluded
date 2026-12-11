@@ -1,6 +1,5 @@
 using System;
 using OniAccess.GameHelpers;
-using System.Collections.Generic;
 using OniAccess.Map.Cursor;
 
 namespace OniAccess.Map.Extras {
@@ -28,8 +27,8 @@ namespace OniAccess.Map.Extras {
 		/// <summary>
 		/// Expands outward from the cursor in square rings, in every direction.
 		/// The nearest reachable cell wins; a tie goes to the cell nearer the
-		/// entity. (A search of only the half toward the entity made the answer
-		/// jump about as the cursor moved.)
+		/// entity. Searching only the half toward the entity would make the
+		/// answer jump about as the cursor moves.
 		/// </summary>
 		private static string FindNearestReachable(int cursorCell, int entityCell, Navigator navigator) {
 			int cursorX = Grid.CellColumn(cursorCell);

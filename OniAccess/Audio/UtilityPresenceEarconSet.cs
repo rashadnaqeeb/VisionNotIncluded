@@ -5,8 +5,7 @@ namespace OniAccess.Audio {
 	/// line layers are read, so a bridge or a joint plate alone is silent.
 	/// </summary>
 	internal sealed class UtilityPresenceEarconSet: EarconSet {
-		public override bool IsEnabled => AudioSettings.UtilityPresence;
-		public override float Volume => AudioSettings.UtilityPresenceVolume;
+		public override EarconSetting Setting => AudioSettings.UtilityPresence;
 		public override bool IsActive(HashedString overlayMode) => overlayMode == OverlayModes.None.ID;
 
 		public override void AddBatches(int cell, EarconBatches into) {

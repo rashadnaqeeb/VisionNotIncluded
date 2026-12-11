@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
 using ProcGen;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -22,10 +23,10 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override string Name => "biomes";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
+		public override bool Produces(string category) => category == Categories.Zones;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes)) return;
+			if (!request.Wants(Categories.Zones, Subcategories.Biomes)) return;
 			var zones = World.Instance.zoneRenderData;
 			int worldId = TileScan.WorldId;
 			int width = Grid.WidthInCells;
@@ -35,7 +36,6 @@ namespace OniAccess.Map.Scanner.Sources {
 				for (int x = x0; x < x1; x++, cell++)
 					keys[cell] = TileScan.Seen(cell, worldId) ? (int)zones.GetSubWorldZoneType(cell) + 1 : 0;
 			}
-			ScanProbe.Mark("biomes.keys");
 			_into = into;
 			_flood.Flood(request, _onRun);
 			_into = null;
@@ -43,13 +43,13 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private void OnRun(FloodCluster run) {
 			var zone = (SubWorld.ZoneType)(run.Key - 1);
-			_into.Add(RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Biomes,
+			_into.Add(RunEntry(run, Categories.Zones, Subcategories.Biomes,
 				NameOf(zone), new ScanKey("biome", run.Key, run.Start)));
 		}
 
 		private static string NameOf(SubWorld.ZoneType zone) =>
 			BiomeNameResolver.GetGameName(zone)
-			?? string.Format((string)STRINGS.ONIACCESS.SCANNER.BIOME_NAME, BiomeNameResolver.GetName(zone));
+			?? string.Format(STRINGS.ONIACCESS.SCANNER.BIOME_NAME, BiomeNameResolver.GetName(zone));
 
 		public override bool Covers(ScanEntry entry, ScanPos position) => _flood.ClusterAt(TileScan.Cell(position)) == entry.Tag;
 	}

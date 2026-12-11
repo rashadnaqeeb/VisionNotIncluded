@@ -38,12 +38,12 @@ namespace OniAccess.Map.Extras.Sweeper {
 			// Off and idle are different facts: an unpowered arm will not
 			// work at all, an idle one is working and has nothing to do.
 			if (!armGo.GetComponent<Operational>().IsOperational)
-				return (string)STRINGS.ONIACCESS.GLANCE.ARM_OFF;
+				return STRINGS.ONIACCESS.GLANCE.ARM_OFF;
 
 			var chore = armGo.GetComponent<ChoreDriver>().GetCurrentChore()
 				as FetchAreaChore;
 			if (chore == null)
-				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
+				return STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 
 			return chore.IsDelivering
 				? DescribeDelivering(armGo, chore)
@@ -54,22 +54,22 @@ namespace OniAccess.Map.Extras.Sweeper {
 				GameObject armGo, FetchAreaChore chore) {
 			var destination = chore.smi.sm.deliveryDestination.Get(chore.smi);
 			if (destination == null)
-				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
+				return STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 
 			string carried = DescribeCarried(armGo);
 			if (carried == null)
 				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.ARM_DELIVERING,
+					STRINGS.ONIACCESS.GLANCE.ARM_DELIVERING,
 					DescribeBuilding(destination));
 			return string.Format(
-				(string)STRINGS.ONIACCESS.GLANCE.ARM_HOLDING,
+				STRINGS.ONIACCESS.GLANCE.ARM_HOLDING,
 				carried, DescribeBuilding(destination));
 		}
 
 		private static string DescribeCollecting(FetchAreaChore chore) {
 			var target = chore.GetFetchTarget;
 			if (target == null)
-				return (string)STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
+				return STRINGS.ONIACCESS.GLANCE.ARM_IDLE;
 			var item = target.GetComponent<Pickupable>();
 
 			// The reservation amount is the honest figure once the fetch is
@@ -79,7 +79,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 			if (amount <= 0f) amount = item.FetchTotalAmount;
 
 			return string.Format(
-				(string)STRINGS.ONIACCESS.GLANCE.ARM_COLLECTING,
+				STRINGS.ONIACCESS.GLANCE.ARM_COLLECTING,
 				DescribeItem(item, amount), DescribeSource(item));
 		}
 

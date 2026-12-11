@@ -1,20 +1,15 @@
 using System;
 using System.Collections.Generic;
-using OniAccess.Map.Cursor;
 
 namespace OniAccess.Map.Extras.AreaScan {
 	/// <summary>
 	/// Shared helpers for area scanner implementations.
 	/// </summary>
 	internal static class AreaScanUtil {
-		/// <summary>
-		/// Prepends an "X% unexplored" token if any cells are unexplored.
-		/// </summary>
-		internal static void AddUnexploredToken(List<string> tokens, CursorArea area) {
-			if (area.UnexploredCount <= 0) return;
-			tokens.Add(string.Format(
-				STRINGS.ONIACCESS.BIG_CURSOR.UNEXPLORED_PCT,
-				Percent(area.UnexploredCount, area.TotalCells)));
+		/// <summary>One more of a name.</summary>
+		internal static void Count(Dictionary<string, int> counts, string name) {
+			counts.TryGetValue(name, out int count);
+			counts[name] = count + 1;
 		}
 
 		/// <summary>

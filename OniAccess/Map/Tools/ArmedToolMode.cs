@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Speech;
@@ -92,10 +91,7 @@ namespace OniAccess.Map.Tools {
 		private static void CopySettings(CopySettingsTool tool, bool leave) {
 			int cell = TileCursor.Cell;
 			var source = tool.sourceGameObject;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			// The game's own test of a target, asked first so that a cell with
 			// nothing to copy to gets no confirm sound.
 			var target = source == null ? null : CopyBuildingSettings.ResolveTarget(CopyBuildingSettings.ResolveLayer(source), cell);

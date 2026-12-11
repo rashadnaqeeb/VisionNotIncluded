@@ -40,9 +40,6 @@ namespace OniAccess.Map.Cursor.Readout {
 		public static OverlayProfile For(HashedString overlay) =>
 			_profiles.TryGetValue(overlay, out var profile) ? profile : Default;
 
-		/// <summary>Whether the overlay has a profile of its own.</summary>
-		public static bool Has(HashedString overlay) => _profiles.ContainsKey(overlay);
-
 		internal static void Reset() {
 			_profiles.Clear();
 			Default = null;

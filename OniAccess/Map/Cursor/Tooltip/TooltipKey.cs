@@ -6,7 +6,7 @@ using UnityEngine;
 namespace OniAccess.Map.Cursor.Tooltip {
 	/// <summary>
 	/// The I key: what the game's hover card says about the cursor's cell, cut
-	/// down to its most relevant block (<see cref="TooltipCapture.GetPrioritySummary"/>),
+	/// down to its most relevant block (<see cref="TooltipSummary.Read"/>),
 	/// followed by the settings of the buildings in the cell.
 	/// </summary>
 	public static class TooltipKey {
@@ -35,7 +35,7 @@ namespace OniAccess.Map.Cursor.Tooltip {
 				Tts.Speak(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED, SpeechKind.KeyAnswer);
 				return;
 			}
-			string summary = TooltipCapture.GetPrioritySummary(cell, out var described);
+			string summary = TooltipSummary.Read(cell, out var described);
 
 			string lead = Lead?.Invoke(cell, described, summary != null);
 			if (lead != null)

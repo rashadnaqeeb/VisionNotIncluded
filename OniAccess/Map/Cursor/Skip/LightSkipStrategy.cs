@@ -1,6 +1,6 @@
 namespace OniAccess.Map.Cursor.Skip {
 	/// <summary>
-	/// Skips until the light intensity band changes. Uses 7 bands
+	/// Skips until the light intensity band changes. Darkness and seven bands
 	/// based on DUPLICANTSTATS.STANDARD.Light thresholds; 40000 lux is the
 	/// sunlight morale threshold.
 	/// </summary>

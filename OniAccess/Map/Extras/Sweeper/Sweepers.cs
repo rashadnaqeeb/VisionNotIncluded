@@ -16,8 +16,8 @@ namespace OniAccess.Map.Extras.Sweeper {
 	/// </summary>
 	public static class Sweepers {
 		/// <summary>A pickup or a delivery of the Auto-Sweeper open in the
-		/// details screen. Gated while a save settles, as 1.8.2: the game replays
-		/// its sweepers' state then.</summary>
+		/// details screen. Gated while a save settles: the game replays its
+		/// sweepers' state then.</summary>
 		public static readonly EventDef Activity = new EventDef("sweeper_activity", gatedAtLoad: true);
 
 		private static BoolSetting _activityReadout;
@@ -36,7 +36,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 		public static event System.Action<GameObject> PickupCompleted;
 
 		internal static void RegisterSettings() {
-			// Before the pickup earcon and after the follow earcon, as in 1.8.2.
+			// Between the follow earcon and the pickup earcon.
 			_activityReadout = new BoolSetting("sweeper_activity_readout", STRINGS.ONIACCESS.CONFIG.SWEEPER_ACTIVITY_READOUT, true) { SortPriority = 1 };
 			ModSettingsRegistry.EnsureCategory(AudioSettings.MiscCategory, STRINGS.ONIACCESS.CONFIG.SECTION_MISC).Add(_activityReadout);
 		}

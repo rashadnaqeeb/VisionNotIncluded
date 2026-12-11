@@ -135,10 +135,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Space: a corner, or the cell in single selection.</summary>
 		public void Corner() {
 			int cell = TileCursor.Cell;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			if (_singleMode) {
 				_selection.AddRectangle(cell, cell);
 				PlayDrag(1);
@@ -194,10 +191,7 @@ namespace OniAccess.Map.Tools {
 		public void Confirm() {
 			int cell = TileCursor.Cell;
 			if (!_selection.HasSelection) {
-				if (!Fog.IsRevealed(cell)) {
-					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-					return;
-				}
+				if (MapInput.RefusedInFog(cell)) return;
 				if (CursorSize.IsArea && !IsLineMode) {
 					var (c1, c2) = CursorSize.Corners();
 					_selection.AddRectangle(c1, c2);
@@ -206,10 +200,7 @@ namespace OniAccess.Map.Tools {
 				}
 			}
 			if (_selection.PendingCorner != Grid.InvalidCell) {
-				if (!Fog.IsRevealed(cell)) {
-					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-					return;
-				}
+				if (MapInput.RefusedInFog(cell)) return;
 				if (!LineAllows(cell)) return;
 				_selection.SetCorner(cell);
 			}
@@ -229,12 +220,12 @@ namespace OniAccess.Map.Tools {
 			try {
 				for (int i = 0; i < rects.Count; i++) {
 					// The game's confirm sound for the last rectangle only.
-					DragToolPatches.SuppressConfirmSound = i < rects.Count - 1;
+					DragTool_GetConfirmSound_Patch.Suppress = i < rects.Count - 1;
 					Drag.OnLeftClickDown(Grid.CellToPosCCC(rects[i].Cell1, Grid.SceneLayer.Move));
 					Drag.OnLeftClickUp(Grid.CellToPosCCC(rects[i].Cell2, Grid.SceneLayer.Move));
 				}
 			} finally {
-				DragToolPatches.SuppressConfirmSound = false;
+				DragTool_GetConfirmSound_Patch.Suppress = false;
 			}
 			Tts.Speak(summary, SpeechKind.KeyAnswer);
 			ToolModes.Leave();

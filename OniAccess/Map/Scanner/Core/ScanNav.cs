@@ -108,9 +108,7 @@ namespace OniAccess.Map.Scanner.Core {
 
 		/// <summary>The category being browsed, or null before the first key.</summary>
 		public string CategoryKey => _category;
-		public string SubcategoryKey => _sub;
 		public string ItemKey => _item?.ToString();
-		public ScanKey? InstanceKey => _instanceKey;
 		public bool InSearch => _query != null;
 		public ScanPos Origin => _origin;
 
@@ -135,7 +133,6 @@ namespace OniAccess.Map.Scanner.Core {
 
 		// The start of every key. Another world: what the player was on is not here.
 		private void Begin() {
-			ScanProbe.Begin();
 			int map = _host.MapId;
 			if (map == _mapId) return;
 			_mapId = map;
@@ -210,17 +207,14 @@ namespace OniAccess.Map.Scanner.Core {
 		private List<ScanEntry> Gather(ScanRequest request) {
 			var entries = _entries;
 			entries.Clear();
-			ScanProbe.Mark("nav");
 			foreach (var source in _sources) {
 				if (!request.Needs(source)) continue;
-				int before = entries.Count;
 				try {
 					source.Scan(request, entries);
 				} catch (Exception e) {
 					_host.Error("scanner source " + source.Name + " threw: " + e);
 					return null;
 				}
-				ScanProbe.Mark(source.Name, entries.Count - before);
 			}
 			return entries;
 		}
@@ -247,7 +241,6 @@ namespace OniAccess.Map.Scanner.Core {
 			}
 			View = view ?? _builder.Empty(category, _taxonomy.AllLabel, _origin);
 			if (request.IsEverything) RememberParts(View);
-			ScanProbe.Mark("snapshot");
 			return View;
 		}
 
@@ -306,25 +299,20 @@ namespace OniAccess.Map.Scanner.Core {
 			_instancePos = entry.Position;
 			var reference = Reference(fromCursor: false);
 			answer.Entry = entry;
-			ScanProbe.Mark("find");
 			answer.Say(EntryLine(item, instanceIndex, reference));
-			ScanProbe.Mark("line");
 			if (cycle) {
 				if (_host.AutoMove) {
 					_autoMovedTo = entry.Position;
 					_host.MoveTo(entry.Position);
 				}
 				_host.Landed(reference, entry.Position);
-				ScanProbe.Mark("host");
 			}
 			return answer;
 		}
 
-		private static string Text(LocString text) => text;
-
-		private ScanAnswer Failed(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.SCAN_FAILED));
-		private ScanAnswer NoResults(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.EMPTY));
-		private ScanAnswer Gone(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.INVALID));
+		private ScanAnswer Failed(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.SCAN_FAILED);
+		private ScanAnswer NoResults(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.EMPTY);
+		private ScanAnswer Gone(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.INVALID);
 
 		// ---- stepping ----
 
@@ -556,7 +544,7 @@ namespace OniAccess.Map.Scanner.Core {
 			var answer = Current();
 			if (answer.Entry == null || _host.Cursor != answer.Entry.Position) return answer;
 			answer.Here = true;
-			return answer.Say(Text(STRINGS.ONIACCESS.SCANNER.HERE));
+			return answer.Say(STRINGS.ONIACCESS.SCANNER.HERE);
 		}
 
 		/// <summary>End: distance and direction from the cursor, then the name,
@@ -566,8 +554,8 @@ namespace OniAccess.Map.Scanner.Core {
 			if (answer.Entry == null) return answer;
 			var cursor = _host.Cursor;
 			string distance = cursor == answer.Entry.Position ? "" : _geometry.Direction(cursor, answer.Entry.Position);
-			if (distance.Length == 0) distance = Text(STRINGS.ONIACCESS.SCANNER.HERE);
-			return answer.Say(string.Format(Text(STRINGS.ONIACCESS.SCANNER.ORIENT), distance, answer.Entry.ItemName));
+			if (distance.Length == 0) distance = STRINGS.ONIACCESS.SCANNER.HERE;
+			return answer.Say(string.Format(STRINGS.ONIACCESS.SCANNER.ORIENT, distance, answer.Entry.ItemName));
 		}
 
 		/// <summary>
@@ -593,13 +581,12 @@ namespace OniAccess.Map.Scanner.Core {
 				return Failed(answer);
 			}
 			var view = _builder.Search(_taxonomy, query, entries, _origin, _geometry);
-			ScanProbe.Mark("snapshot");
 			if (view == null) {
 				// The lists of the key before were given up for this search's.
 				View = null;
 				_origin = savedOrigin;
 				_hasOrigin = savedHas;
-				return answer.Refuse(string.Format(Text(STRINGS.ONIACCESS.SEARCH.NO_MATCH), query));
+				return answer.Refuse(string.Format(STRINGS.ONIACCESS.SEARCH.NO_MATCH, query));
 			}
 			if (_query == null) _preSearchCategory = _category;
 			_query = query;

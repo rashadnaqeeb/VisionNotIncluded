@@ -8,19 +8,13 @@ namespace OniAccess.Map.Extras.AreaScan {
 	/// Full element breakdown by percentage, descending.
 	/// </summary>
 	internal static class MaterialsAreaScanner {
-		internal static string Scan(CursorArea area) {
-			var tokens = new List<string>();
-			AreaScanUtil.AddUnexploredToken(tokens, area);
-
+		internal static void Scan(CursorArea area, List<string> tokens) {
 			var cells = area.Cells;
-			if (cells.Count == 0) return string.Join(", ", tokens);
+			if (cells.Count == 0) return;
 
 			var counts = new Dictionary<string, int>();
 			for (int i = 0; i < cells.Count; i++) {
-				string name = Grid.Element[cells[i]].name;
-				if (!counts.ContainsKey(name))
-					counts[name] = 0;
-				counts[name]++;
+				AreaScanUtil.Count(counts, Grid.Element[cells[i]].name);
 			}
 
 			foreach (var kv in counts.OrderByDescending(kv => kv.Value)) {
@@ -28,8 +22,6 @@ namespace OniAccess.Map.Extras.AreaScan {
 					STRINGS.ONIACCESS.BIG_CURSOR.ELEMENT_PCT,
 					kv.Key, AreaScanUtil.Percent(kv.Value, area.TotalCells)));
 			}
-
-			return string.Join(", ", tokens);
 		}
 	}
 }

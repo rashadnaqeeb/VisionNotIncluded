@@ -7,9 +7,8 @@ namespace OniAccess.Map.Tools.Sections {
 	/// allow, with what is in it: "liquid, empty" or "liquid, Water, 10 kg".</summary>
 	public sealed class EmptyPipeToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-			var tool = PlayerController.Instance.ActiveTool as FilteredDragTool;
 			foreach (var network in UtilityNetworks.Conduits) {
-				if (tool != null && !tool.IsActiveLayer(network.LineLayer)) continue;
+				if (!ToolFilter.Allows(network.LineLayer)) continue;
 				if (!DisconnectToolSection.HasConduit(network, cell)) continue;
 				string typeName = DisconnectToolSection.ConduitName(network.ConduitType);
 				string mass;

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Speech;
 
@@ -26,9 +25,6 @@ namespace OniAccess.Map.Cursor {
 
 		/// <summary>Whether the cursor covers more than its own cell.</summary>
 		public static bool IsArea => _step > 0;
-
-		/// <summary>The size has changed.</summary>
-		public static event System.Action Changed;
 
 		internal static void Grow() {
 			if (_step >= RadiusSteps.Length - 1) {
@@ -58,7 +54,6 @@ namespace OniAccess.Map.Cursor {
 			_step = step;
 			MapInput.PlaySound("HUD_Click_Deselect");
 			Tts.Speak(string.Format(STRINGS.ONIACCESS.BIG_CURSOR.SIZE_FORMAT, Size), SpeechKind.KeyAnswer);
-			Changed?.Invoke();
 		}
 
 		/// <summary>
@@ -109,87 +104,6 @@ namespace OniAccess.Map.Cursor {
 		}
 
 		/// <summary>Back to the plain cursor without a word: a new colony.</summary>
-		internal static void ToPlain() {
-			if (_step == 0) return;
-			_step = 0;
-			Changed?.Invoke();
-		}
-
-		internal static void Reset() {
-			_step = 0;
-			Changed = null;
-		}
-	}
-
-	/// <summary>The cells under the big cursor, as an area reader gets them.</summary>
-	public readonly struct CursorArea {
-		/// <summary>The revealed cells inside the active world.</summary>
-		public readonly IReadOnlyList<int> Cells;
-		/// <summary>Every cell of the square, counted whether or not it can be read.</summary>
-		public readonly int TotalCells;
-		/// <summary>The cells in the fog.</summary>
-		public readonly int UnexploredCount;
-		/// <summary>The overlay the readout is for.</summary>
-		public readonly HashedString Overlay;
-
-		public CursorArea(IReadOnlyList<int> cells, int totalCells, int unexploredCount, HashedString overlay) {
-			Cells = cells;
-			TotalCells = totalCells;
-			UnexploredCount = unexploredCount;
-			Overlay = overlay;
-		}
-	}
-
-	/// <summary>
-	/// The hook the big cursor's summary plugs into. The area that owns the
-	/// area scanners registers one reader for an overlay, and one default for
-	/// every overlay without its own:
-	///
-	/// <code>
-	/// AreaReadout.RegisterDefault(area => DefaultAreaScanner.Scan(area));
-	/// AreaReadout.Register(OverlayModes.Light.ID, area => LightAreaScanner.Scan(area));
-	/// </code>
-	///
-	/// With no reader registered the big cursor reads its centre cell as the
-	/// plain cursor does.
-	/// </summary>
-	public static class AreaReadout {
-		private static readonly Dictionary<HashedString, Func<CursorArea, string>> _readers = new Dictionary<HashedString, Func<CursorArea, string>>();
-		private static Func<CursorArea, string> _default;
-		private static readonly List<int> _cells = new List<int>();
-
-		public static void Register(HashedString overlay, Func<CursorArea, string> reader) => _readers[overlay] = reader;
-
-		public static void RegisterDefault(Func<CursorArea, string> reader) => _default = reader;
-
-		/// <summary>The summary of the area around a centre cell under an overlay,
-		/// or null when no reader is registered for it.</summary>
-		internal static string Read(int centre, HashedString overlay) {
-			if (!_readers.TryGetValue(overlay, out var reader)) reader = _default;
-			if (reader == null) return null;
-			int cx = Grid.CellColumn(centre);
-			int cy = Grid.CellRow(centre);
-			int radius = CursorSize.Radius;
-			_cells.Clear();
-			int unexplored = 0;
-			for (int dy = -radius; dy <= radius; dy++) {
-				for (int dx = -radius; dx <= radius; dx++) {
-					int cell = Grid.XYToCell(cx + dx, cy + dy);
-					if (!TileCursor.IsInWorldBounds(cell)) continue;
-					if (!Fog.IsRevealed(cell)) {
-						unexplored++;
-						continue;
-					}
-					_cells.Add(cell);
-				}
-			}
-			return reader(new CursorArea(_cells, CursorSize.Size * CursorSize.Size, unexplored, overlay));
-		}
-
-		internal static void Reset() {
-			_readers.Clear();
-			_default = null;
-			_cells.Clear();
-		}
+		internal static void ToPlain() => _step = 0;
 	}
 }

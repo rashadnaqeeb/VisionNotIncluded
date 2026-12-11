@@ -83,20 +83,35 @@ namespace OniAccess.Map.Cursor {
 	/// </summary>
 	public static class TileCursor {
 		private static int _cell = Grid.InvalidCell;
-		// The game the cursor was started for. Another one (a save loaded) starts it afresh.
-		private static Game _game;
-		private static int _worldId = -1;
-		private static int _pendingWorldId = -1;
-		private static int _pendingCell = Grid.InvalidCell;
-		private static MoveCause _pendingCause;
-		private static bool _wasPanning;
-		private static bool _wasTimelapsing;
-		// A world switch has put the cursor on the new world and its cell has not been spoken yet.
-		private static bool _arrivalDue;
-		// The cursor landed on the cell a jump across worlds asked for: it stays
-		// there while the game's camera settles, wherever the camera can get to.
-		private static bool _pinned;
 
+		/// <summary>What the cursor keeps of one game from frame to frame. Another
+		/// game (a save loaded) starts with a new one.</summary>
+		private sealed class Session {
+			public Game Game;
+			public int WorldId = -1;
+
+			// Where a jump across worlds is to land.
+			public int PendingWorldId = -1;
+			public int PendingCell = Grid.InvalidCell;
+			public MoveCause PendingCause;
+
+			public bool WasPanning;
+			public bool WasTimelapsing;
+
+			// A world switch has put the cursor on the new world and its cell has not been spoken yet.
+			public bool ArrivalDue;
+
+			// The cursor landed on the cell a jump across worlds asked for: it stays
+			// there while the game's camera settles, wherever the camera can get to.
+			public bool Pinned;
+
+			// How many frames running the camera has not moved while the game says
+			// it is still panning, and where it was.
+			public int StillFrames;
+			public Vector3 LastCameraPos;
+		}
+
+		private static Session _session = new Session();
 		/// <summary>The cursor's cell, or <c>Grid.InvalidCell</c> outside a game.</summary>
 		public static int Cell => _cell;
 
@@ -122,7 +137,9 @@ namespace OniAccess.Map.Cursor {
 		/// </summary>
 		public static event Action<CursorMoved> Stayed;
 
-		private static bool Timelapsing =>
+		/// <summary>Whether the game is taking a timelapse screenshot, which turns
+		/// the overlay off and moves the camera by itself.</summary>
+		internal static bool Timelapsing =>
 			Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot;
 
 		// ---- bounds ----
@@ -202,9 +219,9 @@ namespace OniAccess.Map.Cursor {
 		/// this, a jump to a cell of another world would land on the old world.
 		/// </summary>
 		public static void SetPendingJump(int worldId, int cell, MoveCause cause = MoveCause.WorldSwitch) {
-			_pendingWorldId = worldId;
-			_pendingCell = cell;
-			_pendingCause = cause;
+			_session.PendingWorldId = worldId;
+			_session.PendingCell = cell;
+			_session.PendingCause = cause;
 			// The readout comes when the world has arrived. If the caller is
 			// closing a screen to get there, the map does not say its name first.
 			Screens.ScreenManager.PromiseAnswer();
@@ -220,9 +237,9 @@ namespace OniAccess.Map.Cursor {
 			// below clears it, and its arrival must not be spoken afterwards.
 			if (players) {
 				SnapCamera();
-				_wasPanning = false;
-				_arrivalDue = false;
-				_pinned = false;
+				_session.WasPanning = false;
+				_session.ArrivalDue = false;
+				_session.Pinned = false;
 			}
 			LockMouse();
 			Raise(Moved, new CursorMoved(from, cell, cause));
@@ -293,14 +310,8 @@ namespace OniAccess.Map.Cursor {
 		/// <summary>The map has come up. A game the cursor has not seen starts it
 		/// on the world's origin; the same game finds it where it was.</summary>
 		internal static void Enter() {
-			if (ReferenceEquals(_game, Game.Instance) && Active) return;
-			_game = Game.Instance;
-			_worldId = ClusterManager.Instance.activeWorldId;
-			_pendingWorldId = -1;
-			_wasPanning = false;
-			_wasTimelapsing = false;
-			_arrivalDue = false;
-			_pinned = false;
+			if (ReferenceEquals(_session.Game, Game.Instance) && Active) return;
+			_session = new Session { Game = Game.Instance, WorldId = ClusterManager.Instance.activeWorldId };
 			ReturnPoint.Clear();
 			// Each colony starts with the plain cursor.
 			CursorSize.ToPlain();
@@ -331,11 +342,11 @@ namespace OniAccess.Map.Cursor {
 			// and turns overlays off. None of it is the player's: wait it out,
 			// then put the camera back.
 			if (Timelapsing) {
-				_wasTimelapsing = true;
+				_session.WasTimelapsing = true;
 				return;
 			}
-			if (_wasTimelapsing) {
-				_wasTimelapsing = false;
+			if (_session.WasTimelapsing) {
+				_session.WasTimelapsing = false;
 				SnapCamera();
 				LockMouse();
 				return;
@@ -347,19 +358,19 @@ namespace OniAccess.Map.Cursor {
 
 		private static void CheckWorldSwitch() {
 			int worldId = ClusterManager.Instance.activeWorldId;
-			if (worldId == _worldId) return;
-			_worldId = worldId;
+			if (worldId == _session.WorldId) return;
+			_session.WorldId = worldId;
 			int target;
 			var cause = MoveCause.WorldSwitch;
-			_pinned = _pendingWorldId == worldId && IsInWorldBounds(_pendingCell);
-			if (_pinned) {
-				target = _pendingCell;
-				cause = _pendingCause;
+			_session.Pinned = _session.PendingWorldId == worldId && IsInWorldBounds(_session.PendingCell);
+			if (_session.Pinned) {
+				target = _session.PendingCell;
+				cause = _session.PendingCause;
 			} else {
 				target = GridCoordinates.OriginCell();
 			}
-			_pendingWorldId = -1;
-			_wasPanning = false;
+			_session.PendingWorldId = -1;
+			_session.WasPanning = false;
 			ReturnPoint.Clear();
 			TileReadout.ForgetRoom();
 			TileReadout.ForgetBiome();
@@ -373,25 +384,21 @@ namespace OniAccess.Map.Cursor {
 			_cell = target;
 			LockMouse();
 			Raise(Moved, new CursorMoved(from, target, cause));
-			_arrivalDue = true;
+			_session.ArrivalDue = true;
 		}
 
-		// While the game moves the camera itself, the cursor is the camera's
-		// centre cell. When a pan ends, the cursor has arrived and says where.
 		/// <summary>Whether the cursor goes with the camera this frame: while the
 		/// game pans or follows something, unless the cursor is pinned on the cell
 		/// a jump across worlds asked for.</summary>
 		internal static bool FollowsCamera(bool pinned, bool panning, bool following) => !pinned && (panning || following);
 
-		// How many frames running the camera has not moved while the game says
-		// it is still panning, and where it was. A pan aimed past what the game
-		// lets the camera show (the edge of a small rocket interior) is never
-		// finished by the game: its pan flag stays set. A camera that has stood
-		// still for a few frames has arrived.
+		// A pan aimed past what the game lets the camera show (the edge of a
+		// small rocket interior) is never finished by the game: its pan flag
+		// stays set. A camera that has stood still for a few frames has arrived.
 		private const int StillFramesToArrive = 3;
-		private static int _stillFrames;
-		private static Vector3 _lastCameraPos;
 
+		// While the game moves the camera itself, the cursor is the camera's
+		// centre cell. When a pan ends, the cursor has arrived and says where.
 		private static void FollowCamera() {
 			var controller = CameraController.Instance;
 			var camera = Camera.main;
@@ -399,40 +406,33 @@ namespace OniAccess.Map.Cursor {
 			bool panning = controller.isTargetPosSet;
 			if (panning && camera != null) {
 				var position = camera.transform.position;
-				_stillFrames = position == _lastCameraPos ? _stillFrames + 1 : 0;
-				_lastCameraPos = position;
-				if (_stillFrames >= StillFramesToArrive) panning = false;
+				_session.StillFrames = position == _session.LastCameraPos ? _session.StillFrames + 1 : 0;
+				_session.LastCameraPos = position;
+				if (_session.StillFrames >= StillFramesToArrive) panning = false;
 			} else {
-				_stillFrames = 0;
+				_session.StillFrames = 0;
 			}
-			if (FollowsCamera(_pinned, panning, following) && camera != null) {
+			if (FollowsCamera(_session.Pinned, panning, following) && camera != null) {
 				int centre = Grid.PosToCell(camera.transform.position);
 				if (centre != _cell && IsInWorldBounds(centre))
 					MoveTo(centre, panning ? MoveCause.CameraPanStep : MoveCause.FollowStep, MoveSpeech.Silent, null);
 			}
-			if (!panning) _pinned = false;
-			if (_wasPanning && !panning) {
-				_arrivalDue = false;
+			if (!panning) _session.Pinned = false;
+			if (_session.WasPanning && !panning) {
+				_session.ArrivalDue = false;
 				MoveTo(_cell, MoveCause.CameraPan, MoveSpeech.Readout, null);
-			} else if (_arrivalDue && !panning) {
+			} else if (_session.ArrivalDue && !panning) {
 				// A world switch with no pan after it: the cursor is where it landed.
-				_arrivalDue = false;
+				_session.ArrivalDue = false;
 				Tts.Speak(TileReadout.OnArrival(_cell, announceBiome: false), SpeechKind.LiveChange);
 			}
-			_wasPanning = panning;
+			_session.WasPanning = panning;
 		}
 
 		internal static void Reset() {
 			if (Active && !FocusPointer.Holding) KInputManager.isMousePosLocked = false;
 			_cell = Grid.InvalidCell;
-			_game = null;
-			_worldId = -1;
-			_pendingWorldId = -1;
-			_pendingCell = Grid.InvalidCell;
-			_wasPanning = false;
-			_wasTimelapsing = false;
-			_arrivalDue = false;
-			_pinned = false;
+			_session = new Session();
 			Moved = null;
 			Blocked = null;
 			Stayed = null;
