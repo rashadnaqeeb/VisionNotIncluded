@@ -233,15 +233,37 @@ namespace OniAccess.UI {
 				return;
 			}
 
-			// Classify each item into a match tier
+			Classify(candidates, Util.StringUtil.RemoveDiacritics(trimmed.ToLowerInvariant()));
+			int startOfStringCount = Merge(groupOf);
+
+			if (_workIndices.Count == 0) {
+				// The last letter took the text past every candidate: it is kept aside, the
+				// search stays on its current hit, and further letters join it until Backspace
+				// takes them off or the search is cleared.
+				_unmatched.Insert(0, _buffer[_buffer.Length - 1]);
+				_buffer.Length--;
+				OnNoMatch?.Invoke(Typed);
+			} else {
+				var tempIndices = _resultIndices;
+				_resultIndices = _workIndices;
+				_workIndices = tempIndices;
+				_resultSource = candidates;
+				_startOfStringCount = startOfStringCount;
+				_resultCursor = 0;
+				_isSearchActive = true;
+				AnnounceCurrentResult();
+			}
+		}
+
+		// Put each candidate that matches into its match tier, each tier sorted by name length
+		// with the match position as tiebreaker.
+		private void Classify(IReadOnlyList<SearchCandidate> candidates, string foldedBuffer) {
 			for (int t = 0; t < TierCount; t++) {
 				_tierIndices[t].Clear();
 				_tierPositions[t].Clear();
 				_tierSortLengths[t].Clear();
 				_tierInSegment[t].Clear();
 			}
-			string foldedBuffer = Util.StringUtil.RemoveDiacritics(trimmed.ToLowerInvariant());
-
 			for (int i = 0; i < candidates.Count; i++) {
 				string name = candidates[i].Label;
 				if (string.IsNullOrEmpty(name)) continue;
@@ -269,14 +291,17 @@ namespace OniAccess.UI {
 				}
 			}
 
-			// Sort each tier by name length, position as tiebreaker
 			for (int t = 0; t < TierCount; t++) {
 				if (_tierIndices[t].Count > 1)
 					SortByLength(_tierIndices[t], _tierPositions[t], _tierSortLengths[t], _tierInSegment[t]);
 			}
+		}
 
-			// Merge: name (inSegment=0) matches across all tiers come before description
-			// (inSegment=1) matches. With groups, each group is still the outermost ordering.
+		// Merge the tiers into the working list, best first: name (inSegment=0) matches across
+		// all tiers come before description (inSegment=1) matches. With groups, each group is
+		// still the outermost ordering. Answers how many results, from the top, match at the
+		// start of the name.
+		private int Merge(System.Func<int, int> groupOf) {
 			int maxGroup = 0;
 			if (groupOf != null)
 				for (int t = 0; t < TierCount; t++)
@@ -297,24 +322,7 @@ namespace OniAccess.UI {
 							if (atStart && t <= 1) startOfStringCount++;
 							else atStart = false;
 						}
-
-			if (_workIndices.Count == 0) {
-				// The last letter took the text past every candidate: it is kept aside, the
-				// search stays on its current hit, and further letters join it until a pause
-				// ends the search or Backspace takes them off.
-				_unmatched.Insert(0, _buffer[_buffer.Length - 1]);
-				_buffer.Length--;
-				OnNoMatch?.Invoke(Typed);
-			} else {
-				var tempIndices = _resultIndices;
-				_resultIndices = _workIndices;
-				_workIndices = tempIndices;
-				_resultSource = candidates;
-				_startOfStringCount = startOfStringCount;
-				_resultCursor = 0;
-				_isSearchActive = true;
-				AnnounceCurrentResult();
-			}
+			return startOfStringCount;
 		}
 
 		// The group number of each candidate: its root group, numbered in order of appearance.

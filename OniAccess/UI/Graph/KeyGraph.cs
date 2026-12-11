@@ -65,79 +65,7 @@ namespace OniAccess.UI.Graph {
 		/// </summary>
 		public static void Reconcile(GraphRender render, GraphState state) {
 			ControlId old = state.CurKey;
-			ControlId resolved = null;
-
-			if (old != null) {
-				// The same control exactly: same key and same backing object. Checked first, because
-				// several nodes may share one backing object (a header line and the value lines
-				// under it, all made from one game object): the first of them must not capture the others.
-				GraphNode exact;
-				if (old.Reference != null && render.Nodes.TryGetValue(old, out exact) && exact.Id.ReferenceMatches(old.Reference))
-					resolved = exact.Id;
-
-				// Tier 1: the same backing object, even if its structural key changed (it moved).
-				if (resolved == null && old.Reference != null) {
-					foreach (var kv in render.Nodes)
-						if (kv.Value.Id.ReferenceMatches(old.Reference)) { resolved = kv.Value.Id; break; }
-				}
-
-				// Tier 2: the same structural key, even if the backing object was rebuilt.
-				if (resolved == null) {
-					GraphNode structural;
-					if (render.Nodes.TryGetValue(old, out structural)) resolved = structural.Id;
-				}
-
-				// Tier 3, the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
-				// LANDING GROUP (this list's rows), next-first then previous, never a header, a
-				// lead line (a summary row above the list) or another panel. Only nodes stamped with a
-				// LandGroup participate; the vanished node's group was remembered at focus time.
-				if (resolved == null && state.KeyOrder != null && state.LastLandGroup != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0) {
-						for (int off = 1; off < state.KeyOrder.Count && resolved == null; off++) {
-							resolved = GroupSurvivorAt(render, state, oldIndex + off);       // next row first
-							if (resolved == null) resolved = GroupSurvivorAt(render, state, oldIndex - off);
-						}
-						if (resolved != null) resolved = SlideToColumn(render, resolved, state.LastColumn);
-					}
-				}
-
-				// The same within the Tab stop focus was in, for nodes with no landing group: the
-				// nearest survivor of that stop, next first, then previous. Removing a line (returning
-				// a good, picking an option) lands on the line that took its place, and never on
-				// another part of the screen while the stop still has something in it.
-				if (resolved == null && state.KeyOrder != null && state.LastStopKey != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0) {
-						for (int off = 1; off < state.KeyOrder.Count && resolved == null; off++) {
-							resolved = StopSurvivorAt(render, state, oldIndex + off);
-							if (resolved == null) resolved = StopSurvivorAt(render, state, oldIndex - off);
-						}
-						if (resolved != null) resolved = SlideToColumn(render, resolved, state.LastColumn);
-					}
-					// None of the stop's old lines survived, but the stop now shows something new in
-					// their place (the "empty" line of a list whose last item went): its first node.
-					if (resolved == null)
-						foreach (var n in render.Order)
-							if (Equals(n.StopKey, state.LastStopKey)) { resolved = n.Id; break; }
-				}
-
-				// Fallback: nearest survivor walking the previous order backward. The order interleaves
-				// row cells, so when a whole row vanished (an equipped item's row) the walk lands on
-				// the previous row's LAST cell: a different column. Slide along that row to the column
-				// focus was on, so acting on rows in sequence keeps your place in the table.
-				if (resolved == null && state.KeyOrder != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0)
-						for (int i = oldIndex; i >= 0; i--) {
-							GraphNode survivor;
-							if (render.Nodes.TryGetValue(state.KeyOrder[i], out survivor)) {
-								resolved = SlideToColumn(render, survivor.Id, state.LastColumn);
-								break;
-							}
-						}
-				}
-			}
+			ControlId resolved = old != null ? Survivor(render, state, old) : null;
 
 			// Nothing matched (or first render): the start node, but prefer the SELECTED member of its
 			// stop (initial focus lands on the checked radio/tab, not the top of a long list).
@@ -158,20 +86,75 @@ namespace OniAccess.UI.Graph {
 			state.KeyOrder = ComputeOrder(render);
 		}
 
-		// A survivor at a previous-order index belonging to the remembered landing group, else null.
-		private static ControlId GroupSurvivorAt(GraphRender render, GraphState state, int index) {
-			if (index < 0 || index >= state.KeyOrder.Count) return null;
-			GraphNode n;
-			if (!render.Nodes.TryGetValue(state.KeyOrder[index], out n)) return null;
-			return n.Vtable != null && n.Vtable.LandGroup == state.LastLandGroup ? n.Id : null;
+		// Where focus that was on a control belongs in a new render: on the control itself where it
+		// is still there, else on the nearest thing that is. Null when nothing is left to go by.
+		private static ControlId Survivor(GraphRender render, GraphState state, ControlId old) {
+			// The same control exactly: same key and same backing object. Checked first, because
+			// several nodes may share one backing object (a header line and the value lines
+			// under it, all made from one game object): the first of them must not capture the others.
+			GraphNode same;
+			if (old.Reference != null && render.Nodes.TryGetValue(old, out same) && same.Id.ReferenceMatches(old.Reference))
+				return same.Id;
+
+			// Tier 1: the same backing object, even if its structural key changed (it moved).
+			if (old.Reference != null)
+				foreach (var kv in render.Nodes)
+					if (kv.Value.Id.ReferenceMatches(old.Reference)) return kv.Value.Id;
+
+			// Tier 2: the same structural key, even if the backing object was rebuilt.
+			if (render.Nodes.TryGetValue(old, out same)) return same.Id;
+
+			if (state.KeyOrder == null) return null;
+			int oldIndex = IndexOf(state.KeyOrder, old);
+
+			// Tier 3, the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
+			// LANDING GROUP (this list's rows), next-first then previous, never a header, a
+			// lead line (a summary row above the list) or another panel. Only nodes stamped with a
+			// LandGroup participate; the vanished node's group was remembered at focus time.
+			if (state.LastLandGroup != null && oldIndex >= 0) {
+				var row = NearestSurvivor(render, state, oldIndex, n => n.Vtable?.LandGroup == state.LastLandGroup);
+				if (row != null) return row;
+			}
+
+			// The same within the Tab stop focus was in, for nodes with no landing group: the
+			// nearest survivor of that stop, next first, then previous. Removing a line (returning
+			// a good, picking an option) lands on the line that took its place, and never on
+			// another part of the screen while the stop still has something in it.
+			if (state.LastStopKey != null) {
+				if (oldIndex >= 0) {
+					var line = NearestSurvivor(render, state, oldIndex, n => Equals(n.StopKey, state.LastStopKey));
+					if (line != null) return line;
+				}
+				// None of the stop's old lines survived, but the stop now shows something new in
+				// their place (the "empty" line of a list whose last item went): its first node.
+				foreach (var n in render.Order)
+					if (Equals(n.StopKey, state.LastStopKey)) return n.Id;
+			}
+
+			// Fallback: nearest survivor walking the previous order backward. The order interleaves
+			// row cells, so when a whole row vanished (an equipped item's row) the walk lands on
+			// the previous row's LAST cell: a different column. Slide along that row to the column
+			// focus was on, so acting on rows in sequence keeps your place in the table.
+			for (int i = oldIndex; i >= 0; i--)
+				if (render.Nodes.TryGetValue(state.KeyOrder[i], out same))
+					return SlideToColumn(render, same.Id, state.LastColumn);
+			return null;
 		}
 
-		// A survivor at a previous-order index belonging to the stop focus was in, else null.
-		private static ControlId StopSurvivorAt(GraphRender render, GraphState state, int index) {
+		// The survivor nearest to a place in the previous order among the nodes that belong, the
+		// next one first, then the previous; in the column focus was on. Null when none is left.
+		private static ControlId NearestSurvivor(GraphRender render, GraphState state, int oldIndex, Func<GraphNode, bool> belongs) {
+			for (int off = 1; off < state.KeyOrder.Count; off++) {
+				var found = SurvivorAt(render, state, oldIndex + off, belongs) ?? SurvivorAt(render, state, oldIndex - off, belongs);
+				if (found != null) return SlideToColumn(render, found, state.LastColumn);
+			}
+			return null;
+		}
+
+		private static ControlId SurvivorAt(GraphRender render, GraphState state, int index, Func<GraphNode, bool> belongs) {
 			if (index < 0 || index >= state.KeyOrder.Count) return null;
 			GraphNode n;
-			if (!render.Nodes.TryGetValue(state.KeyOrder[index], out n)) return null;
-			return Equals(n.StopKey, state.LastStopKey) ? n.Id : null;
+			return render.Nodes.TryGetValue(state.KeyOrder[index], out n) && belongs(n) ? n.Id : null;
 		}
 
 		// Track the focused node's landing group (null when it has none) and its stop, for the
