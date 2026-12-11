@@ -9,9 +9,7 @@
 * The mod needs game build U60-766861 or later.
 * The scanner is always up to date, so there is no rescan key. End says the distance and direction to the current entry without moving, and Shift+Home does nothing.
 * Ctrl+PageUp/Down leaves a scanner search. Escape only closes the search prompt.
-* Ctrl, Alt and Shift with an arrow must be pressed alone: Ctrl+Shift+Arrow no longer skips.
 * The research and skills trees are grids: each row is a tier. Left/Right walk the tier, Up/Down stay in the category, Ctrl+Up/Down change tier, and Shift+Up/Down go to prerequisites and to what a tech or skill leads to.
-* Landing on an item selects it, with no Enter, on the load screen's saves, the supply closet's lists, the rocket module picker and the Hijacked Headquarters' catalog. Enter goes to what the item shows.
 * On the details screen, Ctrl+B and a Copy line in the Actions tab copy the building.
 * Condition lines on the details screen, launch checklists included, say their state first, such as "met, Has astronaut".
 * The recipe queue has no Change recipe list; Tab and Shift+Tab change recipe.
