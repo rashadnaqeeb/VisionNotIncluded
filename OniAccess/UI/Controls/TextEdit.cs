@@ -57,9 +57,9 @@ namespace OniAccess.UI.Controls {
 		/// <summary>The edit keys. Called once per module load, from the common area's registration.</summary>
 		public static void RegisterInput() {
 			InputManager.Register("text.confirm", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_CONFIRM, Category, Confirm)
-				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter).Essential();
+				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter).Fixed();
 			InputManager.Register("text.cancel", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_CANCEL, Category, Cancel)
-				.AddBinding(KeyCode.Escape).Essential();
+				.AddBinding(KeyCode.Escape).Fixed();
 			// With a modifier, Up and Down are the field's own (Command with them
 			// goes to the start and the end of the text on a Mac).
 			InputManager.Register("text.read", () => STRINGS.ONIACCESS.TEXT_EDIT.HELP_READ, Category, ReadAll)

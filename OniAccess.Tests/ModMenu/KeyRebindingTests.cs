@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Newtonsoft.Json.Linq;
 using OniAccess.Input;
 using OniAccess.Screens.ModMenu;
 using OniAccess.Settings;
@@ -15,18 +16,13 @@ namespace OniAccess.Tests.ModMenu {
 		private static readonly InputCategory Map = new InputCategory("map", () => "map", inMenus: false);
 		private static readonly InputCategory Cluster = new InputCategory("cluster_test", () => "cluster_test", inMenus: false);
 
-		private readonly InputAction _left, _home, _settings, _mapRead, _clusterRead, _mapPin;
+		private readonly InputAction _home, _settings, _mapRead, _clusterRead, _mapPin, _mapScan;
 
 		public KeyRebindingTests() {
 			ModSettings.Reset();
 			InputManager.Reset();
-			_left = InputManager.Register("ui.left", () => "left", InputCategory.UI)
-				.AddBinding(new KeyboardBinding(KeyCode.LeftArrow))
-				.AddBinding(new KeyboardBinding(KeyCode.LeftArrow, shift: true))
-				.AddBinding(new KeyboardBinding(KeyCode.LeftArrow, ctrl: true))
-				.Essential();
 			_home = InputManager.Register("ui.home", () => "home", InputCategory.UI)
-				.AddBinding(new KeyboardBinding(KeyCode.Home)).Essential();
+				.AddBinding(new KeyboardBinding(KeyCode.Home)).Fixed();
 			_settings = InputManager.Register("mod.settings", () => "settings", InputCategory.Global)
 				.AddBinding(new KeyboardBinding(KeyCode.F12)).Essential();
 			_mapRead = InputManager.Register("map.read", () => "read", Map)
@@ -35,17 +31,53 @@ namespace OniAccess.Tests.ModMenu {
 				.AddBinding(new KeyboardBinding(KeyCode.K, shift: true));
 			_mapPin = InputManager.Register("map.pin", () => "pin", Map)
 				.AddBinding(new KeyboardBinding(KeyCode.P));
-			KeyRebinding.NoteDefaults();
+			// A key of one screen that gives a menu key's combo a meaning of its own there.
+			_mapScan = InputManager.Register("map.scan", () => "scan", Map)
+				.AddBinding(new KeyboardBinding(KeyCode.Home));
 			CoreSettings.RegisterBindings();
 		}
 
 		public void Dispose() {
-			KeyRebinding.Clear();
 			ModSettings.Reset();
 			InputManager.Reset();
 		}
 
 		private static string Keys(InputAction action) => string.Join(" ", action.Bindings.Select(b => b.Serialize()));
+
+		// The saved keys of one action, as the settings file gives them.
+		private static void Load(InputAction action, params string[] combos)
+			=> KeyRebinding.SettingOf(action).LoadValue(new JArray(combos.Select(c => new JObject { ["type"] = "keyboard", ["binding"] = c })));
+
+		[Fact]
+		public void AMenuKeysComboIsRefusedButForAnActionThatHasItByDefault() {
+			var home = new KeyboardBinding(KeyCode.Home);
+			Assert.False(KeyRebinding.SettingOf(_mapPin).MayHave(home));
+			Assert.True(KeyRebinding.SettingOf(_mapPin).MayHave(new KeyboardBinding(KeyCode.Home, shift: true)));
+			KeyRebinding.Apply(_mapScan, new KeyboardBinding(KeyCode.J), add: false);
+			Assert.True(KeyRebinding.SettingOf(_mapScan).MayHave(home));
+		}
+
+		[Fact]
+		public void SavedKeysForAMenuKeyAreIgnored() {
+			using (var log = new SettingsLogCapture()) {
+				Load(_home, "J");
+				Assert.Equal("Home", Keys(_home));
+				Assert.Contains("ui.home", Assert.Single(log.Warnings));
+			}
+		}
+
+		[Fact]
+		public void ASavedMenuKeyOnAnotherActionIsDropped() {
+			using (var log = new SettingsLogCapture()) {
+				Load(_mapPin, "Home");
+				Assert.Equal("P", Keys(_mapPin)); // its default
+				Assert.Contains("map.pin", Assert.Single(log.Warnings));
+				Load(_mapPin, "Home", "O");
+				Assert.Equal("O", Keys(_mapPin)); // the player's other key
+				Load(_mapScan, "Home", "J");
+				Assert.Equal("Home J", Keys(_mapScan)); // its own default
+			}
+		}
 
 		[Fact]
 		public void AComboIsTakenFromAKeyThatCanBeLiveWithItAndKeptByOneThatCannot() {
@@ -57,13 +89,6 @@ namespace OniAccess.Tests.ModMenu {
 		}
 
 		[Fact]
-		public void ABareKeyBringsTheStepVariantsTheKeyHadByDefault() {
-			KeyRebinding.Apply(_left, new KeyboardBinding(KeyCode.J), add: false);
-			Assert.Equal("J J|shift J|ctrl", Keys(_left));
-			Assert.Equal("J", KeyBindingRows.Keys(_left));
-		}
-
-		[Fact]
 		public void AddingKeepsTheKeysThereAre() {
 			KeyRebinding.Apply(_mapPin, new KeyboardBinding(KeyCode.O), add: true);
 			Assert.Equal("P O", Keys(_mapPin));
@@ -72,8 +97,6 @@ namespace OniAccess.Tests.ModMenu {
 		[Fact]
 		public void AnEssentialKeysLastComboCannotBeTaken() {
 			Assert.True(KeyRebinding.IsLastKey(_settings, new KeyboardBinding(KeyCode.F12)));
-			// The bare arrow goes with its variants: Left would be left with nothing.
-			Assert.True(KeyRebinding.IsLastKey(_left, new KeyboardBinding(KeyCode.LeftArrow)));
 			Assert.False(KeyRebinding.IsLastKey(_mapRead, new KeyboardBinding(KeyCode.K, shift: true)));
 		}
 
@@ -100,8 +123,7 @@ namespace OniAccess.Tests.ModMenu {
 		// way, and the player is told which key went where.
 		[Fact]
 		public void AtLoadADefaultGivesWayToThePlayersKeyAndSaysSo() {
-			var saved = new Newtonsoft.Json.Linq.JArray(new Newtonsoft.Json.Linq.JObject { ["type"] = "keyboard", ["binding"] = "K|shift" });
-			KeyRebinding.SettingOf(_mapPin).LoadValue(saved);
+			Load(_mapPin, "K|shift");
 			var lines = KeyRebinding.GiveWay();
 			Assert.Equal("", Keys(_mapRead));
 			Assert.Equal("K|shift", Keys(_mapPin));
@@ -113,7 +135,7 @@ namespace OniAccess.Tests.ModMenu {
 		[Fact]
 		public void ResetAllPutsEveryKeyBack() {
 			KeyRebinding.Apply(_mapPin, new KeyboardBinding(KeyCode.K, shift: true), add: false);
-			KeyRebinding.Apply(_left, new KeyboardBinding(KeyCode.J), add: false);
+			KeyRebinding.Apply(_mapScan, new KeyboardBinding(KeyCode.J), add: false);
 			KeyRebinding.ResetKeys(KeyRebinding.All());
 			Assert.True(KeyRebinding.All().All(s => s.IsDefault));
 		}

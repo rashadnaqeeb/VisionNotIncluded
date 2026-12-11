@@ -107,6 +107,16 @@ namespace OniAccess.Input {
 			return this;
 		}
 
+		/// <summary>The player cannot change this action's keys, and no other action can
+		/// be given them (<see cref="InputManager.IsReserved"/>): the keys every menu
+		/// or text field is worked with.</summary>
+		public bool IsFixed { get; private set; }
+
+		public InputAction Fixed() {
+			IsFixed = true;
+			return this;
+		}
+
 		private System.Func<bool> _yieldsToGame;
 
 		/// <summary>While this answers true the action stands down: it neither

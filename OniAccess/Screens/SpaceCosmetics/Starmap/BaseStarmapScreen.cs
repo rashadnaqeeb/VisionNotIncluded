@@ -27,7 +27,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// details when a destination is selected and no rocket is.
 	/// </summary>
 	public sealed class BaseStarmapScreen: GameScreen<StarmapScreen> {
-		public static readonly InputCategory Keys = new InputCategory("starmap", () => STRINGS.ONIACCESS.STARMAP.HANDLER_NAME, inMenus: true).LiveWith(InputCategory.UI);
+		public static readonly InputCategory Keys = new InputCategory("starmap", () => STRINGS.ONIACCESS.STARMAP.HANDLER_NAME, inMenus: true);
 		private static readonly InputCategory[] Categories = { Keys, InputCategory.UI };
 		private const string RocketsStop = "rockets";
 		private const string DestinationsStop = "destinations";

@@ -1,6 +1,6 @@
 # ONI Hotkey Reference
 
-Reference of all ONI key bindings and the mod's default keys. Players can rebind the mod's keys in Settings (F12), under Key bindings.
+Reference of all ONI key bindings and the mod's default keys. Players can rebind the mod's keys, except the menu keys, in Settings (F12), under Key bindings.
 Source: decompiled `Global.GenerateDefaultBindings()` and mod source.
 
 ## How Input Works

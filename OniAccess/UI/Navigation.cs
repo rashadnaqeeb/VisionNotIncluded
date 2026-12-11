@@ -188,7 +188,7 @@ namespace OniAccess.UI {
 
 		/// <summary>The step size the keys held with Left or Right ask for: none, Shift, Ctrl and
 		/// Ctrl+Shift, smallest to largest. It is read off the binding that is down, so it follows
-		/// the Mac's keys and a rebound key.</summary>
+		/// the Mac's keys.</summary>
 		internal static Func<InputAction, AdjustStep> StepOf = action => {
 			for (int i = 0; i < action.Bindings.Count; i++)
 				if (action.Bindings[i] is KeyboardBinding key && key.Held()) return StepFor(key);

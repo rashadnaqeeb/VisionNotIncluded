@@ -3,9 +3,9 @@ using UnityEngine;
 
 namespace OniAccess.Input {
 	/// <summary>
-	/// The keys every screen shares: the menu keys, dispatched into the navigator, and the key
-	/// that switches the mod on and off. Areas register their own keys from their registration
-	/// files.
+	/// The keys every screen shares: the menu keys, dispatched into the navigator, which the
+	/// player cannot change, and the key that switches the mod on and off. Areas register their
+	/// own keys from their registration files.
 	///
 	/// The defaults are a table (<see cref="Defaults"/>), so the offline tests can check them
 	/// without the game: no two keys that can be live together may share a combo. Combos are
@@ -35,9 +35,6 @@ namespace OniAccess.Input {
 			public Combo[] Combos;
 			public bool Repeats;
 		}
-
-		// Every shared key is essential: a menu cannot be used without it, so a clash after
-		// loading saved keys never leaves one of these with no key (see KeyClashes).
 
 		// Left and Right carry four combos each: the modifiers held with them choose the size
 		// of the step when a value is focused (none, Shift, Ctrl, Ctrl+Shift, smallest first).
@@ -111,7 +108,8 @@ namespace OniAccess.Input {
 				var action = InputManager.Register(d.Key, d.Label, d.Category);
 				foreach (var combo in d.Combos) action.AddBinding(combo.Key, combo.Ctrl, combo.Shift, combo.Alt);
 				if (d.Repeats) action.Repeating();
-				action.Essential();
+				if (d.Category == InputCategory.UI) action.Fixed();
+				else action.Essential();
 			}
 			InputManager.Find("mod.toggle").Performed += ModToggle.Toggle;
 			// Escape is left to the game while the focused screen closes itself on the game's own

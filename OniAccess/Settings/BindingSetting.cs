@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json.Linq;
 using OniAccess.Input;
+using OniAccess.Util;
 
 namespace OniAccess.Settings {
 	/// <summary>
@@ -30,6 +31,12 @@ namespace OniAccess.Settings {
 			};
 		}
 
+		/// <summary>Whether the action may have this combo: not one a fixed key has
+		/// (<see cref="InputManager.IsReserved"/>), unless it is one of the action's own
+		/// defaults, as on a screen that gives a menu key a meaning of its own.</summary>
+		public bool MayHave(InputBinding key) =>
+			!InputManager.IsReserved(key) || _defaults.Contains((key.Type, key.Serialize()));
+
 		/// <summary>Put the action's default keys back.</summary>
 		public void ResetToDefault() {
 			SetBindings(_defaults.Select(d => InputBinding.Deserialize(d.type, d.data)));
@@ -47,7 +54,13 @@ namespace OniAccess.Settings {
 				{ "binding", b.Serialize() },
 			}).ToList();
 
+		/// <summary>Saved keys for a fixed action are ignored, and a saved combo the action
+		/// may not have is dropped; left with none, the action keeps its defaults.</summary>
 		public override void LoadValue(object value) {
+			if (Action.IsFixed) {
+				Log.Warn("Settings: the keys of " + Action.Key + " are fixed: its saved keys are ignored");
+				return;
+			}
 			if (!(value is JArray array)) throw WrongType(value, "a list of key bindings");
 			var parsed = new List<InputBinding>();
 			foreach (var item in array) {
@@ -56,6 +69,12 @@ namespace OniAccess.Settings {
 					: null;
 				if (binding == null) throw WrongType(item, "a key binding of a known type");
 				parsed.Add(binding);
+			}
+			var refused = parsed.Where(b => !MayHave(b)).ToList();
+			if (refused.Count > 0) {
+				Log.Warn("Settings: " + Action.Key + " cannot have a menu key: " + string.Join(", ", refused.Select(b => b.Serialize())) + " dropped");
+				parsed = parsed.Except(refused).ToList();
+				if (parsed.Count == 0) return;
 			}
 			SetBindings(parsed);
 		}

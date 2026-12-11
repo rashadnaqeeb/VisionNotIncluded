@@ -77,6 +77,8 @@ namespace STRINGS {
 			public static LocString REMOVE_KEYS = "Remove keys";
 			// A key that types a search in menus cannot be given to a key used in menus. {0} = key name
 			public static LocString KEY_TYPES_SEARCH = "{0} types a search in menus";
+			// A fixed menu key (an arrow, Tab, Enter) cannot be given to another command. {0} = key name
+			public static LocString MENU_KEY = "{0} is a menu key";
 			// {0} = key name, {1} = the other action, which would be left without a key
 			public static LocString LAST_KEY = "{0} is the only key for {1}";
 			// At load, a key the player gave to one action clashed with a new default

@@ -7,10 +7,10 @@ namespace OniAccess.Tests.Input {
 	/// the player has given to another action.</summary>
 	public class KeyClashesTests {
 		// An area's categories, as a registration file declares them: the map's keys, and a
-		// panel's own keys that are live together with the menu keys.
+		// panel's keys that are live together with another's.
 		private static readonly InputCategory Map = new InputCategory("test.map", () => "test.map", inMenus: false);
 		private static readonly InputCategory OtherMap = new InputCategory("test.othermap", () => "test.othermap", inMenus: false);
-		private static readonly InputCategory Panel = new InputCategory("test.panel", () => "test.panel", inMenus: true).LiveWith(InputCategory.UI);
+		private static readonly InputCategory Panel = new InputCategory("test.panel", () => "test.panel", inMenus: true).LiveWith(OtherMap);
 
 		private static KeyClashes.ActionKeys Keys(string action, InputCategory category, bool changed, bool essential, params string[] chords)
 			=> new KeyClashes.ActionKeys { Action = action, Category = category, Changed = changed, Essential = essential, Chords = chords.ToList() };
@@ -24,7 +24,7 @@ namespace OniAccess.Tests.Input {
 				(InputCategory.UI, InputCategory.UI, true),
 				(InputCategory.UI, Map, false),          // the higher one shadows the lower
 				(Map, OtherMap, false),
-				(Panel, InputCategory.UI, true),         // declared live together
+				(Panel, OtherMap, true),                 // declared live together
 				(Panel, Map, false),
 				(InputCategory.Global, Map, true),       // Global is live on every screen
 				(InputCategory.Global, InputCategory.UI, true),
@@ -64,12 +64,12 @@ namespace OniAccess.Tests.Input {
 
 		[Fact]
 		public void AnEssentialActionKeepsItsLastKey() {
-			Assert.Equal(new[] { "mine Escape" }, GiveWay(
-				Keys("back", InputCategory.UI, false, true, "Escape"),
-				Keys("mine", InputCategory.Global, true, false, "Escape")));
+			Assert.Equal(new[] { "mine F12" }, GiveWay(
+				Keys("settings", InputCategory.Global, false, true, "F12"),
+				Keys("mine", InputCategory.Global, true, false, "F12")));
 			Assert.Empty(GiveWay(
-				Keys("back", InputCategory.UI, false, true, "Escape"),
-				Keys("menu", InputCategory.Global, true, true, "Escape")));
+				Keys("settings", InputCategory.Global, false, true, "F12"),
+				Keys("toggle", InputCategory.Always, true, true, "F12")));
 		}
 
 		[Fact]

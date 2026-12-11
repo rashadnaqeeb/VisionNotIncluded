@@ -70,18 +70,21 @@ namespace OniAccess.Tests.Input {
 			Assert.True(clashes.Count == 0, string.Join("; ", clashes.Select(c => c.first + " and " + c.second + " on " + c.chord.Replace("\n", " "))));
 		}
 
-		// A screen's own keys are live with the menu keys: a key given to one of them that a
-		// menu key has is taken from it, and the player is told.
-		[Theory]
-		[InlineData("notifications.dismiss", "ui.home", KeyCode.Home)]
-		[InlineData("resources.clear_pins", "ui.home", KeyCode.Home)]
-		[InlineData("diagnostics.pin", "ui.home", KeyCode.Home)]
-		[InlineData("starmap.launch", "ui.home", KeyCode.Home)]
-		[InlineData("knowledge.tree_prerequisites", "ui.home", KeyCode.Home)]
-		[InlineData("priorities.reset", "tables.next_world", KeyCode.Tab)]
-		public void ARebindFindsTheOwnerInTheGroupLiveWithIt(string key, string owner, KeyCode taken) {
+		// The tables' keys are live on the priorities table, and neither may take the other's
+		// combo unnoticed.
+		[Fact]
+		public void ARebindFindsTheOwnerInTheGroupLiveWithIt() {
 			Registered(isMac: false);
-			Assert.Equal(new[] { owner }, KeyRebinding.Owners(InputManager.Find(key), new KeyboardBinding(taken)).Select(a => a.Key).ToArray());
+			Assert.Equal(new[] { "priorities.reset" },
+				KeyRebinding.Owners(InputManager.Find("tables.next_world"), new KeyboardBinding(KeyCode.R, ctrl: true)).Select(a => a.Key).ToArray());
+		}
+
+		// The screens' own keys are not checked against the menu keys when they are rebound: no
+		// menu key's combo can be given away.
+		[Fact]
+		public void EveryMenuKeyIsFixed() {
+			Registered(isMac: false);
+			Assert.Empty(InputManager.Actions.Where(a => a.Category == InputCategory.UI && !a.IsFixed).Select(a => a.Key));
 		}
 
 		[Theory]

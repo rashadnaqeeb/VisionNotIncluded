@@ -3884,6 +3884,11 @@ msgctxt "STRINGS.ONIACCESS.MOD_MENU.LETTERS"
 msgid "Letters"
 msgstr "Letras"
 
+#. STRINGS.ONIACCESS.MOD_MENU.MENU_KEY
+msgctxt "STRINGS.ONIACCESS.MOD_MENU.MENU_KEY"
+msgid "{0} is a menu key"
+msgstr "{0} é uma tecla de menu"
+
 #. STRINGS.ONIACCESS.MOD_MENU.OPEN_HELP
 msgctxt "STRINGS.ONIACCESS.MOD_MENU.OPEN_HELP"
 msgid "Open or close help"
