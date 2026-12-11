@@ -1,9 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using OniAccess.Audio;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Cursor.Skip;
 using OniAccess.Settings;
+using OniAccess.Tests.GameHelpers;
+using OniAccess.Util;
 using Xunit;
 
 namespace OniAccess.Tests.Audio {
@@ -17,26 +20,49 @@ namespace OniAccess.Tests.Audio {
 		// ---- the moved event, per cause ----
 
 		// The rule per cause, as 1.8.2 played it from each path. Columns: lands,
-		// band reset, fog test, shape tones, footstep, follow tone.
+		// band reset, shape tones, footstep, follow tone.
 		[Theory]
-		[InlineData(MoveCause.Step, true, false, true, true, true, false)]
-		[InlineData(MoveCause.Skip, true, false, true, true, true, false)]
-		[InlineData(MoveCause.Jump, true, true, true, true, true, false)]
-		[InlineData(MoveCause.CameraPan, true, true, true, true, true, false)]
-		[InlineData(MoveCause.WorldSwitch, true, true, true, true, true, false)]
-		[InlineData(MoveCause.ScannerAutoMove, true, true, false, false, false, false)]
-		[InlineData(MoveCause.FromScreen, true, true, false, true, false, false)]
-		[InlineData(MoveCause.FollowStep, false, false, false, false, false, true)]
-		[InlineData(MoveCause.CameraPanStep, false, false, false, false, false, false)]
-		public void EachCausePlaysWhatItDidIn182(MoveCause cause, bool lands, bool resetsBand, bool fogTest,
+		[InlineData(MoveCause.Step, true, false, true, true, false)]
+		[InlineData(MoveCause.Skip, true, false, true, true, false)]
+		[InlineData(MoveCause.Jump, true, true, true, true, false)]
+		[InlineData(MoveCause.CameraPan, true, true, true, true, false)]
+		[InlineData(MoveCause.WorldSwitch, true, true, true, true, false)]
+		[InlineData(MoveCause.ScannerAutoMove, true, true, false, false, false)]
+		[InlineData(MoveCause.FromScreen, true, true, true, false, false)]
+		[InlineData(MoveCause.FollowStep, false, false, false, false, true)]
+		[InlineData(MoveCause.CameraPanStep, false, false, false, false, false)]
+		public void EachCausePlaysWhatItDidIn182(MoveCause cause, bool lands, bool resetsBand,
 				bool shape, bool footstep, bool followTone) {
 			var rule = LandingAudio.For(cause);
 			Assert.Equal(lands, rule.Lands);
 			Assert.Equal(resetsBand, rule.ResetsBand);
-			Assert.Equal(fogTest, rule.FogTest);
 			Assert.Equal(shape, rule.ShapeTones);
 			Assert.Equal(footstep, rule.Footstep);
 			Assert.Equal(followTone, rule.FollowTone);
+		}
+
+		// A landing that went on past the fog test would read the overlay, which throws with no game.
+		[Fact]
+		public void NoLandingSoundsOnACellInTheFog() {
+			var log = Log.LogFn;
+			try {
+				var heard = new List<string>();
+				Log.LogFn = heard.Add;
+				using (var grid = new TestGrid()) {
+					grid.Hide(5);
+					foreach (MoveCause cause in Enum.GetValues(typeof(MoveCause))) {
+						if (!LandingAudio.For(cause).Lands) continue;
+						heard.Clear();
+						LandingAudio.OnMoved(new CursorMoved(Grid.InvalidCell, 5, cause));
+						Assert.Single(heard.Where(line => line.Contains("unrevealed: all stopped")));
+					}
+					heard.Clear();
+					LandingAudio.OnStayed(new CursorMoved(5, 5, MoveCause.ScannerAutoMove));
+					Assert.Single(heard.Where(line => line.Contains("unrevealed: all stopped")));
+				}
+			} finally {
+				Log.LogFn = log;
+			}
 		}
 
 		// A cause added to the cursor needs a decision here, not a silent default.
@@ -62,21 +88,20 @@ namespace OniAccess.Tests.Audio {
 		// to go resets it, an auto-move onto the cursor's cell plays no
 		// footstep or shape. No other cause is reported as a stay.
 		[Theory]
-		[InlineData(MoveCause.Skip, true, false, true, true, true)]
-		[InlineData(MoveCause.Jump, true, true, true, true, true)]
-		[InlineData(MoveCause.ScannerAutoMove, true, true, false, false, false)]
-		[InlineData(MoveCause.Step, false, false, false, false, false)]
-		[InlineData(MoveCause.FromScreen, false, false, false, false, false)]
-		[InlineData(MoveCause.FollowStep, false, false, false, false, false)]
-		[InlineData(MoveCause.CameraPan, false, false, false, false, false)]
-		[InlineData(MoveCause.CameraPanStep, false, false, false, false, false)]
-		[InlineData(MoveCause.WorldSwitch, false, false, false, false, false)]
-		public void AStayReplaysTheCellByItsMovesRule(MoveCause cause, bool lands, bool resetsBand, bool fogTest,
+		[InlineData(MoveCause.Skip, true, false, true, true)]
+		[InlineData(MoveCause.Jump, true, true, true, true)]
+		[InlineData(MoveCause.ScannerAutoMove, true, true, false, false)]
+		[InlineData(MoveCause.Step, false, false, false, false)]
+		[InlineData(MoveCause.FromScreen, false, false, false, false)]
+		[InlineData(MoveCause.FollowStep, false, false, false, false)]
+		[InlineData(MoveCause.CameraPan, false, false, false, false)]
+		[InlineData(MoveCause.CameraPanStep, false, false, false, false)]
+		[InlineData(MoveCause.WorldSwitch, false, false, false, false)]
+		public void AStayReplaysTheCellByItsMovesRule(MoveCause cause, bool lands, bool resetsBand,
 				bool shape, bool footstep) {
 			var rule = LandingAudio.ForStay(cause);
 			Assert.Equal(lands, rule.Lands);
 			Assert.Equal(resetsBand, rule.ResetsBand);
-			Assert.Equal(fogTest, rule.FogTest);
 			Assert.Equal(shape, rule.ShapeTones);
 			Assert.Equal(footstep, rule.Footstep);
 			Assert.False(rule.FollowTone);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using OniAccess.UI.Controls;
 
 namespace OniAccess.Speech {
 	/// <summary>
@@ -71,9 +72,10 @@ namespace OniAccess.Speech {
 		/// is the focused item's live announcement (null/empty when nothing
 		/// is focused); <paramref name="focusKey"/> identifies which item that is, so
 		/// the cursor rewinds on a move but not on a live value change;
-		/// <paramref name="direction"/> is +1 for next, -1 for previous. Clamps at both
-		/// ends; from the fresh state either direction enters at the first line. Speaks
-		/// a short notice when there is nothing to review.
+		/// <paramref name="direction"/> is +1 for next, -1 for previous. A step past
+		/// either end plays the game's slider boundary sound and says nothing; from the
+		/// fresh state either direction enters at the first line. Speaks a short notice
+		/// when there is nothing to review.
 		/// </summary>
 		public static void Step(string content, object focusKey, int direction) {
 			if (string.IsNullOrEmpty(content)) {
@@ -96,10 +98,17 @@ namespace OniAccess.Speech {
 				return;
 			}
 
-			if (_cursor < 0)
+			if (_cursor < 0) {
 				_cursor = 0;
-			else
-				_cursor = System.Math.Min(System.Math.Max(_cursor + direction, 0), _lines.Count - 1);
+			} else {
+				int next = _cursor + direction;
+				if (next < 0 || (direction > 0 && next >= _lines.Count)) {
+					Press.Sound(direction > 0 ? "Slider_Boundary_High" : "Slider_Boundary_Low");
+					return;
+				}
+				// The text may have lost lines since the last step: back from beyond its end is its last.
+				_cursor = System.Math.Min(next, _lines.Count - 1);
+			}
 
 			Tts.Speak(_lines[_cursor], SpeechKind.KeyAnswer);
 		}

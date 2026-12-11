@@ -6,8 +6,8 @@ using UnityEngine;
 namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// <c>CommandModuleSideScreen</c> (the base game Command Capsule): each
-	/// launch condition the game shows, "message, met", "warning" or "not met",
-	/// with its tooltip, then the button that opens the starmap.
+	/// launch condition the game shows, "met", "warning" or "not met", then the
+	/// message and its tooltip, then the button that opens the starmap.
 	///
 	/// The game shows a check mark only for a condition that is ready, so the
 	/// state is read from the condition, which tells a warning apart. It hides
@@ -20,8 +20,7 @@ namespace OniAccess.Screens.Details {
 			foreach (var condition in screen.target.GetLaunchConditionList()) {
 				if (!screen.conditionTable.TryGetValue(condition, out var row) || !row.activeInHierarchy) continue;
 				var c = condition;
-				var node = GraphNodes.Text(() => c.GetStatusMessage(c.EvaluateCondition()))
-					.WithValue(() => State(c.EvaluateCondition()))
+				var node = GraphNodes.Condition(() => c.GetStatusMessage(c.EvaluateCondition()), () => State(c.EvaluateCondition()))
 					.WithTooltip(() => Spoken.CleanTooltip(c.GetStatusTooltip(c.EvaluateCondition())));
 				node.Target = row;
 				b.AddItem(ControlId.ForObject(c), node);

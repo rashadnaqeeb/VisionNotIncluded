@@ -24,7 +24,10 @@
 * Joint plate connections play pipe shape tones only in the Power overlay. Automation bridge ends now play a tone, and planned bridge ends do not.
 * On the details screen, Ctrl+B and a Copy line in the Actions tab copy the building.
 * Selecting something always starts on its Status tab.
-* Condition lines read the condition, then "met" or not.
+* Condition lines on the details screen, launch checklists included, say their state first, such as "met, Has astronaut".
+* Reviewing a line past its last piece or before its first plays the boundary sound and says nothing.
+* Following a duplicant that runs out of work says "Idle" once.
+* A cell you have not uncovered plays no sounds, also when a screen or the scanner moves the cursor there.
 * Shuffle name is offered only while renaming, as the game shows it.
 * A switch waiting for a duplicant to toggle it says the state it will have, then "pending".
 * The Ice Maker and Water Cooler list one line per option instead of a picker.

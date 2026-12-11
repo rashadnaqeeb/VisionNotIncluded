@@ -47,6 +47,23 @@ namespace OniAccess.Tests.UI {
 		}
 
 		[Fact]
+		public void AConditionSaysItsStateFirstAndAgainWhenItChanges() {
+			string state = "not met";
+			_nav = new NavKit(new TestScreen {
+				Content = b => b.AddItem(Id("a"), GraphNodes.Condition(() => "Has astronaut", () => state)
+					.WithTooltip(() => "A tooltip")).AddItem(Id("b"), Line("other")),
+			});
+			Assert.Equal(new[] { "ScreenChange: not met, Has astronaut, A tooltip" }, _nav.Take());
+			state = "met";
+			_nav.Tick(1f);
+			Assert.Equal(new[] { "LiveChange: met" }, _nav.Take());
+			_nav.Press("ui.down");
+			Assert.Equal("b", _nav.At);
+			_nav.Type("has"); // found by what it is about, not by its state
+			Assert.Equal("a", _nav.At);
+		}
+
+		[Fact]
 		public void DownAnswersTheKeyWithTheStepSoundAndGoesRoundWithTheClick() {
 			_nav = new NavKit(List("alpha", "beta"));
 			_nav.Take();

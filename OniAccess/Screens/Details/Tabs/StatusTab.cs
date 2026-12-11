@@ -82,8 +82,8 @@ namespace OniAccess.Screens.Details {
 		}
 
 		/// <summary>
-		/// One section per checklist, each condition as its message and its
-		/// state: ready, warning or not ready. The conditions shown are chosen
+		/// One section per checklist, each condition as its state (ready,
+		/// warning or not ready) and its message. The conditions shown are chosen
 		/// as SimpleInfoScreen.RefreshProcessConditionsForType chooses them: the
 		/// ones the game marks for the interface, one per kind of condition.
 		/// A checklist's header carries the game's tooltip for it, which a
@@ -116,8 +116,7 @@ namespace OniAccess.Screens.Details {
 						.WithTooltip(() => Spoken.CleanTooltip(Strings.Get(key + "_TOOLTIP").String)));
 				foreach (var condition in shown) {
 					var c = condition;
-					w.Line(ControlId.Referenced(c, (c, checklist)), GraphNodes.Text(() => c.GetStatusMessage())
-						.WithValue(() => StateOf(c.EvaluateCondition()))
+					w.Line(ControlId.Referenced(c, (c, checklist)), GraphNodes.Condition(() => c.GetStatusMessage(), () => StateOf(c.EvaluateCondition()))
 						.WithTooltip(() => Spoken.CleanTooltip(c.GetStatusTooltip())));
 				}
 				w.EndGroup();
@@ -173,7 +172,7 @@ namespace OniAccess.Screens.Details {
 
 		/// <summary>
 		/// The condition panel: a duplicant's or critter's amounts and attributes,
-		/// or a plant's growing conditions, each "met" or "not met", under the
+		/// or a plant's growing conditions, each "met" or "not met" first, under the
 		/// growth line of the box the game puts them in. The lines are declared
 		/// in the order the panel lays them out.
 		/// </summary>
@@ -229,8 +228,7 @@ namespace OniAccess.Screens.Details {
 		// A growing condition. The game shows whether it is met as a check mark.
 		private static void CheckLine(TabWriter w, GameObject go, LocText text) {
 			var check = go.GetComponent<HierarchyReferences>().GetReference("Check").gameObject;
-			w.Line(DetailsIds.For(go), GraphNodes.Text(() => Spoken.Text(text))
-				.WithValue(() => check.activeSelf
+			w.Line(DetailsIds.For(go), GraphNodes.Condition(() => Spoken.Text(text), () => check.activeSelf
 					? (string)global::STRINGS.ONIACCESS.STATES.CONDITION_MET
 					: (string)global::STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
 				.WithTooltip(() => StatusPanelRows.OwnTooltip(go.transform)));

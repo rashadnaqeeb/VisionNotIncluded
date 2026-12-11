@@ -5,44 +5,42 @@ namespace OniAccess.Audio {
 	/// <summary>What the cursor's sound does for one cause of a move.</summary>
 	public readonly struct LandingRule {
 		/// <summary>The landing audio plays: the earcon sequence and the flow tone, and
-		/// the shape tones and footstep where they say so.</summary>
+		/// the shape tones and footstep where they say so. On an unrevealed cell none
+		/// of it plays, and the band history resets.</summary>
 		public readonly bool Lands;
 		/// <summary>The temperature band history starts afresh first, so no band
 		/// tone follows a jump: only a step or a skip compares two cells.</summary>
 		public readonly bool ResetsBand;
-		/// <summary>An unrevealed cell plays nothing and resets the band history.
-		/// Off for moves to a place another list chose, as in 1.8.2.</summary>
-		public readonly bool FogTest;
 		public readonly bool ShapeTones;
 		public readonly bool Footstep;
 		/// <summary>The follow movement tone, for the direction of the move.</summary>
 		public readonly bool FollowTone;
 
-		public LandingRule(bool lands, bool resetsBand, bool fogTest, bool shapeTones, bool footstep, bool followTone) {
+		public LandingRule(bool lands, bool resetsBand, bool shapeTones, bool footstep, bool followTone) {
 			Lands = lands;
 			ResetsBand = resetsBand;
-			FogTest = fogTest;
 			ShapeTones = shapeTones;
 			Footstep = footstep;
 			FollowTone = followTone;
 		}
 
 		public override string ToString() =>
-			(Lands ? "lands" : "no landing") + (ResetsBand ? ", band reset" : "") + (FogTest ? ", fog test" : "")
+			(Lands ? "lands" : "no landing") + (ResetsBand ? ", band reset" : "")
 			+ (ShapeTones ? ", shape" : "") + (Footstep ? ", footstep" : "") + (FollowTone ? ", follow tone" : "");
 	}
 
 	/// <summary>
 	/// The sound of the cursor's moves, hung off <see cref="TileCursor.Moved"/>,
-	/// so no path that moves the cursor can skip it. What plays differs by
-	/// cause, as it did in 1.8.2, where each path called the players itself:
+	/// so no path that moves the cursor can skip it. A cell in the fog plays
+	/// nothing, however the cursor got there. What plays on any other differs
+	/// by cause, as it did in 1.8.2, where each path called the players itself:
 	///
 	/// - A step or a skip: everything, comparing the temperature band with the last cell.
 	/// - A jump, a pan's arrival and a world switch: everything, the band history reset first.
 	///   A move onto another world lands when the camera has settled there, as
 	///   the cursor's readout does: at the pan's arrival, or at once with no pan.
-	/// - A scanner auto-move: the earcon sequence and the flow tone only, no fog test.
-	/// - A jump from another screen: no footstep, no fog test.
+	/// - A scanner auto-move: the earcon sequence and the flow tone only.
+	/// - A jump from another screen: no footstep.
 	/// - A follow step: only the follow movement tone, from the second step of a
 	///   follow on (the first is the camera catching up with what it follows).
 	/// - A pan step: nothing; the pan's arrival plays.
@@ -50,21 +48,21 @@ namespace OniAccess.Audio {
 	///   the cell again, by the rule of the move it would have been.
 	/// </summary>
 	internal static class LandingAudio {
-		private static readonly LandingRule Nothing = new LandingRule(false, false, false, false, false, false);
+		private static readonly LandingRule Nothing = new LandingRule(false, false, false, false, false);
 
 		/// <summary>The rule for a cause. Every cause has a row: a new cause
 		/// with none fails the test that walks the enum.</summary>
 		public static LandingRule For(MoveCause cause) {
 			switch (cause) {
-				//                                   lands  reset  fog    shape  step   follow
-				case MoveCause.Step: return new LandingRule(true, false, true, true, true, false);
-				case MoveCause.Skip: return new LandingRule(true, false, true, true, true, false);
-				case MoveCause.Jump: return new LandingRule(true, true, true, true, true, false);
-				case MoveCause.CameraPan: return new LandingRule(true, true, true, true, true, false);
-				case MoveCause.WorldSwitch: return new LandingRule(true, true, true, true, true, false);
-				case MoveCause.ScannerAutoMove: return new LandingRule(true, true, false, false, false, false);
-				case MoveCause.FromScreen: return new LandingRule(true, true, false, true, false, false);
-				case MoveCause.FollowStep: return new LandingRule(false, false, false, false, false, true);
+				//                                   lands  reset  shape  step   follow
+				case MoveCause.Step: return new LandingRule(true, false, true, true, false);
+				case MoveCause.Skip: return new LandingRule(true, false, true, true, false);
+				case MoveCause.Jump: return new LandingRule(true, true, true, true, false);
+				case MoveCause.CameraPan: return new LandingRule(true, true, true, true, false);
+				case MoveCause.WorldSwitch: return new LandingRule(true, true, true, true, false);
+				case MoveCause.ScannerAutoMove: return new LandingRule(true, true, false, false, false);
+				case MoveCause.FromScreen: return new LandingRule(true, true, true, false, false);
+				case MoveCause.FollowStep: return new LandingRule(false, false, false, false, true);
 				case MoveCause.CameraPanStep: return Nothing;
 				default: throw new System.ArgumentOutOfRangeException(nameof(cause), cause, "no landing rule");
 			}
@@ -133,7 +131,7 @@ namespace OniAccess.Audio {
 		internal static void Reset() => _arrivalDue = false;
 
 		private static void Land(int cell, LandingRule rule) {
-			if (rule.FogTest && !Fog.IsRevealed(cell)) {
+			if (!Fog.IsRevealed(cell)) {
 				AudioTrace.Write("unrevealed: all stopped, band reset");
 				EarconScheduler.CancelAll();
 				EarconScheduler.ResetTransitionState();

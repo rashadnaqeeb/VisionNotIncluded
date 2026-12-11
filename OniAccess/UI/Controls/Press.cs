@@ -226,7 +226,7 @@ namespace OniAccess.UI.Controls {
 			try {
 				KFMOD.PlayUISound(GlobalAssets.GetSound(name));
 			} catch (Exception e) {
-				// At a slider's end and on a refusal the sound is the whole answer.
+				// At a slider's or a line review's end and on a refusal the sound is the whole answer.
 				Log.Error("The interface sound " + name + " could not be played: " + e);
 			}
 		};

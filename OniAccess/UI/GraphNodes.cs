@@ -105,6 +105,18 @@ namespace OniAccess.UI {
 			Announcements = new[] { LabelPart(text) },
 		};
 
+		/// <summary>A read-only condition line, its state first ("met, Has astronaut"): a state that
+		/// changes while focused is spoken, and type-ahead finds the line by its text.</summary>
+		public static NodeVtable Condition(Func<string> text, Func<string> state) => new NodeVtable {
+			ControlType = ControlTypes.Text,
+			Announcements = new[] {
+				// A label part, as the control type's order puts every value after the label.
+				new NodeAnnouncement(state, live: true, kind: AnnouncementKinds.Label),
+				LabelPart(text),
+			},
+			SearchText = text,
+		};
+
 		/// <summary>A heading line ("text[, heading]").</summary>
 		public static NodeVtable Heading(Func<string> text) => new NodeVtable {
 			ControlType = ControlTypes.Text,
