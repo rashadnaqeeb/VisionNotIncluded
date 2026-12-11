@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using HarmonyLib;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Speech;

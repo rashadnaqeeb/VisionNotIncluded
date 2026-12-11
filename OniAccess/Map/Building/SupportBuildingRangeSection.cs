@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Screens.Details;
 using OniAccess.UI;

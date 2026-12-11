@@ -1,6 +1,5 @@
 using System;
 using OniAccess.GameHelpers;
-using System.Collections.Generic;
 using OniAccess.Map.Cursor;
 
 namespace OniAccess.Map.Extras {

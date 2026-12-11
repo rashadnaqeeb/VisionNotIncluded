@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using OniAccess.GameHelpers;
 using UnityEngine;
 
 namespace OniAccess.Map.Cursor.Tooltip {

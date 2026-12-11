@@ -6,7 +6,6 @@ using OniAccess.Map.Cursor;
 using OniAccess.Map.Cursor.Readout;
 using OniAccess.Map.Cursor.Tooltip;
 using OniAccess.Screens;
-using OniAccess.Speech;
 using OniAccess.UI;
 using OniAccess.UI.Graph;
 using UnityEngine;

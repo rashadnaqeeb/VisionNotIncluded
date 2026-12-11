@@ -1,4 +1,3 @@
-using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Scanner.Custom;
 using OniAccess.Screens;

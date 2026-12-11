@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
-using UnityEngine;
 
 namespace OniAccess.Map.Tools.Sections {
 	/// <summary>Each living thing on the cell the duplicants do not assist:

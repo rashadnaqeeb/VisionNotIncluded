@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using OniAccess.GameHelpers;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Speech;

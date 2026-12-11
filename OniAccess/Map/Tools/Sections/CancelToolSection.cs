@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.Readout;
-using UnityEngine;
 
 namespace OniAccess.Map.Tools.Sections {
 	/// <summary>Each order on the cell the cancel tool's filters allow:

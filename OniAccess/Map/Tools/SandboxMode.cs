@@ -5,7 +5,6 @@ using OniAccess.Input;
 using OniAccess.Map.Cursor;
 using OniAccess.Map.Tools.Sections;
 using OniAccess.Speech;
-using OniAccess.Util;
 
 namespace OniAccess.Map.Tools {
 	/// <summary>
