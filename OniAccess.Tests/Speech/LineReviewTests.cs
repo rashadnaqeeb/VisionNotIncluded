@@ -1,14 +1,15 @@
 using System.Collections.Generic;
 
 using OniAccess.Speech;
+using OniAccess.UI.Controls;
 using Xunit;
 
 namespace OniAccess.Tests.Speech {
 	/// <summary>
 	/// Offline tests for the Alt+Up/Down line reviewer. The reviewer is a pull:
 	/// it is handed the focused item's live announcement each press, and it
-	/// splits and walks the lines with end clamping, re-splitting when the content
-	/// changes. Tests cover the splitter, the stepping/clamping logic and the
+	/// splits and walks the lines up to its ends, re-splitting when the content
+	/// changes. Tests cover the splitter, the stepping logic and the
 	/// navigator's two hooks.
 	/// </summary>
 	public sealed class LineReviewTests: System.IDisposable {
@@ -16,18 +17,22 @@ namespace OniAccess.Tests.Speech {
 			=> (name, ok, ok ? "OK" : detail);
 
 		private string _spoken;
+		private readonly List<string> _sounds = new List<string>();
+		private readonly System.Action<string> _playSound = Press.PlaySound;
 
 		// Each test hears what the reviewer says through the speech manager's
 		// way out, a line per frame as in the game.
 		public LineReviewTests() {
 			LineReview.Reset();
 			SpeechManager.SendOverride = (text, interrupt) => _spoken = text;
+			Press.PlaySound = _sounds.Add;
 		}
 
 		public void Dispose() {
 			SpeechManager.Flush();
 			SpeechManager.SendOverride = null;
 			LineReview.Reset();
+			Press.PlaySound = _playSound;
 		}
 
 		private void Step(string content, object focusKey, int direction) {
@@ -104,17 +109,20 @@ namespace OniAccess.Tests.Speech {
 		}
 
 		// ========================================
-		// Stepping / clamping
+		// Stepping
 		// ========================================
 
 		[Fact]
-		private (string, bool, string) ForwardThenClamps() {
-			Step(ABC, K1, 1); string a = _spoken;
-			Step(ABC, K1, 1); string b = _spoken;
-			Step(ABC, K1, 1); string c = _spoken;
-			Step(ABC, K1, 1); string clamp = _spoken; // past the end
-			bool ok = a == "A." && b == "B." && c == "C." && clamp == "C.";
-			return Check("ForwardThenClamps", ok, $"{a},{b},{c},{clamp}");
+		public void AStepPastTheLastLinePlaysTheBoundarySoundAndSaysNothing() {
+			Step(ABC, K1, 1); Step(ABC, K1, 1); Step(ABC, K1, 1);
+			Assert.Equal("C.", _spoken);
+			Assert.Empty(_sounds);
+			_spoken = null;
+			Step(ABC, K1, 1); Step(ABC, K1, 1);
+			Assert.Null(_spoken);
+			Assert.Equal(new[] { "Slider_Boundary_High", "Slider_Boundary_High" }, _sounds.ToArray());
+			Step(ABC, K1, -1); // the place is kept at the last line
+			Assert.Equal("B.", _spoken);
 		}
 
 		[Fact]
@@ -125,13 +133,25 @@ namespace OniAccess.Tests.Speech {
 		}
 
 		[Fact]
-		private (string, bool, string) BackwardThenClamps() {
-			Step(ABC, K1, 1); Step(ABC, K1, 1); Step(ABC, K1, 1); // at C
-			Step(ABC, K1, -1); string b = _spoken;
-			Step(ABC, K1, -1); string a = _spoken;
-			Step(ABC, K1, -1); string clamp = _spoken; // before the start
-			bool ok = b == "B." && a == "A." && clamp == "A.";
-			return Check("BackwardThenClamps", ok, $"{b},{a},{clamp}");
+		public void AStepBeforeTheFirstLinePlaysTheBoundarySoundAndSaysNothing() {
+			Step(ABC, K1, 1); Step(ABC, K1, 1); Step(ABC, K1, -1);
+			Assert.Equal("A.", _spoken);
+			Assert.Empty(_sounds);
+			_spoken = null;
+			Step(ABC, K1, -1);
+			Assert.Null(_spoken);
+			Assert.Equal(new[] { "Slider_Boundary_Low" }, _sounds.ToArray());
+			Step(ABC, K1, 1);
+			Assert.Equal("B.", _spoken);
+		}
+
+		// The lines past the new end are gone: the last one left has not been heard.
+		[Fact]
+		public void BackFromBeyondAShortenedTextReadsItsLastLine() {
+			Step(ABC, K1, 1); Step(ABC, K1, 1); Step(ABC, K1, 1);
+			Step("A. D.", K1, -1);
+			Assert.Equal("D.", _spoken);
+			Assert.Empty(_sounds);
 		}
 
 		[Fact]

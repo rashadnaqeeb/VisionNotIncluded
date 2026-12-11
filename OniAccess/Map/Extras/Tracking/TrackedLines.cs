@@ -51,13 +51,23 @@ namespace OniAccess.Map.Extras {
 		/// The current errand: its type, then what it is for when that is not
 		/// the worker itself (where a fetch delivers to), then for a duplicant
 		/// the work's progress when the game shows a progress bar. "idle" when
-		/// there is no errand. Empty for an errand the game gives no name
+		/// there is none, as a key press must be answered. Empty for an errand the game gives no name
 		/// (a bot's own work).
 		/// </summary>
-		internal static string Errand(GameObject worker) {
+		internal static string Errand(GameObject worker) => CurrentErrand(worker) ?? STRINGS.ONIACCESS.DUPES.IDLE;
+
+		/// <summary>What a follow says when an errand has begun and
+		/// <paramref name="errand"/> is the current one. With none, a bot is
+		/// "idle", as the game names no errand for it; of a duplicant nothing is
+		/// said (null), as the game's own Idle errand follows and is named.</summary>
+		internal static string ErrandBegun(string errand, bool isDuplicant) =>
+			errand ?? (isDuplicant ? null : (string)STRINGS.ONIACCESS.DUPES.IDLE);
+
+		/// <summary>The current errand as <see cref="Errand"/> says it, or null when there is none.</summary>
+		internal static string CurrentErrand(GameObject worker) {
 			var driver = worker.GetComponent<ChoreDriver>();
 			var chore = driver == null ? null : driver.GetCurrentChore();
-			if (chore == null) return STRINGS.ONIACCESS.DUPES.IDLE;
+			if (chore == null) return null;
 			string task = chore.choreType.Name;
 			string target = ChoreTarget(chore, worker);
 			// A dig is done on the dig order, which is named "Dig" too.

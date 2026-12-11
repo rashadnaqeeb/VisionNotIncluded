@@ -9,7 +9,7 @@ namespace OniAccess.Screens.Details {
 	/// <c>CheckboxListGroupSideScreen</c> (the story trait checklists: the Fossil
 	/// Hunt dig sites, the Hermit's house, the Geothermal Plant): the
 	/// description, then one group per checklist, named by the game's title for
-	/// it, holding one line per item: the item's text, "met" or "not met", and
+	/// it, holding one line per item: "met" or "not met", the item's text, and
 	/// its tooltip. Nothing on this screen can be pressed.
 	///
 	/// The game draws each check mark as an image it enables, and refreshes the
@@ -35,8 +35,7 @@ namespace OniAccess.Screens.Details {
 					var text = item.GetReference<LocText>("Text");
 					var check = item.GetReference<Image>("Check");
 					var tooltip = item.GetReference<ToolTip>("Tooltip");
-					var node = GraphNodes.Text(() => Spoken.Text(text))
-						.WithValue(() => check.enabled
+					var node = GraphNodes.Condition(() => Spoken.Text(text), () => check.enabled
 							? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET
 							: (string)STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
 						// The game's callback builds the tooltip when it is read.

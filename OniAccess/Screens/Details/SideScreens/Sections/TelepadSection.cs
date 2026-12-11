@@ -13,8 +13,8 @@ namespace OniAccess.Screens.Details {
 	/// disables until it is ready; the colony summary button, with "new
 	/// achievements" while its badge shows; the skills button, with "skill
 	/// points available" while its badge shows; the research button. Then one
-	/// group per victory condition, each requirement "met" or "not met" with
-	/// its progress.
+	/// group per victory condition, each requirement "met" or "not met", then
+	/// its text and progress.
 	///
 	/// The last three buttons are pictures, named with the game's strings. The
 	/// game hides the whole screen while the pod is not operational.
@@ -46,8 +46,7 @@ namespace OniAccess.Screens.Details {
 					var label = references.GetReference<LocText>("Label");
 					var check = references.GetReference<Image>("Check");
 					var tooltip = row.GetComponent<ToolTip>();
-					var node = GraphNodes.Text(() => Spoken.Text(label))
-						.WithValue(() => check.enabled
+					var node = GraphNodes.Condition(() => Spoken.Text(label), () => check.enabled
 							? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET
 							: (string)STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
 						.WithTooltip(() => Spoken.Tooltip(tooltip));

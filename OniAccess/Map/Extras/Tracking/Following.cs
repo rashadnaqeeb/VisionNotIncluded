@@ -132,8 +132,9 @@ namespace OniAccess.Map.Extras {
 
 		private static void ErrandBegun(object data) {
 			try {
-				// Every errand begun is said, as 1.8.2 did ("idle" when there is none).
-				EventDispatcher.Raise(ExtrasEvents.FollowErrand, TrackedLines.Errand(_target));
+				// Every errand begun is said.
+				string line = TrackedLines.ErrandBegun(TrackedLines.CurrentErrand(_target), _isDuplicant);
+				if (line != null) EventDispatcher.Raise(ExtrasEvents.FollowErrand, line);
 			} catch (Exception e) {
 				Log.Error("Following: the new errand of " + _target + " could not be announced: " + e);
 			}
