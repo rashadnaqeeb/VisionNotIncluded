@@ -42,6 +42,7 @@
 * Type-ahead tries the group you are in first.
 * On the base game starmap, Space launches the rocket the game has selected, and destinations are picked by pressing the game's planet.
 * Leaving the printerceptor, or a destination pick started from a building, selects the building again.
+* Picking a destination with the cluster map already open leaves the map open.
 * Cancelling Reject All on the printing pod returns to Reject All.
 * Words the game writes in brackets, such as "[Food Poisoning]", are read. Key names in brackets are read without them, and a key hint at the end of a tooltip names the mod's key where the mod has taken the game's.
 * The save screen reads a save's time and date as two parts.
