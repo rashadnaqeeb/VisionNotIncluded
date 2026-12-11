@@ -9,8 +9,8 @@ A full audit of the mod, not a review of a change. The subject is whether the co
 
 ## Before you start
 
-1. Read `CLAUDE.md` and `docs/framework-guide.md`. They are the rules; this skill only says how to check them. While the rewrite runs, `docs/rewrite-end-state.md` is the specification, and its section "Where calling the game directly is allowed" is the list of exceptions.
-2. Scan every `.cs` file under `OniAccess/` and the strings files under `OniAccess/Strings/`. `legacy/` is the old code and is not audited.
+1. Read `CLAUDE.md` and `docs/framework-guide.md`. They are the rules; this skill only says how to check them. `docs/decisions.md` holds the owner's decisions, and its section "Where calling the game directly is allowed" is the list of exceptions.
+2. Scan every `.cs` file under `OniAccess/` and the strings files under `OniAccess/Strings/`.
 3. The decompiled game is at `~/oni-rig/game-source`. Open the game's own screen class whenever a finding depends on what a control really does.
 4. Report findings only. Do not fix anything unless asked.
 

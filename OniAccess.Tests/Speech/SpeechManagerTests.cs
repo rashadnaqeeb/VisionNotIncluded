@@ -355,7 +355,7 @@ namespace OniAccess.Tests.Speech {
 
 	/// <summary>Voice ids, the saved voice and the settings import.</summary>
 	public sealed class SpeechVoiceTests {
-		// Measured against the built library (docs/f1-notes/speech-research.md).
+		// Measured against the built library.
 		private const string ReedIdentifier = "com.apple.eloquence.en-US.Reed";
 		private const string ReedPick = "v:596e810192eaeefd";
 

@@ -36,6 +36,11 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - Punctuation keys keep the game's own names, the symbol characters ("\\", "/", "-"), wherever the mod names a key.
 - Temperatures are spoken with "°" and no unit letter. Compound units keep theirs.
 - The save screen's time and date are spoken as two parts, though the game writes them with nothing between.
+- A line break before a lower-case word inside one game text reads on without a pause; any other line break is a pause.
+- On the details screen a condition line says its state first ("met, Has astronaut"). Folded lines are joined with commas.
+- Line review: a step past the last piece, or before the first, plays the boundary sound and says nothing.
+- Following a duplicant that runs out of work says the game's "Idle" errand only. The mod's own "idle" is for bots, where the game names no errand.
+- The crash dialog's upload progress is not spoken; the result is.
 
 ## Menus and screens
 
@@ -43,6 +48,8 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - Tab or Shift+Tab on a screen with one part says nothing. Opening an empty group says nothing.
 - Escape inside an opened group closes the screen; Left leaves the group. Escape inside a link list returns to the line it was opened from.
 - Escape closes the mod's settings at once from any depth.
+- Landing on an item selects it wherever a sighted player would click it to change what another part of the screen shows: the skills screen's duplicant list, and every list and tab row like it. Enter is not needed. This does not cover a choice that spends, commits or cannot be undone.
+- Tabbing back to a details tab starts at its top; the place inside a group is not remembered.
 - A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. Whole-number sliders step 1, 10, 100, 1000; others 1, 10, 25, 50 percent of their range. A step at the limit plays the boundary sound and says nothing.
 - Threshold sensors keep the four arrow step sizes; the game's two step buttons are not used.
 - A switch with a toggle waiting for a duplicant says the state it will have, plus that it is pending.
@@ -64,6 +71,10 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - A key that can do nothing says why: the map's edge, Backspace with nowhere to go, the cursor size limits, tool keys on a tool without that option.
 - Map arrow keys match their chord exactly; no loose modifiers.
 - A key that leaves the cursor where it is replays the cell's sounds.
+- A cell hidden in fog plays no cell sounds, however the cursor got there (arrow keys, a screen, the scanner).
+- A jump to another world plays the cell sounds once, when the camera has settled. A follow's first step plays only the follow tone. Enter on a duplicant in Vitals plays the cell sounds where the cursor lands.
+- The ruler's and the bookmarks' sounds have no setting.
+- Ctrl+Backslash a second time does not stop a follow; cursor movement does.
 - Starting or ending the Harvest or Priority tool says nothing about the view; "default view" is said only when an overlay is turned off.
 - Arriving on a world under red or yellow alert says so.
 - The scanner keeps "i of n" on every entry. Home moves the cursor to the entry (or says "here"); End says the distance and direction to it without moving. Leaving a search is changing category; no other key does it.
