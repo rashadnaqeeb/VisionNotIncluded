@@ -17,7 +17,6 @@ namespace OniAccess.Map.Cursor.Readout {
 		private static readonly List<string> _warnings = new List<string>();
 
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-
 			bool temperatures = ctx.Overlay == OverlayModes.Temperature.ID;
 			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
 				var go = item.gameObject;

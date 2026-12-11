@@ -11,7 +11,7 @@ namespace OniAccess.Map.Cursor.Tooltip {
 	///
 	/// Text segments within a visual line are concatenated directly (no separator).
 	/// NewLine boundaries create separate lines, joined with ", " within a block.
-	/// Blocks (shadow bars) are joined with ", ".
+	/// Each block (shadow bar) is a string of its own.
 	/// Sprites are emitted as synthetic sprite tags that TextFilter resolves
 	/// when the line is spoken.
 	///
@@ -43,11 +43,9 @@ namespace OniAccess.Map.Cursor.Tooltip {
 		private static bool _capturing;
 		private static bool _inBlock;
 
-		// The text of the last finished pass, put together on the first read after it.
-		private static int _drawnVersion;
-		private static int _joinedVersion = -1;
-		private static string _capturedText;
-		private static IReadOnlyList<string> _capturedLines;
+		// The blocks of the last finished pass, put together on the first read after it.
+		private static bool _joined;
+		private static IReadOnlyList<string> _lines;
 
 		internal static void BeginFrame() {
 			_drawing.Clear();
@@ -82,26 +80,22 @@ namespace OniAccess.Map.Cursor.Tooltip {
 			var finished = _drawing;
 			_drawing = _drawn;
 			_drawn = finished;
-			_drawnVersion++;
-		}
-
-		internal static string GetTooltipText() {
-			Join();
-			return _capturedText;
+			_joined = false;
 		}
 
 		/// <summary>The blocks of the last finished draw, one string per block,
 		/// or null when the card was empty.</summary>
 		public static IReadOnlyList<string> GetTooltipLines() {
-			Join();
-			return _capturedLines;
+			if (!_joined) {
+				_joined = true;
+				_lines = Join();
+			}
+			return _lines;
 		}
 
-		// A block's lines joined with ", ", the blocks joined with ", ". A line is
-		// its pieces run together, trimmed; empty lines and blocks are dropped.
-		private static void Join() {
-			if (_joinedVersion == _drawnVersion) return;
-			_joinedVersion = _drawnVersion;
+		// One string per block, its lines joined with ", ". A line is its
+		// pieces run together, trimmed; empty lines and blocks are dropped.
+		private static IReadOnlyList<string> Join() {
 			var blocks = new List<string>();
 			var lines = new List<string>();
 			var line = new System.Text.StringBuilder();
@@ -125,8 +119,7 @@ namespace OniAccess.Map.Cursor.Tooltip {
 				}
 			}
 			if (inBlock) EndBlock(line, lines, blocks);
-			_capturedText = blocks.Count > 0 ? string.Join(", ", blocks) : null;
-			_capturedLines = blocks.Count > 0 ? blocks.AsReadOnly() : null;
+			return blocks.Count > 0 ? blocks.AsReadOnly() : null;
 		}
 
 		private static void EndLine(System.Text.StringBuilder line, List<string> lines) {
@@ -141,17 +134,13 @@ namespace OniAccess.Map.Cursor.Tooltip {
 			lines.Clear();
 		}
 
-
 		/// <summary>Drop the capture and any draw in progress (module unload).</summary>
 		internal static void Reset() {
 			_drawing.Clear();
 			_drawn.Clear();
 			_capturing = false;
 			_inBlock = false;
-			_drawnVersion++;
-			_joinedVersion = -1;
-			_capturedText = null;
-			_capturedLines = null;
+			_joined = false;
 		}
 	}
 }

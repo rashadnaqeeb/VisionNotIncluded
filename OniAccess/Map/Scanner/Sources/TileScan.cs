@@ -62,7 +62,6 @@ namespace OniAccess.Map.Scanner.Sources {
 			foreach (var pair in Grid.ObjectLayers[layer])
 				if (pair.Value != null && Seen(pair.Key, worldId)) yield return pair;
 		}
-
 	}
 
 	/// <summary>Distance in cursor steps, and the direction as the cursor says it
