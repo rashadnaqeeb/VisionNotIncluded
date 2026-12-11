@@ -22,20 +22,31 @@ namespace OniAccess.Input {
 	/// UI presses go to the navigator; every other category fires its handler.
 	/// </summary>
 	public static class InputManager {
-		private static readonly List<InputAction> _actions = new List<InputAction>();
-		public static IReadOnlyList<InputAction> Actions => _actions;
+		/// <summary>All that is remembered, in one object so that <see cref="Reset"/> forgets it all.</summary>
+		private sealed class State {
+			public readonly List<InputAction> Actions = new List<InputAction>();
+			public bool RegistrationClosed;
+			public System.Action<KeyboardBinding> Capture;
+
+			// What is live this frame, rebuilt at the top of Tick: the categories, highest
+			// priority first, and the bindings that fire their action.
+			public readonly List<InputCategory> LiveCategories = new List<InputCategory>();
+			public readonly HashSet<InputBinding> LiveBindings = new HashSet<InputBinding>();
+			public readonly List<KeyboardBinding> LiveKeys = new List<KeyboardBinding>();
+			public bool Exclusive;
+		}
+
+		private static State _state = new State();
+
+		public static IReadOnlyList<InputAction> Actions => _state.Actions;
 
 		/// <summary>The navigator's entry for a UI press. Answers whether it took the press.</summary>
 		public static System.Func<InputAction, bool> UiDispatch;
 
-		/// <summary>Whether the player is typing in one of the game's text fields:
-		/// the mod's keys stand down, and the keys reach the field.</summary>
-		public static System.Func<bool> TypingInGameField;
-
 		/// <summary>Whether typed keys are the mod's right now (the type-ahead
 		/// search of a focused menu), so the game must not act on them. While it
 		/// holds, a bare letter is search text: no action bound to a bare letter
-		/// fires, as when the search itself had bound it. Every other key that
+		/// fires. Every other key that
 		/// types a character joins a search that is under way, unless a mod action
 		/// is live on it: then the action has the key, and its character never
 		/// reaches the search.</summary>
@@ -54,26 +65,23 @@ namespace OniAccess.Input {
 		/// <summary>Register a key: its id, its help line (a function, read when
 		/// spoken: <c>() =&gt; STRINGS.ONIACCESS.HELP.X</c>), its category and its handler.</summary>
 		public static InputAction Register(string key, System.Func<string> label, InputCategory category, System.Action onPerformed = null) {
-			if (_closed) throw new System.InvalidOperationException("input action '" + key + "' registered too late: register keys in the area's RegisterInput, so each gets its saved binding");
-			for (int i = 0; i < _actions.Count; i++)
-				if (_actions[i].Key == key) throw new System.ArgumentException("input action registered twice: " + key);
+			if (_state.RegistrationClosed) throw new System.InvalidOperationException("input action '" + key + "' registered too late: register keys in the area's RegisterInput, so each gets its saved binding");
+			if (Find(key) != null) throw new System.ArgumentException("input action registered twice: " + key);
 			var action = new InputAction(key, label, category);
 			if (onPerformed != null) action.Performed += onPerformed;
-			_actions.Add(action);
+			_state.Actions.Add(action);
 			return action;
 		}
-
-		private static bool _closed;
 
 		/// <summary>No key may register from here on. Called once every area has
 		/// registered its keys and each has its binding setting: a key registered
 		/// later would have none, so a rebind of it would be lost at the next launch
 		/// without a word.</summary>
-		public static void CloseRegistration() => _closed = true;
+		public static void CloseRegistration() => _state.RegistrationClosed = true;
 
 		public static InputAction Find(string key) {
-			for (int i = 0; i < _actions.Count; i++)
-				if (_actions[i].Key == key) return _actions[i];
+			foreach (var action in _state.Actions)
+				if (action.Key == key) return action;
 			return null;
 		}
 
@@ -87,34 +95,16 @@ namespace OniAccess.Input {
 			return action.Bindings.Count == 0 ? (string)STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND : action.Bindings[0].DisplayName;
 		}
 
-		// The frame's live state, rebuilt at the top of Tick.
-		private static readonly List<Screen> _screens = new List<Screen>();
-		private static readonly List<InputCategory> _activeCats = new List<InputCategory>();
-		private static readonly HashSet<InputBinding> _live = new HashSet<InputBinding>();
-		private static readonly List<KeyboardBinding> _liveKeys = new List<KeyboardBinding>();
-		private static readonly Dictionary<string, int> _chordRank = new Dictionary<string, int>();
-
 		/// <summary>Whether an exclusive screen is up: a menu that owns the keyboard,
 		/// so no key reaches the game's hotkeys.</summary>
-		public static bool Exclusive { get; private set; }
+		public static bool Exclusive => _state.Exclusive;
 
 		/// <summary>The categories live this frame, highest priority first.</summary>
-		public static IReadOnlyList<InputCategory> LiveCategories => _activeCats;
+		public static IReadOnlyList<InputCategory> LiveCategories => _state.LiveCategories;
 
 		/// <summary>Whether a binding would fire its action this frame: its category
 		/// is live and no higher claim has taken the combo.</summary>
-		public static bool IsLive(InputBinding binding) => _live.Contains(binding);
-
-		/// <summary>Why the mod's keys other than the on and off key are not live
-		/// this frame, or null when they are. For the dev server's state route.</summary>
-		public static string StandDownReason() {
-			if (!ModToggle.IsEnabled) return "the mod is switched off";
-			if (Mod.CrashDialogUp) return "the game's crash dialog is up; the host reads it";
-			if (TypingInGameField != null && TypingInGameField()) return "typing in a game text field";
-			ScreenManager.FocusedFirst(_screens);
-			if (_screens.Count > 0 && _screens[0].CapturesRawInput) return "screen " + _screens[0].Key + " takes the raw keyboard";
-			return null;
-		}
+		public static bool IsLive(InputBinding binding) => _state.LiveBindings.Contains(binding);
 
 		/// <summary>Whether the action with this key is held through a live binding,
 		/// for per-frame polling (a cursor moving while an arrow is held). A held key
@@ -126,13 +116,13 @@ namespace OniAccess.Input {
 
 		private static bool JustPressedLive(InputAction a) {
 			for (int i = 0; i < a.Bindings.Count; i++)
-				if (_live.Contains(a.Bindings[i]) && a.Bindings[i].JustPressed()) return true;
+				if (IsLive(a.Bindings[i]) && a.Bindings[i].JustPressed()) return true;
 			return false;
 		}
 
 		private static bool HeldLive(InputAction a) {
 			for (int i = 0; i < a.Bindings.Count; i++)
-				if (_live.Contains(a.Bindings[i]) && a.Bindings[i].Held()) return true;
+				if (IsLive(a.Bindings[i]) && a.Bindings[i].Held()) return true;
 			return false;
 		}
 
@@ -149,7 +139,7 @@ namespace OniAccess.Input {
 				if (screen.Exclusive || screen.CapturesRawInput) continue;
 				foreach (var cat in screen.InputCategories) if (!cats.Contains(cat)) cats.Add(cat);
 			}
-			foreach (var action in _actions) {
+			foreach (var action in _state.Actions) {
 				if (!cats.Contains(action.Category) || action.Yielding) continue;
 				foreach (var binding in action.Bindings)
 					if (binding is KeyboardBinding k && k.IsGameChord(key, ctrl, shift, alt)) return true;
@@ -160,12 +150,12 @@ namespace OniAccess.Input {
 		/// <summary>Whether the key the game sees as <paramref name="key"/> with
 		/// these modifiers is one of the mod's right now.</summary>
 		public static bool Claims(KeyCode key, bool ctrl, bool shift, bool alt) {
-			for (int i = 0; i < _liveKeys.Count; i++)
-				if (_liveKeys[i].IsGameChord(key, ctrl, shift, alt)) return true;
-			if (ctrl || alt || TakesTypedText == null || !TakesTypedText()) return false;
+			foreach (var k in _state.LiveKeys)
+				if (k.IsGameChord(key, ctrl, shift, alt)) return true;
+			if (ctrl || alt || !Holds(TakesTypedText)) return false;
 			if (IsTextKey(key)) return true;
 			// Any other key that types a character joins a search that is under way.
-			return TypesCharacter(key) && Searching != null && Searching();
+			return TypesCharacter(key) && Holds(Searching);
 		}
 
 		// Keys the type-ahead owns whenever a menu takes typed text: the letters,
@@ -188,8 +178,7 @@ namespace OniAccess.Input {
 		// live while a menu takes typed text, and neither are Space and Backspace
 		// while a search runs.
 		private static bool LiveKeyTyped() {
-			for (int i = 0; i < _liveKeys.Count; i++) {
-				var k = _liveKeys[i];
+			foreach (var k in _state.LiveKeys) {
 				if (k.Ctrl || k.Alt || k.Cmd || !TypesCharacter(k.Key)) continue;
 				if (IsDown(k)) return true;
 			}
@@ -216,12 +205,11 @@ namespace OniAccess.Input {
 		/// what the context help lists.</summary>
 		public static void LiveActions(List<InputAction> into) {
 			into.Clear();
-			for (int rank = 0; rank < _activeCats.Count; rank++) {
-				for (int i = 0; i < _actions.Count; i++) {
-					var a = _actions[i];
-					if (a.Category != _activeCats[rank] || a.Yielding) continue;
+			foreach (var category in _state.LiveCategories) {
+				foreach (var a in _state.Actions) {
+					if (a.Category != category || a.Yielding) continue;
 					for (int j = 0; j < a.Bindings.Count; j++) {
-						if (!_live.Contains(a.Bindings[j])) continue;
+						if (!IsLive(a.Bindings[j])) continue;
 						into.Add(a);
 						break;
 					}
@@ -229,61 +217,68 @@ namespace OniAccess.Input {
 			}
 		}
 
-		// Live categories: Always; then, with the mod on and the keyboard not in a
-		// text field, the union of every active screen's declaration, walked
-		// focus-first, stopping at the first exclusive screen; then Global, unless
-		// the focused screen is one the player types into. Then
-		// walk the categories in priority order marking bindings live, shadowing
-		// any identical chord already claimed by a higher category.
+		/// <summary>Work out which keys are live, from the screens as they are now.</summary>
 		internal static void RebuildLive() {
-			_activeCats.Clear();
-			Exclusive = false;
-			_activeCats.Add(InputCategory.Always);
+			FindLiveCategories();
+			FindLiveBindings();
+		}
+
+		// Scratch for the two steps below, which run every frame.
+		private static readonly List<Screen> _screens = new List<Screen>();
+		private static readonly Dictionary<string, int> _chordRank = new Dictionary<string, int>();
+
+		// Always; then, while the mod has the keyboard, the union of every active
+		// screen's declaration, walked focus-first, stopping at the first exclusive
+		// screen; then Global, unless the focused screen is one the player types into.
+		private static void FindLiveCategories() {
+			var live = _state.LiveCategories;
+			live.Clear();
+			_state.Exclusive = false;
+			live.Add(InputCategory.Always);
 			// While the game's crash dialog is up the host reads it and has the keys.
-			if (ModToggle.IsEnabled && !Mod.CrashDialogUp && !(TypingInGameField != null && TypingInGameField())) {
-				ScreenManager.FocusedFirst(_screens);
-				bool raw = _screens.Count > 0 && _screens[0].CapturesRawInput;
-				if (!raw) {
-					for (int s = 0; s < _screens.Count; s++) {
-						var cats = _screens[s].InputCategories;
-						for (int c = 0; c < cats.Count; c++)
-							if (!_activeCats.Contains(cats[c])) _activeCats.Add(cats[c]);
-						if (_screens[s].Exclusive) {
-							Exclusive = true;
-							break;
-						}
-					}
-					// Global keys are off while the focused screen is one the player types into.
-					bool typingScreen = _screens.Count > 0 && _screens[0].BlocksGlobalKeys;
-					if (typingScreen) _activeCats.Remove(InputCategory.Global);
-					else if (!_activeCats.Contains(InputCategory.Global)) _activeCats.Add(InputCategory.Global);
+			if (ModToggle.StandsAside) return;
+
+			ScreenManager.FocusedFirst(_screens);
+			var focused = _screens.Count > 0 ? _screens[0] : null;
+			if (focused != null && focused.CapturesRawInput) return;
+			foreach (var screen in _screens) {
+				var categories = screen.InputCategories;
+				for (int i = 0; i < categories.Count; i++)
+					if (!live.Contains(categories[i])) live.Add(categories[i]);
+				if (screen.Exclusive) {
+					_state.Exclusive = true;
+					break;
 				}
 			}
+			if (focused != null && focused.BlocksGlobalKeys) live.Remove(InputCategory.Global);
+			else if (!live.Contains(InputCategory.Global)) live.Add(InputCategory.Global);
+		}
 
-			_live.Clear();
-			_liveKeys.Clear();
+		// The bindings of the live categories, highest priority first: a chord a
+		// higher category has claimed is shadowed in the lower ones.
+		private static void FindLiveBindings() {
+			_state.LiveBindings.Clear();
+			_state.LiveKeys.Clear();
 			_chordRank.Clear();
-			bool typing = TakesTypedText != null && TakesTypedText();
-			bool searching = typing && Searching != null && Searching();
-			for (int rank = 0; rank < _activeCats.Count; rank++) {
-				var cat = _activeCats[rank];
-				for (int i = 0; i < _actions.Count; i++) {
-					var a = _actions[i];
-					if (a.Category != cat || a.Yielding) continue;
+			bool typing = Holds(TakesTypedText);
+			bool searching = typing && Holds(Searching);
+			for (int rank = 0; rank < _state.LiveCategories.Count; rank++) {
+				foreach (var a in _state.Actions) {
+					if (a.Category != _state.LiveCategories[rank] || a.Yielding) continue;
 					for (int j = 0; j < a.Bindings.Count; j++) {
 						var b = a.Bindings[j];
 						if (typing && IsSearchText(b, searching)) continue; // the search has the key
-						if (_chordRank.TryGetValue(b.Chord, out int owner)) {
-							if (owner < rank) continue; // shadowed by a higher category
-						} else {
-							_chordRank[b.Chord] = rank;
-						}
-						_live.Add(b);
-						if (b is KeyboardBinding k) _liveKeys.Add(k);
+						if (!_chordRank.TryGetValue(b.Chord, out int owner)) _chordRank[b.Chord] = rank;
+						else if (owner < rank) continue;
+						_state.LiveBindings.Add(b);
+						if (b is KeyboardBinding k) _state.LiveKeys.Add(k);
 					}
 				}
 			}
 		}
+
+		// One of the questions above: no when nobody answers it.
+		private static bool Holds(System.Func<bool> question) => question != null && question();
 
 		// A bare letter is search text while a menu's type-ahead takes typed text;
 		// bare Space and Backspace only once a search is under way.
@@ -309,9 +304,9 @@ namespace OniAccess.Input {
 			float step = Mathf.Min(Time.unscaledDeltaTime, MaxRepeatStep);
 			float initialDelay = OsKeyboard.InitialDelay;
 			float repeatInterval = OsKeyboard.RepeatInterval;
-			bool composing = Composing != null && Composing();
-			for (int i = 0; i < _actions.Count; i++) {
-				var action = _actions[i];
+			bool composing = Holds(Composing);
+			for (int i = 0; i < _state.Actions.Count; i++) {
+				var action = _state.Actions[i];
 				bool held = HeldLive(action);
 
 				bool fire = false;
@@ -342,31 +337,17 @@ namespace OniAccess.Input {
 
 		/// <summary>Forget every action and hook. Called from the module's Dispose.</summary>
 		public static void Reset() {
-			_actions.Clear();
-			_closed = false;
-			_screens.Clear();
-			_activeCats.Clear();
-			_live.Clear();
-			_liveKeys.Clear();
-			_chordRank.Clear();
-			Exclusive = false;
+			_state = new State();
 			UiDispatch = null;
-			TypingInGameField = null;
 			TakesTypedText = null;
 			Searching = null;
 			Composing = null;
 			IsDown = LiveIsDown;
-			_capture = null;
 			KeyPressedNow = UnityEngine.Input.GetKeyDown;
 			WithHeldModifiers = LiveWithHeldModifiers;
 		}
 
 		// ---- capturing the next key ----
-
-		private static System.Action<KeyboardBinding> _capture;
-
-		/// <summary>Whether a capture is waiting for a key.</summary>
-		public static bool Capturing => _capture != null;
 
 		/// <summary>
 		/// Hand the next key the player presses, with the modifiers held, to
@@ -378,10 +359,10 @@ namespace OniAccess.Input {
 		/// capture starts with the next frame's keys. For a key bindings row; a
 		/// registered key cannot stand for "any key".
 		/// </summary>
-		public static void CaptureNext(System.Action<KeyboardBinding> onKey) => _capture = onKey;
+		public static void CaptureNext(System.Action<KeyboardBinding> onKey) => _state.Capture = onKey;
 
 		/// <summary>Drop a capture that is waiting.</summary>
-		public static void StopCapture() => _capture = null;
+		public static void StopCapture() => _state.Capture = null;
 
 		/// <summary>Whether a key went down this frame. Injectable for offline testing.</summary>
 		internal static System.Func<KeyCode, bool> KeyPressedNow = UnityEngine.Input.GetKeyDown;
@@ -407,11 +388,11 @@ namespace OniAccess.Input {
 		// A waiting capture takes the frame's first capturable key, and with it the
 		// frame: no action fires on that key.
 		internal static bool Captured() {
-			var onKey = _capture;
+			var onKey = _state.Capture;
 			if (onKey == null) return false;
 			foreach (var key in Capturable) {
 				if (!KeyPressedNow(key)) continue;
-				_capture = null;
+				_state.Capture = null;
 				onKey(WithHeldModifiers(key));
 				return true;
 			}

@@ -48,25 +48,6 @@ namespace OniAccess.Tests.Input {
 		}
 
 		[Fact]
-		public void AConsumedCharacterIsOnePressHoweverLongTheKeyIsHeld() {
-			Frame("?", true);
-			Assert.True(TypedText.Consume('?'));
-			Assert.False(TypedText.Consume('?'));
-			Frame("?", true); // the key's own repeat
-			Assert.False(TypedText.Contains('?'));
-			Frame("", false);
-			Frame("?", true); // released and pressed again
-			Assert.True(TypedText.Consume('?'));
-		}
-
-		[Fact]
-		public void AConsumedCharacterLeavesTheOthersOfItsFrame() {
-			Frame("a?b", true);
-			Assert.True(TypedText.Consume('?'));
-			Assert.Equal("ab", TypedText.Take());
-		}
-
-		[Fact]
 		public void ASpentKeyTypesNothingUntilItIsReleased() {
 			// A map key that opens a menu: its own letter must not start a search there.
 			Frame("r", true);

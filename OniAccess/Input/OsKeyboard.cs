@@ -8,7 +8,7 @@ namespace OniAccess.Input {
 	/// repeat rate) so held navigation keys repeat as the rest of the player's
 	/// system does. Windows: user32 SystemParametersInfo. macOS: the global
 	/// InitialKeyRepeat and KeyRepeat defaults. Where neither is available the
-	/// defaults below stand. Read once and cached (<see cref="Refresh"/> reads again).
+	/// defaults below stand. Read once.
 	/// </summary>
 	public static class OsKeyboard {
 		public const float DefaultInitialDelay = 0.4f;    // seconds before repeat starts
@@ -32,11 +32,6 @@ namespace OniAccess.Input {
 			}
 		}
 
-		public static void Refresh() {
-			_loaded = false;
-			EnsureLoaded();
-		}
-
 		private const uint SPI_GETKEYBOARDDELAY = 0x0016; // 0..3
 		private const uint SPI_GETKEYBOARDSPEED = 0x000A; // 0..31
 
@@ -46,8 +41,6 @@ namespace OniAccess.Input {
 		private static void EnsureLoaded() {
 			if (_loaded) return;
 			_loaded = true;
-			_initialDelay = DefaultInitialDelay;
-			_repeatInterval = DefaultRepeatInterval;
 			switch (UnityEngine.Application.platform) {
 				case UnityEngine.RuntimePlatform.OSXPlayer: LoadMac(); break;
 				case UnityEngine.RuntimePlatform.WindowsPlayer: LoadWindows(); break;

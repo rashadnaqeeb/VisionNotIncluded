@@ -26,8 +26,6 @@ namespace OniAccess.Input {
 		/// place besides the bindings that reads the keyboard.</summary>
 		internal static Func<bool> BackspaceDown = () => UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Backspace);
 
-		// A character that has been consumed and whose key may still be down.
-		private static char _spent;
 		// A key whose own character was dropped and which may still be down.
 		private static bool _spentKey;
 
@@ -41,24 +39,6 @@ namespace OniAccess.Input {
 				_pending.Length = 0;
 				_spentKey = KeyDown();
 			}
-			if (_spent == '\0') return;
-			if (KeyDown()) Remove(_spent);
-			else _spent = '\0';
-		}
-
-		/// <summary>Whether this character was typed this frame; takes it out of the buffer. Its
-		/// repeats are dropped until the key is released, so one press is one character.</summary>
-		public static bool Consume(char c) {
-			if (!Remove(c)) return false;
-			_spent = c;
-			return true;
-		}
-
-		/// <summary>Whether this character was typed this frame and is still in the buffer.</summary>
-		public static bool Contains(char c) {
-			for (int i = 0; i < _pending.Length; i++)
-				if (_pending[i] == c) return true;
-			return false;
 		}
 
 		/// <summary>The character of the key being handled is the key's own, not typing: drop it,
@@ -67,12 +47,6 @@ namespace OniAccess.Input {
 		public static void SpendKey() {
 			_pending.Length = 0;
 			_spentKey = true;
-		}
-
-		private static bool Remove(char c) {
-			if (!Contains(c)) return false;
-			_pending.Replace(c.ToString(), "");
-			return true;
 		}
 
 		/// <summary>This frame's characters, emptying the buffer. The empty string when nothing was typed.</summary>
@@ -98,7 +72,6 @@ namespace OniAccess.Input {
 		/// <summary>Empty the buffer and forget any held key (module Dispose).</summary>
 		public static void Reset() {
 			_pending.Length = 0;
-			_spent = '\0';
 			_spentKey = false;
 		}
 	}
