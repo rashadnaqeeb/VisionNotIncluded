@@ -84,7 +84,7 @@ namespace OniAccess.Map.Extras {
 			int here = Components.LiveMinionIdentities.GetWorldItems(worldId).Count;
 			if (DlcManager.FeatureClusterSpaceEnabled())
 				return string.Format(STRINGS.ONIACCESS.GAME_STATE.DUPES_CLUSTER, here, Components.LiveMinionIdentities.Count);
-			return string.Format(STRINGS.ONIACCESS.BIG_CURSOR.DUPE_PLURAL, here);
+			return string.Format(here == 1 ? STRINGS.ONIACCESS.BIG_CURSOR.DUPE_SINGULAR : STRINGS.ONIACCESS.BIG_CURSOR.DUPE_PLURAL, here);
 		}
 
 		private static string Sick(int worldId) {
