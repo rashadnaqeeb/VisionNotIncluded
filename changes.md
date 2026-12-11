@@ -2,7 +2,7 @@
 
 ## Unreleased changes since 1.8.2
 
-* Every mod key can be changed in Settings (F12), under Key bindings at the end, and the help (?) always names the keys you have.
+* Every mod key except the menu keys (arrows, Tab, Enter, Escape, Home, End) can be changed in Settings (F12), under Key bindings at the end, and the help (?) always names the keys you have.
 * Settings from 1.8.2 carry over only for speech and your custom scanner categories. Everything else, including footstep, verbosity and earcon settings, returns to its default.
 * Speech goes through the Loadstar library, with the old speech engine as a fallback if Loadstar cannot speak.
 * The game's crash dialog is read even when the mod itself has failed.

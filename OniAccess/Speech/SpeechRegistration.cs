@@ -24,9 +24,9 @@ namespace OniAccess.Speech {
 		/// Mac). Not on the map, where the arrows move the cursor.</summary>
 		public override void RegisterInput() {
 			InputManager.Register(ReviewNextKey, () => STRINGS.ONIACCESS.HELP.REVIEW_LINES, InputCategory.UI, LineReview.Next)
-				.AddBinding(KeyCode.DownArrow, alt: true);
+				.AddBinding(KeyCode.DownArrow, alt: true).Fixed();
 			InputManager.Register(ReviewPreviousKey, () => STRINGS.ONIACCESS.HELP.REVIEW_LINES, InputCategory.UI, LineReview.Previous)
-				.AddBinding(KeyCode.UpArrow, alt: true);
+				.AddBinding(KeyCode.UpArrow, alt: true).Fixed();
 		}
 
 		/// <summary>The Speech settings, before the saved settings load.</summary>

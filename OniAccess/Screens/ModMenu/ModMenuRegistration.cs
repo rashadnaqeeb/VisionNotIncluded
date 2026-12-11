@@ -32,15 +32,12 @@ namespace OniAccess.Screens.ModMenu {
 				.AddBinding(KeyCode.Slash, shift: true);
 			InputManager.Register(KeyCaptureScreen.CancelKey, () => STRINGS.ONIACCESS.HELP.CLOSE, KeyCaptureScreen.Category, KeyCaptureScreen.Cancel)
 				.AddBinding(KeyCode.Escape)
-				.Essential();
+				.Fixed();
 		}
 
 		/// <summary>The Interface section, the rows that open the voice list and the
-		/// custom scanner categories. The keys are all registered by now and still
-		/// have their defaults, which rebinding needs to know.</summary>
+		/// custom scanner categories.</summary>
 		public override void RegisterSettings() {
-			KeyRebinding.NoteDefaults();
-
 			// The verbose switch is the settings layer's own, at the top of the tree;
 			// the menu shows it under Interface, after Speech. The section adds
 			// nothing to the saved names.
@@ -118,7 +115,6 @@ namespace OniAccess.Screens.ModMenu {
 			UpdateCheck.Reset();
 			SettingsScreen.Reset();
 			HelpScreen.Reset();
-			KeyRebinding.Clear();
 			SettingRows.Extras.Clear();
 			_checkForUpdates = null;
 		}

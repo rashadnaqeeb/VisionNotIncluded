@@ -84,6 +84,17 @@ namespace OniAccess.Input {
 			return null;
 		}
 
+		/// <summary>Whether a fixed action has this combo, so that the player cannot give it
+		/// to another (<see cref="InputAction.IsFixed"/>).</summary>
+		public static bool IsReserved(InputBinding key) {
+			foreach (var action in _state.Actions) {
+				if (!action.IsFixed) continue;
+				foreach (var binding in action.Bindings)
+					if (binding.Chord == key.Chord) return true;
+			}
+			return false;
+		}
+
 		/// <summary>The name of the first key an action has now ("Enter"), for a
 		/// line that tells the player what to press: a mod key can be rebound, so
 		/// no text names one as a fixed key. The game's word for "unbound" when it

@@ -15,23 +15,12 @@ namespace OniAccess.Screens.ModMenu {
 	/// coordinates, Shift+K"), then "Reset all to defaults". Taken from the
 	/// registrations, so a key another area registers shows up by itself. Enter
 	/// on a key opens its options (<see cref="KeyOptionsScreen"/>). The game's own
-	/// keys are the game's key bindings screen's.
+	/// keys are the game's key bindings screen's, and the menu keys, which are fixed,
+	/// have no line.
 	/// </summary>
 	internal static class KeyBindingRows {
-		/// <summary>Keys left out of the list: the one that cancels the capture of a
-		/// new key is Escape there, and cannot be rebound from inside the capture.</summary>
-		private static readonly HashSet<string> Unlisted = new HashSet<string> { KeyCaptureScreen.CancelKey };
-
-		/// <summary>The categories in the order the key list shows them: the keys
-		/// that act everywhere, then the menus', then the rest as registered.</summary>
-		private static int Order(InputCategory category) {
-			if (category == InputCategory.Always || category == InputCategory.Global) return 0;
-			if (category == InputCategory.UI) return 1;
-			return 2;
-		}
-
 		public static void Declare(GraphBuilder b, SettingsScreen screen) {
-			var settings = KeyRebinding.All().Where(s => !Unlisted.Contains(s.Action.Key)).ToList();
+			var settings = KeyRebinding.All().Where(s => !s.Action.IsFixed).ToList();
 			if (settings.Count == 0) return;
 			var keysId = ControlId.Structural("keys");
 			b.BeginGroup(keysId, GraphNodes.Group(() => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS, searchInside: true));
@@ -40,8 +29,9 @@ namespace OniAccess.Screens.ModMenu {
 				b.EndGroup();
 				return;
 			}
+			// The keys that act everywhere come first, then the rest as registered (the sort is stable).
 			var categories = settings.Select(s => s.Action.Category).Distinct()
-				.OrderBy(Order).ToList(); // a stable sort: registration order within an order
+				.OrderBy(c => c == InputCategory.Always || c == InputCategory.Global ? 0 : 1).ToList();
 			var named = new HashSet<string>();
 			foreach (var category in categories) {
 				// Always and Global share one name ("Everywhere") and one group.
@@ -66,18 +56,16 @@ namespace OniAccess.Screens.ModMenu {
 			b.EndGroup();
 		}
 
-		/// <summary>An action's keys as the player names them: each bare key once,
-		/// without the Shift and Ctrl variants that go with it, or "Unbound".</summary>
+		/// <summary>An action's keys as the player names them, or "Unbound".</summary>
 		public static string Keys(InputAction action) {
-			var main = KeyRebinding.Main(action, action.Bindings).ToList();
-			if (main.Count == 0) return STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND;
-			return string.Join(", ", main.Select(b => b.DisplayName));
+			if (action.Bindings.Count == 0) return STRINGS.ONIACCESS.KEY_BINDINGS.UNBOUND;
+			return action.BindingsDisplay;
 		}
 	}
 
 	/// <summary>
 	/// What can be done to one mod key: change it, add another, remove its keys
-	/// (not for a key a menu cannot do without), and reset it to its default when
+	/// (not for a key the player cannot do without), and reset it to its default when
 	/// it differs. Escape goes back to its line.
 	/// </summary>
 	internal sealed class KeyOptionsScreen: Screen {
@@ -137,8 +125,8 @@ namespace OniAccess.Screens.ModMenu {
 	/// The frame it opens in is skipped, so the Enter that opened it is not
 	/// taken as the new key. A key another action has where both can be live is
 	/// taken from it, as the game's own key bindings screen does, and the game's
-	/// line says so; a key an essential action cannot lose, and a bare letter for
-	/// a key that acts in menus, are refused with a line and the capture waits on.
+	/// line says so; a menu key, a key an essential action cannot lose, and a
+	/// bare letter for a key that acts in menus, are refused with a line and the capture waits on.
 	/// </summary>
 	internal sealed class KeyCaptureScreen: Screen {
 		/// <summary>The key that cancels: Escape. It has its own category, live only
@@ -195,6 +183,10 @@ namespace OniAccess.Screens.ModMenu {
 
 		private void Pressed(KeyboardBinding key) {
 			var action = _setting.Action;
+			if (!_setting.MayHave(key)) {
+				Refuse(string.Format(STRINGS.ONIACCESS.MOD_MENU.MENU_KEY, key.DisplayName));
+				return;
+			}
 			if (KeyRebinding.TypesSearch(action, key)) {
 				Refuse(string.Format(STRINGS.ONIACCESS.MOD_MENU.KEY_TYPES_SEARCH, key.DisplayName));
 				return;

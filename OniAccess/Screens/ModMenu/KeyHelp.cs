@@ -75,15 +75,12 @@ namespace OniAccess.Screens.ModMenu {
 			foreach (var action in ordered) {
 				var into = action.Category == InputCategory.Always ? always
 					: action.Category == InputCategory.Global ? everywhere : lines;
-				bool hasSteps = action.Bindings.Any(b => KeyRebinding.IsVariant(action, b, action.Bindings));
+				bool hasSteps = action.Key == "ui.left" || action.Key == "ui.right";
 				foreach (var binding in action.Bindings) {
 					if (!isLive(binding)) continue;
-					if (KeyRebinding.IsVariant(action, binding, action.Bindings)) {
-						if (adjusts && binding is KeyboardBinding key) steps.Add(StepLabel(Navigation.StepFor(key)), binding.DisplayName);
-						continue;
-					}
-					into.Add(action.Label, binding.DisplayName);
-					if (adjusts && hasSteps) steps.Add(StepLabel(AdjustStep.Small), binding.DisplayName);
+					var step = hasSteps ? Navigation.StepFor((KeyboardBinding)binding) : AdjustStep.Small;
+					if (step == AdjustStep.Small) into.Add(action.Label, binding.DisplayName);
+					if (adjusts && hasSteps) steps.Add(StepLabel(step), binding.DisplayName);
 				}
 			}
 			lines.AddAll(steps);

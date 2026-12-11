@@ -34,11 +34,9 @@ namespace OniAccess.Tests.ModMenu {
 				.AddBinding(new KeyboardBinding(KeyCode.RightArrow, ctrl: true))
 				.AddBinding(new KeyboardBinding(KeyCode.RightArrow, ctrl: true, shift: true)));
 			_live.Add(InputManager.Register("mod.settings", () => "Open settings", InputCategory.Global).AddBinding(new KeyboardBinding(KeyCode.F12)));
-			KeyRebinding.NoteDefaults();
 		}
 
 		public void Dispose() {
-			KeyRebinding.Clear();
 			ModSettings.Reset();
 			InputManager.Reset();
 		}
