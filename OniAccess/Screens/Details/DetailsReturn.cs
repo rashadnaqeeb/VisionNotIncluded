@@ -107,11 +107,7 @@ namespace OniAccess.Screens.Details {
 		internal static void Tick() {
 			TickReselect();
 			var screen = EntityDetailsScreen.Instance;
-			if (screen == null || !screen.PlaceKept) {
-				_framesSinceTool = 0;
-				return;
-			}
-			if (screen.ToolTookOver()) {
+			if (screen == null || !screen.PlaceKept || screen.ToolTookOver()) {
 				_framesSinceTool = 0;
 				return;
 			}

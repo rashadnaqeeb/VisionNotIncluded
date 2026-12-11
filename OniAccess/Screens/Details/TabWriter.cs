@@ -53,11 +53,6 @@ namespace OniAccess.Screens.Details {
 			_sectionHeader = null;
 		}
 
-		/// <summary>Whether the lines of the section being declared would show.
-		/// False for a closed group: a tab whose lines are costly to make skips them.
-		/// The first line must still be declared, or the section has no header.</summary>
-		public bool SectionIsOpen => !_sectionsAreGroups || _sectionId == null || Graph.IsExpanded(_sectionId);
-
 		/// <summary>Declare the section's header though no line may follow: for a
 		/// section that is itself information (an errand nobody is doing). Only
 		/// where sections are groups; a heading with nothing under it is nothing.</summary>
