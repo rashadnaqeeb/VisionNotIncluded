@@ -20,7 +20,7 @@ namespace OniAccess.Tests {
 		public SearchScope Scope = SearchScope.Leaves;
 		public int Depth = -1;
 		public bool GroupsByRoot;
-		public CrossingScope Cross = CrossingScope.FullTree;
+		public CrossingScope Cross = CrossingScope.WholeLevel;
 
 		public override string Key => Name;
 		public override string ScreenName => Name;

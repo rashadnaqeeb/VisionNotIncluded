@@ -120,8 +120,8 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void GroupsEmitHeadersAndSuppressCollapsedSubtrees() {
-			var expansion = new System.Collections.Generic.HashSet<ControlId>();
-			GraphRender Build() => new GraphBuilder(expansion)
+			var openGroups = new System.Collections.Generic.HashSet<ControlId>();
+			GraphRender Build() => new GraphBuilder(openGroups)
 				.BeginGroup(Id("combat"), Vt("Combat"))
 					.AddItem(Id("pause"), Vt("Auto pause"))
 					.BeginGroup(Id("nested"), Vt("Nested"))
@@ -133,20 +133,20 @@ namespace OniAccess.Tests.Graph {
 
 			var collapsed = Build();
 			Assert.True(collapsed.Nodes.ContainsKey(Id("combat")));
-			Assert.True(collapsed.Nodes[Id("combat")].Expandable);
-			Assert.False(collapsed.Nodes[Id("combat")].Expanded);
+			Assert.True(collapsed.Nodes[Id("combat")].IsGroup);
+			Assert.False(collapsed.Nodes[Id("combat")].IsOpen);
 			Assert.False(collapsed.Nodes.ContainsKey(Id("pause")));  // collapsed: children swallowed
 			Assert.False(collapsed.Nodes.ContainsKey(Id("nested")));
 			Assert.True(collapsed.Nodes.ContainsKey(Id("after")));
 
-			expansion.Add(Id("combat"));
+			openGroups.Add(Id("combat"));
 			var expanded = Build();
 			Assert.True(expanded.Nodes.ContainsKey(Id("pause")));
 			Assert.Same(expanded.Nodes[Id("combat")], expanded.Nodes[Id("pause")].Parent);
 			Assert.True(expanded.Nodes.ContainsKey(Id("nested"))); // nested header visible,
 			Assert.False(expanded.Nodes.ContainsKey(Id("deep")));  // but its own subtree still collapsed
 
-			expansion.Add(Id("nested"));
+			openGroups.Add(Id("nested"));
 			var deep = Build();
 			Assert.True(deep.Nodes.ContainsKey(Id("deep")));
 			Assert.Same(deep.Nodes[Id("nested")], deep.Nodes[Id("deep")].Parent);
@@ -154,9 +154,9 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void PositionsAutoStampBySiblingGroup() {
-			var expansion = new System.Collections.Generic.HashSet<ControlId>();
-			expansion.Add(Id("g"));
-			var render = new GraphBuilder(expansion)
+			var openGroups = new System.Collections.Generic.HashSet<ControlId>();
+			openGroups.Add(Id("g"));
+			var render = new GraphBuilder(openGroups)
 				.AddItem(Id("a"), Vt("A"))          // top level: a, g = 2 siblings
 				.BeginGroup(Id("g"), Vt("G"))
 					.AddItem(Id("c1"), Vt("C1"))    // group level: 3 siblings
@@ -298,23 +298,23 @@ namespace OniAccess.Tests.Graph {
 		public void OpenAllOpensEveryGroupWhateverItsDeclaredState() {
 			var b = new GraphBuilder(new System.Collections.Generic.HashSet<ControlId>()) { OpenAll = true };
 			b.BeginGroup(Id("set"), Vt("From the set")).AddItem(Id("one"), Vt("One")).EndGroup();
-			b.BeginGroup(Id("own"), Vt("Own state"), expanded: false).AddItem(Id("two"), Vt("Two")).EndGroup();
+			b.BeginGroup(Id("own"), Vt("Own state"), open: false).AddItem(Id("two"), Vt("Two")).EndGroup();
 			var render = b.Build();
 
 			Assert.True(render.Nodes.ContainsKey(Id("one")));
 			Assert.True(render.Nodes.ContainsKey(Id("two")));
-			Assert.True(b.IsExpanded(Id("anything")));
+			Assert.True(b.IsOpen(Id("anything")));
 		}
 
 		[Fact]
 		public void OpenExpandsAGroupBeforeItIsDeclared() {
-			var expansion = new System.Collections.Generic.HashSet<ControlId>();
-			var b = new GraphBuilder(expansion);
+			var openGroups = new System.Collections.Generic.HashSet<ControlId>();
+			var b = new GraphBuilder(openGroups);
 			b.Open(Id("g"));
 			var render = b.BeginGroup(Id("g"), Vt("G")).AddItem(Id("child"), Vt("Child")).EndGroup().Build();
 
 			Assert.True(render.Nodes.ContainsKey(Id("child")));
-			Assert.Contains(Id("g"), expansion);
+			Assert.Contains(Id("g"), openGroups);
 		}
 
 		[Fact]
@@ -322,7 +322,7 @@ namespace OniAccess.Tests.Graph {
 			var render = new GraphBuilder()
 				.PushContext("Audio").AddItem(Id("volume"), Vt("Volume")).PopContext()
 				.PushContext("Video")
-				.BeginGroup(Id("g"), Vt("Advanced"), expanded: true).AddItem(Id("vsync"), Vt("Vsync")).EndGroup()
+				.BeginGroup(Id("g"), Vt("Advanced"), open: true).AddItem(Id("vsync"), Vt("Vsync")).EndGroup()
 				.PopContext()
 				.SetRegion("mine").PushContext("Named").AddItem(Id("own"), Vt("Own")).PopContext()
 				.Build();

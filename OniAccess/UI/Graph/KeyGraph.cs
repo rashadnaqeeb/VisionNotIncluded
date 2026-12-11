@@ -417,7 +417,7 @@ namespace OniAccess.UI.Graph {
 		// ---- groups ----
 
 		/// <summary>What a step into or out of a group did (the caller composes the speech).</summary>
-		public enum TreeMove {
+		public enum SubmenuMove {
 			None,       // not applicable here (no group involved): the caller decides whether the key is taken
 			EmptyGroup, // the group has nothing in it: it stays closed
 			Descended,  // moved to the group's first line (announce as a move)
@@ -425,8 +425,8 @@ namespace OniAccess.UI.Graph {
 			Leaf,       // inside a group, with nothing that way: the key is taken
 		}
 
-		public struct TreeResult {
-			public TreeMove Kind;
+		public struct SubmenuResult {
+			public SubmenuMove Kind;
 			public MoveResult Move; // valid for Descended/Ascended
 		}
 
@@ -434,17 +434,17 @@ namespace OniAccess.UI.Graph {
 		/// there even when they do nothing.</summary>
 		public static bool InGroup(GraphNode node) {
 			for (var n = node; n != null; n = n.Parent)
-				if (n.Expandable) return true;
+				if (n.IsGroup) return true;
 			return false;
 		}
 
-		// Change a group's expansion: through its vtable override when declared (a screen whose
-		// expansion lives in the game's view or its own set), else the persistent set.
-		private void SetExpanded(GraphNode group, bool expanded) {
-			if (expanded && group.Vtable.OnExpand != null) { group.Vtable.OnExpand(); return; }
-			if (!expanded && group.Vtable.OnCollapse != null) { group.Vtable.OnCollapse(); return; }
-			if (expanded) _state.Expanded.Add(group.Id);
-			else _state.Expanded.Remove(group.Id);
+		// Open or close a group: through its vtable override when declared (a screen whose open
+		// groups are kept in the game's view or its own set), else the persistent set.
+		private void SetOpen(GraphNode group, bool open) {
+			if (open && group.Vtable.OnOpen != null) { group.Vtable.OnOpen(); return; }
+			if (!open && group.Vtable.OnClose != null) { group.Vtable.OnClose(); return; }
+			if (open) _state.OpenGroups.Add(group.Id);
+			else _state.OpenGroups.Remove(group.Id);
 		}
 
 		// ---- behavior invokers (the caller announces fallbacks / state) ----

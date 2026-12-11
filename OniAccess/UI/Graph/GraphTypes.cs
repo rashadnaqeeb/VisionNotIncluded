@@ -187,7 +187,7 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>On a group: a search on the group's own level (the <c>CurrentLevel</c> and
 		/// <c>Roots</c> scopes) also finds the lines inside it, open or closed, and landing on one
-		/// opens it. For a tree whose leaves are what the player looks for by name (a storage
+		/// opens it. For a group whose lines are what the player looks for by name (a storage
 		/// filter's resources). The <c>Leaves</c> scope finds every line inside a group already.</summary>
 		public bool SearchInside;
 
@@ -197,15 +197,15 @@ namespace OniAccess.UI.Graph {
 		public bool FoundByName;
 
 		/// <summary>Optional (groups): override HOW a group opens and closes. When null the
-		/// engine mutates the persistent expansion set (<see cref="GraphState.Expanded"/>); a screen
-		/// whose expansion lives elsewhere (the game's own view, the screen's own set) sets these, and
+		/// engine mutates the persistent set (<see cref="GraphState.OpenGroups"/>); a screen that
+		/// keeps its open groups elsewhere (the game's own view, the screen's own set) sets these, and
 		/// passes the state to <see cref="GraphBuilder.BeginGroup"/>.</summary>
-		public System.Action OnExpand;
-		public System.Action OnCollapse;
+		public System.Action OnOpen;
+		public System.Action OnClose;
 
 		/// <summary>Set when this group's own announcements already say that it leads into a submenu
 		/// (<see cref="GraphAnnouncer.SubmenuText"/>), so the announcer doesn't append the word again.</summary>
-		public bool SpeaksOwnExpansion;
+		public bool SpeaksOwnSubmenu;
 
 		/// <summary>Set when this node's announcements already include its list position, so the
 		/// announcer doesn't append the auto-stamped one.</summary>
@@ -248,7 +248,7 @@ namespace OniAccess.UI.Graph {
 	}
 
 	/// <summary>A control: identity, behaviors, directional transitions, and structural metadata (its
-	/// parent chain, tab-stop and region membership, expandability).</summary>
+	/// parent chain, tab-stop and region membership, whether it is a group).</summary>
 	public sealed class GraphNode {
 		public ControlId Id;
 		public NodeVtable Vtable;
@@ -268,12 +268,12 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>This node is a group header: a line that leads into the lines declared under it (a
 		/// submenu). The engine's submenu operations key off this.</summary>
-		public bool Expandable;
+		public bool IsGroup;
 
-		/// <summary>Whether an <see cref="Expandable"/> group is open AT THIS RENDER, its lines in it
-		/// (stamped by the builder from the persistent expansion set, or the explicit value the
+		/// <summary>Whether a group (<see cref="IsGroup"/>) is open AT THIS RENDER, its lines in it
+		/// (stamped by the builder from the persistent set of open groups, or the explicit value the
 		/// declarer passed).</summary>
-		public bool Expanded;
+		public bool IsOpen;
 
 		/// <summary>The Tab-stop this node belongs to. Nodes sharing a StopKey form one stop; Tab cycles
 		/// stops in first-appearance order, landing on the stop's remembered position.</summary>
@@ -342,13 +342,13 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The open groups (by id). The builder consults this for groups declared without an
 		/// explicit state; the engine's submenu operations mutate it.</summary>
-		public readonly HashSet<ControlId> Expanded = new HashSet<ControlId>();
+		public readonly HashSet<ControlId> OpenGroups = new HashSet<ControlId>();
 
 		/// <summary>Forget where focus was in every stop and close every group: the next way in starts
 		/// at the top.</summary>
 		public void Forget() {
 			StopMemory.Clear();
-			Expanded.Clear();
+			OpenGroups.Clear();
 			LastColumn = -1;
 			LastLandGroup = null;
 			LastStopKey = null;

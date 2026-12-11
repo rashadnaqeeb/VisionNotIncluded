@@ -30,7 +30,7 @@ namespace OniAccess.UI.Graph {
 		/// <summary>The group a node is in, or null on the top level.</summary>
 		public static GraphNode SubmenuOf(GraphNode node) {
 			for (var p = node?.Parent; p != null; p = p.Parent)
-				if (p.Expandable) return p;
+				if (p.IsGroup) return p;
 			return null;
 		}
 
@@ -53,7 +53,7 @@ namespace OniAccess.UI.Graph {
 			var node = CurrentNode;
 			if (node == null) return false;
 			foreach (var n in _current.Order)
-				if (n.Expandable && Equals(n.StopKey, node.StopKey)) return true;
+				if (n.IsGroup && Equals(n.StopKey, node.StopKey)) return true;
 			return false;
 		}
 
@@ -124,7 +124,7 @@ namespace OniAccess.UI.Graph {
 				int at = LevelOf(n);
 				if (at == level && IsRowHead(all, n)) {
 					if (!OutOfReach(node, SubmenuOf(n))) stops.Add(new Stop { Node = n });
-				} else if (at == level - 1 && n.Expandable && n.Vtable.OnExpand != null && !filled.Contains(n.Id)) {
+				} else if (at == level - 1 && n.IsGroup && n.Vtable.OnOpen != null && !filled.Contains(n.Id)) {
 					if (!OutOfReach(node, n)) stops.Add(new Stop { Node = n, Closed = true });
 				}
 			}
@@ -163,8 +163,8 @@ namespace OniAccess.UI.Graph {
 			foreach (var id in around) {
 				var group = _current.NodeAt(id);
 				if (group == null) return null;
-				if (group.Expanded) continue;
-				SetExpanded(group, true);
+				if (group.IsOpen) continue;
+				SetOpen(group, true);
 				if (!Rerender()) return null;
 			}
 			return _current.NodeAt(wanted.Id);
@@ -174,8 +174,8 @@ namespace OniAccess.UI.Graph {
 		private GraphNode OpenEnd(GraphNode wanted, bool first) {
 			var group = Reveal(wanted);
 			if (group == null) return null;
-			if (!group.Expanded) {
-				SetExpanded(group, true);
+			if (!group.IsOpen) {
+				SetOpen(group, true);
 				if (!Rerender()) return null;
 				group = _current.NodeAt(wanted.Id);
 				if (group == null) return null;
@@ -187,7 +187,7 @@ namespace OniAccess.UI.Graph {
 				if (first) break;
 			}
 			if (end == null) {
-				SetExpanded(group, false);
+				SetOpen(group, false);
 				Rerender();
 			}
 			return end;
@@ -200,47 +200,47 @@ namespace OniAccess.UI.Graph {
 			for (var p = SubmenuOf(node); p != null; p = SubmenuOf(p)) around.Add(p.Id);
 			bool closed = false;
 			foreach (var n in new List<GraphNode>(_current.Order))
-				if (n.Expandable && n.Expanded && Equals(n.StopKey, node.StopKey) && !around.Contains(n.Id)) {
-					SetExpanded(n, false);
+				if (n.IsGroup && n.IsOpen && Equals(n.StopKey, node.StopKey) && !around.Contains(n.Id)) {
+					SetOpen(n, false);
 					closed = true;
 				}
 			if (closed) Rerender();
 		}
 
 		/// <summary>Into the focused submenu, onto its first line.</summary>
-		public TreeResult EnterSubmenu() {
-			var result = new TreeResult { Kind = TreeMove.None };
+		public SubmenuResult EnterSubmenu() {
+			var result = new SubmenuResult { Kind = SubmenuMove.None };
 			if (!Rerender()) return result;
 			var node = CurrentNode;
 			if (node == null) return result;
-			if (!node.Expandable) {
-				result.Kind = SubmenuOf(node) != null ? TreeMove.Leaf : TreeMove.None;
+			if (!node.IsGroup) {
+				result.Kind = SubmenuOf(node) != null ? SubmenuMove.Leaf : SubmenuMove.None;
 				return result;
 			}
 			var child = OpenEnd(node, first: true);
 			if (child == null) {
-				result.Kind = TreeMove.EmptyGroup;
+				result.Kind = SubmenuMove.EmptyGroup;
 				return result;
 			}
 			Land(child);
 			result.Move = new MoveResult { From = node, To = CurrentNode, Moved = true };
-			result.Kind = TreeMove.Descended;
+			result.Kind = SubmenuMove.Descended;
 			return result;
 		}
 
 		/// <summary>Out of a submenu, onto its line one level up.</summary>
-		public TreeResult LeaveSubmenu() {
-			var result = new TreeResult { Kind = TreeMove.None };
+		public SubmenuResult LeaveSubmenu() {
+			var result = new SubmenuResult { Kind = SubmenuMove.None };
 			if (!Rerender()) return result;
 			var node = CurrentNode;
 			var submenu = SubmenuOf(node);
 			if (submenu == null) {
-				if (node != null && node.Expandable) result.Kind = TreeMove.Leaf;
+				if (node != null && node.IsGroup) result.Kind = SubmenuMove.Leaf;
 				return result;
 			}
 			Land(submenu);
 			result.Move = new MoveResult { From = node, To = CurrentNode, Moved = true };
-			result.Kind = TreeMove.Ascended;
+			result.Kind = SubmenuMove.Ascended;
 			return result;
 		}
 

@@ -104,7 +104,7 @@ namespace OniAccess.Screens {
 		/// <summary>How far Up, Down and the group jump range in a screen with
 		/// groups: over the whole level (the default), or only inside the section
 		/// focus is in (<see cref="CrossingScope.WithinGrandparent"/>).</summary>
-		public virtual CrossingScope Crossing => CrossingScope.FullTree;
+		public virtual CrossingScope Crossing => CrossingScope.WholeLevel;
 
 		private static readonly InputCategory[] UiOnly = { InputCategory.UI };
 

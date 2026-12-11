@@ -87,15 +87,15 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void DuplicateGroupHeaderExpandsByItsNumberedId() {
-			var expanded = new HashSet<ControlId> { Id("g").WithOrdinal(2) };
-			var render = new GraphBuilder(expanded)
+			var open = new HashSet<ControlId> { Id("g").WithOrdinal(2) };
+			var render = new GraphBuilder(open)
 				.BeginGroup(Id("g"), Vt("Group one")).AddItem(Id("c1"), Vt("Hidden")).EndGroup()
 				.BeginGroup(Id("g"), Vt("Group two")).AddItem(Id("c2"), Vt("Shown")).EndGroup()
 				.Build();
 
 			Assert.False(render.Nodes.ContainsKey(Id("c1")));
 			Assert.True(render.Nodes.ContainsKey(Id("c2")));
-			Assert.True(render.Nodes[Id("g").WithOrdinal(2)].Expanded);
+			Assert.True(render.Nodes[Id("g").WithOrdinal(2)].IsOpen);
 		}
 
 		[Fact]

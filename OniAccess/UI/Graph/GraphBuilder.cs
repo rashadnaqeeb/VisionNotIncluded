@@ -18,13 +18,13 @@ namespace OniAccess.UI.Graph {
 	/// structural level ("Difficulty settings, list": announced when focus enters from outside), while
 	/// <see cref="BeginGroup"/> pushes a focusable group header (a line that leads into a submenu) whose
 	/// children only emit while it is open: which groups are open lives in the persistent set the builder
-	/// is constructed with (<see cref="GraphState.Expanded"/>), so screens hold no such state of their own.
+	/// is constructed with (<see cref="GraphState.OpenGroups"/>), so screens hold no such state of their own.
 	/// Nesting recurses; a closed ancestor suppresses everything beneath it.
 	/// </summary>
 	public sealed class GraphBuilder {
-		private readonly HashSet<ControlId> _expansion; // persistent expanded-group set (null = all explicit)
+		private readonly HashSet<ControlId> _openGroups; // the persistent set of open groups (null = all explicit)
 
-		public GraphBuilder(HashSet<ControlId> expansion = null) { _expansion = expansion; }
+		public GraphBuilder(HashSet<ControlId> openGroups = null) { _openGroups = openGroups; }
 
 		private sealed class Row {
 			public readonly List<GraphNode> Items = new List<GraphNode>();
@@ -66,10 +66,10 @@ namespace OniAccess.UI.Graph {
 		private object _regionKey;
 
 		// The parent stack: structural levels (PushContext) and group headers (BeginGroup). A frame whose
-		// group is collapsed suppresses every declaration beneath it (the stack stays balanced regardless).
+		// group is closed suppresses every declaration beneath it (the stack stays balanced regardless).
 		private sealed class ParentFrame {
 			public GraphNode Node;      // the parent node (non-focusable context, or the group header)
-			public bool Suppressed;     // this frame's subtree is swallowed (collapsed, or under a collapsed ancestor)
+			public bool Suppressed;     // this frame's subtree is swallowed (closed, or under a closed ancestor)
 		}
 
 		private readonly List<ParentFrame> _parents = new List<ParentFrame>();
@@ -140,23 +140,23 @@ namespace OniAccess.UI.Graph {
 		/// Push a FOCUSABLE group header (a line that leads into a submenu): the header emits as a navigable
 		/// node here, and the children declared before <see cref="EndGroup"/> emit only while the group is
 		/// open (a closed ancestor suppresses the whole subtree: recursion just works). Whether it is
-		/// open: <paramref name="expanded"/> when given (a screen whose expansion lives in the game's
-		/// view or its own set), else the persistent expansion set the builder was constructed with. The engine opens and closes a group (as focus goes into
-		/// and out of it) via the vtable's OnExpand/OnCollapse overrides when set, else by mutating the
-		/// persistent set.
+		/// open: <paramref name="open"/> when given (a screen whose open groups are kept in the game's
+		/// view or its own set), else the persistent set the builder was constructed with. The engine
+		/// opens and closes a group (as focus goes into and out of it) via the vtable's OnOpen/OnClose
+		/// overrides when set, else by mutating the persistent set.
 		/// </summary>
-		public GraphBuilder BeginGroup(ControlId id, NodeVtable vtable, bool? expanded = null) {
+		public GraphBuilder BeginGroup(ControlId id, NodeVtable vtable, bool? open = null) {
 			if (id == null) throw new ArgumentNullException(nameof(id));
 			if (_currentRow != null) throw new InvalidOperationException("Cannot begin a group inside an open row");
-			// The header is made first so a duplicate id's numbered key is the one the expansion set
-			// is consulted with (the engine expands and collapses by the header's id).
+			// The header is made first so a duplicate id's numbered key is the one the set of open
+			// groups is consulted with (the engine opens and closes by the header's id).
 			GraphNode header = Suppressed ? null : MakeNode(id, vtable);
 			var key = header?.Id ?? id;
-			bool isExpanded = OpenAll || (expanded ?? (_expansion != null && _expansion.Contains(key)));
+			bool isOpen = OpenAll || (open ?? (_openGroups != null && _openGroups.Contains(key)));
 
 			if (header != null) {
-				header.Expandable = true;
-				header.Expanded = isExpanded;
+				header.IsGroup = true;
+				header.IsOpen = isOpen;
 				var row = new Row { StopKey = _stopKey };
 				row.Items.Add(header);
 				_rows.Add(row);
@@ -165,22 +165,22 @@ namespace OniAccess.UI.Graph {
 			_parents.Add(new ParentFrame {
 				// Suppressed subtree: keep chaining from the outer parent so the stack stays coherent.
 				Node = header ?? CurrentParent,
-				Suppressed = Suppressed || !isExpanded,
+				Suppressed = Suppressed || !isOpen,
 			});
 			return this;
 		}
 
 		public GraphBuilder EndGroup() => PopContext();
 
-		/// <summary>Whether a group id is expanded in the persistent set: for screens that must avoid
-		/// even BUILDING a collapsed group's children (a lazy hierarchy whose child VMs materialize on
-		/// first access). Groups with an explicit expanded: argument manage their own state instead.</summary>
-		public bool IsExpanded(ControlId id)
-			=> id != null && (OpenAll || (_expansion != null && _expansion.Contains(id)));
+		/// <summary>Whether a group id is open in the persistent set: for screens that must avoid
+		/// even BUILDING a closed group's children (a lazy hierarchy whose child VMs materialize on
+		/// first access). Groups with an explicit open: argument manage their own state instead.</summary>
+		public bool IsOpen(ControlId id)
+			=> id != null && (OpenAll || (_openGroups != null && _openGroups.Contains(id)));
 
-		/// <summary>Expand a group as if the player had, for a screen that starts inside one. Call it
+		/// <summary>Open a group as if the player had, for a screen that starts inside one. Call it
 		/// before the group is declared, and only once: the player may close it again.</summary>
-		public void Open(ControlId id) => _expansion?.Add(id);
+		public void Open(ControlId id) => _openGroups?.Add(id);
 
 		/// <summary>Focus starts here when the graph has no prior position (defaults to the first node).</summary>
 		public GraphBuilder SetStart(ControlId id) {

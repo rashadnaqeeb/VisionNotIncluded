@@ -63,10 +63,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// </summary>
 		internal static void Subcategory(GraphBuilder b, KleiInventoryUISubcategory sub, Action<MultiToggle> item) {
 			var header = GraphNodes.Group(() => Spoken.Text(sub.label));
-			header.OnExpand = () => Press.Click(sub.expandButton);
-			header.OnCollapse = () => Press.Click(sub.expandButton);
+			header.OnOpen = () => Press.Click(sub.expandButton);
+			header.OnClose = () => Press.Click(sub.expandButton);
 			header.Target = sub.expandButton;
-			b.BeginGroup(ControlId.Referenced(sub.gameObject, "subcategory:" + sub.subcategoryID), header, expanded: sub.IsOpen);
+			b.BeginGroup(ControlId.Referenced(sub.gameObject, "subcategory:" + sub.subcategoryID), header, open: sub.IsOpen);
 			if (sub.IsOpen)
 				foreach (Transform cell in sub.gridLayout.transform) {
 					var toggle = cell.GetComponent<MultiToggle>();

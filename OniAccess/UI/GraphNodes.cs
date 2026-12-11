@@ -319,7 +319,7 @@ namespace OniAccess.UI {
 			FoundByName = foundByName,
 			// The type's role word says "submenu", in its place before the tooltip; the announcer
 			// must not add it again at the end.
-			SpeaksOwnExpansion = true,
+			SpeaksOwnSubmenu = true,
 		};
 	}
 }

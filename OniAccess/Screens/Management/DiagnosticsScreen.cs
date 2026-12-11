@@ -61,10 +61,10 @@ namespace OniAccess.Screens.Management {
 					.On(PinKey, () => Press.Click(pin), () => PinState(id));
 				header.SearchText = () => diagnostic.name;
 				header.Target = pin;
-				header.OnExpand = () => Press.Click(subrows);
-				header.OnCollapse = () => Press.Click(subrows);
+				header.OnOpen = () => Press.Click(subrows);
+				header.OnClose = () => Press.Click(subrows);
 				var groupId = ControlId.Referenced(kv.Value, "diagnostic:" + id);
-				b.BeginGroup(groupId, header, expanded: view.subrowContainerOpen[id]);
+				b.BeginGroup(groupId, header, open: view.subrowContainerOpen[id]);
 				foreach (var criterion in view.criteriaRows[id]) {
 					string criterionId = criterion.Key;
 					var criterionRefs = criterion.Value.GetComponent<HierarchyReferences>();

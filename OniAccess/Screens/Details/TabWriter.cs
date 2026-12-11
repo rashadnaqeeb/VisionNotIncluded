@@ -78,9 +78,9 @@ namespace OniAccess.Screens.Details {
 		public void Text(ControlId id, Func<string> text) => Line(id, GraphNodes.Text(text));
 
 		/// <summary>A line that leads into lines under it (a storage group's contents).</summary>
-		public void BeginGroup(ControlId id, NodeVtable header, bool? expanded = null) {
+		public void BeginGroup(ControlId id, NodeVtable header, bool? open = null) {
 			OpenSection();
-			Graph.BeginGroup(id, header, expanded);
+			Graph.BeginGroup(id, header, open);
 			Count++;
 		}
 

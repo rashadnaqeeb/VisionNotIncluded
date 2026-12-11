@@ -34,7 +34,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		private const string DetailsStop = "details";
 
 		// The rockets whose details the player has opened, by spacecraft id: going into a rocket
-		// also selects it in the game, so its group's expansion is the screen's own.
+		// also selects it in the game, so whether its group is open is the screen's own.
 		private readonly HashSet<int> _open = new HashSet<int>();
 
 		public BaseStarmapScreen(StarmapScreen view) : base(view) { }
@@ -96,10 +96,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				};
 				header.SearchText = () => rocket.GetRocketName();
 				header.Target = RowToggle(view, rocket);
-				header.OnExpand = () => Open(rocket);
-				header.OnCollapse = () => _open.Remove(rocket.id);
+				header.OnOpen = () => Open(rocket);
+				header.OnClose = () => _open.Remove(rocket.id);
 				string key = "rocket:" + rocket.id;
-				b.BeginGroup(ControlId.Referenced(rocket.launchConditions, key), header, expanded: _open.Contains(rocket.id));
+				b.BeginGroup(ControlId.Referenced(rocket.launchConditions, key), header, open: _open.Contains(rocket.id));
 				// A closed rocket's sections are not built: type-ahead finds rockets by name.
 				if (_open.Contains(rocket.id))
 					foreach (var section in StarmapSections.Of(rocket)) Section(b, rocket.launchConditions, key, section);

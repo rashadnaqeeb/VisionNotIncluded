@@ -36,7 +36,7 @@ namespace OniAccess.Screens.ModMenu {
 			var keysId = ControlId.Structural("keys");
 			b.BeginGroup(keysId, GraphNodes.Group(() => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS, searchInside: true));
 			// The lines of a closed group are not made: there are a few hundred keys.
-			if (!b.IsExpanded(keysId)) {
+			if (!b.IsOpen(keysId)) {
 				b.EndGroup();
 				return;
 			}
@@ -49,7 +49,7 @@ namespace OniAccess.Screens.ModMenu {
 				if (!named.Add(name)) continue;
 				var groupId = ControlId.Structural("keys:" + category.Id);
 				b.BeginGroup(groupId, GraphNodes.Group(() => category.Name, searchInside: true));
-				if (b.IsExpanded(groupId)) {
+				if (b.IsOpen(groupId)) {
 					foreach (var setting in settings.Where(s => s.Action.Category.Name == name)) {
 						b.AddItem(ControlId.Structural("key:" + setting.Action.Key),
 							GraphNodes.Button(() => setting.Action.Label, () => screen.PushChild(new KeyOptionsScreen(screen, setting)))

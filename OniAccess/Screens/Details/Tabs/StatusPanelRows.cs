@@ -95,9 +95,9 @@ namespace OniAccess.Screens.Details {
 		private static void Group(TabWriter w, DetailCollapsableLabel group) {
 			var header = GraphNodes.Group(() => Join(Shown(group.nameLabel), Shown(group.valueLabel)))
 				.WithTooltip(() => Spoken.Tooltip(group.toolTip));
-			header.OnExpand = () => SetOpen(group, true);
-			header.OnCollapse = () => SetOpen(group, false);
-			w.BeginGroup(DetailsIds.For(group.gameObject), header, expanded: group.IsExpanded);
+			header.OnOpen = () => SetOpen(group, true);
+			header.OnClose = () => SetOpen(group, false);
+			w.BeginGroup(DetailsIds.For(group.gameObject), header, open: group.IsExpanded);
 			var rows = new List<DetailLabelWithButton>();
 			foreach (var row in group.contentRows)
 				if (row.inUse && row.label.gameObject.activeSelf) rows.Add(row.label);

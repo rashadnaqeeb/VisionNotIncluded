@@ -37,7 +37,7 @@ namespace OniAccess.Tests.Details {
 			var render = b.Build();
 			// The closed section shows its header alone; the open one its line under it.
 			Assert.Equal<IEnumerable<string>>(new[] { "REQUIREMENTS", "EFFECTS", "EFFECTS/Decor" }, Lines(render));
-			Assert.True(render.Order[0].Expandable);
+			Assert.True(render.Order[0].IsGroup);
 			Assert.False(w.Count == 0);
 		}
 

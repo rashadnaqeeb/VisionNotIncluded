@@ -223,7 +223,7 @@ namespace OniAccess.Map.Building {
 				var categoryId = CategoryId(category.Id);
 				var id = category.Id;
 				b.BeginGroup(categoryId, GraphNodes.Group(() => BuildMenu.CategoryName(id)));
-				if (b.IsExpanded(categoryId)) {
+				if (b.IsOpen(categoryId)) {
 					foreach (var sub in category.Subcategories) {
 						string key = sub.Key;
 						b.BeginGroup(SubcategoryId(id, key), GraphNodes.Group(() => BuildMenu.SubcategoryName(key)));

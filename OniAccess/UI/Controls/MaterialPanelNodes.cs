@@ -125,7 +125,7 @@ namespace OniAccess.UI.Controls {
 				Announcements = parts,
 				SearchText = label,
 				SearchInside = true,
-				SpeaksOwnExpansion = true,
+				SpeaksOwnSubmenu = true,
 			};
 		}
 

@@ -90,7 +90,7 @@ namespace OniAccess.Screens.Knowledge {
 
 		private static void TechBucket(GraphBuilder b, global::ResearchScreen view, List<Tech> techs, ControlId id, Bucket bucket, System.Func<string> name) {
 			b.BeginGroup(id, GraphNodes.Group(name, searchInside: true));
-			if (b.IsExpanded(id))
+			if (b.IsOpen(id))
 				foreach (var tech in techs) {
 					if (BucketOf(tech) != bucket) continue;
 					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, tech)), TechNode(view, tech, () => ResearchHelper.BuildTechLabel(tech)));

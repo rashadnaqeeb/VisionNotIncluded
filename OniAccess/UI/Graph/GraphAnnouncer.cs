@@ -37,7 +37,7 @@ namespace OniAccess.UI.Graph {
 			} else {
 				for (int j = i; j < toPath.Count; j++) {
 					// A submenu gone into by stepping on from the one before it: its name.
-					var text = j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
+					var text = j + 1 < toPath.Count && toPath[j].IsGroup ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
 					// Dedupe: a level whose label just duplicates the next level down (or the control
 					// itself: "a 'Game difficulty' section wrapping the 'Game difficulty' control").
@@ -143,7 +143,7 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>A node's own readout: its effective announcement parts, resolved live, non-empty ones
-		/// joined: plus, for an expandable group, its expanded/collapsed state word. The first part is
+		/// joined: plus, for a group, the word that says it leads into a submenu. The first part is
 		/// the control's label, so path dedupe's prefix check applies.</summary>
 		public static string LeafText(GraphNode node) {
 			var anns = EffectiveAnnouncements(node);
@@ -165,7 +165,7 @@ namespace OniAccess.UI.Graph {
 				sb.Append(t);
 			}
 			// That a line leads into a submenu is a role word.
-			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && SubmenuText != null
+			if (node != null && node.IsGroup && !node.Vtable.SpeaksOwnSubmenu && SubmenuText != null
 				&& IsSpoken(AnnouncementKinds.Role)) {
 				var role = SubmenuText();
 				if (!string.IsNullOrEmpty(role)) {

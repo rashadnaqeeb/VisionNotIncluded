@@ -20,7 +20,7 @@ namespace OniAccess.Tests.Graph {
 		private static NodeVtable Vt(string label) => new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(label) } };
 
 		private GraphRender Build(bool openAll) {
-			var b = new GraphBuilder(_state.Expanded) { OpenAll = openAll };
+			var b = new GraphBuilder(_state.OpenGroups) { OpenAll = openAll };
 			b.BeginStop("build");
 			b.AddItem(Id("dig"), Vt("dig"));
 			var note = Vt("note");
@@ -72,7 +72,7 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void LookingOpensNothing() {
 			_graph.SearchCandidates(SearchScope.Leaves);
-			Assert.Empty(_state.Expanded);
+			Assert.Empty(_state.OpenGroups);
 			Assert.Null(_graph.Current.NodeAt(Id("ladder")));
 			Assert.Equal("dig", At);
 		}
@@ -82,7 +82,7 @@ namespace OniAccess.Tests.Graph {
 			_graph.Focus(Id("base"));
 			// Closed: the header's own level only, with what the group marked for it holds.
 			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
-			_state.Expanded.Add(Id("base"));
+			_state.OpenGroups.Add(Id("base"));
 			_graph.Rerender();
 			_graph.Focus(Id("base"));
 			// Open: what it holds first (a group inside it as one line), then its own level.
@@ -93,7 +93,7 @@ namespace OniAccess.Tests.Graph {
 		public void AGroupMarkedSearchInsideIsSearchedOnItsOwnLevelOpenOrClosed() {
 			// Its lines follow it, once each, whether it is closed, open, or the open header focused.
 			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
-			_state.Expanded.Add(Id("power"));
+			_state.OpenGroups.Add(Id("power"));
 			_graph.Rerender();
 			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 			_graph.Focus(Id("power"));
@@ -115,7 +115,7 @@ namespace OniAccess.Tests.Graph {
 			Assert.Equal(1, battery.Groups.Count);
 			Assert.True(_graph.FocusInSubmenu(battery.Node, -1));
 			Assert.Equal("battery", At);
-			Assert.Contains(Id("power"), _state.Expanded);
+			Assert.Contains(Id("power"), _state.OpenGroups);
 		}
 
 		[Fact]
@@ -169,7 +169,7 @@ namespace OniAccess.Tests.Graph {
 			Assert.True(_graph.FocusInSubmenu(Find("airlock").Node, -1));
 			Assert.True(_graph.FocusInSubmenu(Find("wire").Node, -1));
 			Assert.Equal("wire", At);
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("power") }, _state.Expanded);
+			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("power") }, _state.OpenGroups);
 		}
 	}
 }

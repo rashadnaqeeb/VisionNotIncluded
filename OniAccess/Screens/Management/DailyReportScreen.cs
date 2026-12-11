@@ -106,7 +106,7 @@ namespace OniAccess.Screens.Management {
 					var stat = GraphNodes.Group(() => StatLabel(view.currentReport.GetEntry(type), group));
 					stat.SearchText = () => group.stringKey;
 					b.BeginGroup(statId, stat);
-					if (b.IsExpanded(statId)) Details(b, view, type, group);
+					if (b.IsOpen(statId)) Details(b, view, type, group);
 					b.EndGroup();
 				}
 				b.EndGroup();
