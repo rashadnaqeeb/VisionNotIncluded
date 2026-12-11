@@ -1,6 +1,6 @@
 namespace STRINGS {
 	public partial class ONIACCESS {
-		// Game events: what the game does by itself, announced and kept in a history
+		// Game events: what the game does by itself, announced as it happens
 		public partial class EVENTS {
 			// Settings menu: the category that lists one switch per game event
 			public static LocString SETTINGS = "Game events";

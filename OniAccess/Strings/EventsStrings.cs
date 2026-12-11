@@ -41,7 +41,7 @@ namespace STRINGS {
 			public static LocString ACHIEVEMENT_EARNED = "achievement earned: {0}";
 		}
 
-		// Game events: the settings groups and switches of the events area, and the event history
+		// Game events: the settings groups and switches of the events area
 		public partial class EVENTS {
 			public static LocString GROUP_COLONY = "Colony";
 			public static LocString GROUP_DUPLICANTS = "Duplicants";
