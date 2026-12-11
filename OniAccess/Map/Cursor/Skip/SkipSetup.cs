@@ -20,6 +20,7 @@ namespace OniAccess.Map.Cursor.Skip {
 			SkipStrategies.Register(OverlayModes.Temperature.ID, new TemperatureSkipStrategy());
 			SkipStrategies.Register(OverlayModes.Radiation.ID, new RadiationSkipStrategy());
 			SkipStrategies.Register(OverlayModes.Decor.ID, new DecorSkipStrategy());
+			SkipStrategies.Register(OverlayModes.Disease.ID, new DiseaseSkipStrategy());
 		}
 	}
 }

@@ -32,11 +32,6 @@ namespace OniAccess.Map.Extras {
 			return _diagram;
 		}
 
-		// Every save takes a timelapse screenshot, which turns the overlay off
-		// for a frame and makes the diagram anew. The panel waits it out.
-		private static bool Timelapsing =>
-			Game.Instance.timelapser != null && Game.Instance.timelapser.CapturingTimelapseScreenshot;
-
 		private static bool InGermOverlay => OverlayScreen.Instance.mode == OverlayModes.Disease.ID;
 
 		private static void Open() {
@@ -58,9 +53,11 @@ namespace OniAccess.Map.Extras {
 		public override int Layer => Layers.Mod;
 		public override bool IsPlayerWindow => true;
 
-		// The panel goes with the overlay: another overlay closes it.
+		// The panel goes with the overlay: another overlay closes it. Every save
+		// takes a timelapse screenshot, which turns the overlay off for a frame
+		// and makes the diagram anew: the panel waits it out.
 		public override bool IsActive() =>
-			_open && TileCursor.GameReady && (Timelapsing || (InGermOverlay && Diagram() != null));
+			_open && TileCursor.GameReady && (TileCursor.Timelapsing || (InGermOverlay && Diagram() != null));
 
 		public override void OnPop() {
 			_open = false;
@@ -73,7 +70,7 @@ namespace OniAccess.Map.Extras {
 
 		public override void Build(GraphBuilder b) {
 			var diagram = Diagram();
-			if (diagram == null) return; // between the old diagram and the new one
+			if (diagram == null) return; // between one diagram and the next
 			// Keyed by what they are, not by the controls: a save makes the
 			// diagram anew, and focus stays on the line the player was on.
 			b.Toggle(diagram.toggle, () => STRINGS.ONIACCESS.DISINFECT_SETTINGS.AUTO_DISINFECT,

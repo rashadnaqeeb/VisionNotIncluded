@@ -26,44 +26,52 @@ namespace OniAccess.Tests.Map {
 			Sample(tracker, new[] { dir }, new[] { content });
 		}
 
+		// A conduit's directions, for samples whose content was not given.
+		private static int DirectionCounts(FlowTracker tracker, int conduit, int[] counts) {
+			var byContent = new Dictionary<Tag, int[]>();
+			int samples = tracker.GetContentDirectionCounts(conduit, byContent);
+			if (byContent.TryGetValue(Tag.Invalid, out int[] dirs)) dirs.CopyTo(counts, 0);
+			return samples;
+		}
+
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsUninitialized() {
+		private static (string, bool, string) FlowTrackerUninitialized() {
 			var tracker = new FlowTracker();
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
+			int samples = DirectionCounts(tracker, 0, counts);
 			bool ok = samples == 0
 				&& counts[0] == 0 && counts[1] == 0 && counts[2] == 0
 				&& counts[3] == 0 && counts[4] == 0;
-			return Assert("FlowTrackerGetDirectionCountsUninitialized", ok,
+			return Assert("FlowTrackerUninitialized", ok,
 				$"samples={samples}");
 		}
 
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsOutOfRange() {
+		private static (string, bool, string) FlowTrackerOutOfRange() {
 			// 2 conduits, 1 sample: query index 5 (out of range)
 			var tracker = new FlowTracker();
 			Sample(tracker, new[] { FlowTracker.DirUp, FlowTracker.DirUp });
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(5, counts);
+			int samples = DirectionCounts(tracker, 5, counts);
 			bool ok = samples == 0;
-			return Assert("FlowTrackerGetDirectionCountsOutOfRange", ok,
+			return Assert("FlowTrackerOutOfRange", ok,
 				$"samples={samples}, expected 0 for out-of-range index");
 		}
 
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsSingleSample() {
+		private static (string, bool, string) FlowTrackerSingleSample() {
 			var tracker = new FlowTracker();
 			Sample(tracker, FlowTracker.DirUp);
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
+			int samples = DirectionCounts(tracker, 0, counts);
 			bool ok = samples == 1 && counts[FlowTracker.DirUp] == 1
 				&& counts[FlowTracker.DirNone] == 0;
-			return Assert("FlowTrackerGetDirectionCountsSingleSample", ok,
+			return Assert("FlowTrackerSingleSample", ok,
 				$"samples={samples}, up={counts[FlowTracker.DirUp]}");
 		}
 
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsPartialBuffer() {
+		private static (string, bool, string) FlowTrackerPartialBuffer() {
 			// 1 conduit, 5 samples (not yet wrapped): Up, Down, Left, Right, Up
 			var tracker = new FlowTracker();
 			Sample(tracker, FlowTracker.DirUp);
@@ -72,13 +80,13 @@ namespace OniAccess.Tests.Map {
 			Sample(tracker, FlowTracker.DirRight);
 			Sample(tracker, FlowTracker.DirUp);
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
+			int samples = DirectionCounts(tracker, 0, counts);
 			bool ok = samples == 5
 				&& counts[FlowTracker.DirUp] == 2
 				&& counts[FlowTracker.DirDown] == 1
 				&& counts[FlowTracker.DirLeft] == 1
 				&& counts[FlowTracker.DirRight] == 1;
-			return Assert("FlowTrackerGetDirectionCountsPartialBuffer", ok,
+			return Assert("FlowTrackerPartialBuffer", ok,
 				$"samples={samples}, up={counts[FlowTracker.DirUp]}, " +
 				$"down={counts[FlowTracker.DirDown]}, " +
 				$"left={counts[FlowTracker.DirLeft]}, " +
@@ -86,7 +94,7 @@ namespace OniAccess.Tests.Map {
 		}
 
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsWrappedBuffer() {
+		private static (string, bool, string) FlowTrackerWrappedBuffer() {
 			// 1 conduit, 25 samples: the first 5 (Up) are overwritten, so the
 			// window holds 3 Left and 17 Right.
 			var tracker = new FlowTracker();
@@ -94,34 +102,34 @@ namespace OniAccess.Tests.Map {
 				Sample(tracker, i < 5 ? FlowTracker.DirUp
 					: i < 8 ? FlowTracker.DirLeft : FlowTracker.DirRight);
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
+			int samples = DirectionCounts(tracker, 0, counts);
 			bool ok = samples == FlowTracker.BufferSize
 				&& counts[FlowTracker.DirRight] == 17
 				&& counts[FlowTracker.DirLeft] == 3
 				&& counts[FlowTracker.DirUp] == 0;
-			return Assert("FlowTrackerGetDirectionCountsWrappedBuffer", ok,
+			return Assert("FlowTrackerWrappedBuffer", ok,
 				$"samples={samples}, right={counts[FlowTracker.DirRight]}, " +
 				$"left={counts[FlowTracker.DirLeft]}, up={counts[FlowTracker.DirUp]}");
 		}
 
 		[Fact]
-		private static (string, bool, string) FlowTrackerGetDirectionCountsMultiConduit() {
+		private static (string, bool, string) FlowTrackerMultiConduit() {
 			// 3 conduits, 2 samples. Verify correct per-conduit indexing.
 			var tracker = new FlowTracker();
 			Sample(tracker, new[] { FlowTracker.DirUp, FlowTracker.DirDown, FlowTracker.DirLeft });
 			Sample(tracker, new[] { FlowTracker.DirRight, FlowTracker.DirUp, FlowTracker.DirDown });
 
 			var c0 = new int[5];
-			tracker.GetDirectionCounts(0, c0);
+			DirectionCounts(tracker, 0, c0);
 			var c1 = new int[5];
-			tracker.GetDirectionCounts(1, c1);
+			DirectionCounts(tracker, 1, c1);
 			var c2 = new int[5];
-			tracker.GetDirectionCounts(2, c2);
+			DirectionCounts(tracker, 2, c2);
 
 			bool ok = c0[FlowTracker.DirUp] == 1 && c0[FlowTracker.DirRight] == 1
 				&& c1[FlowTracker.DirDown] == 1 && c1[FlowTracker.DirUp] == 1
 				&& c2[FlowTracker.DirLeft] == 1 && c2[FlowTracker.DirDown] == 1;
-			return Assert("FlowTrackerGetDirectionCountsMultiConduit", ok,
+			return Assert("FlowTrackerMultiConduit", ok,
 				$"c0: up={c0[FlowTracker.DirUp]} right={c0[FlowTracker.DirRight]}, " +
 				$"c1: down={c1[FlowTracker.DirDown]} up={c1[FlowTracker.DirUp]}, " +
 				$"c2: left={c2[FlowTracker.DirLeft]} down={c2[FlowTracker.DirDown]}");
@@ -136,7 +144,7 @@ namespace OniAccess.Tests.Map {
 			Sample(tracker, new[] { FlowTracker.DirUp, FlowTracker.DirUp });
 			Sample(tracker, new[] { FlowTracker.DirLeft, FlowTracker.DirRight, FlowTracker.DirDown });
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(1, counts);
+			int samples = DirectionCounts(tracker, 1, counts);
 			bool ok = samples == 1 && counts[FlowTracker.DirRight] == 1
 				&& counts[FlowTracker.DirUp] == 0;
 			return Assert("FlowTrackerConduitCountChangeStartsAfresh", ok,
@@ -220,7 +228,7 @@ namespace OniAccess.Tests.Map {
 			Sample(tracker, FlowTracker.DirUp);
 			tracker.Clear();
 			var counts = new int[5];
-			int samples = tracker.GetDirectionCounts(0, counts);
+			int samples = DirectionCounts(tracker, 0, counts);
 			bool ok = samples == 0;
 			return Assert("FlowTrackerClearResetsState", ok,
 				$"samples={samples} after Clear, expected 0");

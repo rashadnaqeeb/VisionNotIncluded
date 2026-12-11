@@ -46,7 +46,7 @@ namespace OniAccess.Tests.Map {
 		[Fact]
 		public void ChangesWhileTheModStandsAsideAreNotTakenAsTold() {
 			var told = Plumbing;
-			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, standsAside: true));
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, held: true));
 			Assert.Equal(Plumbing, told);
 			Assert.True(MapOverlay.Tell(ref told, None, choosable: true));
 			Assert.False(MapOverlay.Tell(ref told, None, choosable: true));
@@ -58,23 +58,23 @@ namespace OniAccess.Tests.Map {
 		[Fact]
 		public void TheReturnOfTheModTellsAnOverlayThatChangedMeanwhile() {
 			var told = Plumbing;
-			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, standsAside: true));
-			Assert.True(MapOverlay.Resync(ref told, None, choosable: true, linePending: false));
-			Assert.False(MapOverlay.Resync(ref told, None, choosable: true, linePending: false));
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true, held: true));
+			Assert.True(MapOverlay.Tell(ref told, None, choosable: true));
+			Assert.False(MapOverlay.Tell(ref told, None, choosable: true));
 			Assert.True(MapOverlay.Tell(ref told, Plumbing, choosable: true));
 		}
 
 		[Fact]
 		public void TheReturnOfTheModWithNothingChangedSaysNothing() {
 			var told = Plumbing;
-			Assert.False(MapOverlay.Resync(ref told, Plumbing, choosable: true, linePending: false));
+			Assert.False(MapOverlay.Tell(ref told, Plumbing, choosable: true));
 		}
 
 		// While a tool's view is up, the overlay the tool ends on decides.
 		[Fact]
 		public void AToolViewOnTheReturnOfTheModSaysNothingYet() {
 			var told = Plumbing;
-			Assert.False(MapOverlay.Resync(ref told, ToolView, choosable: false, linePending: false));
+			Assert.False(MapOverlay.Tell(ref told, ToolView, choosable: false));
 			Assert.Equal(Plumbing, told);
 		}
 	}

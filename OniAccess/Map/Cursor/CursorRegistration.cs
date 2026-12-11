@@ -102,7 +102,6 @@ namespace OniAccess.Map.Cursor {
 			Sections.RegisterProfiles();
 			ConduitTracking.FlowCapture.Start();
 			SkipSetup.Register();
-			SkipStrategies.Register(OverlayModes.Disease.ID, new DiseaseSkipStrategy());
 		}
 
 		/// <summary>Every frame, after the screens.</summary>
@@ -124,7 +123,7 @@ namespace OniAccess.Map.Cursor {
 			Tooltip.TooltipKey.Reset();
 			MapOverlay.Reset();
 			TileCursor.Reset();
-			CursorSize.Reset();
+			CursorSize.ToPlain();
 			ReturnPoint.Clear();
 			SkipEngine.Reset();
 			SkipStrategies.Reset();

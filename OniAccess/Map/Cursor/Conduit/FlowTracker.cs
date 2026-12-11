@@ -8,8 +8,6 @@ namespace OniAccess.Map.Cursor.ConduitTracking {
 	/// <see cref="BufferSize"/> game seconds. The game keeps only the last
 	/// step's flow, so this history is recorded as the game makes it: one
 	/// sample per step of the game's conduit flow (<see cref="FlowCapture"/>).
-	///
-	/// Public for the flow sound, which reads it as the readout does.
 	/// </summary>
 	public sealed class FlowTracker {
 		public const int BufferSize = 20;
@@ -138,35 +136,6 @@ namespace OniAccess.Map.Cursor.ConduitTracking {
 		private static Tag ElementTag(SimHashes hash) {
 			var element = ElementLoader.FindElementByHash(hash);
 			return element != null ? element.tag : Tag.Invalid;
-		}
-
-		/// <summary>
-		/// Returns direction percentages for the given conduit index.
-		/// Counts are filled into the provided array indexed by DirNone..DirRight.
-		/// Returns the number of samples used as the denominator.
-		/// </summary>
-		public int GetDirectionCounts(int conduitIdx, int[] counts) {
-			counts[DirNone] = 0;
-			counts[DirUp] = 0;
-			counts[DirDown] = 0;
-			counts[DirLeft] = 0;
-			counts[DirRight] = 0;
-
-			if (_buffer == null || conduitIdx < 0 || conduitIdx >= _conduitCount)
-				return 0;
-
-			int samples = _samplesRecorded < BufferSize
-				? _samplesRecorded : BufferSize;
-			if (samples == 0) return 0;
-
-			int startSlot = _samplesRecorded < BufferSize
-				? 0 : _writePos;
-			for (int i = 0; i < samples; i++) {
-				int slot = (startSlot + i) % BufferSize;
-				int dir = _buffer[slot * _conduitCount + conduitIdx];
-				counts[dir]++;
-			}
-			return samples;
 		}
 
 		/// <summary>
