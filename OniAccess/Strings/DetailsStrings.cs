@@ -13,6 +13,8 @@ namespace STRINGS {
 			public static LocString QUEUE_COUNT = "Queue: {0}";
 			// {0} = number of other material options
 			public static LocString OTHER_OPTIONS = "{0} other options";
+			// The singular of OTHER_OPTIONS
+			public static LocString OTHER_OPTIONS_ONE = "1 other option";
 		}
 
 		// Select module side screen section headers
@@ -26,6 +28,10 @@ namespace STRINGS {
 		public partial class RECEPTACLE {
 			// {0} = number of depositable items (int)
 			public static LocString ITEM_COUNT = "{0} items";
+			// The singular of ITEM_COUNT
+			public static LocString ITEM_COUNT_ONE = "1 item";
+			// {0} = how many of an item the colony has for a receptacle (a number)
+			public static LocString AMOUNT_AVAILABLE = "{0} available";
 			// {0} = comma-separated extent directions from BUILD_MENU.EXTENT_* (e.g. "2 up, 1 right")
 			// Spoken when selecting a multi-cell plant in a farm tile
 			public static LocString EXTENT_CLEAR = "extends {0}, clear";
@@ -45,6 +51,8 @@ namespace STRINGS {
 		public partial class GEOTUNER {
 			// {0} = number of geotuners targeting this geyser
 			public static LocString TUNER_COUNT = "{0} tuners";
+			// The singular of TUNER_COUNT
+			public static LocString TUNER_COUNT_ONE = "1 tuner";
 		}
 
 		// Color names for the Pixel Pack building's decorative color picker.
@@ -103,6 +111,12 @@ namespace STRINGS {
 			public static LocString LIGHT_GOLD = "light gold";
 			public static LocString LIGHT_LIME = "light lime";
 			public static LocString PALE_GREEN = "pale green";
+			// RGB 184, 248, 216
+			public static LocString MINT = "mint";
+			// RGB 0, 252, 252
+			public static LocString AQUA = "aqua";
+			// RGB 216, 216, 216
+			public static LocString LIGHT_GRAY = "light gray";
 		}
 
 		// Pixel Pack building side screen and cursor announcement
@@ -117,15 +131,21 @@ namespace STRINGS {
 			public static LocString IN_USE = "in use";
 			// {0} = number of colors in palette (int)
 			public static LocString PALETTE_COUNT = "{0} colors";
+			// The singular of PALETTE_COUNT
+			public static LocString PALETTE_COUNT_ONE = "1 color";
+			// The Pixel Pack's three buttons, which are pictures with no text or tooltip
+			public static LocString COPY_ACTIVE_TO_STANDBY = "Copy active colors to standby";
+			public static LocString COPY_STANDBY_TO_ACTIVE = "Copy standby colors to active";
+			public static LocString SWAP_COLORS = "Swap active and standby colors";
 		}
 
-		// Door/checkpoint access control side screen
 		// Telepad (Printing Pod) side screen badge notifications
 		public partial class TELEPAD {
 			public static LocString NEW_ACHIEVEMENTS = "new achievements";
 			public static LocString SKILL_POINTS = "skill points available";
 		}
 
+		// Door/checkpoint access control side screen
 		public partial class ACCESS_CONTROL {
 			public static LocString ALLOWED = "allowed";
 			public static LocString BLOCKED = "blocked";
@@ -139,6 +159,9 @@ namespace STRINGS {
 			public static LocString DEFAULT_PASS_RIGHT = "default, passing from left to right";
 			public static LocString DEFAULT_PASS_UP = "default, passing from bottom to top";
 			public static LocString DEFAULT_PASS_DOWN = "default, passing from top to bottom";
+			// A door's default permissions for a category, on the category's line.
+			// {0} and {2} = a direction (PASS_LEFT, PASS_UP ...), {1} and {3} = ALLOWED or BLOCKED
+			public static LocString DEFAULT_PERMISSIONS = "{0} {1}, {2} {3}";
 		}
 
 		// Entity details screen (inspecting a selected building, duplicant, or item)
@@ -266,6 +289,30 @@ namespace STRINGS {
 			public static LocString SELECT_SPICE = "Select spice";
 			// Storage tile current selection: {0} = item name or "None"
 			public static LocString STORING = "Storing: {0}";
+			// A Signal Counter's count and maximum, which the game shows side by side.
+			// {0} = the game's count text, which ends in its own space ("3 of ",
+			// "3 % " in advanced mode), {1} = the maximum
+			public static LocString COUNTER_COUNT = "{0}{1}";
+			// The diamond a Drillcone holds, as the game's bar shows it.
+			// {0} = the element's name (Diamond), {1} = the mass held
+			public static LocString HARVEST_STORED = "{0}: {1}";
+		}
+
+		// Rockets in flight
+		public partial class SPACE_SIDESCREENS {
+			// A rocket module's name numbered among modules of the same name: {0} the name, {1} the number.
+			public static LocString NUMBERED_NAME = "{0} {1}";
+		}
+
+		public partial class OTHER_SIDESCREENS {
+			// The art style screen's clear button, a picture with only a tooltip
+			public static LocString CLEAR_ARTWORK = "Clear";
+		}
+
+		// A side screen added by a Workshop mod
+		public partial class WORKSHOP_SIDESCREEN {
+			// Its first line
+			public static LocString UNVERIFIED = "unverified mod screen";
 		}
 
 		public partial class CRITTER_DESCRIPTIONS {
