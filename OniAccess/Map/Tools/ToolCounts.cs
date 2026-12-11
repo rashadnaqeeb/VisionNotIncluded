@@ -52,7 +52,7 @@ namespace OniAccess.Map.Tools {
 			if (!Grid.Element[cell].IsLiquid) return 0;
 			int below = Grid.CellBelow(cell);
 			if (!Grid.IsValidCell(below) || !Grid.Solid[below]) return 0;
-			return Grid.Mass[cell] <= 150f ? 1 : 0;
+			return Grid.Mass[cell] <= MopTool.maxMopAmt ? 1 : 0;
 		}
 
 		public static int Sweep(int cell) {
