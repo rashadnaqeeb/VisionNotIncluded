@@ -30,11 +30,4 @@ namespace OniAccess.Map.Tools {
 			return false;
 		}
 	}
-
-	internal static class DragToolPatches {
-		internal static bool SuppressConfirmSound {
-			get => DragTool_GetConfirmSound_Patch.Suppress;
-			set => DragTool_GetConfirmSound_Patch.Suppress = value;
-		}
-	}
 }

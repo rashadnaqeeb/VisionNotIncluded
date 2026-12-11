@@ -31,10 +31,7 @@ namespace OniAccess.Map.Extras {
 
 		private static void Pick() {
 			int cell = TileCursor.Cell;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			var found = Collect(cell);
 			if (found.Count == 0) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.NOTHING_TO_SELECT);

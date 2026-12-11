@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OniAccess.Map.Cursor.Readout;
 using UnityEngine;
 
 namespace OniAccess.Map.Tools {
@@ -8,18 +9,10 @@ namespace OniAccess.Map.Tools {
 	/// before confirming add these up; they are taken before anything is
 	/// submitted, because the tool changes the cells it acts on.
 	///
-	/// Each mirrors the tool's own <c>OnDragTool</c>. Filters are the tool's own
-	/// public tests (<c>FilteredDragTool.IsActiveLayer</c> and
-	/// <c>GetFilterLayerFromGameObject</c>, which the priority tool overrides).
+	/// Each mirrors the tool's own <c>OnDragTool</c>.
 	/// </summary>
 	internal static class ToolCounts {
 		private const int LayerCount = (int)ObjectLayer.NumLayers;
-
-		private static FilteredDragTool ActiveFiltered => PlayerController.Instance.ActiveTool as FilteredDragTool;
-
-		// Whether a game object passes the active tool's filters.
-		private static bool Passes(FilteredDragTool tool, GameObject go) =>
-			tool == null || tool.IsActiveLayer(tool.GetFilterLayerFromGameObject(go));
 
 		/// <summary>Mirrors <c>DigTool.PlaceDig</c>: a cell that is not a
 		/// foundation and has no dig order, solid with the Tiles filter on, or a
@@ -27,11 +20,10 @@ namespace OniAccess.Map.Tools {
 		public static int Dig(int cell) {
 			if (Grid.Foundation[cell]) return 0;
 			if (Grid.Objects[cell, (int)ObjectLayer.DigPlacer] != null) return 0;
-			var tool = ActiveFiltered;
 			if (Grid.Solid[cell])
-				return tool.IsActiveLayer(ToolParameterMenu.FILTERLAYERS.TILES) ? 1 : 0;
+				return ToolFilter.Allows(ToolParameterMenu.FILTERLAYERS.TILES) ? 1 : 0;
 			if (BackwallManager.HasBackwall(cell))
-				return tool.IsActiveLayer(ToolParameterMenu.FILTERLAYERS.NATURALBACKWALL) ? 1 : 0;
+				return ToolFilter.Allows(ToolParameterMenu.FILTERLAYERS.NATURALBACKWALL) ? 1 : 0;
 			return 0;
 		}
 
@@ -64,11 +56,7 @@ namespace OniAccess.Map.Tools {
 		}
 
 		public static int Sweep(int cell) {
-			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
-			if (go == null) return 0;
-			var pickupable = go.GetComponent<Pickupable>();
-			if (pickupable == null) return 0;
-			for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
+			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
 				var itemGo = item.gameObject;
 				if (itemGo == null) continue;
 				var p = itemGo.GetComponent<Pickupable>();
@@ -110,12 +98,11 @@ namespace OniAccess.Map.Tools {
 		}
 
 		public static int Deconstruct(int cell) {
-			var tool = ActiveFiltered;
 			for (int i = 0; i < LayerCount; i++) {
 				var go = Grid.Objects[cell, i];
 				if (go == null) continue;
 				if (go.GetComponent<Deconstructable>() == null && go.GetComponent<Demolishable>() == null) continue;
-				if (Passes(tool, go)) return 1;
+				if (ToolFilter.Allows(go)) return 1;
 			}
 			return 0;
 		}
@@ -123,35 +110,33 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Any object the filters allow. The attack and capture marks
 		/// the cancel tool also clears are not counted.</summary>
 		public static int Cancel(int cell) {
-			var tool = ActiveFiltered;
 			for (int i = 0; i < LayerCount; i++) {
 				var go = Grid.Objects[cell, i];
-				if (go != null && Passes(tool, go)) return 1;
+				if (go != null && ToolFilter.Allows(go)) return 1;
 			}
 			return 0;
 		}
 
 		public static int Prioritize(int cell) {
-			var tool = ActiveFiltered;
 			for (int i = 0; i < LayerCount; i++) {
 				var go = Grid.Objects[cell, i];
 				if (go == null) continue;
 				var pickupable = go.GetComponent<Pickupable>();
 				if (pickupable == null) {
-					if (Prioritizable(tool, go)) return 1;
+					if (Prioritizable(go)) return 1;
 					continue;
 				}
 				for (var item = pickupable.objectLayerListItem; item != null; item = item.nextItem) {
 					var itemGo = item.gameObject;
 					if (itemGo == null || itemGo.GetComponent<MinionIdentity>() != null) continue;
-					if (Prioritizable(tool, itemGo)) return 1;
+					if (Prioritizable(itemGo)) return 1;
 				}
 			}
 			return 0;
 		}
 
-		private static bool Prioritizable(FilteredDragTool tool, GameObject go) {
-			if (!Passes(tool, go)) return false;
+		private static bool Prioritizable(GameObject go) {
+			if (!ToolFilter.Allows(go)) return false;
 			var p = go.GetComponent<Prioritizable>();
 			return p != null && p.showIcon && p.IsPrioritizable();
 		}
@@ -159,9 +144,8 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Mirrors <c>EmptyPipeTool.OnDragTool</c>: an object with an
 		/// empty-conduit workable on a layer the filters allow.</summary>
 		public static int EmptyPipe(int cell) {
-			var tool = ActiveFiltered;
 			for (int i = 0; i < LayerCount; i++) {
-				if (!tool.IsActiveLayer((ObjectLayer)i)) continue;
+				if (!ToolFilter.Allows((ObjectLayer)i)) continue;
 				var go = Grid.Objects[cell, i];
 				if (go != null && go.GetComponent<IEmptyConduitWorkable>() != null) return 1;
 			}
@@ -171,10 +155,9 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Mirrors <c>DisconnectTool.RunOnRegion</c>: a building the
 		/// filters allow whose finished form belongs to a utility network.</summary>
 		public static int Disconnect(int cell) {
-			var tool = ActiveFiltered;
 			for (int i = 0; i < LayerCount; i++) {
 				var go = Grid.Objects[cell, i];
-				if (go == null || !Passes(tool, go)) continue;
+				if (go == null || !ToolFilter.Allows(go)) continue;
 				var building = go.GetComponent<global::Building>();
 				if (building == null) continue;
 				if (building.Def.BuildingComplete.GetComponent<IHaveUtilityNetworkMgr>() != null) return 1;

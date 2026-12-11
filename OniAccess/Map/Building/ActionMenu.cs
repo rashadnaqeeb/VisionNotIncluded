@@ -37,7 +37,7 @@ namespace OniAccess.Map.Building {
 	/// closes the menu, then runs its <see cref="ActionMenuItem.Choose"/>.
 	/// </summary>
 	public static class ActionMenu {
-		private sealed class Group {
+		internal sealed class Group {
 			public string Key;
 			public Func<string> Name;
 			public Func<IEnumerable<ActionMenuItem>> Items;
@@ -95,14 +95,8 @@ namespace OniAccess.Map.Building {
 			Closed();
 		}
 
-		/// <summary>The items of a registered group now.</summary>
-		internal static List<ActionMenuItem> ItemsOf(int index) => new List<ActionMenuItem>(_groups[index].Items());
-
-		internal static int GroupCount => _groups.Count;
-
-		internal static string GroupKey(int index) => _groups[index].Key;
-
-		internal static Func<string> GroupName(int index) => _groups[index].Name;
+		/// <summary>The registered groups, in the order they are listed.</summary>
+		internal static IReadOnlyList<Group> Groups => _groups;
 
 		internal static BuildingDef TakeRevealBuilding() {
 			var def = _revealBuilding;
@@ -210,11 +204,11 @@ namespace OniAccess.Map.Building {
 			if (_focus != null) b.SetStart(_focus);
 			b.BeginStop("menu");
 
-			for (int i = 0; i < ActionMenu.GroupCount; i++) {
-				var items = ActionMenu.ItemsOf(i);
+			foreach (var group in ActionMenu.Groups) {
+				var items = new List<ActionMenuItem>(group.Items());
 				if (items.Count == 0) continue;
-				string groupKey = ActionMenu.GroupKey(i);
-				b.BeginGroup(GroupId(groupKey), GraphNodes.Group(ActionMenu.GroupName(i)));
+				string groupKey = group.Key;
+				b.BeginGroup(GroupId(groupKey), GraphNodes.Group(group.Name));
 				foreach (var item in items) {
 					var chosen = item;
 					b.AddItem(ItemId(groupKey, item.Key), GraphNodes.Button(item.Label, () => {

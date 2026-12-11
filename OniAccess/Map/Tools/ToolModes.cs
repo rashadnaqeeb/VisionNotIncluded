@@ -246,6 +246,9 @@ namespace OniAccess.Map.Tools {
 
 	/// <summary>The sounds the tool modes play that the game plays for a mouse.</summary>
 	internal static class ToolSounds {
+		/// <summary>The drag sound of a tool that has none of its own.</summary>
+		public static void TileDrag(int tileCount) => Drag("Tile_Drag", tileCount);
+
 		/// <summary>A tool's drag sound at the cursor, with the game's
 		/// <c>tileCount</c> parameter.</summary>
 		public static void Drag(string sound, int tileCount) {

@@ -12,7 +12,7 @@ namespace OniAccess.Map.Building {
 	/// time the click returns. Nothing is recorded outside a click of the mod.
 	/// </summary>
 	internal static class PlacementResults {
-		/// <summary>Whether one of the mod's clicks is being answered now.</summary>
+		/// <summary>Whether one of the mod's clicks is being answered.</summary>
 		internal static bool Listening { get; private set; }
 
 		/// <summary>Placements the game made during the click.</summary>
@@ -30,12 +30,6 @@ namespace OniAccess.Map.Building {
 		}
 
 		internal static void End() => Listening = false;
-
-		internal static void Reset() {
-			Listening = false;
-			Built = 0;
-			MaterialsAvailable = true;
-		}
 
 		// The game's own test, the one PostProcessBuild and BuildPath make
 		// before they show "no material".

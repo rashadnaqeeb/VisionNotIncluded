@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor;
+using OniAccess.Map.Tools;
 using OniAccess.Speech;
 using OniAccess.UI.Controls;
 using OniAccess.Util;
@@ -447,12 +448,9 @@ namespace OniAccess.Map.Building {
 
 		private static void SetCorner() {
 			int cell = TileCursor.Cell;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			bool hollow = _rectMode == RectMode.Hollow;
-			var rect = _rects.Corner(cell, hollow, DragSound.Play);
+			var rect = _rects.Corner(cell, hollow, ToolSounds.TileDrag);
 			if (rect == null) {
 				Tts.Speak(STRINGS.ONIACCESS.TOOLS.CORNER_SET, SpeechKind.KeyAnswer);
 				return;
@@ -470,10 +468,7 @@ namespace OniAccess.Map.Building {
 			}
 			if (_rects.PendingCorner != Grid.InvalidCell) {
 				int cell = TileCursor.Cell;
-				if (!Fog.IsRevealed(cell)) {
-					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-					return;
-				}
+				if (MapInput.RefusedInFog(cell)) return;
 				_rects.SetCorner(cell, _rectMode == RectMode.Hollow);
 			}
 
@@ -500,26 +495,24 @@ namespace OniAccess.Map.Building {
 
 		private static void LineKey(bool exit) {
 			int cell = TileCursor.Cell;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			var tool = UtilityTool;
-			if (_lineStart == Grid.InvalidCell) {
+			int start = _lineStart;
+			if (start == Grid.InvalidCell) {
 				// The game's own test for a piece of a line: an empty cell, or one
 				// that holds a line already.
 				if (!tool.CheckValidPathPiece(cell)) {
 					MapInput.Refuse(STRINGS.ONIACCESS.BUILD_MENU.OBSTRUCTED);
 					return;
 				}
+				if (!exit) {
+					_lineStart = cell;
+					ToolSounds.TileDrag(1);
+					Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.START_SET, SpeechKind.KeyAnswer);
+					return;
+				}
+				start = cell;
 			}
-			if (_lineStart == Grid.InvalidCell && !exit) {
-				_lineStart = cell;
-				DragSound.Play(1);
-				Tts.Speak(STRINGS.ONIACCESS.BUILD_MENU.START_SET, SpeechKind.KeyAnswer);
-				return;
-			}
-			int start = _lineStart == Grid.InvalidCell ? cell : _lineStart;
 			if (!LayLine(tool, start, cell)) return;
 			_lineStart = Grid.InvalidCell;
 			AfterClick();
@@ -576,16 +569,10 @@ namespace OniAccess.Map.Building {
 			if (_lineStart != Grid.InvalidCell) {
 				var tool = UtilityTool;
 				var path = Footprint.LinePath(_lineStart, cell);
-				if (tool != null && path != null && LineValid(tool, path)) DragSound.Play(path.Count);
+				if (tool != null && path != null && LineValid(tool, path)) ToolSounds.TileDrag(path.Count);
 			} else if (RectangleMode) {
-				_rects.DragTo(cell, DragSound.Play);
+				_rects.DragTo(cell, ToolSounds.TileDrag);
 			}
 		}
-	}
-
-	/// <summary>The game's drag sound at the cursor, with the count of cells
-	/// the drag covers.</summary>
-	internal static class DragSound {
-		internal static void Play(int tileCount) => Tools.ToolSounds.Drag("Tile_Drag", tileCount);
 	}
 }

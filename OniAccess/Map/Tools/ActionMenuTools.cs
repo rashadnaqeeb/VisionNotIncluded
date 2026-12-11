@@ -11,36 +11,19 @@ namespace OniAccess.Map.Tools {
 	/// tool's mode follows the game's tool from there.
 	/// </summary>
 	internal static class ActionMenuTools {
-		/// <summary>One tool as the action menu lists it.</summary>
-		internal readonly struct Item {
-			public readonly string Key;
-			public readonly Func<string> Label;
-			public readonly System.Action Choose;
-
-			public Item(string key, Func<string> label, System.Action choose) {
-				Key = key;
-				Label = label;
-				Choose = choose;
-			}
-		}
-
 		internal static void Register() {
 			Building.ActionMenu.RegisterGroup("tools", () => STRINGS.ONIACCESS.BUILD_MENU.TOOLS_CATEGORY,
-				() => Convert(ToolbarItems()));
+				ToolbarItems);
 			Building.ActionMenu.RegisterGroup("sandbox", () => STRINGS.ONIACCESS.SANDBOX.TOOLS_CATEGORY,
-				() => Convert(SandboxItems()));
-		}
-
-		private static IEnumerable<Building.ActionMenuItem> Convert(IEnumerable<Item> items) {
-			foreach (var item in items) yield return new Building.ActionMenuItem(item.Key, item.Label, item.Choose);
+				SandboxItems);
 		}
 
 		/// <summary>The toolbar's twelve tools, in its order.</summary>
-		internal static IEnumerable<Item> ToolbarItems() {
+		private static IEnumerable<Building.ActionMenuItem> ToolbarItems() {
 			foreach (var info in ToolCatalog.Toolbar) {
 				var tool = info;
 				string name = tool.ToolType.Name;
-				yield return new Item(name, tool.Label, () => {
+				yield return new Building.ActionMenuItem(name, tool.Label, () => {
 					// Harvest's mode is picked before the tool is named.
 					if (tool.RequiresModeFirst) ToolModes.PickModeFirst(tool.ToolType);
 					Choose(ToolMenu.Instance.basicTools, name);
@@ -50,13 +33,13 @@ namespace OniAccess.Map.Tools {
 
 		/// <summary>The sandbox toolbar's tools while sandbox mode is on, by the
 		/// game's names, sample left out (Ctrl+Space samples in every sandbox tool).</summary>
-		internal static IEnumerable<Item> SandboxItems() {
+		private static IEnumerable<Building.ActionMenuItem> SandboxItems() {
 			if (!Game.Instance.SandboxModeActive) yield break;
 			foreach (var collection in ToolMenu.Instance.sandboxTools) {
 				var info = collection.tools[0];
 				string name = info.toolName;
 				if (name == nameof(SandboxSampleTool)) continue;
-				yield return new Item(name, () => info.text, () => Choose(ToolMenu.Instance.sandboxTools, name));
+				yield return new Building.ActionMenuItem(name, () => info.text, () => Choose(ToolMenu.Instance.sandboxTools, name));
 			}
 		}
 

@@ -58,7 +58,7 @@ namespace OniAccess.Map.Tools {
 
 		public override int PendingCorner => _rectangles ? _selection.PendingCorner : Grid.InvalidCell;
 
-		// The reveal tool is the one tool that works in the fog.
+		// The reveal tool, which takes rectangles, is the one tool that works in the fog.
 		private bool AllowsUnexplored => Tool is SandboxFOWTool;
 
 		private bool Usable(int cell) => AllowsUnexplored || Fog.IsRevealed(cell);
@@ -83,34 +83,28 @@ namespace OniAccess.Map.Tools {
 		}
 
 		public override void CursorMoved(int cell) {
-			if (_rectangles) _selection.DragTo(cell, PlayDrag);
+			if (_rectangles) _selection.DragTo(cell, ToolSounds.TileDrag);
 		}
-
-		private static void PlayDrag(int tileCount) => ToolSounds.Drag("Tile_Drag", tileCount);
 
 		/// <summary>Space: a corner of a rectangle, or the tool at the cursor.</summary>
 		public void Corner() {
 			int cell = TileCursor.Cell;
-			if (!_rectangles) {
-				if (!Fog.IsRevealed(cell)) {
-					MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-					return;
-				}
-				ApplyAt(cell);
-				return;
-			}
 			if (!Usable(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
+				return;
+			}
+			if (!_rectangles) {
+				ApplyAt(cell);
 				return;
 			}
 			if (CursorSize.IsArea) {
 				var (c1, c2) = CursorSize.Corners();
 				_selection.AddRectangle(c1, c2);
-				PlayDrag(RectangleGeometry.ComputeArea(c1, c2));
+				ToolSounds.TileDrag(RectangleGeometry.ComputeArea(c1, c2));
 				Tts.Speak(RectangleGeometry.BuildRectSummary(c1, c2, null, AllowsUnexplored), SpeechKind.KeyAnswer);
 				return;
 			}
-			var rect = _selection.Corner(cell, false, PlayDrag);
+			var rect = _selection.Corner(cell, false, ToolSounds.TileDrag);
 			Tts.Speak(rect == null
 				? (string)STRINGS.ONIACCESS.TOOLS.CORNER_SET
 				: RectangleGeometry.BuildRectSummary(rect.Value.Cell1, rect.Value.Cell2, null, AllowsUnexplored), SpeechKind.KeyAnswer);
@@ -127,7 +121,7 @@ namespace OniAccess.Map.Tools {
 		/// <summary>Enter: apply to the selection, or the cursor, and leave the tool.</summary>
 		public void Confirm() {
 			int cell = TileCursor.Cell;
-			if (!Usable(cell) || (!_rectangles && !Fog.IsRevealed(cell))) {
+			if (!Usable(cell)) {
 				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
 				return;
 			}
@@ -139,12 +133,8 @@ namespace OniAccess.Map.Tools {
 			// A pending first corner counts as a selection and is not completed
 			// here: with no rectangle the selection has no cells.
 			if (!_selection.HasSelection) {
-				if (CursorSize.IsArea) {
-					var (c1, c2) = CursorSize.Corners();
-					_selection.AddRectangle(c1, c2);
-				} else {
-					_selection.AddRectangle(cell, cell);
-				}
+				var (c1, c2) = CursorSize.Corners();
+				_selection.AddRectangle(c1, c2);
 			}
 			var cells = _selection.Cells(Usable);
 			if (cells.Count == 0) {
@@ -168,12 +158,8 @@ namespace OniAccess.Map.Tools {
 		private static void Paint(BrushTool brush, List<int> cells) {
 			brush.visitedCells.Clear();
 			brush.cellsInRadius.Clear();
-			int first = Grid.InvalidCell;
-			foreach (int cell in cells) {
-				if (first == Grid.InvalidCell) first = cell;
-				brush.cellsInRadius.Add(cell);
-			}
-			brush.currentCell = first;
+			foreach (int cell in cells) brush.cellsInRadius.Add(cell);
+			brush.currentCell = cells[0];
 			brush.Paint();
 		}
 
@@ -210,10 +196,7 @@ namespace OniAccess.Map.Tools {
 				return;
 			}
 			int cell = TileCursor.Cell;
-			if (!Fog.IsRevealed(cell)) {
-				MapInput.Refuse(STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED);
-				return;
-			}
+			if (MapInput.RefusedInFog(cell)) return;
 			if (spawner) {
 				SampleEntity(cell);
 				return;

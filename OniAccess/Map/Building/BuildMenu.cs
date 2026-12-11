@@ -78,7 +78,7 @@ namespace OniAccess.Map.Building {
 		/// "needs research" either.
 		/// </summary>
 		public static bool IsListed(BuildingDef def) {
-			if (!def.IsAvailable() || !def.ShouldShowInBuildMenu() || !Game.IsCorrectDlcActiveForCurrentSave(def)) return false;
+			if (!InThisSave(def)) return false;
 			var state = PlanScreen.Instance.GetBuildableState(def);
 			return state != PlanScreen.RequirementsState.Invalid && state != PlanScreen.RequirementsState.Tech;
 		}
@@ -86,12 +86,14 @@ namespace OniAccess.Map.Building {
 		private static bool AnyResearched(PlanScreen.PlanInfo planInfo) {
 			foreach (var pair in planInfo.buildingAndSubcategoryData) {
 				var def = Assets.GetBuildingDef(pair.Key);
-				if (def == null || !def.IsAvailable() || !def.ShouldShowInBuildMenu()
-					|| !Game.IsCorrectDlcActiveForCurrentSave(def)) continue;
+				if (def == null || !InThisSave(def)) continue;
 				if (PlanScreen.Instance.GetBuildableState(def) != PlanScreen.RequirementsState.Tech) return true;
 			}
 			return false;
 		}
+
+		private static bool InThisSave(BuildingDef def) =>
+			def.IsAvailable() && def.ShouldShowInBuildMenu() && Game.IsCorrectDlcActiveForCurrentSave(def);
 
 		/// <summary>The category's name as the plan screen's toggle shows it.</summary>
 		public static string CategoryName(HashedString category) {
@@ -112,7 +114,7 @@ namespace OniAccess.Map.Building {
 		public static bool IsUtility(BuildingDef def) => def.isKAnimTile && def.isUtility;
 
 		/// <summary>
-		/// A building's line in the menu, read now: name; size (not for lines);
+		/// A building's line in the menu: name; size (not for lines);
 		/// cost; what it does; then, when it cannot be built, the game's reason
 		/// (for missing materials, the game's heading and the cost, which is
 		/// then not said twice).
