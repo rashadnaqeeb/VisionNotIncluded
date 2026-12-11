@@ -24,12 +24,8 @@ namespace OniAccess.UI.Graph {
 	public sealed class SearchCandidate {
 		/// <summary>The node, from the render the search read. It may sit inside a closed group or
 		/// submenu and so be absent from the current render; land on it with
-		/// <see cref="KeyGraph.FocusInSubmenu"/> or <see cref="KeyGraph.FocusInTree"/>, which open
-		/// the way to it.</summary>
+		/// <see cref="KeyGraph.FocusInSubmenu"/>, which opens the way to it.</summary>
 		public GraphNode Node;
-
-		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
-		public int Depth;
 
 		/// <summary>A line of the group the player is in or on: among matches equally good, it
 		/// comes first.</summary>
@@ -37,10 +33,6 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The groups the node is inside, outermost first. Empty on the top level.</summary>
 		public IReadOnlyList<GraphNode> Groups;
-
-		/// <summary>The outermost group the node is inside, or null on the top level: what keeps
-		/// results of one top-level group together.</summary>
-		public GraphNode Root => Groups.Count > 0 ? Groups[0] : null;
 
 		/// <summary>The labels of <see cref="Groups"/>, outermost first, read live.</summary>
 		public List<string> GroupLabels() {
@@ -78,7 +70,7 @@ namespace OniAccess.UI.Graph {
 					if (n.Vtable.ExcludeFromSearch || !Equals(n.StopKey, focus.StopKey) || !Equals(n.Vtable.RowKey, focus.Vtable.RowKey)) continue;
 					var around = new List<GraphNode>();
 					for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) around.Insert(0, p);
-					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
+					found.Add(new SearchCandidate { Node = n, Groups = around });
 				}
 				return found;
 			}
@@ -117,7 +109,7 @@ namespace OniAccess.UI.Graph {
 					if (group == null || !group.Id.Equals(at.Id)) continue;
 					var around = new List<GraphNode>();
 					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
-					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around, First = true });
+					found.Add(new SearchCandidate { Node = n, Groups = around, First = true });
 					first.Add(n);
 				}
 			}
@@ -139,42 +131,9 @@ namespace OniAccess.UI.Graph {
 				}
 				// The level the player is on, kept inside the section they are in.
 				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(at, section)) continue;
-				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
+				found.Add(new SearchCandidate { Node = n, Groups = groups });
 			}
 			return found;
-		}
-
-		/// <summary>
-		/// Focus a node of the all-open render (a search result) in a tree: the closed groups around
-		/// it are opened, and no other group is closed. False when it is not there.
-		/// </summary>
-		/// <param name="column">The table column to land on in the node's row, or -1.</param>
-		/// <param name="searchOpened">The groups this search has opened so far. Those the node is
-		/// not inside are closed again, and the ones opened now are added, so stepping through
-		/// results leaves only the last result's groups open. Null = nothing is closed or
-		/// recorded.</param>
-		public bool FocusInTree(GraphNode wanted, int column, List<ControlId> searchOpened = null) {
-			if (!Rerender()) return false;
-			if (searchOpened != null) {
-				var around = new HashSet<ControlId>();
-				for (var p = SubmenuOf(wanted); p != null; p = SubmenuOf(p)) around.Add(p.Id);
-				bool closed = false;
-				for (int i = searchOpened.Count - 1; i >= 0; i--) {
-					if (around.Contains(searchOpened[i])) continue;
-					var group = _current.NodeAt(searchOpened[i]);
-					if (group != null && group.Expanded) {
-						SetExpanded(group, false);
-						closed = true;
-					}
-					searchOpened.RemoveAt(i);
-				}
-				if (closed && !Rerender()) return false;
-			}
-			if (Reveal(wanted, searchOpened) == null) return false;
-			var target = _current.NodeAt(SlideToColumn(_current, wanted.Id, column));
-			if (target == null) return false;
-			SetCurrent(target);
-			return true;
 		}
 	}
 }

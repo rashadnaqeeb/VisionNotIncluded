@@ -14,8 +14,8 @@ namespace OniAccess.UI.Graph {
 	}
 
 	/// <summary>The well-known announcement-part kinds. A part's kind is its identity for control-type
-	/// ordering, node-over-type overriding, and the user's per-kind announcement settings (each kind
-	/// keys a global toggle and the per-type overrides).</summary>
+	/// ordering and node-over-type overriding, and decides whether the part is spoken
+	/// (<see cref="GraphAnnouncer.KindSpoken"/>).</summary>
 	public static class AnnouncementKinds {
 		public const string Label = "label";
 		public const string Role = "role";
@@ -46,7 +46,7 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The part's kind (<see cref="AnnouncementKinds"/>), or null for a custom one-off part.
 		/// Kinds drive the control type's speak order, let a node's part override the type's common part
-		/// of the same kind, and key the user's per-kind announcement settings.</summary>
+		/// of the same kind, and decide whether the part is spoken (<see cref="GraphAnnouncer.KindSpoken"/>).</summary>
 		public string Kind;
 
 		public NodeAnnouncement(Func<string> text, bool live = false, string kind = null) {
@@ -62,20 +62,15 @@ namespace OniAccess.UI.Graph {
 	/// A CONTROL TYPE, "button", "toggle", "slider", as a registry value rather than a C# class
 	/// (the UI layer's ControlTypes lists them). A type owns the speak ORDER
 	/// of its announcement kinds and the parts COMMON to every control of the type (the localized role
-	/// word); nodes contribute their specific parts, overriding a common part of the same kind. The user's
-	/// per-type announcement settings key off <see cref="Key"/>.
+	/// word); nodes contribute their specific parts, overriding a common part of the same kind.
 	/// </summary>
 	public sealed class ControlType {
-		/// <summary>Stable settings/registry key ("button", "toggle", "slider").</summary>
-		public string Key;
-
 		/// <summary>The announcement kinds in speak order; parts with unknown/absent kinds append after,
 		/// in declaration order.</summary>
 		public string[] Order;
 
-		/// <summary>The parts every control of this type shares (the role word), resolved per compose.
-		/// Null = none.</summary>
-		public Func<IReadOnlyList<NodeAnnouncement>> Common;
+		/// <summary>The parts every control of this type shares (the role word). Null = none.</summary>
+		public IReadOnlyList<NodeAnnouncement> Common;
 	}
 
 	/// <summary>How far one press of Left or Right moves a value, smallest to largest. The navigator
@@ -122,8 +117,8 @@ namespace OniAccess.UI.Graph {
 		/// applies; otherwise parts speak in declaration order.</summary>
 		public IReadOnlyList<NodeAnnouncement> Announcements;
 
-		/// <summary>The control's type (registry value): supplies the role word, the speak order, and the
-		/// per-type announcement settings identity. Null = an untyped one-off.</summary>
+		/// <summary>The control's type (registry value): supplies the role word and the speak order.
+		/// Null = an untyped one-off.</summary>
 		public ControlType ControlType;
 
 		/// <summary>Optional. The node's LANDING group, for the general row-vanish rule: when the
@@ -201,15 +196,15 @@ namespace OniAccess.UI.Graph {
 		/// codex's categories, an entry with sub-entries). A hit lands on the group's line.</summary>
 		public bool FoundByName;
 
-		/// <summary>Optional (Expandable groups): override HOW expansion state changes. When null the
+		/// <summary>Optional (groups): override HOW a group opens and closes. When null the
 		/// engine mutates the persistent expansion set (<see cref="GraphState.Expanded"/>); a screen
 		/// whose expansion lives elsewhere (the game's own view, the screen's own set) sets these, and
 		/// passes the state to <see cref="GraphBuilder.BeginGroup"/>.</summary>
 		public System.Action OnExpand;
 		public System.Action OnCollapse;
 
-		/// <summary>Set when this group's own announcements already include its expanded/collapsed state,
-		/// so the announcer doesn't append it again.</summary>
+		/// <summary>Set when this group's own announcements already say that it leads into a submenu
+		/// (<see cref="GraphAnnouncer.SubmenuText"/>), so the announcer doesn't append the word again.</summary>
 		public bool SpeaksOwnExpansion;
 
 		/// <summary>Set when this node's announcements already include its list position, so the
@@ -264,19 +259,20 @@ namespace OniAccess.UI.Graph {
 		/// entering a group reads its levels outermost-first and descending from a group onto its own
 		/// child re-announces nothing (the group is on the chain and is the from-node). A parent may be
 		/// non-focusable pure structure (a labeled panel: <see cref="Focusable"/> false, never in
-		/// Nodes/Order) or a real control (a tree group header).</summary>
+		/// Nodes/Order) or a real control (a group header).</summary>
 		public GraphNode Parent;
 
 		/// <summary>False for a pure-structure parent node (a labeled panel): it exists only on
 		/// <see cref="Parent"/> chains for announcements: never navigable, never in Nodes/Order.</summary>
 		public bool Focusable = true;
 
-		/// <summary>This node is a group that can expand/collapse (a tree section header). The engine's
-		/// tree operations (expand/collapse/descend/ascend) key off this.</summary>
+		/// <summary>This node is a group header: a line that leads into the lines declared under it (a
+		/// submenu). The engine's submenu operations key off this.</summary>
 		public bool Expandable;
 
-		/// <summary>An <see cref="Expandable"/> group's state AT THIS RENDER (stamped by the builder from
-		/// the persistent expansion set, or the explicit value the declarer passed).</summary>
+		/// <summary>Whether an <see cref="Expandable"/> group is open AT THIS RENDER, its lines in it
+		/// (stamped by the builder from the persistent expansion set, or the explicit value the
+		/// declarer passed).</summary>
 		public bool Expanded;
 
 		/// <summary>The Tab-stop this node belongs to. Nodes sharing a StopKey form one stop; Tab cycles
@@ -320,7 +316,7 @@ namespace OniAccess.UI.Graph {
 	/// <summary>
 	/// The persistent cursor for a graph: the only thing that survives between renders. Holds where
 	/// focus is, the last computed traversal order (for closest-survivor recovery), per-stop remembered
-	/// positions (so Tab returns to where you were in a stop), and a one-shot move request.
+	/// positions (so Tab returns to where you were in a stop), and the open groups.
 	/// </summary>
 	public sealed class GraphState {
 		/// <summary>The focused control's id (carries its Reference for tier-1 recovery). Null until first render.</summary>
@@ -328,9 +324,6 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>The down-right total order from the previous render. Null on first render.</summary>
 		public List<ControlId> KeyOrder;
-
-		/// <summary>If set, focus jumps here on the next render when present (consumed either way).</summary>
-		public ControlId NextSuggestedMove;
 
 		/// <summary>The logical column focus last sat on in a tabular row (see NodeVtable.Column), or
 		/// -1. The reconcile fallback slides to this column when the focused row vanished.</summary>
@@ -347,9 +340,8 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Remembered position per Tab-stop: where Tab lands when cycling back into a stop.</summary>
 		public readonly Dictionary<object, ControlId> StopMemory = new Dictionary<object, ControlId>();
 
-		/// <summary>The expanded groups (by id). The builder consults this for groups declared without an
-		/// explicit state; the engine's expand/collapse operations mutate it. Screens hold NO expansion
-		/// state of their own.</summary>
+		/// <summary>The open groups (by id). The builder consults this for groups declared without an
+		/// explicit state; the engine's submenu operations mutate it.</summary>
 		public readonly HashSet<ControlId> Expanded = new HashSet<ControlId>();
 
 		/// <summary>Forget where focus was in every stop and close every group: the next way in starts

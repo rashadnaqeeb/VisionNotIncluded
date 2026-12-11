@@ -7,8 +7,8 @@ namespace OniAccess.UI {
 	/// Node factories that know nothing of the game: they assemble <see cref="NodeVtable"/>s with
 	/// the shared spoken conventions (the label first, then the value, "selected", "unavailable"
 	/// with the game's reason; the role word comes from the control type and the position from
-	/// the builder, both only while the verbose interface is on; the tooltip goes between them). Every behavior is a closure
-	/// the caller supplies: a screen passes a closure that presses the live control or sets it, and
+	/// the builder, both only while the verbose interface is on; the tooltip goes between them).
+	/// Every behavior is a closure the caller supplies: a screen passes a closure that presses the live control or sets it, and
 	/// reads labels and values live. The factories for the game's own controls build on these.
 	///
 	/// Texts are passed through as the game gives them. The speech layer strips rich text.
@@ -208,7 +208,7 @@ namespace OniAccess.UI {
 				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : moved ? value?.Invoke() : null,
 				// A disabled control gets the step too: its handler refuses it with the game's sound.
 				OnAdjust = (sign, step) => moved = adjust == null || adjust(sign, step),
-				// Enter reads the value again, as 1.8.2 (its state line is the value).
+				// Enter reads the value again (its state line is the value).
 				OnActivate = () => moved = true,
 			};
 		}
@@ -229,7 +229,7 @@ namespace OniAccess.UI {
 				SearchText = label,
 				StateText = () => enabled != null && !enabled() ? Unavailable(disabledReason) : value?.Invoke(),
 				OnAdjust = Adjust.OneSize(sign => step?.Invoke(sign)),
-				// Enter goes to the next option, as 1.8.2.
+				// Enter goes to the next option.
 				OnActivate = () => step?.Invoke(1),
 			};
 		}

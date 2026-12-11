@@ -308,8 +308,13 @@ namespace OniAccess.UI {
 			var from = CameFrom(cell);
 			if (from == null) return false;
 			if (cell.RowRef == null || from.RowRef == null) return cell.RowRef == null && from.RowRef == null && from.RowIndex == cell.RowIndex;
-			return cell.RowRef is string || cell.RowRef is ValueType ? Equals(cell.RowRef, from.RowRef) : ReferenceEquals(cell.RowRef, from.RowRef);
+			return SameRowObject(cell.RowRef, from.RowRef);
 		}
+
+		/// <summary>Whether two row objects are one row: the same instance, or for a string or a
+		/// struct, which has no identity, an equal value (see Row).</summary>
+		internal static bool SameRowObject(object a, object b) =>
+			a is string || a is ValueType ? Equals(a, b) : ReferenceEquals(a, b);
 
 		private static bool SameColumn(Cell cell) {
 			var from = CameFrom(cell);
@@ -379,10 +384,8 @@ namespace OniAccess.UI {
 				_byValue = row is string || row is ValueType;
 			}
 
-			public bool Equals(RowCellKey other) {
-				if (other == null || _col != other._col || _prefix != other._prefix) return false;
-				return _byValue ? Equals(_row, other._row) : ReferenceEquals(_row, other._row);
-			}
+			public bool Equals(RowCellKey other) =>
+				other != null && _col == other._col && _prefix == other._prefix && SameRowObject(_row, other._row);
 
 			public override bool Equals(object obj) => Equals(obj as RowCellKey);
 

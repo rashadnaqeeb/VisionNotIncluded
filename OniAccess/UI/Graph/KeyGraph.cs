@@ -25,9 +25,9 @@ namespace OniAccess.UI.Graph {
 	/// land on the nearest survivor rather than jumping to the start: following the backing object that
 	/// moved (tier 1) or the logical control whose backing object was rebuilt (tier 2) first.</para>
 	///
-	/// Also: Tab-stop cycling and region jumps as operations over node metadata (with per-stop
-	/// remembered positions), tree operations over expandable groups, and the per-node activate,
-	/// secondary, details, delete, drag and adjust behaviors.
+	/// Also: where a Tab stop is entered (with per-stop remembered positions), region jumps, groups
+	/// as submenus (KeyGraph.Submenus.cs), what type-ahead searches (KeyGraph.Search.cs), and the
+	/// per-node activate and adjust behaviors.
 	/// </summary>
 	public sealed partial class KeyGraph {
 		private readonly Func<GraphRender> _renderCallback;
@@ -38,8 +38,6 @@ namespace OniAccess.UI.Graph {
 			_renderCallback = renderCallback;
 			_state = state;
 		}
-
-		public GraphState State => _state;
 
 		/// <summary>The most recently built render, or null if not yet rendered / empty.</summary>
 		public GraphRender Current => _current;
@@ -64,87 +62,8 @@ namespace OniAccess.UI.Graph {
 		/// <paramref name="render"/>, then recompute the traversal order.
 		/// </summary>
 		public static void Reconcile(GraphRender render, GraphState state) {
-			// Honor a pending suggested move first, if its target still exists (consumed either way).
-			if (state.NextSuggestedMove != null) {
-				if (render.Nodes.ContainsKey(state.NextSuggestedMove))
-					state.CurKey = render.Nodes[state.NextSuggestedMove].Id;
-				state.NextSuggestedMove = null;
-			}
-
 			ControlId old = state.CurKey;
-			ControlId resolved = null;
-
-			if (old != null) {
-				// The same control exactly: same key and same backing object. Checked first, because
-				// several nodes may share one backing object (a header line and the value lines
-				// under it, all made from one game object): the first of them must not capture the others.
-				GraphNode exact;
-				if (old.Reference != null && render.Nodes.TryGetValue(old, out exact) && exact.Id.ReferenceMatches(old.Reference))
-					resolved = exact.Id;
-
-				// Tier 1: the same backing object, even if its structural key changed (it moved).
-				if (resolved == null && old.Reference != null) {
-					foreach (var kv in render.Nodes)
-						if (kv.Value.Id.ReferenceMatches(old.Reference)) { resolved = kv.Value.Id; break; }
-				}
-
-				// Tier 2: the same structural key, even if the backing object was rebuilt.
-				if (resolved == null) {
-					GraphNode structural;
-					if (render.Nodes.TryGetValue(old, out structural)) resolved = structural.Id;
-				}
-
-				// Tier 3, the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
-				// LANDING GROUP (this list's rows), next-first then previous, never a header, a
-				// lead line (a summary row above the list) or another panel. Only nodes stamped with a
-				// LandGroup participate; the vanished node's group was remembered at focus time.
-				if (resolved == null && state.KeyOrder != null && state.LastLandGroup != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0) {
-						for (int off = 1; off < state.KeyOrder.Count && resolved == null; off++) {
-							resolved = GroupSurvivorAt(render, state, oldIndex + off);       // next row first
-							if (resolved == null) resolved = GroupSurvivorAt(render, state, oldIndex - off);
-						}
-						if (resolved != null) resolved = SlideToColumn(render, resolved, state.LastColumn);
-					}
-				}
-
-				// The same within the Tab stop focus was in, for nodes with no landing group: the
-				// nearest survivor of that stop, next first, then previous. Removing a line (returning
-				// a good, picking an option) lands on the line that took its place, and never on
-				// another part of the screen while the stop still has something in it.
-				if (resolved == null && state.KeyOrder != null && state.LastStopKey != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0) {
-						for (int off = 1; off < state.KeyOrder.Count && resolved == null; off++) {
-							resolved = StopSurvivorAt(render, state, oldIndex + off);
-							if (resolved == null) resolved = StopSurvivorAt(render, state, oldIndex - off);
-						}
-						if (resolved != null) resolved = SlideToColumn(render, resolved, state.LastColumn);
-					}
-					// None of the stop's old lines survived, but the stop now shows something new in
-					// their place (the "empty" line of a list whose last item went): its first node.
-					if (resolved == null)
-						foreach (var n in render.Order)
-							if (Equals(n.StopKey, state.LastStopKey)) { resolved = n.Id; break; }
-				}
-
-				// Fallback: nearest survivor walking the previous order backward. The order interleaves
-				// row cells, so when a whole row vanished (an equipped item's row) the walk lands on
-				// the previous row's LAST cell: a different column. Slide along that row to the column
-				// focus was on, so acting on rows in sequence keeps your place in the table.
-				if (resolved == null && state.KeyOrder != null) {
-					int oldIndex = IndexOf(state.KeyOrder, old);
-					if (oldIndex >= 0)
-						for (int i = oldIndex; i >= 0; i--) {
-							GraphNode survivor;
-							if (render.Nodes.TryGetValue(state.KeyOrder[i], out survivor)) {
-								resolved = SlideToColumn(render, survivor.Id, state.LastColumn);
-								break;
-							}
-						}
-				}
-			}
+			ControlId resolved = old != null ? Survivor(render, state, old) : null;
 
 			// Nothing matched (or first render): the start node, but prefer the SELECTED member of its
 			// stop (initial focus lands on the checked radio/tab, not the top of a long list).
@@ -165,20 +84,75 @@ namespace OniAccess.UI.Graph {
 			state.KeyOrder = ComputeOrder(render);
 		}
 
-		// A survivor at a previous-order index belonging to the remembered landing group, else null.
-		private static ControlId GroupSurvivorAt(GraphRender render, GraphState state, int index) {
-			if (index < 0 || index >= state.KeyOrder.Count) return null;
-			GraphNode n;
-			if (!render.Nodes.TryGetValue(state.KeyOrder[index], out n)) return null;
-			return n.Vtable != null && n.Vtable.LandGroup == state.LastLandGroup ? n.Id : null;
+		// Where focus that was on a control belongs in a new render: on the control itself where it
+		// is still there, else on the nearest thing that is. Null when nothing is left to go by.
+		private static ControlId Survivor(GraphRender render, GraphState state, ControlId old) {
+			// The same control exactly: same key and same backing object. Checked first, because
+			// several nodes may share one backing object (a header line and the value lines
+			// under it, all made from one game object): the first of them must not capture the others.
+			GraphNode same;
+			if (old.Reference != null && render.Nodes.TryGetValue(old, out same) && same.Id.ReferenceMatches(old.Reference))
+				return same.Id;
+
+			// Tier 1: the same backing object, even if its structural key changed (it moved).
+			if (old.Reference != null)
+				foreach (var kv in render.Nodes)
+					if (kv.Value.Id.ReferenceMatches(old.Reference)) return kv.Value.Id;
+
+			// Tier 2: the same structural key, even if the backing object was rebuilt.
+			if (render.Nodes.TryGetValue(old, out same)) return same.Id;
+
+			if (state.KeyOrder == null) return null;
+			int oldIndex = IndexOf(state.KeyOrder, old);
+
+			// Tier 3, the GENERAL row-vanish rule: land on the nearest survivor OF THE SAME
+			// LANDING GROUP (this list's rows), next-first then previous, never a header, a
+			// lead line (a summary row above the list) or another panel. Only nodes stamped with a
+			// LandGroup participate; the vanished node's group was remembered at focus time.
+			if (state.LastLandGroup != null && oldIndex >= 0) {
+				var row = NearestSurvivor(render, state, oldIndex, n => n.Vtable?.LandGroup == state.LastLandGroup);
+				if (row != null) return row;
+			}
+
+			// The same within the Tab stop focus was in, for nodes with no landing group: the
+			// nearest survivor of that stop, next first, then previous. Removing a line (returning
+			// a good, picking an option) lands on the line that took its place, and never on
+			// another part of the screen while the stop still has something in it.
+			if (state.LastStopKey != null) {
+				if (oldIndex >= 0) {
+					var line = NearestSurvivor(render, state, oldIndex, n => Equals(n.StopKey, state.LastStopKey));
+					if (line != null) return line;
+				}
+				// None of the stop's old lines survived, but the stop now shows something new in
+				// their place (the "empty" line of a list whose last item went): its first node.
+				foreach (var n in render.Order)
+					if (Equals(n.StopKey, state.LastStopKey)) return n.Id;
+			}
+
+			// Fallback: nearest survivor walking the previous order backward. The order interleaves
+			// row cells, so when a whole row vanished (an equipped item's row) the walk lands on
+			// the previous row's LAST cell: a different column. Slide along that row to the column
+			// focus was on, so acting on rows in sequence keeps your place in the table.
+			for (int i = oldIndex; i >= 0; i--)
+				if (render.Nodes.TryGetValue(state.KeyOrder[i], out same))
+					return SlideToColumn(render, same.Id, state.LastColumn);
+			return null;
 		}
 
-		// A survivor at a previous-order index belonging to the stop focus was in, else null.
-		private static ControlId StopSurvivorAt(GraphRender render, GraphState state, int index) {
+		// The survivor nearest to a place in the previous order among the nodes that belong, the
+		// next one first, then the previous; in the column focus was on. Null when none is left.
+		private static ControlId NearestSurvivor(GraphRender render, GraphState state, int oldIndex, Func<GraphNode, bool> belongs) {
+			for (int off = 1; off < state.KeyOrder.Count; off++) {
+				var found = SurvivorAt(render, state, oldIndex + off, belongs) ?? SurvivorAt(render, state, oldIndex - off, belongs);
+				if (found != null) return SlideToColumn(render, found, state.LastColumn);
+			}
+			return null;
+		}
+
+		private static ControlId SurvivorAt(GraphRender render, GraphState state, int index, Func<GraphNode, bool> belongs) {
 			if (index < 0 || index >= state.KeyOrder.Count) return null;
 			GraphNode n;
-			if (!render.Nodes.TryGetValue(state.KeyOrder[index], out n)) return null;
-			return Equals(n.StopKey, state.LastStopKey) ? n.Id : null;
+			return render.Nodes.TryGetValue(state.KeyOrder[index], out n) && belongs(n) ? n.Id : null;
 		}
 
 		// Track the focused node's landing group (null when it has none) and its stop, for the
@@ -300,12 +274,6 @@ namespace OniAccess.UI.Graph {
 			return result;
 		}
 
-		/// <summary>Whether a step past the end goes round to the other end (the player's setting). Null
-		/// = it does.</summary>
-		public Func<bool> Wraps;
-
-		private bool GoesRound => Wraps == null || Wraps();
-
 		/// <summary>From the end of a list or a table row round to its other end: what a step in
 		/// <paramref name="dir"/> does where there is no further node. A table goes round sideways, from
 		/// its last column to its first, and not from its last row.</summary>
@@ -315,7 +283,7 @@ namespace OniAccess.UI.Graph {
 			var node = CurrentNode;
 			result.From = result.To = node;
 			bool sideways = dir == GraphDir.Left || dir == GraphDir.Right;
-			if (!GoesRound || node?.Vtable == null || (node.Vtable.Column >= 0) != sideways) return result;
+			if (node?.Vtable == null || (node.Vtable.Column >= 0) != sideways) return result;
 
 			var back = dir == GraphDir.Down ? GraphDir.Up : dir == GraphDir.Up ? GraphDir.Down : dir == GraphDir.Left ? GraphDir.Right : GraphDir.Left;
 			var cur = node;
@@ -360,36 +328,6 @@ namespace OniAccess.UI.Graph {
 			return result;
 		}
 
-		/// <summary>Cycle to the next/previous Tab-stop (declaration order), landing as
-		/// <see cref="StopLanding(object)"/> does. <paramref name="wrap"/> continues past the ends;
-		/// without it, at the last/first stop the result is not-moved (the caller may blur instead).</summary>
-		public MoveResult MoveStop(int dir, bool wrap) {
-			var result = default(MoveResult);
-			if (!Rerender()) return result;
-
-			var node = CurrentNode;
-			result.From = node;
-			result.To = node;
-			if (node == null) return result;
-
-			var stops = StopOrder();
-			if (stops.Count <= 1) return result;
-
-			int idx = stops.IndexOf(node.StopKey);
-			if (idx < 0) return result;
-			int ni = idx + dir;
-			if (wrap) ni = ((ni % stops.Count) + stops.Count) % stops.Count;
-			if (ni < 0 || ni >= stops.Count || ni == idx) return result;
-
-			var dest = StopLanding(stops[ni]);
-			if (dest == null) return result;
-
-			SetCurrent(dest);
-			result.To = dest;
-			result.Moved = true;
-			return result;
-		}
-
 		/// <summary>Jump to the next/previous region within the current stop (declaration order, going
 		/// round at the ends), landing on the region's first node.</summary>
 		public MoveResult MoveRegion(int dir) {
@@ -409,7 +347,6 @@ namespace OniAccess.UI.Graph {
 			int idx = regions.IndexOf(node.RegionKey);
 			if (idx < 0 || regions.Count < 2) return result;
 			int ni = (idx + dir + regions.Count) % regions.Count;
-			if (ni != idx + dir && !GoesRound) return result;
 			result.Wrapped = ni != idx + dir;
 
 			foreach (var n in _current.Order)
@@ -432,31 +369,9 @@ namespace OniAccess.UI.Graph {
 			return true;
 		}
 
-		/// <summary>Tier-1 focus sync from the game: if a node's backing object is
-		/// <paramref name="reference"/>, move focus there. True if focus changed nodes.</summary>
-		public bool FocusByReference(object reference) {
-			if (reference == null || _current == null) return false;
-			foreach (var kv in _current.Nodes)
-				if (kv.Value.Id.ReferenceMatches(reference)) {
-					bool changed = _state.CurKey == null || !_state.CurKey.Equals(kv.Value.Id);
-					SetCurrent(kv.Value);
-					return changed;
-				}
-			return false;
-		}
-
-		private List<object> StopOrder() {
-			var stops = new List<object>();
-			foreach (var n in _current.Order)
-				if (n.StopKey != null && !stops.Contains(n.StopKey)) stops.Add(n.StopKey);
-			return stops;
-		}
-
 		/// <summary>Where focus lands when entering a stop: the remembered position, else the node
 		/// <see cref="SelectedNodeInStop"/> picks (a landing hint, or the checked radio, tab or option,
 		/// so a long list opens on the current pick), else the stop's first node.</summary>
-		public GraphNode StopLanding(object stopKey) => StopLanding(_current, _state, stopKey);
-
 		public static GraphNode StopLanding(GraphRender render, GraphState state, object stopKey) {
 			ControlId remembered;
 			if (state.StopMemory.TryGetValue(stopKey, out remembered)) {
@@ -499,17 +414,15 @@ namespace OniAccess.UI.Graph {
 			return null;
 		}
 
-		// ---- tree operations (Right/Left semantics for expandable groups) ----
+		// ---- groups ----
 
-		/// <summary>What a tree side-step did (the caller composes the speech).</summary>
+		/// <summary>What a step into or out of a group did (the caller composes the speech).</summary>
 		public enum TreeMove {
-			None,       // not applicable here (not in a tree / nothing to do): caller decides consume/bubble
-			Expanded,   // the focused group expanded (focus unchanged; speak its new state)
-			Collapsed,  // the focused group collapsed (focus unchanged; speak its new state)
-			EmptyGroup, // expanding found no children: auto-recollapsed (speak "no details")
-			Descended,  // moved to the group's first child (announce as a move)
-			Ascended,   // moved to the nearest focusable ancestor (announce as a move)
-			Leaf,       // Right on a non-group inside a tree: consumed, nothing to descend into
+			None,       // not applicable here (no group involved): the caller decides whether the key is taken
+			EmptyGroup, // the group has nothing in it: it stays closed
+			Descended,  // moved to the group's first line (announce as a move)
+			Ascended,   // moved to the group's own line, one level up (announce as a move)
+			Leaf,       // inside a group, with nothing that way: the key is taken
 		}
 
 		public struct TreeResult {
@@ -517,136 +430,12 @@ namespace OniAccess.UI.Graph {
 			public MoveResult Move; // valid for Descended/Ascended
 		}
 
-		/// <summary>Is this node part of an expandable structure (itself a group, or under one)? The
-		/// navigator uses this to decide whether Left/Right get tree semantics.</summary>
-		public static bool InTree(GraphNode node) {
+		/// <summary>Whether a node is a group or inside one. The navigator takes Left and Right
+		/// there even when they do nothing.</summary>
+		public static bool InGroup(GraphNode node) {
 			for (var n = node; n != null; n = n.Parent)
 				if (n.Expandable) return true;
 			return false;
-		}
-
-		/// <summary>Right on a group: expand (auto-recollapse when it turns out empty), or descend into an
-		/// expanded one. Right elsewhere in a tree: Leaf (consume). Rerenders first.</summary>
-		public TreeResult TreeRight() {
-			var result = new TreeResult { Kind = TreeMove.None };
-			if (!Rerender()) return result;
-			var node = CurrentNode;
-			if (node == null) return result;
-
-			if (node.Expandable && !node.Expanded) {
-				SetExpanded(node, true);
-				if (!Rerender()) return result;
-				var header = _current.NodeAt(node.Id);
-				if (header == null) return result;
-				if (FirstChildOf(header) == null) {
-					// A lazy drill-in that resolved to nothing: don't leave a silent empty-expanded node.
-					SetExpanded(header, false);
-					Rerender();
-					result.Kind = TreeMove.EmptyGroup;
-					return result;
-				}
-				result.Kind = TreeMove.Expanded;
-				return result;
-			}
-
-			if (node.Expandable && node.Expanded) {
-				var child = FirstChildOf(node);
-				if (child == null) { result.Kind = TreeMove.Leaf; return result; }
-				result.Move.From = node;
-				SetCurrent(child);
-				result.Move.To = child;
-				result.Move.Moved = true;
-				result.Kind = TreeMove.Descended;
-				return result;
-			}
-
-			result.Kind = InTree(node) ? TreeMove.Leaf : TreeMove.None;
-			return result;
-		}
-
-		/// <summary>Enter on a group that has no activation of its own: expand it when collapsed,
-		/// collapse it when expanded. Focus stays on the header. <see cref="TreeMove.None"/> when the
-		/// focused node is not such a group (it is not expandable, or Enter already means something
-		/// on it).</summary>
-		public TreeResult ToggleExpanded() {
-			var result = new TreeResult { Kind = TreeMove.None };
-			if (!Rerender()) return result;
-			var node = CurrentNode;
-			if (node == null || !node.Expandable || node.Vtable.OnActivate != null) return result;
-
-			if (node.Expanded) {
-				SetExpanded(node, false);
-				Rerender();
-				result.Kind = TreeMove.Collapsed;
-				return result;
-			}
-
-			SetExpanded(node, true);
-			if (!Rerender()) return result;
-			var header = _current.NodeAt(node.Id);
-			if (header == null) return result;
-			if (FirstChildOf(header) == null) {
-				// Nothing inside: do not leave a silent empty-expanded node.
-				SetExpanded(header, false);
-				Rerender();
-				result.Kind = TreeMove.EmptyGroup;
-				return result;
-			}
-			result.Kind = TreeMove.Expanded;
-			return result;
-		}
-
-		/// <summary>Left on an expanded group: collapse. Left elsewhere in a tree: ascend to the nearest
-		/// focusable ancestor. Rerenders first.</summary>
-		public TreeResult TreeLeft() {
-			var result = new TreeResult { Kind = TreeMove.None };
-			if (!Rerender()) return result;
-			var node = CurrentNode;
-			if (node == null) return result;
-
-			if (node.Expandable && node.Expanded) {
-				SetExpanded(node, false);
-				Rerender(); // focus stays on the header by identity
-				result.Kind = TreeMove.Collapsed;
-				return result;
-			}
-
-			for (var p = node.Parent; p != null; p = p.Parent) {
-				if (!p.Focusable || !_current.Nodes.ContainsKey(p.Id)) continue;
-				result.Move.From = node;
-				var target = _current.NodeAt(p.Id);
-				SetCurrent(target);
-				result.Move.To = target;
-				result.Move.Moved = true;
-				result.Kind = TreeMove.Ascended;
-				return result;
-			}
-
-			result.Kind = InTree(node) ? TreeMove.Leaf : TreeMove.None;
-			return result;
-		}
-
-		/// <summary>Home/End inside a tree: the first/last node sharing the focused node's parent (its
-		/// siblings at the current depth). Rerenders first.</summary>
-		public MoveResult MoveToSiblingEdge(bool first) {
-			var result = default(MoveResult);
-			if (!Rerender()) return result;
-			var node = CurrentNode;
-			result.From = node;
-			result.To = node;
-			if (node == null) return result;
-
-			GraphNode target = null;
-			foreach (var n in _current.Order) {
-				if (!ReferenceEquals(n.Parent, node.Parent)) continue;
-				if (first) { target = n; break; }
-				target = n; // last match wins
-			}
-			if (target == null || target == node) return result;
-			SetCurrent(target);
-			result.To = target;
-			result.Moved = true;
-			return result;
 		}
 
 		// Change a group's expansion: through its vtable override when declared (a screen whose
@@ -656,18 +445,6 @@ namespace OniAccess.UI.Graph {
 			if (!expanded && group.Vtable.OnCollapse != null) { group.Vtable.OnCollapse(); return; }
 			if (expanded) _state.Expanded.Add(group.Id);
 			else _state.Expanded.Remove(group.Id);
-		}
-
-		// The first node inside a group: its first child, or the first node under a context level
-		// declared straight inside it (a labelled block as the group's first content). Nodes inside
-		// a nested group belong to that group's header, which is itself the child.
-		private GraphNode FirstChildOf(GraphNode group) {
-			foreach (var n in _current.Order)
-				for (var p = n.Parent; p != null; p = p.Parent) {
-					if (ReferenceEquals(p, group)) return n;
-					if (p.Focusable) break; // inside another group
-				}
-			return null;
 		}
 
 		// ---- behavior invokers (the caller announces fallbacks / state) ----
@@ -684,7 +461,7 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Whether Left and Right adjust this node instead of navigating: it has an adjust
 		/// behavior. Adjusting has priority over every kind of navigation, wherever the node is, so
 		/// an adjustable node traps Left and Right: screens do not put one in a table (it would block
-		/// the way between columns) but on a line of its own in a list or under a tree group.</summary>
+		/// the way between columns) but on a line of its own in a list or inside a group.</summary>
 		public static bool ArrowsAdjust(GraphNode node)
 			=> node?.Vtable != null && node.Vtable.OnAdjust != null;
 

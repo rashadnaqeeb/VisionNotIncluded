@@ -61,16 +61,12 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ACandidateKnowsItsDepthAndTheGroupsAroundIt() {
+		public void ACandidateKnowsTheGroupsAroundIt() {
 			var airlock = Find("airlock");
-			Assert.Equal(2, airlock.Depth);
 			Assert.Equal("base, doors", string.Join(", ", airlock.GroupLabels()));
-			Assert.Equal(Id("base"), airlock.Root.Id);
 
 			var dig = Find("dig");
-			Assert.Equal(0, dig.Depth);
 			Assert.Empty(dig.Groups);
-			Assert.Null(dig.Root);
 		}
 
 		[Fact]
@@ -108,7 +104,7 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void FromALineInsideASearchInsideGroupTheLevelIsTheGroups() {
-			Assert.True(_graph.FocusInTree(Find("wire").Node, -1));
+			Assert.True(_graph.FocusInSubmenu(Find("wire").Node, -1));
 			// Its own group's lines first, then the group's level with the other groups' names.
 			Assert.Equal("battery wire dig base power empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 		}
@@ -116,8 +112,8 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void LandingOnALineInsideAClosedSearchInsideGroupOpensIt() {
 			var battery = _graph.SearchCandidates(SearchScope.CurrentLevel).Single(c => c.Node.Id.Equals(Id("battery")));
-			Assert.Equal(1, battery.Depth);
-			Assert.True(_graph.FocusInTree(battery.Node, -1));
+			Assert.Equal(1, battery.Groups.Count);
+			Assert.True(_graph.FocusInSubmenu(battery.Node, -1));
 			Assert.Equal("battery", At);
 			Assert.Contains(Id("power"), _state.Expanded);
 		}
@@ -126,13 +122,13 @@ namespace OniAccess.Tests.Graph {
 		public void TheCurrentLevelIsTheDepthOfTheFocusInEveryGroup() {
 			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 
-			Assert.True(_graph.FocusInTree(Find("ladder").Node, -1));
+			Assert.True(_graph.FocusInSubmenu(Find("ladder").Node, -1));
 			Assert.Equal("ladder tile doors battery wire", Keys(_graph.SearchCandidates(SearchScope.CurrentLevel)));
 		}
 
 		[Fact]
 		public void RootsAreTheTopLevelHoweverDeepTheFocus() {
-			Assert.True(_graph.FocusInTree(Find("airlock").Node, -1));
+			Assert.True(_graph.FocusInSubmenu(Find("airlock").Node, -1));
 			Assert.Equal("dig base power battery wire empty", Keys(_graph.SearchCandidates(SearchScope.Roots)));
 		}
 
@@ -156,40 +152,15 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void LandingInATreeOpensTheWayAndClosesWhatTheSearchOpenedBefore() {
-			var opened = new List<ControlId>();
-			Assert.True(_graph.FocusInTree(Find("airlock").Node, -1, opened));
-			Assert.Equal("airlock", At);
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("base"), Id("doors") }, opened);
-
-			Assert.True(_graph.FocusInTree(Find("wire").Node, -1, opened));
-			Assert.Equal("wire", At);
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("power") }, opened);
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("power") }, _state.Expanded);
-		}
-
-		[Fact]
-		public void LandingInATreeLeavesTheGroupsThePlayerOpened() {
-			_state.Expanded.Add(Id("base"));
-			var opened = new List<ControlId>();
-			Assert.True(_graph.FocusInTree(Find("airlock").Node, -1, opened));
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("doors") }, opened);
-
-			Assert.True(_graph.FocusInTree(Find("dig").Node, -1, opened));
-			Assert.Empty(opened);
-			Assert.Equal<IEnumerable<ControlId>>(new[] { Id("base") }, _state.Expanded);
-		}
-
-		[Fact]
 		public void LandingKeepsTheColumnOfATableRow() {
-			Assert.True(_graph.FocusInTree(Find("battery").Node, 1));
+			Assert.True(_graph.FocusInSubmenu(Find("battery").Node, 1));
 			Assert.Equal("battery charge", At);
 		}
 
 		[Fact]
 		public void ANodeThatIsNotThereIsNotLandedOn() {
 			var gone = new GraphNode { Id = Id("gone"), Vtable = Vt("gone") };
-			Assert.False(_graph.FocusInTree(gone, -1));
+			Assert.False(_graph.FocusInSubmenu(gone, -1));
 			Assert.Equal("dig", At);
 		}
 

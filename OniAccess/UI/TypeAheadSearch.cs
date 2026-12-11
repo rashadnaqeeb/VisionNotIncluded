@@ -21,9 +21,6 @@ namespace OniAccess.UI {
 		/// <summary>Whatever the navigator needs to find the item again. Handed back untouched.</summary>
 		public object Id;
 
-		/// <summary>0 at the root level.</summary>
-		public int Depth;
-
 		/// <summary>The labels of the groups the item is inside, outermost first. Empty at the root level.</summary>
 		public IReadOnlyList<string> GroupPath = System.Array.Empty<string>();
 
@@ -31,15 +28,13 @@ namespace OniAccess.UI {
 		/// others, however short the others' names (the lines of the group the player is in).
 		/// A better match elsewhere still comes before a weaker one here.</summary>
 		public bool First;
-
-		/// <summary>The item is a group with items inside it, so it is not a leaf.</summary>
-		public bool HasChildren;
 	}
 
 	/// <summary>
 	/// Type-ahead search: the typed text, the matching and the results. Keys, typed characters
 	/// and speech belong to the navigator, which feeds characters in, steps the results and is
-	/// told what happened through the callbacks and return values here.
+	/// told what happened through the callbacks and return values here. Which lines a search
+	/// ranges over is the key graph's business (<see cref="KeyGraph.SearchCandidates"/>).
 	///
 	/// Match priority: start-of-string whole word, start-of-string prefix, mid-string whole
 	/// word, mid-string word prefix, substring anywhere, then space-delimited word-prefix
@@ -78,20 +73,13 @@ namespace OniAccess.UI {
 		private readonly List<int>[] _tierInSegment;
 		private List<int> _workIndices = new List<int>();
 
-		// Called with the original index of the result landed on
-		private System.Action<int> _announceResult;
+		// Called with the result landed on.
+		private System.Action<SearchCandidate> _announceResult;
 
 		/// <summary>
 		/// Called when the typed text matches nothing, with everything typed in this search.
 		/// </summary>
 		public System.Action<string> OnNoMatch { get; set; }
-
-		/// <summary>
-		/// Optional grouping function for the index form of <see cref="Search(int, System.Func{int, string}, System.Action{int})"/>:
-		/// maps an original item index to a group number. All group-0 results appear before
-		/// group-1 results, and so on. When null, all items are in a single group.
-		/// </summary>
-		public System.Func<int, int> GroupOf { get; set; }
 
 		public TypeAheadSearch() {
 			_tierIndices = new List<int>[TierCount];
@@ -127,14 +115,6 @@ namespace OniAccess.UI {
 		/// Number of filtered results.
 		/// </summary>
 		public int ResultCount => _resultIndices.Count;
-
-		/// <summary>
-		/// The original-list index of the currently selected result, or -1 if no results.
-		/// </summary>
-		public int SelectedOriginalIndex =>
-			_isSearchActive && _resultCursor >= 0 && _resultCursor < _resultIndices.Count
-				? _resultIndices[_resultCursor]
-				: -1;
 
 		/// <summary>The candidate the search is landed on, or null when it has no results.</summary>
 		public SearchCandidate CurrentResult =>
@@ -201,40 +181,13 @@ namespace OniAccess.UI {
 		}
 
 		// ========================================
-		// SCOPE
-		// ========================================
-
-		/// <summary>
-		/// The candidates a search ranges over, in the order given.
-		/// </summary>
-		/// <param name="candidates">Everything the screen part offers to search, opened or not.</param>
-		/// <param name="scope">Which of them to search.</param>
-		/// <param name="currentDepth">The focused item's depth, for <see cref="SearchScope.CurrentLevel"/>.</param>
-		/// <param name="searchDepth">When 0 or more, search the candidates at exactly this depth,
-		/// whatever the scope and the focus (a report always searches its stat level).</param>
-		public static List<SearchCandidate> InScope(IReadOnlyList<SearchCandidate> candidates,
-				SearchScope scope, int currentDepth, int searchDepth = -1) {
-			var inScope = new List<SearchCandidate>();
-			for (int i = 0; i < candidates.Count; i++) {
-				var candidate = candidates[i];
-				bool included;
-				if (searchDepth >= 0) included = candidate.Depth == searchDepth;
-				else if (scope == SearchScope.Roots) included = candidate.Depth == 0;
-				else if (scope == SearchScope.CurrentLevel) included = candidate.Depth == currentDepth;
-				else included = !candidate.HasChildren;
-				if (included) inScope.Add(candidate);
-			}
-			return inScope;
-		}
-
-		// ========================================
 		// SEARCH
 		// ========================================
 
 		/// <summary>
 		/// Search the candidates for the typed text and land on the best one.
 		/// </summary>
-		/// <param name="candidates">The candidates in scope (see <see cref="InScope"/>).</param>
+		/// <param name="candidates">The candidates in scope.</param>
 		/// <param name="groupByRoot">Keep the results of one root group together: every match
 		/// under the first root, best first, then every match under the second, and so on.</param>
 		/// <param name="announceResult">Called with the candidate landed on, now and on each
@@ -243,34 +196,16 @@ namespace OniAccess.UI {
 		/// results when this letter matched nothing or only stepped to the next one.</returns>
 		public IReadOnlyList<SearchCandidate> Search(IReadOnlyList<SearchCandidate> candidates,
 				bool groupByRoot, System.Action<SearchCandidate> announceResult) {
-			_announceResult = i => announceResult(_resultSource[i]);
-			RunSearch(candidates.Count, i => candidates[i].Label, i => candidates[i].Secondary,
-				groupByRoot ? RootGroups(candidates) : null, candidates);
+			_announceResult = announceResult;
+			RunSearch(candidates, groupByRoot ? RootGroups(candidates) : null);
 			return Results;
-		}
-
-		/// <summary>
-		/// Search a list of labels for the typed text and land on the best one. A label's name
-		/// is the part before its first comma; the rest is its description.
-		/// </summary>
-		/// <param name="itemCount">Number of items to search.</param>
-		/// <param name="nameByIndex">Function returning the searchable label for an index, or null to skip.</param>
-		/// <param name="announceResult">Called with the original index of the result landed on,
-		/// now and on each later step through the results. When null, the callback of the
-		/// previous search stays.</param>
-		public void Search(int itemCount, System.Func<int, string> nameByIndex, System.Action<int> announceResult = null) {
-			if (announceResult != null)
-				_announceResult = announceResult;
-			RunSearch(itemCount, nameByIndex, null, GroupOf, null);
 		}
 
 		// Added to the sort length of a candidate not marked First, so the First ones lead
 		// their tier and the length still orders each part.
 		private const int NotFirst = 1 << 20;
 
-		private void RunSearch(int itemCount, System.Func<int, string> nameByIndex,
-				System.Func<int, string> secondaryByIndex, System.Func<int, int> groupOf,
-				IReadOnlyList<SearchCandidate> source) {
+		private void RunSearch(IReadOnlyList<SearchCandidate> candidates, System.Func<int, int> groupOf) {
 			// Letters typed after the search stopped matching: still nothing, and the search stays put.
 			if (_unmatched.Length > 0) {
 				OnNoMatch?.Invoke(Typed);
@@ -287,7 +222,7 @@ namespace OniAccess.UI {
 			}
 
 			string trimmed = bufferStr.TrimEnd();
-			if (itemCount == 0 || trimmed.Length == 0) {
+			if (candidates.Count == 0 || trimmed.Length == 0) {
 				// Nothing to search, or nothing to search for: the search ends, and the next
 				// letter starts a new one.
 				Clear();
@@ -295,17 +230,39 @@ namespace OniAccess.UI {
 				return;
 			}
 
-			// Classify each item into a match tier
+			Classify(candidates, Util.StringUtil.RemoveDiacritics(trimmed.ToLowerInvariant()));
+			int startOfStringCount = Merge(groupOf);
+
+			if (_workIndices.Count == 0) {
+				// The last letter took the text past every candidate: it is kept aside, the
+				// search stays on its current hit, and further letters join it until Backspace
+				// takes them off or the search is cleared.
+				_unmatched.Insert(0, _buffer[_buffer.Length - 1]);
+				_buffer.Length--;
+				OnNoMatch?.Invoke(Typed);
+			} else {
+				var tempIndices = _resultIndices;
+				_resultIndices = _workIndices;
+				_workIndices = tempIndices;
+				_resultSource = candidates;
+				_startOfStringCount = startOfStringCount;
+				_resultCursor = 0;
+				_isSearchActive = true;
+				AnnounceCurrentResult();
+			}
+		}
+
+		// Put each candidate that matches into its match tier, each tier sorted by name length
+		// with the match position as tiebreaker.
+		private void Classify(IReadOnlyList<SearchCandidate> candidates, string foldedBuffer) {
 			for (int t = 0; t < TierCount; t++) {
 				_tierIndices[t].Clear();
 				_tierPositions[t].Clear();
 				_tierSortLengths[t].Clear();
 				_tierInSegment[t].Clear();
 			}
-			string foldedBuffer = Util.StringUtil.RemoveDiacritics(trimmed.ToLowerInvariant());
-
-			for (int i = 0; i < itemCount; i++) {
-				string name = nameByIndex(i);
+			for (int i = 0; i < candidates.Count; i++) {
+				string name = candidates[i].Label;
 				if (string.IsNullOrEmpty(name)) continue;
 				string folded = Util.StringUtil.RemoveDiacritics(name.ToLowerInvariant());
 				// Matches inside the name rank ahead of matches inside the description. Folding
@@ -313,24 +270,15 @@ namespace OniAccess.UI {
 				// the end of the name is measured in the folded text, where the match position
 				// is. The sort length is the name as written, so descriptions don't muddy the
 				// order and no script is counted longer than it reads.
-				int foldedNameLength;
-				int sortLength;
-				if (secondaryByIndex == null) {
-					int foldedComma = folded.IndexOf(',');
-					foldedNameLength = foldedComma >= 0 ? foldedComma : folded.Length;
-					int comma = name.IndexOf(',');
-					sortLength = comma >= 0 ? comma : name.Length;
-				} else {
-					foldedNameLength = folded.Length;
-					sortLength = name.Length;
-					string secondary = secondaryByIndex(i);
-					// Joined with a comma, which the matcher treats as a segment end: no match
-					// runs from the name into the description.
-					if (!string.IsNullOrEmpty(secondary))
-						folded = folded + ", " + Util.StringUtil.RemoveDiacritics(secondary.ToLowerInvariant());
-				}
+				int foldedNameLength = folded.Length;
+				int sortLength = name.Length;
+				string secondary = candidates[i].Secondary;
+				// Joined with a comma, which the matcher treats as a segment end: no match
+				// runs from the name into the description.
+				if (!string.IsNullOrEmpty(secondary))
+					folded = folded + ", " + Util.StringUtil.RemoveDiacritics(secondary.ToLowerInvariant());
 				// Within a tier, the lines of the group the player is in come first.
-				if (source != null && !source[i].First) sortLength += NotFirst;
+				if (!candidates[i].First) sortLength += NotFirst;
 				int tier = MatchFolded(folded, foldedBuffer, out int pos);
 				if (tier >= 0) {
 					_tierIndices[tier].Add(i);
@@ -340,14 +288,17 @@ namespace OniAccess.UI {
 				}
 			}
 
-			// Sort each tier by name length, position as tiebreaker
 			for (int t = 0; t < TierCount; t++) {
 				if (_tierIndices[t].Count > 1)
 					SortByLength(_tierIndices[t], _tierPositions[t], _tierSortLengths[t], _tierInSegment[t]);
 			}
+		}
 
-			// Merge: name (inSegment=0) matches across all tiers come before description
-			// (inSegment=1) matches. With groups, each group is still the outermost ordering.
+		// Merge the tiers into the working list, best first: name (inSegment=0) matches across
+		// all tiers come before description (inSegment=1) matches. With groups, each group is
+		// still the outermost ordering. Answers how many results, from the top, match at the
+		// start of the name.
+		private int Merge(System.Func<int, int> groupOf) {
 			int maxGroup = 0;
 			if (groupOf != null)
 				for (int t = 0; t < TierCount; t++)
@@ -368,24 +319,7 @@ namespace OniAccess.UI {
 							if (atStart && t <= 1) startOfStringCount++;
 							else atStart = false;
 						}
-
-			if (_workIndices.Count == 0) {
-				// The last letter took the text past every candidate: it is kept aside, the
-				// search stays on its current hit, and further letters join it until a pause
-				// ends the search or Backspace takes them off.
-				_unmatched.Insert(0, _buffer[_buffer.Length - 1]);
-				_buffer.Length--;
-				OnNoMatch?.Invoke(Typed);
-			} else {
-				var tempIndices = _resultIndices;
-				_resultIndices = _workIndices;
-				_workIndices = tempIndices;
-				_resultSource = source;
-				_startOfStringCount = startOfStringCount;
-				_resultCursor = 0;
-				_isSearchActive = true;
-				AnnounceCurrentResult();
-			}
+			return startOfStringCount;
 		}
 
 		// The group number of each candidate: its root group, numbered in order of appearance.
@@ -453,7 +387,7 @@ namespace OniAccess.UI {
 		private void AnnounceCurrentResult() {
 			if (_resultIndices.Count == 0) return;
 
-			_announceResult?.Invoke(_resultIndices[_resultCursor]);
+			_announceResult?.Invoke(_resultSource[_resultIndices[_resultCursor]]);
 		}
 
 		private static bool IsAllSameChar(string s) {
@@ -500,14 +434,8 @@ namespace OniAccess.UI {
 		/// 3 = mid-string word prefix ("wood" in "a wooden thing")
 		/// 4 = substring anywhere ("wood" in "plywood")
 		/// 5 = space-delimited word-prefix abbreviation ("ga pi" in "gas pipe")
-		/// </summary>
-		public static int MatchTier(string lowerName, string lowerPrefix) {
-			return MatchTier(lowerName, lowerPrefix, out _);
-		}
-
-		/// <summary>
-		/// As <see cref="MatchTier(string, string)"/>. <paramref name="position"/> is where the
-		/// match starts in the name once its accents are stripped and its ligatures spelled out.
+		/// <paramref name="position"/> is where the match starts in the name once its accents are
+		/// stripped and its ligatures spelled out.
 		/// </summary>
 		public static int MatchTier(string lowerName, string lowerPrefix, out int position) {
 			return MatchFolded(Util.StringUtil.RemoveDiacritics(lowerName), Util.StringUtil.RemoveDiacritics(lowerPrefix), out position);

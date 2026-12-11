@@ -179,18 +179,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void AThrowingControlTypeCostsOnlyItsCommonParts() {
-			var type = new ControlType { Key = "broken", Common = () => throw new InvalidOperationException("no role") };
-			var node = new GraphNode {
-				Id = Id("n"),
-				Vtable = new NodeVtable { Announcements = new[] { NodeAnnouncement.Static("Label") }, ControlType = type },
-			};
-			Assert.Equal("Label", GraphAnnouncer.LeafText(node));
-			Assert.Single(_reports);
-			Assert.Contains("broken", _reports[0]);
-		}
-
-		[Fact]
 		public void AThrowingSelectedPartOrLandingHintCountsAsNotSet() {
 			var broken = new NodeVtable {
 				Announcements = new[] {

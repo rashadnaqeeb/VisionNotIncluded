@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace OniAccess.UI.Graph {
-	// Groups as submenus instead of a tree: the player is on one level at a time, and Up and Down run
+	// Groups are submenus: the player is on one level at a time, and Up and Down run
 	// through everything on that level, from one submenu into the next, never over the headers. A
 	// submenu is open only while focus is inside it, so a render holds the level focus is on and the
 	// levels above it. A step out of the submenu looks at a render with everything open to find what
@@ -137,7 +137,7 @@ namespace OniAccess.UI.Graph {
 
 			for (int i = 1; i <= stops.Count; i++) {
 				int k = (((from + dir * i) % stops.Count) + stops.Count) % stops.Count;
-				if (k == from || (!GoesRound && (dir > 0 ? k < from : k > from))) break;
+				if (k == from) break;
 				var stop = stops[k];
 				if (bySubmenu) {
 					// The first line of each other submenu.
@@ -156,8 +156,8 @@ namespace OniAccess.UI.Graph {
 		}
 
 		// A node of the all-open render, with the groups around it open in this one. Null when it is not
-		// there after all. The groups opened on the way are added to opened, when given.
-		private GraphNode Reveal(GraphNode wanted, List<ControlId> opened = null) {
+		// there after all.
+		private GraphNode Reveal(GraphNode wanted) {
 			var around = new List<ControlId>();
 			for (var p = SubmenuOf(wanted); p != null; p = SubmenuOf(p)) around.Insert(0, p.Id);
 			foreach (var id in around) {
@@ -165,7 +165,6 @@ namespace OniAccess.UI.Graph {
 				if (group == null) return null;
 				if (group.Expanded) continue;
 				SetExpanded(group, true);
-				opened?.Add(id);
 				if (!Rerender()) return null;
 			}
 			return _current.NodeAt(wanted.Id);
@@ -273,19 +272,6 @@ namespace OniAccess.UI.Graph {
 			if (target == null) return false;
 			Land(target);
 			return true;
-		}
-
-		/// <summary>The nodes of a stop with every group open, the top level first: a name on it is
-		/// found before the same name deeper down.</summary>
-		public List<GraphNode> EveryLevel(object stopKey) {
-			var nodes = new List<GraphNode>();
-			var all = RenderAll?.Invoke() ?? _current;
-			for (int level = 0, seen = -1; seen != nodes.Count; level++) {
-				seen = nodes.Count;
-				foreach (var n in all.Order)
-					if (Equals(n.StopKey, stopKey) && LevelOf(n) == level) nodes.Add(n);
-			}
-			return nodes;
 		}
 	}
 }

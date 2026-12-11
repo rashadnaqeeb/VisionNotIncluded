@@ -84,21 +84,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ExpandedStateWordAppendsToGroups() {
-			var group = Node("Combat");
-			group.Expandable = true;
-			group.Expanded = false;
-			try {
-				GraphAnnouncer.ExpandedStateText = e => e ? "expanded" : "collapsed";
-				Assert.Equal("Combat, collapsed", GraphAnnouncer.ComposeFull(group));
-				group.Expanded = true;
-				Assert.Equal("Combat, expanded", GraphAnnouncer.ComposeFull(group));
-				group.Vtable.SpeaksOwnExpansion = true; // adapter nodes carry their own state word
-				Assert.Equal("Combat", GraphAnnouncer.ComposeFull(group));
-			} finally { GraphAnnouncer.ExpandedStateText = null; }
-		}
-
-		[Fact]
 		public void DuplicateContainerLabelIsSkipped() {
 			// A "Game difficulty" section wrapping the "Game difficulty" control: the section stays silent.
 			var section = Context("Game difficulty");
@@ -112,9 +97,8 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		private static readonly ControlType TestButton = new ControlType {
-			Key = "button",
 			Order = new[] { AnnouncementKinds.Label, AnnouncementKinds.Role, AnnouncementKinds.Value, AnnouncementKinds.Enabled, AnnouncementKinds.Position },
-			Common = () => new[] { new NodeAnnouncement(() => "button", kind: AnnouncementKinds.Role) },
+			Common = new[] { new NodeAnnouncement(() => "button", kind: AnnouncementKinds.Role) },
 		};
 
 		private static GraphNode TypedNode(ControlType type, params NodeAnnouncement[] parts) => new GraphNode {
@@ -152,13 +136,13 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void PartFilterDropsParts() {
+		public void AKindThatIsNotSpokenIsDropped() {
 			var node = TypedNode(TestButton,
 				new NodeAnnouncement(() => "Continue", kind: AnnouncementKinds.Label));
 			try {
-				GraphAnnouncer.PartFilter = (type, part) => part.Kind != AnnouncementKinds.Role;
+				GraphAnnouncer.KindSpoken = kind => kind != AnnouncementKinds.Role;
 				Assert.Equal("Continue", GraphAnnouncer.ComposeFull(node));
-			} finally { GraphAnnouncer.PartFilter = null; }
+			} finally { GraphAnnouncer.KindSpoken = null; }
 		}
 
 		[Fact]
@@ -281,7 +265,7 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void APositionPartIsNeverInFrontOfWhatItIsThePositionOf() {
-			var type = new ControlType { Key = "cell", Order = new[] { AnnouncementKinds.Position, AnnouncementKinds.Label } };
+			var type = new ControlType { Order = new[] { AnnouncementKinds.Position, AnnouncementKinds.Label } };
 			var node = new GraphNode {
 				Id = ControlId.Structural("n"),
 				Vtable = new NodeVtable {
@@ -290,16 +274,6 @@ namespace OniAccess.Tests.Graph {
 				},
 			};
 			Assert.Equal("Oxygen, custom, row 2", GraphAnnouncer.LeafText(node));
-		}
-
-		[Fact]
-		public void LeafTextCanLeaveOneKindOut() {
-			var node = new GraphNode {
-				Id = ControlId.Structural("n"),
-				Vtable = new NodeVtable { Announcements = new[] { Part("Launch", AnnouncementKinds.Label), Part("disabled", AnnouncementKinds.Enabled) } },
-			};
-			Assert.Equal("Launch", GraphAnnouncer.LeafText(node, AnnouncementKinds.Enabled));
-			Assert.Equal("Launch, disabled", GraphAnnouncer.LeafText(node));
 		}
 
 		[Fact]
@@ -359,14 +333,15 @@ namespace OniAccess.Tests.Graph {
 			group.Expanded = true;
 			var line = Node("Ladder", group);
 			var outside = Node("Dig");
-			GraphAnnouncer.ExpandedStateText = expanded => expanded ? "expanded" : "collapsed";
 			GraphAnnouncer.SubmenuText = () => "submenu";
 			try {
 				Assert.Equal("Base, submenu", GraphAnnouncer.LeafText(group));
 				// Stepping on from another submenu into this one: its name alone, then the line.
 				Assert.Equal("Base, Ladder", GraphAnnouncer.Compose(outside, line));
+				// A group whose own parts say the word is not given it again.
+				group.Vtable.SpeaksOwnExpansion = true;
+				Assert.Equal("Base", GraphAnnouncer.LeafText(group));
 			} finally {
-				GraphAnnouncer.ExpandedStateText = null;
 				GraphAnnouncer.SubmenuText = null;
 			}
 		}

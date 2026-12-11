@@ -93,7 +93,7 @@ namespace OniAccess.Tests.Controls {
 
 		[Fact]
 		public void TextAroundTheLinksIsNotPartOfThem() {
-			// A status line with a germ count, as the old mod's tests had it.
+			// A status line with a germ count.
 			Assert.Equal("FP=Food Poisoning",
 				Flat("Nutrient Bar. <sprite=\"oni_sprite_assets\" name=\"germs\"> 2,125 germs [<link=\"FP\">Food Poisoning</link>]."));
 		}

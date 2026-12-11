@@ -37,7 +37,7 @@ namespace OniAccess.UI.Graph {
 			} else {
 				for (int j = i; j < toPath.Count; j++) {
 					// A submenu gone into by stepping on from the one before it: its name.
-					var text = SubmenuText != null && j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
+					var text = j + 1 < toPath.Count && toPath[j].Expandable ? FirstPartText(toPath[j]) : LeafText(toPath[j]);
 					if (string.IsNullOrEmpty(text)) continue;
 					// Dedupe: a level whose label just duplicates the next level down (or the control
 					// itself: "a 'Game difficulty' section wrapping the 'Game difficulty' control").
@@ -81,16 +81,18 @@ namespace OniAccess.UI.Graph {
 			return path;
 		}
 
-		/// <summary>Pluggable per-part filter: installed by the module to consult the user's announcement
-		/// settings (per control type + per kind); null (tests, boot) = everything speaks. Returning false
-		/// drops the part from readouts AND from the live watch.</summary>
-		public static Func<ControlType, NodeAnnouncement, bool> PartFilter;
+		/// <summary>Pluggable: whether parts of a kind are spoken (installed by the module, which
+		/// speaks the role word and the position only with the verbose interface on). Null = every
+		/// part is. A part that is not is dropped from readouts AND from the live watch.</summary>
+		public static Func<string, bool> KindSpoken;
+
+		private static bool IsSpoken(string kind) => KindSpoken == null || KindSpoken(kind);
 
 		/// <summary>
 		/// A node's EFFECTIVE announcement parts: the control type's common parts (the role word) merged
 		/// with the node's own, a node part overrides a common part of the same kind, sorted by the
-		/// type's kind order (unknown/kindless parts append in declaration order), then filtered by the
-		/// user's settings. This is the single list readouts and the live watch operate on.
+		/// type's kind order (unknown/kindless parts append in declaration order), then filtered by
+		/// <see cref="KindSpoken"/>. This is the single list readouts and the live watch operate on.
 		/// </summary>
 		public static List<NodeAnnouncement> EffectiveAnnouncements(GraphNode node) {
 			var result = new List<NodeAnnouncement>();
@@ -98,14 +100,8 @@ namespace OniAccess.UI.Graph {
 			if (vt == null) return result;
 			var type = vt.ControlType;
 
-			IEnumerable<NodeAnnouncement> common = null;
-			try {
-				common = type?.Common?.Invoke();
-			} catch (Exception e) {
-				GraphErrors.Report("control type " + type.Key + " common parts threw", e);
-			}
-			if (common != null)
-				foreach (var c in common)
+			if (type?.Common != null)
+				foreach (var c in type.Common)
 					if (c != null && !HasKind(vt.Announcements, c.Kind)) result.Add(c);
 			if (vt.Announcements != null)
 				foreach (var a in vt.Announcements)
@@ -123,8 +119,8 @@ namespace OniAccess.UI.Graph {
 				foreach (var kv in keyed) result.Add(kv.Value);
 			}
 
-			if (PartFilter != null)
-				result.RemoveAll(a => !PartFilter(type, a));
+			if (KindSpoken != null)
+				result.RemoveAll(a => !KindSpoken(a.Kind));
 			return result;
 		}
 
@@ -149,16 +145,12 @@ namespace OniAccess.UI.Graph {
 		/// <summary>A node's own readout: its effective announcement parts, resolved live, non-empty ones
 		/// joined: plus, for an expandable group, its expanded/collapsed state word. The first part is
 		/// the control's label, so path dedupe's prefix check applies.</summary>
-		public static string LeafText(GraphNode node) => LeafText(node, null);
-
-		/// <summary>The node's own readout without the parts of one kind (null = all parts).</summary>
-		public static string LeafText(GraphNode node, string withoutKind) {
+		public static string LeafText(GraphNode node) {
 			var anns = EffectiveAnnouncements(node);
 			var sb = new StringBuilder();
 			var own = new StringBuilder(); // the control's own text: what a tooltip is compared with
 			for (int i = 0; i < anns.Count; i++) {
 				if (anns[i].Kind == AnnouncementKinds.Hint) continue; // Compose puts it last
-				if (withoutKind != null && anns[i].Kind == withoutKind) continue;
 				string t = PartText(anns[i]);
 				if (string.IsNullOrEmpty(t)) continue;
 				if (anns[i].Kind == AnnouncementKinds.Tooltip) {
@@ -172,21 +164,21 @@ namespace OniAccess.UI.Graph {
 				if (sb.Length > 0) sb.Append(Joint(sb));
 				sb.Append(t);
 			}
-			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && (SubmenuText != null || ExpandedStateText != null)) {
-				// Nothing opens or closes in submenus. That the line leads into one is a role word.
-				var state = SubmenuText == null ? ExpandedStateText(node.Expanded)
-					: PartFilter == null || PartFilter(node.Vtable.ControlType, RoleProbe) ? SubmenuText() : null;
-				if (!string.IsNullOrEmpty(state)) {
+			// That a line leads into a submenu is a role word.
+			if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && SubmenuText != null
+				&& IsSpoken(AnnouncementKinds.Role)) {
+				var role = SubmenuText();
+				if (!string.IsNullOrEmpty(role)) {
 					if (sb.Length > 0) sb.Append(Joint(sb));
-					sb.Append(state);
+					sb.Append(role);
 				}
 			}
 
 			// The auto-stamped sibling position, unless the node carries its own (a position-kind
-			// part, or a label that already says it). Honors the user's per-kind setting.
+			// part, or a label that already says it).
 			if (node != null && node.PositionCount > 1 && PositionText != null
 				&& !node.Vtable.SpeaksOwnPosition && !HasKind(node.Vtable.Announcements, AnnouncementKinds.Position)
-				&& (PartFilter == null || PartFilter(node.Vtable.ControlType, AutoPositionProbe))) {
+				&& IsSpoken(AnnouncementKinds.Position)) {
 				var pos = PositionText(node.PositionIndex, node.PositionCount);
 				if (!string.IsNullOrEmpty(pos)) {
 					if (sb.Length > 0) sb.Append(Joint(sb));
@@ -326,20 +318,9 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Pluggable "n of m" wording (localized by the module); null = no auto positions.</summary>
 		public static Func<int, int, string> PositionText;
 
-		// A stand-in part handed to the PartFilter so the user's position-kind toggle governs the
-		// auto-stamped position too.
-		private static readonly NodeAnnouncement AutoPositionProbe =
-			new NodeAnnouncement(() => null, kind: AnnouncementKinds.Position);
-
-		/// <summary>Pluggable expanded/collapsed wording for group headers (localized by the module);
-		/// null = groups don't speak their state.</summary>
-		public static Func<bool, string> ExpandedStateText;
-
-		/// <summary>Set while groups are submenus and not a tree: the role word of a line that leads into
-		/// one.</summary>
+		/// <summary>Pluggable role word of a line that leads into a submenu (localized by the module);
+		/// null = none.</summary>
 		public static Func<string> SubmenuText;
-
-		private static readonly NodeAnnouncement RoleProbe = new NodeAnnouncement(() => null, kind: AnnouncementKinds.Role);
 
 		/// <summary>The first announcement part's text (the label): for dedupe and search fallbacks.</summary>
 		public static string FirstPartText(GraphNode node) {

@@ -16,10 +16,10 @@ namespace OniAccess.UI.Graph {
 	/// Tab cycles them), <see cref="SetRegion"/> tags nodes with a region for Ctrl+arrow jumps, and the
 	/// PARENT STACK builds the presentation hierarchy: <see cref="PushContext"/> pushes a non-focusable
 	/// structural level ("Difficulty settings, list": announced when focus enters from outside), while
-	/// <see cref="BeginGroup"/> pushes a focusable, EXPANDABLE group header (a tree section) whose children
-	/// only emit while it's expanded: expansion state lives in the persistent set the builder is
-	/// constructed with (<see cref="GraphState.Expanded"/>), so screens hold no tree state of their own.
-	/// Nesting recurses; a collapsed ancestor suppresses everything beneath it.
+	/// <see cref="BeginGroup"/> pushes a focusable group header (a line that leads into a submenu) whose
+	/// children only emit while it is open: which groups are open lives in the persistent set the builder
+	/// is constructed with (<see cref="GraphState.Expanded"/>), so screens hold no such state of their own.
+	/// Nesting recurses; a closed ancestor suppresses everything beneath it.
 	/// </summary>
 	public sealed class GraphBuilder {
 		private readonly HashSet<ControlId> _expansion; // persistent expanded-group set (null = all explicit)
@@ -107,8 +107,8 @@ namespace OniAccess.UI.Graph {
 
 		/// <summary>Push one NON-FOCUSABLE level of presentation hierarchy ("Difficulty settings",
 		/// "list") onto nodes added from here, as pure structure: never navigable, announced when focus
-		/// enters from outside. The role word is a role-kind part, so the player's role setting
-		/// governs it like any control's. Close with <see cref="PopContext"/>.</summary>
+		/// enters from outside. The role word is a role-kind part, spoken when any
+		/// control's is. Close with <see cref="PopContext"/>.</summary>
 		/// <param name="hint">What the level is about: spoken after the control focus lands on.</param>
 		public GraphBuilder PushContext(string label, string role = null, bool positions = true, Func<string> hint = null) {
 			var parent = CurrentParent;
@@ -137,23 +137,22 @@ namespace OniAccess.UI.Graph {
 		}
 
 		/// <summary>
-		/// Push a FOCUSABLE, expandable group header (a tree section): the header emits as a navigable
+		/// Push a FOCUSABLE group header (a line that leads into a submenu): the header emits as a navigable
 		/// node here, and the children declared before <see cref="EndGroup"/> emit only while the group is
-		/// expanded (a collapsed ancestor suppresses the whole subtree: recursion just works). Expansion
-		/// state: <paramref name="expanded"/> when given (a screen whose expansion lives in the game's
-		/// view or its own set), else the persistent expansion set the builder was constructed with, else
-		/// <paramref name="defaultExpanded"/>. The engine's tree operations (Right/Left) expand/collapse
-		/// via the vtable's OnExpand/OnCollapse overrides when set, else by mutating the persistent set.
+		/// open (a closed ancestor suppresses the whole subtree: recursion just works). Whether it is
+		/// open: <paramref name="expanded"/> when given (a screen whose expansion lives in the game's
+		/// view or its own set), else the persistent expansion set the builder was constructed with. The engine opens and closes a group (as focus goes into
+		/// and out of it) via the vtable's OnExpand/OnCollapse overrides when set, else by mutating the
+		/// persistent set.
 		/// </summary>
-		public GraphBuilder BeginGroup(ControlId id, NodeVtable vtable, bool? expanded = null,
-			bool defaultExpanded = false) {
+		public GraphBuilder BeginGroup(ControlId id, NodeVtable vtable, bool? expanded = null) {
 			if (id == null) throw new ArgumentNullException(nameof(id));
 			if (_currentRow != null) throw new InvalidOperationException("Cannot begin a group inside an open row");
 			// The header is made first so a duplicate id's numbered key is the one the expansion set
 			// is consulted with (the engine expands and collapses by the header's id).
 			GraphNode header = Suppressed ? null : MakeNode(id, vtable);
 			var key = header?.Id ?? id;
-			bool isExpanded = OpenAll || (expanded ?? (_expansion != null ? _expansion.Contains(key) : defaultExpanded));
+			bool isExpanded = OpenAll || (expanded ?? (_expansion != null && _expansion.Contains(key)));
 
 			if (header != null) {
 				header.Expandable = true;
