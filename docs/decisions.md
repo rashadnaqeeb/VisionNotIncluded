@@ -66,7 +66,7 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - Cluster choice in colony setup presses the game's arrows, which stop at the ends. No wrap.
 - The rocket crew screen is one flat list with "Available" and "Offworld" as headings.
 - A destination picked with the cluster map already open leaves the map open, with the details screen on the pressed line.
-- The menu keys are fixed: the arrows (with their Shift and Ctrl forms), Tab, Shift+Tab, Enter, Escape, Home, End and the other keys every menu shares have no rebinding row, and no other key can be rebound onto one of them. A key whose default already is one of them keeps it.
+- The menu keys are fixed: they have no rebinding row, and no other key can be rebound onto one of them. They are Up, Down, Left and Right (plain, and Left and Right with Shift, Ctrl and Ctrl+Shift), Ctrl+Up, Ctrl+Down, Tab, Shift+Tab, Ctrl+Tab, Ctrl+Shift+Tab, Enter, keypad Enter, Escape, Home, End, line review on Alt+Up and Alt+Down, and Enter and Escape in a text field. A key whose default already is one of them (the map's arrows, a screen's own Tab) keeps it and can be set back to it.
 - The mod's keys stay live while a game text field has been clicked into with the mouse. A blind player never gets there: the mod opens its own text entry from the keyboard.
 
 ## The map

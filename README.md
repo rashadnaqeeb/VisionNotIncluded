@@ -8,7 +8,7 @@ On Mac, Ctrl is Control, except with an arrow key or Space, where it is Option. 
 
 **?** (Shift+/) opens an interactive help list tailored to whatever screen you're on. The list changes depending on context -- the help you see in the colony view is different from the help inside a details screen or while building a building. The list supports type-ahead search, so you can type part of a key name to jump to it.
 
-Every mod key can be changed in Settings (F12), under Key bindings at the end. Help always names the keys you have.
+Every mod key except the menu keys (arrows, Tab, Enter, Escape, Home, End) can be changed in Settings (F12), under Key bindings at the end. Help always names the keys you have.
 
 **Ctrl+Shift+F12** toggles the entire mod off. All speech stops and every key passes through to the game as if the mod weren't installed. Press it again to re-enable. This is the only key that works while the mod is disabled.
 

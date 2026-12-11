@@ -18,9 +18,9 @@ namespace OniAccess.Screens.Details {
 			InputManager.Register("details.prev_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, Keys,
 				() => EntityDetailsScreen.Instance.CycleTab(-1)).AddBinding(KeyCode.Tab, shift: true).Repeating();
 			InputManager.Register("details.next_group", () => STRINGS.ONIACCESS.HELP.SWITCH_SECTION, Keys,
-				() => EntityDetailsScreen.Instance.CycleGroup(1)).AddBinding(KeyCode.Tab, ctrl: true).Repeating();
+				() => EntityDetailsScreen.Instance.CycleGroup(1)).AddBinding(KeyCode.Tab, ctrl: true).Repeating().Fixed();
 			InputManager.Register("details.prev_group", () => STRINGS.ONIACCESS.HELP.SWITCH_SECTION, Keys,
-				() => EntityDetailsScreen.Instance.CycleGroup(-1)).AddBinding(KeyCode.Tab, ctrl: true, shift: true).Repeating();
+				() => EntityDetailsScreen.Instance.CycleGroup(-1)).AddBinding(KeyCode.Tab, ctrl: true, shift: true).Repeating().Fixed();
 			// The game's own Copy Settings shortcut (Action.BuildingUtility1,
 			// Backslash by default) presses the same user menu button, and does
 			// not act while the details screen owns the keyboard.
