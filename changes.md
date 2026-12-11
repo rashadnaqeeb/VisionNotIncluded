@@ -11,8 +11,6 @@
 * Ctrl+PageUp/Down leaves a scanner search. Escape only closes the search prompt.
 * The research and skills trees are grids: each row is a tier. Left/Right walk the tier, Up/Down stay in the category, Ctrl+Up/Down change tier, and Shift+Up/Down go to prerequisites and to what a tech or skill leads to.
 * On the details screen, Ctrl+B and a Copy line in the Actions tab copy the building.
-* Condition lines on the details screen, launch checklists included, say their state first, such as "met, Has astronaut".
-* The recipe queue has no Change recipe list; Tab and Shift+Tab change recipe.
 * Boosters on the skills screen have Assign and Unassign buttons on their row, reached with Left/Right, instead of Plus and Minus.
 * In the resource and diagnostics browsers, Left goes back instead of Backspace.
 * On the base game starmap, Space launches the rocket the game has selected, and destinations are picked by pressing the game's planet.
