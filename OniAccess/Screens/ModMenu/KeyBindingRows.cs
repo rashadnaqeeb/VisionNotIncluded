@@ -178,13 +178,13 @@ namespace OniAccess.Screens.ModMenu {
 
 		public override void OnPush() {
 			_current = this;
-			InputManager.CaptureNext(Pressed);
+			KeyCapture.Next(Pressed);
 		}
 
 		public override void OnPop() {
 			if (_current != this) return;
 			_current = null;
-			InputManager.StopCapture();
+			KeyCapture.Stop();
 		}
 
 		// The capture has no lines: its name is the prompt.
@@ -215,7 +215,7 @@ namespace OniAccess.Screens.ModMenu {
 		private void Refuse(string why) {
 			Press.Refused();
 			Tts.Speak(why, SpeechKind.KeyAnswer);
-			InputManager.CaptureNext(Pressed);
+			KeyCapture.Next(Pressed);
 		}
 
 		private void Close() => _host.RemoveChild(this);

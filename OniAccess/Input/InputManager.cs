@@ -26,7 +26,6 @@ namespace OniAccess.Input {
 		private sealed class State {
 			public readonly List<InputAction> Actions = new List<InputAction>();
 			public bool RegistrationClosed;
-			public System.Action<KeyboardBinding> Capture;
 
 			// What is live this frame, rebuilt at the top of Tick: the categories, highest
 			// priority first, and the bindings that fire their action.
@@ -293,7 +292,7 @@ namespace OniAccess.Input {
 
 		public static void Tick() {
 			BeginFrame();
-			if (Captured()) return;
+			if (KeyCapture.Taken()) return;
 
 			// Repeat while held: fire once, pause, then repeat, at the player's own
 			// keyboard delay and rate. The pause is counted in held time, a frame at
@@ -343,60 +342,7 @@ namespace OniAccess.Input {
 			Searching = null;
 			Composing = null;
 			IsDown = LiveIsDown;
-			KeyPressedNow = UnityEngine.Input.GetKeyDown;
-			WithHeldModifiers = LiveWithHeldModifiers;
-		}
-
-		// ---- capturing the next key ----
-
-		/// <summary>
-		/// Hand the next key the player presses, with the modifiers held, to
-		/// <paramref name="onKey"/>, once; no action fires on it. Every key a
-		/// combination can be made of counts (the main block, the number pad, the
-		/// arrows and the keys above them, the function keys), but not a modifier on
-		/// its own, and not Escape, which stays a key of its own so the capture can
-		/// be cancelled. The key that asked for the capture is not taken: the
-		/// capture starts with the next frame's keys. For a key bindings row; a
-		/// registered key cannot stand for "any key".
-		/// </summary>
-		public static void CaptureNext(System.Action<KeyboardBinding> onKey) => _state.Capture = onKey;
-
-		/// <summary>Drop a capture that is waiting.</summary>
-		public static void StopCapture() => _state.Capture = null;
-
-		/// <summary>Whether a key went down this frame. Injectable for offline testing.</summary>
-		internal static System.Func<KeyCode, bool> KeyPressedNow = UnityEngine.Input.GetKeyDown;
-
-		/// <summary>The key with the modifiers held now. Injectable for offline testing.</summary>
-		internal static System.Func<KeyCode, KeyboardBinding> WithHeldModifiers = LiveWithHeldModifiers;
-
-		private static KeyboardBinding LiveWithHeldModifiers(KeyCode key) =>
-			new KeyboardBinding(key, KeyboardBinding.CtrlHeld, KeyboardBinding.ShiftHeld, KeyboardBinding.AltHeld, KeyboardBinding.CmdHeld);
-
-		private static readonly KeyCode[] Capturable = MakeCapturable();
-
-		private static KeyCode[] MakeCapturable() {
-			var keys = new List<KeyCode>();
-			foreach (KeyCode key in System.Enum.GetValues(typeof(KeyCode))) {
-				if (key == KeyCode.Escape || key == KeyCode.None) continue;
-				if ((int)key > (int)KeyCode.F15) continue; // modifiers, lock keys, mouse and joystick buttons
-				if (!keys.Contains(key)) keys.Add(key);
-			}
-			return keys.ToArray();
-		}
-
-		// A waiting capture takes the frame's first capturable key, and with it the
-		// frame: no action fires on that key.
-		internal static bool Captured() {
-			var onKey = _state.Capture;
-			if (onKey == null) return false;
-			foreach (var key in Capturable) {
-				if (!KeyPressedNow(key)) continue;
-				_state.Capture = null;
-				onKey(WithHeldModifiers(key));
-				return true;
-			}
-			return false;
+			KeyCapture.Reset();
 		}
 	}
 }
