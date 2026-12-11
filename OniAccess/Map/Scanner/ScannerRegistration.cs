@@ -6,18 +6,14 @@ using UnityEngine;
 namespace OniAccess.Map.Scanner {
 	/// <summary>
 	/// The scanner: sources, taxonomy, custom categories, search.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class ScannerRegistration {
+	internal sealed class ScannerRegistration: Area {
+		public override string Name => "scanner";
+
 		/// <summary>The scanner's keys, in the map's input context. None of the Page
 		/// keys, Home or End is bound by the game. Home moves the cursor to the
 		/// entry and End says how far it is.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			MapInput.Category.Register("map.scanner_category_next", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(1))
 				.AddBinding(KeyCode.PageDown, ctrl: true);
 			MapInput.Category.Register("map.scanner_category_previous", () => STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY, () => TileScanner.CycleCategory(-1))
@@ -46,20 +42,14 @@ namespace OniAccess.Map.Scanner {
 				.AddBinding(KeyCode.F, ctrl: true).StandsFor(Action.Find);
 		}
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() => ScannerSettings.Register();
+		public override void RegisterSettings() => ScannerSettings.Register();
 
-		/// <summary>The area's screens.</summary>
-		public static void RegisterScreens() => ScreenManager.Register(new CustomCategoryManagerScreen());
+		public override void RegisterScreens() => ScreenManager.Register(new CustomCategoryManagerScreen());
 
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() {
+		public override void Start() {
 			Util.LoadGate.BeforeSceneLoad += TileScanner.ColonyGone;
 			Util.LoadGate.BeforeSceneLoad += Screens.SpaceCosmetics.ClusterScanner.Reset;
 		}
-
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() { }
 
 		/// <summary>
 		/// Open the manager of the player's own scanner categories. The settings
@@ -67,9 +57,7 @@ namespace OniAccess.Map.Scanner {
 		/// </summary>
 		public static void OpenCustomCategories() => CustomCategoryManagerScreen.Open();
 
-		/// <summary>Undo what the area hooked. Harmony patches declared with
-		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			Util.LoadGate.BeforeSceneLoad -= TileScanner.ColonyGone;
 			Util.LoadGate.BeforeSceneLoad -= Screens.SpaceCosmetics.ClusterScanner.Reset;
 			TileScanner.Reset();

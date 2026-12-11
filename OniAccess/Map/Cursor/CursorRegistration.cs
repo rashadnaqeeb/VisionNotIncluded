@@ -9,17 +9,13 @@ using UnityEngine;
 namespace OniAccess.Map.Cursor {
 	/// <summary>
 	/// The tile cursor, its readouts, skips, coordinates, the mouse lock and camera sync.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class CursorRegistration {
+	internal sealed class CursorRegistration: Area {
+		public override string Name => "map cursor";
+
 		/// <summary>The area's keys. Each is registered once, in the map's input
 		/// context; its comment names the game hotkey it takes, where it takes one.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			// The arrows. Not repeating: one press is one tile.
 			Move("map.move_up", KeyCode.UpArrow, StepDirection.Up);
 			Move("map.move_down", KeyCode.DownArrow, StepDirection.Down);
@@ -86,26 +82,22 @@ namespace OniAccess.Map.Cursor {
 
 		private static void ReadCoordinates() => Tts.Speak(GridCoordinates.Format(TileCursor.Cell), SpeechKind.KeyAnswer);
 
-		/// <summary>The area's settings, before the saved settings load.</summary>
-		public static void RegisterSettings() {
+		public override void RegisterSettings() {
 			CursorSettings.Register();
 		}
 
-		/// <summary>The area's screens.</summary>
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.Register(new MapScreen());
 			WorldList.RegisterScreens();
 		}
 
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() {
+		public override void Start() {
 			Sections.RegisterProfiles();
 			ConduitTracking.FlowCapture.Start();
 			SkipSetup.Register();
 		}
 
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() {
+		public override void Tick() {
 			ConduitTracking.FlowCapture.Tick();
 			if (!TileCursor.GameReady) return;
 			MapOverlay.Tick();
@@ -116,9 +108,7 @@ namespace OniAccess.Map.Cursor {
 			else TileCursor.HoldLock();
 		}
 
-		/// <summary>Undo what the area hooked. Harmony patches declared with
-		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			ConduitTracking.FlowCapture.Dispose();
 			Tooltip.TooltipKey.Reset();
 			MapOverlay.Reset();

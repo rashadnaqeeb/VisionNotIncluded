@@ -12,7 +12,9 @@ namespace OniAccess.Screens.ModMenu {
 	/// The mod's own menus: settings, key rebinding, generated help, the voice
 	/// list, the update check.
 	/// </summary>
-	internal static class ModMenuRegistration {
+	internal sealed class ModMenuRegistration: Area {
+		public override string Name => "mod menu";
+
 		public const string SettingsKey = "mod.settings";
 		public const string HelpKey = "mod.help";
 
@@ -21,7 +23,7 @@ namespace OniAccess.Screens.ModMenu {
 		/// <summary>The settings key and the help key, live everywhere but in a
 		/// text being typed (<see cref="Screen.BlocksGlobalKeys"/>); and the key that
 		/// cancels capturing a new key, live only there.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			// F12 and Shift+/ have no game binding.
 			InputManager.Register(SettingsKey, () => STRINGS.ONIACCESS.HELP.OPEN_CONFIG, InputCategory.Global, SettingsScreen.Toggle)
 				.AddBinding(KeyCode.F12)
@@ -36,7 +38,7 @@ namespace OniAccess.Screens.ModMenu {
 		/// <summary>The Interface section, the rows that open the voice list and the
 		/// custom scanner categories. The keys are all registered by now and still
 		/// have their defaults, which rebinding needs to know.</summary>
-		public static void RegisterSettings() {
+		public override void RegisterSettings() {
 			KeyRebinding.NoteDefaults();
 
 			// The verbose switch is the settings layer's own, at the top of the tree;
@@ -76,14 +78,14 @@ namespace OniAccess.Screens.ModMenu {
 			foreach (var child in after) root.Add(child);
 		}
 
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.Register(new SettingsScreen());
 			ScreenManager.Register(new HelpScreen());
 		}
 
 		/// <summary>The saved keys have loaded: a default another key has taken gives
 		/// way. On the first load of a session, the update check starts.</summary>
-		public static void Start() {
+		public override void Start() {
 			KeyRebinding.GiveWay();
 			if (ModuleLoader.Generation == 1) StartUpdateCheck();
 		}
@@ -109,9 +111,9 @@ namespace OniAccess.Screens.ModMenu {
 			UpdateAnnouncer.Arm();
 		}
 
-		public static void Tick() => UpdateAnnouncer.Tick();
+		public override void Tick() => UpdateAnnouncer.Tick();
 
-		public static void Dispose() {
+		public override void Dispose() {
 			UpdateAnnouncer.Reset();
 			UpdateCheck.Reset();
 			SettingsScreen.Reset();

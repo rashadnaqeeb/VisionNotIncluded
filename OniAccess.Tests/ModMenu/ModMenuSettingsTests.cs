@@ -48,7 +48,7 @@ namespace OniAccess.Tests.ModMenu {
 
 		private static void Clear() {
 			EventsCore.Dispose();
-			ModMenuRegistration.Dispose();
+			new ModMenuRegistration().Dispose();
 			CoreSettings.Reset();
 			ModSettings.Reset();
 			MapInput.Reset();

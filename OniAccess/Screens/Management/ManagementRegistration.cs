@@ -3,8 +3,10 @@ namespace OniAccess.Screens.Management {
 	/// Management screens: priorities, consumables, vitals, the daily report, the
 	/// colony summary, diagnostics, the resource browser, schedules.
 	/// </summary>
-	internal static class ManagementRegistration {
-		public static void RegisterInput() {
+	internal sealed class ManagementRegistration: Area {
+		public override string Name => "management";
+
+		public override void RegisterInput() {
 			DupeTables.RegisterInput();
 			PrioritiesScreen.RegisterInput();
 			DailyReportScreen.RegisterInput();
@@ -14,9 +16,7 @@ namespace OniAccess.Screens.Management {
 			SchedulesScreen.RegisterInput();
 		}
 
-		public static void RegisterSettings() { }
-
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.RegisterGame<JobsTableScreen>(view => new PrioritiesScreen(view));
 			ScreenManager.RegisterGame<VitalsTableScreen>(view => new VitalsScreen(view));
 			ScreenManager.RegisterGame<ConsumablesTableScreen>(view => new ConsumablesScreen(view));
@@ -27,12 +27,8 @@ namespace OniAccess.Screens.Management {
 			ScreenManager.RegisterGame<ScheduleScreen>(view => new SchedulesScreen(view));
 		}
 
-		public static void Start() { }
-
-		public static void Tick() {
+		public override void Tick() {
 			AchievementsEarned.Tick();
 		}
-
-		public static void Dispose() { }
 	}
 }
