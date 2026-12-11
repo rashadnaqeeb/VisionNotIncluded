@@ -73,7 +73,7 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - Map arrow keys match their chord exactly; no loose modifiers.
 - A key that leaves the cursor where it is replays the cell's sounds.
 - A cell hidden in fog plays no cell sounds, however the cursor got there (arrow keys, a screen, the scanner).
-- A jump to another world plays the cell sounds once, when the camera has settled. A follow's first step plays only the follow tone. Enter on a duplicant in Vitals plays the cell sounds where the cursor lands.
+- A jump to another world plays the cell sounds once, when the camera has settled. A follow's first step plays no direction tone (the camera is catching up from wherever the cursor was); later steps play it. Enter on a duplicant in Vitals plays the cell sounds where the cursor lands.
 - The ruler's and the bookmarks' sounds have no setting.
 - Ctrl+Backslash a second time does not stop a follow; cursor movement does.
 - Starting or ending the Harvest or Priority tool says nothing about the view; "default view" is said only when an overlay is turned off.
