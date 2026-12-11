@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using D = STRINGS.ONIACCESS.VIDEO.DESCRIPTIONS;
+using Lines = System.Collections.Generic.List<(double, System.Func<string>)>;
 
 namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
@@ -11,21 +12,21 @@ namespace OniAccess.Screens.FrontEnd {
 	/// most are capitalised, and two of the game's loops are not.
 	/// </summary>
 	internal static class VideoDescriptions {
-		private static readonly Dictionary<string, List<(double, Func<string>)>> Descriptions =
-			new Dictionary<string, List<(double, Func<string>)>> {
-				["Artifact"] = new List<(double, Func<string>)> {
+		private static readonly Dictionary<string, Lines> Descriptions =
+			new Dictionary<string, Lines> {
+				["Artifact"] = new Lines {
 					(0, () => D.ARTIFACT.STATION),
 					(3, () => D.ARTIFACT.CARRYING),
 					(5, () => D.ARTIFACT.DISPLAY),
 					(8, () => D.ARTIFACT.CHECKLIST),
 					(12, () => D.ARTIFACT.CELEBRATE),
 				},
-				["Artifact_loop"] = new List<(double, Func<string>)> {
+				["Artifact_loop"] = new Lines {
 					(0, () => D.ARTIFACT_LOOP.DISPLAY),
 					(4, () => D.ARTIFACT_LOOP.PEDESTALS),
 					(8, () => D.ARTIFACT_LOOP.CORKBOARD),
 				},
-				["Digging"] = new List<(double, Func<string>)> {
+				["Digging"] = new Lines {
 					(0, () => D.DIGGING.GREETING),
 					(7, () => D.DIGGING.MINING),
 					(13, () => D.DIGGING.BUILDING),
@@ -33,12 +34,12 @@ namespace OniAccess.Screens.FrontEnd {
 					(30, () => D.DIGGING.RECKLESS),
 					(35, () => D.DIGGING.FLOOD),
 				},
-				["Geothermal"] = new List<(double, Func<string>)> {
+				["Geothermal"] = new Lines {
 					(0, () => D.GEOTHERMAL.LID),
 					(2, () => D.GEOTHERMAL.PLANT),
 					(6, () => D.GEOTHERMAL.CELEBRATE),
 				},
-				["Insulation"] = new List<(double, Func<string>)> {
+				["Insulation"] = new Lines {
 					(0, () => D.INSULATION.PEACEFUL),
 					(4, () => D.INSULATION.WILT),
 					(13, () => D.INSULATION.OVERLAY),
@@ -50,29 +51,29 @@ namespace OniAccess.Screens.FrontEnd {
 					(57, () => D.INSULATION.HEAT_BLOCKED),
 					(62, () => D.INSULATION.FREEZE),
 				},
-				["LargeImpactorDefeatedVideo"] = new List<(double, Func<string>)> {
+				["LargeImpactorDefeatedVideo"] = new Lines {
 					(0, () => D.LARGE_IMPACTOR_DEFEATED.ASTEROID),
 					(2, () => D.LARGE_IMPACTOR_DEFEATED.EXPLOSION),
 					(4, () => D.LARGE_IMPACTOR_DEFEATED.FIREWORKS),
 					(6, () => D.LARGE_IMPACTOR_DEFEATED.WATCHING),
 					(8, () => D.LARGE_IMPACTOR_DEFEATED.RELIEF),
 				},
-				["LargeImpactorSpacePOIVideo"] = new List<(double, Func<string>)> {
+				["LargeImpactorSpacePOIVideo"] = new Lines {
 					(0, () => D.LARGE_IMPACTOR_SPACE_POI.DEBRIS),
 					(5, () => D.LARGE_IMPACTOR_SPACE_POI.DETAILS),
 				},
-				["Leave"] = new List<(double, Func<string>)> {
+				["Leave"] = new Lines {
 					(0, () => D.LEAVE.APPROACH),
 					(2, () => D.LEAVE.ENTRY),
 					(4, () => D.LEAVE.MISSION_CONTROL),
 					(8, () => D.LEAVE.CROSSING),
 				},
-				["Leave_loop"] = new List<(double, Func<string>)> {
+				["Leave_loop"] = new Lines {
 					(0, () => D.LEAVE_LOOP.VORTEX),
 					(5, () => D.LEAVE_LOOP.ASTEROIDS),
 					(8, () => D.LEAVE_LOOP.CONTEXT),
 				},
-				["Locomotion"] = new List<(double, Func<string>)> {
+				["Locomotion"] = new Lines {
 					(0, () => D.LOCOMOTION.WAVE),
 					(4, () => D.LOCOMOTION.GAP_BLOCKED),
 					(9, () => D.LOCOMOTION.GAP_JUMP),
@@ -84,7 +85,7 @@ namespace OniAccess.Screens.FrontEnd {
 					(31, () => D.LOCOMOTION.STUCK),
 					(36, () => D.LOCOMOTION.REUNION),
 				},
-				["Morale"] = new List<(double, Func<string>)> {
+				["Morale"] = new Lines {
 					(0, () => D.MORALE.INTRO),
 					(10, () => D.MORALE.SKILL),
 					(18, () => D.MORALE.MISERABLE),
@@ -94,7 +95,7 @@ namespace OniAccess.Screens.FrontEnd {
 					(54, () => D.MORALE.ARCADE),
 					(67, () => D.MORALE.BED),
 				},
-				["Piping"] = new List<(double, Func<string>)> {
+				["Piping"] = new Lines {
 					(0, () => D.PIPING.MISERABLE),
 					(6, () => D.PIPING.OVERVIEW),
 					(10, () => D.PIPING.OVERLAY),
@@ -102,7 +103,7 @@ namespace OniAccess.Screens.FrontEnd {
 					(26, () => D.PIPING.SPLASH),
 					(30, () => D.PIPING.LESSON),
 				},
-				["Power"] = new List<(double, Func<string>)> {
+				["Power"] = new Lines {
 					(0, () => D.POWER.INTRO),
 					(4, () => D.POWER.BATTERY),
 					(8, () => D.POWER.OVERLOAD),
@@ -111,7 +112,7 @@ namespace OniAccess.Screens.FrontEnd {
 					(22, () => D.POWER.REBUILD),
 					(26, () => D.POWER.RESULT),
 				},
-				["Spaced_Out_Intro"] = new List<(double, Func<string>)> {
+				["Spaced_Out_Intro"] = new Lines {
 					(0, () => D.SPACED_OUT_INTRO.ASTEROID),
 					(3, () => D.SPACED_OUT_INTRO.CONTROL_ROOM),
 					(8, () => D.SPACED_OUT_INTRO.ROCKET),
@@ -128,25 +129,25 @@ namespace OniAccess.Screens.FrontEnd {
 					(98, () => D.SPACED_OUT_INTRO.PEEK),
 					(103, () => D.SPACED_OUT_INTRO.STRANDED),
 				},
-				["Stay"] = new List<(double, Func<string>)> {
+				["Stay"] = new Lines {
 					(0, () => D.STAY.CHEER),
 					(2, () => D.STAY.JOINING),
 					(4, () => D.STAY.PARTY),
 					(8, () => D.STAY.FADE),
 				},
-				["Stay_loop"] = new List<(double, Func<string>)> {
+				["Stay_loop"] = new Lines {
 					(0, () => D.STAY_LOOP.ROOM),
 					(4, () => D.STAY_LOOP.DEBRIS),
 					(7, () => D.STAY_LOOP.DETAILS),
 				},
 				// The game's asset name is lowercase, unlike every other clip
-				["geothermal_loop"] = new List<(double, Func<string>)> {
+				["geothermal_loop"] = new Lines {
 					(0, () => D.GEOTHERMAL_LOOP.MACHINE),
 					(3, () => D.GEOTHERMAL_LOOP.PUMPING),
 					(6, () => D.GEOTHERMAL_LOOP.DANCING),
 				},
 				// Lowercase in the game's assets, like geothermal_loop
-				["aquatic_loop"] = new List<(double, Func<string>)> {
+				["aquatic_loop"] = new Lines {
 					(0, () => D.AQUATIC_LOOP.CHAIR),
 					(6, () => D.AQUATIC_LOOP.FISH),
 					(12, () => D.AQUATIC_LOOP.REST),

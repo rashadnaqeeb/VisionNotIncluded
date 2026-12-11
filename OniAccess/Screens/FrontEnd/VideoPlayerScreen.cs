@@ -66,7 +66,7 @@ namespace OniAccess.Screens.FrontEnd {
 			// its parts in the game's order.
 			if (Press.Shown(view.overlayContainer)) b.Line("overlay", () => Overlay(view));
 			// The close button is a picture with no tooltip.
-			b.Button(view.closeButton, () => Named(view.closeButton, () => global::STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
+			b.Button(view.closeButton, () => ControlNodes.NameOf(view.closeButton, () => global::STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
 			b.Button(view.proceedButton);
 		}
 
@@ -81,12 +81,6 @@ namespace OniAccess.Screens.FrontEnd {
 				sb.Append(part.Trim());
 			}
 			return sb.ToString();
-		}
-
-		private static string Named(KButton button, System.Func<string> fallback) {
-			string text = Spoken.Texts(button);
-			if (Spoken.IsBlank(text)) text = Spoken.Tooltip(button);
-			return Spoken.IsBlank(text) ? fallback() : text;
 		}
 	}
 }

@@ -55,20 +55,17 @@ namespace OniAccess.Screens.FrontEnd {
 			foreach (var label in c.expectationLabels) {
 				if (!Press.Shown(label)) continue;
 				var shown = label;
-				b.AddItem(ControlNodes.Id(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(shown), shown)));
+				b.AddItem(ControlNodes.Id(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(shown), Spoken.Tooltip(shown))));
 			}
 
 			// The attributes, which the game fills in a frame after the rest. Their
-			// panel can be hidden while the rest shows (1.8.2 read them anyway).
+			// panel can be hidden while the rest shows, and they are read all the same.
 			foreach (var group in c.iconGroups) {
 				if (!group.activeSelf) continue;
 				var shown = group;
 				var text = shown.GetComponentInChildren<LocText>(includeInactive: true);
 				var tooltip = shown.GetComponent<ToolTip>();
-				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => {
-					string tip = Spoken.Tooltip(tooltip);
-					return Spoken.IsBlank(tip) ? Spoken.Text(text) : Spoken.Text(text) + ", " + tip;
-				}));
+				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(text), Spoken.Tooltip(tooltip))));
 			}
 
 			if (Looks(c) != null)
@@ -100,16 +97,12 @@ namespace OniAccess.Screens.FrontEnd {
 			string kind = bionic
 				? (trait.PositiveTrait ? STRINGS.ONIACCESS.INFO.BIONIC_UPGRADE : STRINGS.ONIACCESS.INFO.BIONIC_BUG)
 				: (trait.PositiveTrait ? STRINGS.ONIACCESS.INFO.POSITIVE_TRAIT : STRINGS.ONIACCESS.INFO.NEGATIVE_TRAIT);
-			string line = kind + ": " + trait.GetName();
-			string tooltip = Spoken.CleanTooltip(trait.GetTooltip());
-			return Spoken.IsBlank(tooltip) ? line : line + ", " + tooltip;
+			return WithTooltip(kind + ": " + trait.GetName(), Spoken.CleanTooltip(trait.GetTooltip()));
 		}
 
 		// A line of text with the tooltip the game shows over it.
-		private static string WithTooltip(string text, Component over) {
-			string tooltip = Spoken.Tooltip(over);
-			return Spoken.IsBlank(tooltip) ? text : text + ", " + tooltip;
-		}
+		private static string WithTooltip(string text, string tooltip) =>
+			Spoken.IsBlank(tooltip) ? text : text + ", " + tooltip;
 
 		private static string Looks(CharacterContainer c) {
 			string looks = AppearanceDescriptions.ForPersonality(c.stats);
@@ -166,14 +159,12 @@ namespace OniAccess.Screens.FrontEnd {
 			return text.Substring(before.Length, text.Length - before.Length - after.Length);
 		}
 	}
-}
 
-namespace OniAccess.Screens.FrontEnd {
 	/// <summary>Identities of the lines of one offer. The screens show three or
 	/// four offers at once, each with the same lines, and an identity is equal
 	/// by its key alone, so the key names the offer's object too.</summary>
 	internal static class OfferIds {
-		public static UI.Graph.ControlId Of(UnityEngine.Object offer, string key) =>
-			UI.Graph.ControlId.Referenced(offer, offer.GetInstanceID() + ":" + key);
+		public static ControlId Of(UnityEngine.Object offer, string key) =>
+			ControlId.Referenced(offer, offer.GetInstanceID() + ":" + key);
 	}
 }

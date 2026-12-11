@@ -44,6 +44,9 @@ namespace OniAccess.Screens.FrontEnd {
 			b.PopContext();
 		}
 
+		// The packs already named in the log: the menu is built twice a second.
+		private static readonly HashSet<string> Warned = new HashSet<string>();
+
 		/// <summary>
 		/// Each DLC with the logo the game shows for it, Spaced Out first, then
 		/// the other packs in the game's order. The game keeps only the Spaced Out
@@ -52,9 +55,6 @@ namespace OniAccess.Screens.FrontEnd {
 		/// which is how a logo is told to belong to its pack: the group holds
 		/// other objects too.
 		/// </summary>
-		// The packs already named in the log: the menu is built twice a second.
-		private static readonly HashSet<string> Warned = new HashSet<string>();
-
 		private static List<KeyValuePair<string, HierarchyReferences>> DlcLogos(MainMenu view) {
 			var logos = new List<KeyValuePair<string, HierarchyReferences>> {
 				new KeyValuePair<string, HierarchyReferences>(DlcManager.EXPANSION1_ID, view.logoDLC1),

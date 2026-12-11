@@ -68,11 +68,11 @@ namespace OniAccess.Screens.FrontEnd {
 
 		// Print and Reject All, at the end of each offer.
 		private static void Choices(GraphBuilder b, ImmigrantScreen view, KScreen offer, KToggle select, Func<ITelepadDeliverable> deliverable) {
-			var print = GraphNodes.Button(OfferControls.NameOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.PROCEEDBUTTON),
+			var print = GraphNodes.Button(ButtonNames.TextOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.PROCEEDBUTTON),
 				() => Print(view, select, deliverable()));
 			print.Target = select;
 			b.AddItem(OfferIds.Of(offer, "print"), print);
-			b.Button(view.rejectButton, OfferControls.NameOr(view.rejectButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.REJECTALL),
+			b.Button(view.rejectButton, ButtonNames.TextOr(view.rejectButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.REJECTALL),
 				id: OfferIds.Of(offer, "reject")).WithoutTooltip();
 		}
 

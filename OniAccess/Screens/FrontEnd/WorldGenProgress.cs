@@ -19,8 +19,9 @@ namespace OniAccess.Screens.FrontEnd {
 
 	/// <summary>
 	/// World generation progress, every 25 percent, and its completion, as an
-	/// event of its own: it queues behind what is being said. Read every frame from the game's generator
-	/// (<c>OfflineWorldGen.currentPercent</c>, 0 to 1, written by its thread).
+	/// event of its own: it queues behind what is being said. Read every frame
+	/// from the game's generator (<c>OfflineWorldGen.currentPercent</c>, 0 to 1,
+	/// written by its thread).
 	///
 	/// The completion is said when the game itself ends the generation and
 	/// asks for the colony's scene (<see cref="SceneLoading"/>), and is sent to
@@ -64,11 +65,6 @@ namespace OniAccess.Screens.FrontEnd {
 			_lastStep = Complete;
 			Tts.Speak(STRINGS.ONIACCESS.WORLD_GEN.COMPLETE, SpeechKind.Event);
 			SpeechManager.Flush();
-		}
-
-		internal static void Reset() {
-			_generator = null;
-			_lastStep = 0;
 		}
 
 		internal const int Complete = 100;
