@@ -108,34 +108,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var subObject in ClosetControls.Borrowed(d.subcategoryUiPool)) {
 				// The game hides a subcategory with nothing to show.
 				if (!subObject.activeInHierarchy) continue;
-				var sub = subObject.GetComponent<KleiInventoryUISubcategory>();
-				var header = GraphNodes.Group(() => Spoken.Text(sub.label));
-				header.OnExpand = () => Press.Click(sub.expandButton);
-				header.OnCollapse = () => Press.Click(sub.expandButton);
-				header.Target = sub.expandButton;
-				b.BeginGroup(ControlId.Referenced(subObject, "subcategory:" + sub.subcategoryID), header, expanded: sub.IsOpen);
-				if (sub.IsOpen) {
-					var grid = sub.gridLayout.transform;
-					for (int i = 0; i < grid.childCount; i++) {
-						var item = grid.GetChild(i).gameObject;
-						var toggle = item.GetComponent<MultiToggle>();
-						// The grid's padding cells, and blueprints the DLC filter hides.
-						if (toggle == null || !item.activeSelf) continue;
-						if (permits.TryGetValue(item, out var permitId)) Item(b, d, toggle, Db.Get().Permits.ClothingItems.Get(permitId));
-						else if (d.nonPermitItemToggles.Contains(item)) Item(b, d, toggle, null);
-					}
-				}
-				b.EndGroup();
+				ClosetControls.Subcategory(b, subObject.GetComponent<KleiInventoryUISubcategory>(), toggle => {
+					if (permits.TryGetValue(toggle.gameObject, out var permitId)) Item(b, d, toggle, Db.Get().Permits.ClothingItems.Get(permitId));
+					else if (d.nonPermitItemToggles.Contains(toggle.gameObject)) Item(b, d, toggle, null);
+				});
 			}
 		}
 
 		// One blueprint, or the slot's default item when null.
 		private static void Item(GraphBuilder b, OutfitDesignerScreen d, MultiToggle toggle, PermitResource permit) {
 			var category = d.SelectedCategory;
-			var node = ControlNodes.Choice(toggle, () => toggle.CurrentState == 1, () => permit != null
-				? OutfitHelper.GetItemLabel(permit)
-				: KleiItemsUI.GetNoneClothingItemStrings(category).name);
-			node.SearchText = () => permit != null ? permit.Name : KleiItemsUI.GetNoneClothingItemStrings(category).name;
+			string name = permit != null ? permit.Name : KleiItemsUI.GetNoneClothingItemStrings(category).name;
+			var node = ControlNodes.Choice(toggle, () => toggle.CurrentState == 1, () => permit != null ? OutfitHelper.GetItemLabel(permit) : name);
+			node.SearchText = () => name;
 			var id = ControlId.Referenced(toggle.gameObject, "item:" + (permit != null ? permit.Id : "none:" + category));
 			b.AddItem(id, node.WithoutTooltip());
 		}

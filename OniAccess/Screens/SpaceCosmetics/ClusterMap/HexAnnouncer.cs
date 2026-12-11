@@ -14,29 +14,11 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// </summary>
 	public static class HexAnnouncer {
 		/// <summary>The hex's readout.</summary>
-		public static string AnnounceHex(AxialI location) {
-			switch (ClusterGrid.Instance.GetCellRevealLevel(location)) {
-				case ClusterRevealLevel.Hidden:
-					return STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED;
-				case ClusterRevealLevel.Peeked:
-					return AnnouncePeeked(location);
-				default:
-					return Join(Listed(location), ", ", entity => entity.Name);
-			}
-		}
+		public static string AnnounceHex(AxialI location) => Describe(location, ", ", entity => entity.Name);
 
 		/// <summary>The I key: each thing's name with the names of its status
 		/// items. Fog reads as in the readout.</summary>
-		public static string AnnounceDetails(AxialI location) {
-			switch (ClusterGrid.Instance.GetCellRevealLevel(location)) {
-				case ClusterRevealLevel.Hidden:
-					return STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED;
-				case ClusterRevealLevel.Peeked:
-					return AnnouncePeeked(location);
-				default:
-					return Join(Listed(location), ". ", Details);
-			}
-		}
+		public static string AnnounceDetails(AxialI location) => Describe(location, ". ", Details);
 
 		/// <summary>The things on a visible hex the player can select, in the
 		/// game's order. Empty on a hex that is not revealed.</summary>
@@ -61,16 +43,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			return false;
 		}
 
-		private static string AnnouncePeeked(AxialI location) =>
-			HasPeekedObject(location)
-				? (string)STRINGS.UI.CLUSTERMAP.TOOLTIP_PEEKED_HEX_WITH_OBJECT
-				: (string)STRINGS.ONIACCESS.CLUSTER_MAP.UNSEEN;
-
-		private static string Join(List<ClusterGridEntity> entities, string separator, System.Func<ClusterGridEntity, string> line) {
-			if (entities.Count == 0) return STRINGS.UI.CLUSTERMAP.TOOLTIP_EMPTY_HEX;
-			var parts = new List<string>(entities.Count);
-			foreach (var entity in entities) parts.Add(line(entity));
-			return string.Join(separator, parts);
+		private static string Describe(AxialI location, string separator, System.Func<ClusterGridEntity, string> line) {
+			switch (ClusterGrid.Instance.GetCellRevealLevel(location)) {
+				case ClusterRevealLevel.Hidden:
+					return STRINGS.ONIACCESS.TILE_CURSOR.UNEXPLORED;
+				case ClusterRevealLevel.Peeked:
+					return HasPeekedObject(location)
+						? (string)STRINGS.UI.CLUSTERMAP.TOOLTIP_PEEKED_HEX_WITH_OBJECT
+						: (string)STRINGS.ONIACCESS.CLUSTER_MAP.UNSEEN;
+				default:
+					var listed = Listed(location);
+					return listed.Count == 0 ? (string)STRINGS.UI.CLUSTERMAP.TOOLTIP_EMPTY_HEX
+						: string.Join(separator, listed.ConvertAll(entity => line(entity)));
+			}
 		}
 
 		private static string Details(ClusterGridEntity entity) {

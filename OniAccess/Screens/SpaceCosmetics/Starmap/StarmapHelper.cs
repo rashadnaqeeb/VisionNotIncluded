@@ -395,7 +395,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				failing = true;
 				parts.Add(string.IsNullOrEmpty(p.Tooltip) ? p.Message : p.Message + ": " + p.Tooltip);
 			}
-			return failing ? string.Join(", ", parts.ToArray()) : null;
+			return failing ? string.Join(", ", parts) : null;
 		}
 
 		// ---- formatting ----

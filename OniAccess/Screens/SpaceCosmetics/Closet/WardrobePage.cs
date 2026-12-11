@@ -60,7 +60,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				node.SearchText = () => target.HasValue ? target.Value.ReadName() : KleiItemsUI.GetNoneOutfitName(o.state.CurrentOutfitType);
 				var id = ControlId.Referenced(item, "outfit:" + (target.HasValue ? target.Value.OutfitId : "none"));
 				b.AddItem(id, node.WithoutTooltip());
-				if (toggle.CurrentState == 1) b.SetStart(id);
+				if (selected()) b.SetStart(id);
 			}
 
 			var add = o.addButtonGridItem.GetComponent<MultiToggle>();

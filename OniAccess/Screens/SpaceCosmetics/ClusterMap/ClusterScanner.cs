@@ -101,11 +101,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// One thing found: an entry under its own category when the request asks
 		/// for it, and another under All when the request asks for All. A search
 		/// asks for everything at once and gets each thing once, under its own
-		/// category.
+		/// category. Items come by kind first, then by distance:
+		/// <paramref name="rank"/> is the thing's entity layer (asteroids, rockets,
+		/// points of interest, meteors), and the peeked unknowns come after them all.
 		/// </summary>
-		/// <remarks>Items come by kind first, then by distance: <paramref name="rank"/> is
-		/// the thing's entity layer (asteroids, rockets, points of interest, meteors), and
-		/// the peeked unknowns after them all.</remarks>
 		internal static void Emit(IScanSource source, List<ScanEntry> into, ScanRequest request, string category, string name,
 				ScanKey key, ScanPos position, object data, int rank) {
 			if (request.Wants(category)) into.Add(Entry(source, category, name, key, position, data, rank));

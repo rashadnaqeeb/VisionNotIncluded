@@ -35,7 +35,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				node.SearchText = dupe.GetName;
 				var id = ControlId.Referenced(pair.Value, "duplicant:" + dupe.GetUniqueId());
 				b.AddItem(id, node);
-				if (toggle.CurrentState == 1) b.SetStart(id);
+				if (selected()) b.SetStart(id);
 			}
 		}
 

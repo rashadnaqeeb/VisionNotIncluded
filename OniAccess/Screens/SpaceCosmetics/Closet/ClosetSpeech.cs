@@ -41,7 +41,5 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				}
 			}
 		}
-
-		internal static void Clear() => _pending.Clear();
 	}
 }

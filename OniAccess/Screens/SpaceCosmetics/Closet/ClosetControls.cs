@@ -8,8 +8,8 @@ using UnityEngine;
 namespace OniAccess.Screens.SpaceCosmetics {
 	/// <summary>
 	/// What the supply closet's pages share: finding which of the game's pooled
-	/// grid items stands for which thing, the gallery filters, and whether a
-	/// control the game fades in and out can be seen.
+	/// grid items stands for which thing, the galleries' subcategories and
+	/// filters, and whether a control the game fades in and out can be seen.
 	/// </summary>
 	internal static class ClosetControls {
 		/// <summary>
@@ -53,12 +53,27 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		/// <summary>A close button, named by its text or tooltip, or by the game's
 		/// "Close" where it is only a picture.</summary>
 		internal static NodeVtable CloseButton(GraphBuilder b, KButton button) =>
-			b.Button(button, () => {
-				string text = Spoken.Texts(button);
-				if (!Spoken.IsBlank(text)) return text;
-				string tip = Spoken.Tooltip(button);
-				return Spoken.IsBlank(tip) ? (string)STRINGS.UI.TOOLTIPS.CLOSETOOLTIP : tip;
-			});
+			b.Button(button, () => ControlNodes.NameOf(button, () => STRINGS.UI.TOOLTIPS.CLOSETOOLTIP));
+
+		/// <summary>
+		/// A gallery's subcategory: a group under the game's heading, which opens
+		/// and closes with the game's own button. While it is open,
+		/// <paramref name="item"/> declares each toggle the game shows in its grid
+		/// (the grid's padding cells have none).
+		/// </summary>
+		internal static void Subcategory(GraphBuilder b, KleiInventoryUISubcategory sub, Action<MultiToggle> item) {
+			var header = GraphNodes.Group(() => Spoken.Text(sub.label));
+			header.OnExpand = () => Press.Click(sub.expandButton);
+			header.OnCollapse = () => Press.Click(sub.expandButton);
+			header.Target = sub.expandButton;
+			b.BeginGroup(ControlId.Referenced(sub.gameObject, "subcategory:" + sub.subcategoryID), header, expanded: sub.IsOpen);
+			if (sub.IsOpen)
+				foreach (Transform cell in sub.gridLayout.transform) {
+					var toggle = cell.GetComponent<MultiToggle>();
+					if (toggle != null && cell.gameObject.activeSelf) item(toggle);
+				}
+			b.EndGroup();
+		}
 
 		/// <summary>
 		/// A gallery's DLC filter (<c>KleiInventoryDLCFilter</c>) as a picker:

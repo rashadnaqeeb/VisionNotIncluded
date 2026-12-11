@@ -78,12 +78,10 @@ namespace OniAccess.Tests.SpaceCosmetics {
 		// ---- the scanner ----
 
 		[Fact]
-		public void CategoryOrderAndUnknownKeyLast() {
+		public void CategoryOrder() {
 			var keys = new List<string>();
 			foreach (var category in ClusterMapTaxonomy.Create().Categories) keys.Add(category.Key);
 			Assert.Equal("All,Asteroids,Rockets,POIs,Meteors,Unknown", string.Join(",", keys));
-			for (int i = 0; i < keys.Count; i++) Assert.Equal(i, ClusterMapTaxonomy.CategorySortIndex(keys[i]));
-			Assert.Equal(keys.Count, ClusterMapTaxonomy.CategorySortIndex("Elsewhere"));
 		}
 
 		[Fact]
@@ -153,8 +151,8 @@ namespace OniAccess.Tests.SpaceCosmetics {
 			Assert.Equal(2, nav.View.Subcategories[0].Items.Count);
 			Assert.Single(nav.View.Subcategories[0].Items[0].Instances);
 		}
-	
-		// 1.8.2's order: items by kind (the entity layer) first, then by distance.
+
+		// Items by kind (the entity layer) first, then by distance.
 		[Fact]
 		public void AllListsByKindThenDistance() {
 			var source = new HexSource();

@@ -37,8 +37,6 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		internal static void SortByName<T>(List<T> items, Func<T, string> name) =>
 			items.Sort((x, y) => string.Compare(name(x), name(y), StringComparison.CurrentCultureIgnoreCase));
 
-		internal static void SortByName(List<Entry> entries) => SortByName(entries, e => e.Name);
-
 		/// <summary>The data banks the next print of the selected entry costs: the cost rises with
 		/// each print of it, as the game counts them.</summary>
 		internal static string Cost(PrinterceptorScreen view) =>
