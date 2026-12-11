@@ -490,6 +490,22 @@ namespace OniAccess.Tests.UI {
 			Assert.Equal(new[] { "KeyAnswer: unavailable, Needs research" }, _nav.Take());
 		}
 
+		// The skills screen's Assign: what the press did is its answer, and a press that is not
+		// sent says why, even after one that was.
+		[Fact]
+		public void AButtonThatIsNotPressedWhileDisabledSaysWhyInPlaceOfItsAnswer() {
+			bool enabled = true;
+			string did = null;
+			var assign = GraphNodes.Button(() => "Assign", () => did = "Assigned", () => enabled, () => "No empty slots", pressWhenDisabled: false)
+				.Answer(() => did);
+			_nav = new NavKit(new TestScreen { Content = b => b.AddItem(Id("assign"), assign) });
+			_nav.Press("ui.activate");
+			enabled = false;
+			_nav.Take();
+			_nav.Press("ui.activate");
+			Assert.Equal(new[] { "KeyAnswer: unavailable, No empty slots" }, _nav.Take());
+		}
+
 		[Fact]
 		public void AButtonThatDisablesItselfByThePressSaysUnavailableOnce() {
 			bool enabled = true;
