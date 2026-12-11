@@ -11,7 +11,7 @@ namespace OniAccess.Tests.Details {
 			// Select Destination with the map closed: the game shows the module's
 			// craft while the pick goes on, then nothing (no visit), then the module.
 			bool picking = true;
-			var kept = new KeptPlace(Module, "tab", "line", () => picking);
+			var kept = new KeptPlace(Module, null, () => picking);
 			Assert.Equal(KeptPlace.Visit.Keep, kept.On(Craft));
 			picking = false;
 			Assert.Equal(KeptPlace.Visit.Restore, kept.On(Module));
@@ -20,7 +20,7 @@ namespace OniAccess.Tests.Details {
 		[Fact]
 		public void AnotherThingShownOnceTheActionIsOverDropsThePlace() {
 			bool picking = true;
-			var kept = new KeptPlace(Module, "tab", "line", () => picking);
+			var kept = new KeptPlace(Module, null, () => picking);
 			Assert.Equal(KeptPlace.Visit.Keep, kept.On(Craft));
 			picking = false;
 			Assert.Equal(KeptPlace.Visit.Drop, kept.On(Other));
@@ -28,7 +28,7 @@ namespace OniAccess.Tests.Details {
 
 		[Fact]
 		public void TheSameThingRestoresEvenWhileTheActionHolds() {
-			var kept = new KeptPlace(Module, "tab", "line", () => true);
+			var kept = new KeptPlace(Module, null, () => true);
 			Assert.Equal(KeptPlace.Visit.Restore, kept.On(Module));
 		}
 	}

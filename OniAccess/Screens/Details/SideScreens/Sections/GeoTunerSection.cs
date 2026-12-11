@@ -27,7 +27,7 @@ namespace OniAccess.Screens.Details {
 			var rowNames = new List<string>();
 			for (int i = 0; i < rows.childCount; i++)
 				rowNames.Add(rows.GetChild(i).GetComponent<HierarchyReferences>().GetReference<LocText>("label").text);
-			var match = RocketSections.MatchByName(rowNames, geysers.Select(RowName).ToList());
+			var match = NamedRows.Match(rowNames, geysers.Select(RowName).ToList());
 			for (int i = 0; i < rows.childCount; i++) {
 				var row = rows.GetChild(i);
 				var toggle = row.GetComponent<MultiToggle>();

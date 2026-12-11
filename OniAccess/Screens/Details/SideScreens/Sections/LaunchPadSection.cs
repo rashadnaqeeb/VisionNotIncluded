@@ -33,7 +33,7 @@ namespace OniAccess.Screens.Details {
 			for (int i = 0; i < rows.Count; i++) rowNames[i] = rows[i].GetComponentInChildren<LocText>().text;
 			var craftNames = new string[crafts.Count];
 			for (int i = 0; i < crafts.Count; i++) craftNames[i] = crafts[i].Name;
-			var match = RocketSections.MatchByName(rowNames, craftNames);
+			var match = NamedRows.Match(rowNames, craftNames);
 			for (int i = 0; i < rows.Count; i++) {
 				var row = rows[i];
 				if (!Press.Shown(row.transform)) continue;

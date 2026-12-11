@@ -21,7 +21,7 @@ namespace OniAccess.Screens.Details {
 			b.Line(screen.message);
 			var station = screen.target;
 			var seeds = RowSeeds();
-			var match = RocketSections.MatchByName(screen.rows.ConvertAll(row => row.GetReference<LocText>("Label").text),
+			var match = NamedRows.Match(screen.rows.ConvertAll(row => row.GetReference<LocText>("Label").text),
 				seeds.ConvertAll(seed => seed.ProperName()));
 			for (int i = 0; i < screen.rows.Count; i++) {
 				var row = screen.rows[i];

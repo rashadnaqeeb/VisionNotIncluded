@@ -12,8 +12,7 @@ namespace OniAccess.Tests.Details {
 	/// <summary>
 	/// The registry of side screen sections against the game's own assembly:
 	/// every side screen class the game has is read by a section, read by
-	/// another tab, declared never shown with its reason, or listed as owed by a
-	/// thread of the rewrite. A class a game update adds fails here.
+	/// another tab, or declared never shown with its reason. A class a game update adds fails here.
 	/// </summary>
 	public class SideScreenRegistrationTests: IDisposable {
 		public SideScreenRegistrationTests() {
@@ -25,7 +24,6 @@ namespace OniAccess.Tests.Details {
 
 		private static void Clear() {
 			SideScreens.Reset();
-			SecondaryScreens.Reset();
 			ScreenManager.Reset();
 		}
 
@@ -55,7 +53,7 @@ namespace OniAccess.Tests.Details {
 			var missing = GameSideScreenClasses()
 				.Where(t => !t.IsAbstract && SideScreens.Own(t) == null)
 				.Select(t => t.Name).ToList();
-			Assert.True(missing.Count == 0, "side screen classes with no section, no other tab, no \"never shown\" reason and no pending line: "
+			Assert.True(missing.Count == 0, "side screen classes with no section, no other tab and no \"never shown\" reason: "
 				+ string.Join(", ", missing));
 		}
 
@@ -125,14 +123,14 @@ namespace OniAccess.Tests.Details {
 		[Fact]
 		public void AClassCannotHaveTwoEntries() {
 			SideScreens.Reset();
-			SideScreens.Pending<ReceptacleSideScreen>("S2");
+			SideScreens.NeverShown<ReceptacleSideScreen>("a reason");
 			bool threw = false;
 			try {
 				SideScreens.Register(new ReceptacleProbe());
 			} catch (ArgumentException) {
 				threw = true;
 			}
-			Assert.True(threw, "registering a section for a class still listed as pending is refused");
+			Assert.True(threw, "registering a second entry for a class is refused");
 		}
 
 		// The secondary screens the game opens with DetailsScreen.SetSecondarySideScreen.
@@ -143,10 +141,9 @@ namespace OniAccess.Tests.Details {
 		};
 
 		[Fact]
-		public void EverySecondaryScreenIsRegisteredOrOwed() {
+		public void EverySecondaryScreenIsRegistered() {
 			foreach (var type in SecondaryScreenClasses)
-				Assert.True(SecondaryScreens.IsRegistered(type) || SecondaryScreens.PendingOwner(type) != null,
-					type.Name + " has a screen or a pending line");
+				Assert.True(ScreenManager.Covers(type), type.Name + " has a screen");
 		}
 	}
 }

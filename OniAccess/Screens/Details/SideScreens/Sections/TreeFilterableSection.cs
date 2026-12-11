@@ -69,7 +69,7 @@ namespace OniAccess.Screens.Details {
 			header.OnExpand = () => { if (!row.ArrowExpanded) Press.Click(row.arrowToggle); };
 			header.OnCollapse = () => { if (row.ArrowExpanded) Press.Click(row.arrowToggle); };
 			header.Target = row;
-			// Type-ahead finds a resource in a closed category, as in 1.8.2, and
+			// Type-ahead finds a resource in a closed category, and
 			// landing on it opens the category through the game's arrow.
 			header.SearchInside = true;
 			var id = ControlId.Referenced(row, ("tree filter category", tag));

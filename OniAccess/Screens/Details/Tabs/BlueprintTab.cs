@@ -4,7 +4,6 @@ using OniAccess.GameHelpers;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
-using OniAccess.Util;
 using UnityEngine;
 
 namespace OniAccess.Screens.Details {
@@ -34,11 +33,9 @@ namespace OniAccess.Screens.Details {
 			bool duplicant = target.GetComponent<MinionIdentity>() != null;
 
 			w.Section(DetailsIds.For(panel, "blueprint"), () => Name);
-			var name = panel.nameLabel;
-			Text(w, name, () => Spoken.Text(name));
+			Text(w, panel.nameLabel);
 			// For a duplicant the game writes the outfit's items here, one line each.
-			var description = panel.descriptionLabel;
-			Text(w, description, () => Spoken.Text(description));
+			Text(w, panel.descriptionLabel);
 
 			Button(w, panel.editButton);
 			Rotate(w, panel.rotateButton, target);
@@ -52,9 +49,9 @@ namespace OniAccess.Screens.Details {
 			Vistas(w, panel);
 		}
 
-		private static void Text(TabWriter w, LocText label, Func<string> text) {
-			if (!Press.Shown(label) || Spoken.IsBlank(text())) return;
-			w.Text(DetailsIds.For(label.gameObject), text);
+		private static void Text(TabWriter w, LocText label) {
+			if (!Press.Shown(label) || Spoken.IsBlank(Spoken.Text(label))) return;
+			w.Text(DetailsIds.For(label.gameObject), () => Spoken.Text(label));
 		}
 
 		private static void Button(TabWriter w, KButton button) {
@@ -146,8 +143,6 @@ namespace OniAccess.Screens.Details {
 
 		// ---- the Printing Pod's vistas ----
 
-		private static bool _vistaErrorReported;
-
 		// "No Vista" and each vista the player owns. The game shows the picker
 		// for the Printing Pod alone.
 		private static void Vistas(TabWriter w, CosmeticsPanel panel) {
@@ -155,14 +150,14 @@ namespace OniAccess.Screens.Details {
 			if (!holder.activeInHierarchy) return;
 			var picker = holder.GetComponentInChildren<VistaSelectionPanel>(true);
 			if (picker == null) {
-				VistaError("The Printing Pod's vista panel has no VistaSelectionPanel: the vistas are not read");
+				GraphErrors.Report("The Printing Pod's vista panel has no VistaSelectionPanel: the vistas are not read");
 				return;
 			}
 			// The picker makes its toggles when it spawns, which can be the frame after it is first shown.
 			if (!picker.isSpawned) return;
 			// "No Vista" is always there once the picker has spawned.
 			if (picker.toggles.Count == 0) {
-				VistaError("The Printing Pod's vista picker has no toggles: the vistas are not read");
+				GraphErrors.Report("The Printing Pod's vista picker has no toggles: the vistas are not read");
 				return;
 			}
 
@@ -179,13 +174,6 @@ namespace OniAccess.Screens.Details {
 			foreach (var vista in VistaConfigs.VISTAS)
 				if (vista.id == id) return vista.Name;
 			return global::STRINGS.UI.DETAILTABS.COSMETICS.VISTAS.NONE.NAME;
-		}
-
-		// The player loses the vista choice, so it is an error; once, not on every render.
-		private static void VistaError(string message) {
-			if (_vistaErrorReported) return;
-			_vistaErrorReported = true;
-			Log.Error(message);
 		}
 	}
 }

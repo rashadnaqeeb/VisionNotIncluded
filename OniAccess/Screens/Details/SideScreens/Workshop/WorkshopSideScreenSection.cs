@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
-using OniAccess.Util;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,8 +21,6 @@ namespace OniAccess.Screens.Details {
 		/// that is not the game's.</summary>
 		public static bool Reads(Type screenType) => screenType.Assembly != typeof(SideScreenContent).Assembly;
 
-		private static readonly HashSet<Type> _refused = new HashSet<Type>();
-
 		// A title key with no string: the first text the screen shows, then the class's name.
 		protected override string Title(SideScreenContent screen) {
 			string title = screen.GetTitle();
@@ -39,7 +36,7 @@ namespace OniAccess.Screens.Details {
 			var type = screen.GetType();
 			if (!Reads(type)) {
 				// The registry lost a game class's entry: the registration test should have caught it.
-				if (_refused.Add(type)) Log.Error("The Workshop reader was asked to read the game's side screen " + type.Name);
+				GraphErrors.Report("The Workshop reader was asked to read the game's side screen " + type.Name);
 				return;
 			}
 			var root = new UnityWalkNode(screen.transform, null);

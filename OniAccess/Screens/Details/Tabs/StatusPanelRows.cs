@@ -25,11 +25,6 @@ namespace OniAccess.Screens.Details {
 		/// <summary>A section for a panel the game is showing: its header, then its rows.</summary>
 		public static void Panel(TabWriter w, CollapsibleDetailContentPanel panel) {
 			if (!PanelLines.Begin(w, panel)) return;
-			Rows(w, panel);
-		}
-
-		/// <summary>The rows of a panel, into the section already begun.</summary>
-		public static void Rows(TabWriter w, CollapsibleDetailContentPanel panel) {
 			var content = panel.Content;
 			var shown = new List<Transform>();
 			// A group puts its rows beside itself in the panel, not under itself:
@@ -146,7 +141,6 @@ namespace OniAccess.Screens.Details {
 			return tooltip != null && tooltip.enabled ? Spoken.Tooltip(tooltip) : null;
 		}
 
-		/// <summary>The parts that have something to say, with commas between.</summary>
 		/// <summary>The texts of one row as one line: each with the white space at
 		/// its ends left out, joined with commas, a blank one skipped. The game
 		/// writes a space after a stored item's name before its icons, which are

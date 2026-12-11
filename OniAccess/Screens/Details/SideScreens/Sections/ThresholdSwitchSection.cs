@@ -14,8 +14,7 @@ namespace OniAccess.Screens.Details {
 	/// the setting is the sensor's <c>Threshold</c>, which is what is spoken. The
 	/// four step keys move the position, as the player's arrow keys would, and
 	/// the screen's <c>onMove</c> turns it into a threshold and snaps the slider.
-	/// The game's four step buttons are left to the mouse (rulings: the four step
-	/// sizes that set the slider are kept).
+	/// The game's four step buttons are left to the mouse.
 	/// </summary>
 	internal sealed class ThresholdSwitchSection: SideScreenSection<ThresholdSwitchSideScreen> {
 		protected override void Build(GraphBuilder b, ThresholdSwitchSideScreen screen, GameObject target) {

@@ -96,7 +96,6 @@ namespace OniAccess.Tests.Details {
 		[Fact]
 		public void AModSideScreenGoesToTheWorkshopReader() {
 			SideScreens.Reset();
-			SecondaryScreens.Reset();
 			ScreenManager.Reset();
 			try {
 				SideScreenCatalog.RegisterAll();
@@ -104,7 +103,6 @@ namespace OniAccess.Tests.Details {
 				Assert.IsType<WorkshopSideScreenSection>(SideScreens.Unknown);
 			} finally {
 				SideScreens.Reset();
-				SecondaryScreens.Reset();
 				ScreenManager.Reset();
 			}
 		}

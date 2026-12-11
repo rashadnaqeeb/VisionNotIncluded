@@ -29,11 +29,11 @@ namespace OniAccess.Screens.Details {
 		/// <summary>One run as it is spoken: the first line, then each following
 		/// line trimmed, with a comma between so each is heard apart (a line that
 		/// ends in a colon already leads into the next). Blank lines are left out.</summary>
-		public static string Join(IReadOnlyList<string> lines, int start, int end) {
-			if (end - start == 1) return lines[start];
-			var sb = new StringBuilder(lines[start]);
-			for (int i = start + 1; i < end; i++) {
-				string text = lines[i]?.Trim();
+		public static string Join(IReadOnlyList<string> run) {
+			if (run.Count == 1) return run[0];
+			var sb = new StringBuilder(run[0]);
+			for (int i = 1; i < run.Count; i++) {
+				string text = run[i]?.Trim();
 				if (string.IsNullOrEmpty(text)) continue;
 				sb.Append(sb.Length > 0 && sb[sb.Length - 1] == ':' ? " " : ", ").Append(text);
 			}

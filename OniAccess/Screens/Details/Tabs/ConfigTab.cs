@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Generic;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
-using OniAccess.Util;
 using UnityEngine;
 
 namespace OniAccess.Screens.Details {
@@ -37,23 +35,12 @@ namespace OniAccess.Screens.Details {
 		private static bool DeclareScreen(GraphBuilder b, SideScreenContent screen, GameObject target) {
 			var type = screen.GetType();
 			var entry = SideScreens.Find(type);
-			SideScreenSection section = null;
-			if (entry == null) {
-				section = SideScreens.Unknown;
-				// A side screen from a Workshop mod, with no reader for those yet.
-				if (section == null) WarnOnce(type, "No section covers the side screen " + type.FullName + ": only its title is read");
-			} else if (entry.Kind == SideScreens.Kind.Section) {
-				section = entry.Section;
-			} else if (entry.Kind == SideScreens.Kind.Pending) {
-				WarnOnce(type, "The side screen " + type.Name + " has no section yet (owed by " + entry.Note + "): only its title is read");
-			} else {
-				// The player is shown a side screen the registry says cannot be here.
-				ErrorOnce(type, "The game shows the side screen " + type.Name + ", which is registered as "
-					+ (entry.Kind == SideScreens.Kind.NeverShown ? "never shown" : "read by the " + entry.Note + " tab")
-					+ ": it is not read");
-			}
-
+			var section = entry == null ? SideScreens.Unknown : entry.Section;
 			if (section == null) {
+				// The player is shown a side screen the registry says cannot be here.
+				GraphErrors.Report("The game shows the side screen " + type.Name + ", which is registered as "
+					+ (entry.Kind == SideScreens.Kind.NeverShown ? "never shown" : "read by the " + entry.Note + " tab")
+					+ ": only its title is read");
 				b.AddLabel(ControlNodes.Id(screen), () => screen.GetTitle());
 				return true;
 			}
@@ -62,7 +49,7 @@ namespace OniAccess.Screens.Details {
 			string title = section.TitleOf(screen);
 			// A title key with no string in the game: the section has to give the title itself.
 			bool missing = title != null && title.StartsWith("MISSING.", StringComparison.Ordinal);
-			if (missing) ErrorOnce(type, "The side screen " + type.Name + " has no title string (" + title + "): its section must override Title");
+			if (missing) GraphErrors.Report("The side screen " + type.Name + " has no title string (" + title + "): its section must override Title");
 			bool headed = !missing && !string.IsNullOrWhiteSpace(title);
 			if (headed) b.PushContext(title);
 			section.BuildFor(b, screen, target);
@@ -83,16 +70,6 @@ namespace OniAccess.Screens.Details {
 				GraphErrors.Report("the section for the side screen " + screen.GetType().Name + " threw", e);
 				return false;
 			}
-		}
-
-		private static readonly HashSet<Type> _reported = new HashSet<Type>();
-
-		private static void WarnOnce(Type type, string message) {
-			if (_reported.Add(type)) Log.Warn(message);
-		}
-
-		private static void ErrorOnce(Type type, string message) {
-			if (_reported.Add(type)) Log.Error(message);
 		}
 	}
 }
