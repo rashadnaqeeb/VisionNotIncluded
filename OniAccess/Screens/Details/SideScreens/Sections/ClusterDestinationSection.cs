@@ -25,7 +25,7 @@ namespace OniAccess.Screens.Details {
 				.WithTooltip(() => Spoken.Tooltip(screen.changeDestinationButtonTooltip));
 			b.Button(screen.clearDestinationButton,
 				() => ControlNodes.NameOf(screen.clearDestinationButton, () => DESTINATION.CLEAR_DESTINATION_BUTTON));
-			b.DropDown(screen.launchPadDropDown, () => Spoken.Text(screen.landingPlatformInfoLabel)).WithoutValue();
+			b.DropDown(screen.launchPadDropDown, () => Spoken.Text(screen.landingPlatformInfoLabel), value: () => null);
 			b.Line(screen.roundTripInfoLabel);
 			b.Button(screen.repeatButton, () => Spoken.Text(screen.roundTripButtonLabel))
 				.WithTooltip(() => Spoken.Tooltip(screen.roundtripButtonTooltip))

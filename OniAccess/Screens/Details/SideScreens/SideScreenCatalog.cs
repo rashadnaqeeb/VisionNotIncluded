@@ -24,15 +24,19 @@ namespace OniAccess.Screens.Details {
 			SideScreens.Register(new ButtonMenuSection());
 			SideScreens.Register(new CapacityControlSection());
 			SideScreens.Register(new CheckboxListGroupSection());
-			SideScreens.Register(new DualSliderSection());
 			SideScreens.Register(new FewOptionSection());
-			SideScreens.Register(new IntSliderSection());
-			SideScreens.Register(new MultiSliderSection());
 			SideScreens.Register(new NToggleSection());
 			SideScreens.Register(new ProgressBarSection());
 			SideScreens.Register(new SingleCheckboxSection());
-			SideScreens.Register(new SingleSliderSection());
 			SideScreens.Register(new TurboModeSection());
+			// The Buffer and Filter gates, Sick Bay, Manual Generator, Space Heater,
+			// radbolt thresholds and the like.
+			SideScreens.Register(new SliderSetsSection<SingleSliderSideScreen>(screen => screen.sliderSets));
+			// Only the debug Dev Light Generator.
+			SideScreens.Register(new SliderSetsSection<MultiSliderSideScreen>(screen => screen.sliderSets));
+			// Nothing in the game uses these two: a Workshop mod may.
+			SideScreens.Register(new SliderSetsSection<IntSliderSideScreen>(screen => screen.sliderSets));
+			SideScreens.Register(new SliderSetsSection<DualSliderSideScreen>(screen => screen.sliderSets));
 		}
 
 		// Sensors, signals, switches and valves.
