@@ -192,7 +192,7 @@ namespace OniAccess.Tests.Graph {
 		public void VanishedTopRowLandsOnItsOwnListsNextRow() {
 			// Two Tab-stop lists (two storage lists). Taking the TOP row of the second
 			// list must land on that list's next row: not walk backward into the first list's
-			// last row (tester repro: "as if I'd pressed Shift+Tab"). Rows carry a landing group.
+			// last row, as if Shift+Tab had been pressed. Rows carry a landing group.
 			var state = new GraphState();
 			bool taken = false;
 			NodeVtable Row(string label, string group) { var v = Vt(label); v.LandGroup = group; return v; }

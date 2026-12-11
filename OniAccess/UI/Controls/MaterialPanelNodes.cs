@@ -90,7 +90,7 @@ namespace OniAccess.UI.Controls {
 			var toggles = new List<KeyValuePair<Tag, KToggle>>();
 			foreach (var pair in selector.ElementToggles)
 				if (Press.Shown(pair.Value)) toggles.Add(pair);
-			// The materials the colony has enough of first, as 1.8.2 listed them, each part
+			// The materials the colony has enough of first, each part
 			// in the game's order (it orders the toggles by moving them among their siblings).
 			toggles.Sort((x, y) => {
 				int enough = Enough(selector, y.Value).CompareTo(Enough(selector, x.Value));
@@ -109,8 +109,8 @@ namespace OniAccess.UI.Controls {
 		}
 
 		// The slot's header: the game's header text, then the chosen material with the amount the
-		// slot needs, "insufficient" when the colony has too little of it, as 1.8.2's slot row
-		// said ("Select Refined Metal: Copper, 400 kg"). The game's header for a slot with
+		// slot needs, "insufficient" when the colony has too little of it
+		// ("Select Refined Metal: Copper, 400 kg"). The game's header for a slot with
 		// nothing discovered holds the amount already.
 		private static NodeVtable Header(MaterialSelector selector, bool asGroup) {
 			// The header's text is reached as the game reaches it (UpdateHeader).
@@ -144,7 +144,7 @@ namespace OniAccess.UI.Controls {
 
 		/// <summary>
 		/// One material toggle: "name, amount the colony has[, insufficient][, selected]", then
-		/// the toggle's tooltip, as 1.8.2 said it. The amount is the number the game keeps for
+		/// the toggle's tooltip. The amount is the number the game keeps for
 		/// the toggle and writes on it, in the game's format for a build material. The selected
 		/// one is the toggle the selector holds as selected: the toggle's own flag and picture
 		/// are briefly wrong after a refused click. "Insufficient" is the game's own test for

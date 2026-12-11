@@ -130,7 +130,7 @@ namespace OniAccess.Tests.UI {
 		}
 
 		// With the verbose interface on, Tab says where the part stands among the screen's parts,
-		// after the line it lands on, as 1.8.2 did.
+		// after the line it lands on.
 		[Fact]
 		public void VerboseTabSaysThePartsPosition() {
 			var screen = new TestScreen {

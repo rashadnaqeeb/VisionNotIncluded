@@ -23,7 +23,7 @@ namespace OniAccess.Screens.Common {
 
 		protected override void Build(GraphBuilder b, FileNameDialog view) {
 			b.BeginStop("dialog");
-			// What the field is for, then its text, as 1.8.2.
+			// What the field is for, then its text.
 			b.TextField(view.inputField, () => global::STRINGS.UI.FRONTEND.SAVESCREEN.SAVENAMETITLE);
 			b.Button(view.confirmButton);
 			b.Button(view.cancelButton);

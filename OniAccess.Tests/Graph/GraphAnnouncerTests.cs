@@ -97,9 +97,8 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		private static readonly ControlType TestButton = new ControlType {
-			Key = "button",
 			Order = new[] { AnnouncementKinds.Label, AnnouncementKinds.Role, AnnouncementKinds.Value, AnnouncementKinds.Enabled, AnnouncementKinds.Position },
-			Common = () => new[] { new NodeAnnouncement(() => "button", kind: AnnouncementKinds.Role) },
+			Common = new[] { new NodeAnnouncement(() => "button", kind: AnnouncementKinds.Role) },
 		};
 
 		private static GraphNode TypedNode(ControlType type, params NodeAnnouncement[] parts) => new GraphNode {
@@ -137,13 +136,13 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void PartFilterDropsParts() {
+		public void AKindThatIsNotSpokenIsDropped() {
 			var node = TypedNode(TestButton,
 				new NodeAnnouncement(() => "Continue", kind: AnnouncementKinds.Label));
 			try {
-				GraphAnnouncer.PartFilter = (type, part) => part.Kind != AnnouncementKinds.Role;
+				GraphAnnouncer.KindSpoken = kind => kind != AnnouncementKinds.Role;
 				Assert.Equal("Continue", GraphAnnouncer.ComposeFull(node));
-			} finally { GraphAnnouncer.PartFilter = null; }
+			} finally { GraphAnnouncer.KindSpoken = null; }
 		}
 
 		[Fact]
@@ -266,7 +265,7 @@ namespace OniAccess.Tests.Graph {
 
 		[Fact]
 		public void APositionPartIsNeverInFrontOfWhatItIsThePositionOf() {
-			var type = new ControlType { Key = "cell", Order = new[] { AnnouncementKinds.Position, AnnouncementKinds.Label } };
+			var type = new ControlType { Order = new[] { AnnouncementKinds.Position, AnnouncementKinds.Label } };
 			var node = new GraphNode {
 				Id = ControlId.Structural("n"),
 				Vtable = new NodeVtable {
