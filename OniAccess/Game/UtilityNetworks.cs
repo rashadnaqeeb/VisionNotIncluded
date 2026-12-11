@@ -145,13 +145,6 @@ namespace OniAccess.GameHelpers {
 			return null;
 		}
 
-		/// <summary>The network whose replacement layer this is, or null.</summary>
-		public static UtilityType ForReplacementLayer(int layer) {
-			for (int i = 0; i < All.Count; i++)
-				if ((int)All[i].ReplacementLayer == layer) return All[i];
-			return null;
-		}
-
 		/// <summary>The overlay the player is looking at, or None before the
 		/// overlay screen exists (early in a load).</summary>
 		public static HashedString ActiveOverlay =>

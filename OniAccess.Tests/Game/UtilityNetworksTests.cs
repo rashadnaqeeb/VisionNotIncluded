@@ -75,16 +75,6 @@ namespace OniAccess.Tests.GameHelpers {
 		}
 
 		[Fact]
-		public void ForReplacementLayerFindsEachNetwork() {
-			foreach (var network in UtilityNetworks.All) {
-				Assert.Same(network, UtilityNetworks.ForReplacementLayer((int)network.ReplacementLayer));
-				Assert.Null(UtilityNetworks.ForReplacementLayer((int)network.LineLayer));
-				Assert.Null(UtilityNetworks.ForReplacementLayer((int)network.ConnectionLayer));
-			}
-			Assert.Null(UtilityNetworks.ForReplacementLayer((int)ObjectLayer.ReplacementTile));
-		}
-
-		[Fact]
 		public void BuildOrdersAreLookedForOnEveryNetworksLayers() {
 			// Tubes included: a planned tube is a build order like any other.
 			foreach (var network in UtilityNetworks.All) {

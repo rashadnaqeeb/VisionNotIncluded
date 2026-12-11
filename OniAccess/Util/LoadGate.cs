@@ -7,7 +7,7 @@ namespace OniAccess.Util {
 	/// would all be spoken. The gate closes when a scene starts loading, when
 	/// the mod is switched on and when the module starts. It opens one second
 	/// after the player first unpauses a game that has been seen paused, even
-	/// if they pause again (as 1.8.2), or once the game has run for one second
+	/// if they pause again, or once the game has run for one second
 	/// without a pause (a game that was never paused: a module reload while it
 	/// runs). The module ticks it every frame; the event dispatcher asks it.
 	///
@@ -32,12 +32,10 @@ namespace OniAccess.Util {
 
 		// The game has been seen paused since the gate closed.
 		private static bool _sawPause;
-		// The player's first unpause after that, and when.
-		private static bool _sawUnpause;
-		private static float _unpauseTime;
+		// When the player first unpaused after that.
+		private static float? _unpausedAt;
 		// Running without a pause since when.
-		private static bool _running;
-		private static float _runStart;
+		private static float? _runningSince;
 		// The game the gate last saw: another one is a load, even one no tick saw happen.
 		private static object _game;
 
@@ -76,18 +74,12 @@ namespace OniAccess.Util {
 			float now = TimeSource();
 			if (IsPaused()) {
 				_sawPause = true;
-				_running = false;
+				_runningSince = null;
 			} else {
-				if (!_running) {
-					_running = true;
-					_runStart = now;
-				}
-				if (_sawPause && !_sawUnpause) {
-					_sawUnpause = true;
-					_unpauseTime = now;
-				}
+				if (_runningSince == null) _runningSince = now;
+				if (_sawPause && _unpausedAt == null) _unpausedAt = now;
 			}
-			if ((_sawUnpause && now - _unpauseTime >= DelayAfterUnpause) || (_running && now - _runStart >= DelayAfterUnpause)) {
+			if (now - _unpausedAt >= DelayAfterUnpause || now - _runningSince >= DelayAfterUnpause) {
 				_ready = true;
 				Log.Debug("[load gate] open");
 			}
@@ -108,10 +100,8 @@ namespace OniAccess.Util {
 		internal static void Reset() {
 			_ready = false;
 			_sawPause = false;
-			_sawUnpause = false;
-			_unpauseTime = 0f;
-			_running = false;
-			_runStart = 0f;
+			_unpausedAt = null;
+			_runningSince = null;
 		}
 	}
 }
