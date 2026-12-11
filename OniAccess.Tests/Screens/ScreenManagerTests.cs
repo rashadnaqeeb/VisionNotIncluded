@@ -63,6 +63,26 @@ namespace OniAccess.Tests.Screens {
 			Assert.Equal(1, Count("ensure"));
 		}
 
+		// A hook that throws is logged once, however often it throws; a fault not logged before
+		// always is, however many came first.
+		[Fact]
+		public void AFaultIsLoggedOnceAndANewOneIsNeverDropped() {
+			var logged = new List<string>();
+			var error = OniAccess.Util.Log.ErrorFn;
+			OniAccess.Util.Log.ErrorFn = logged.Add;
+			try {
+				for (int i = 0; i < 2; i++) ScreenManager.Safe(() => throw new InvalidOperationException("first"), null, "hook");
+				Assert.Equal(1, logged.Count);
+				for (int i = 0; i < 300; i++) {
+					int n = i;
+					ScreenManager.Safe(() => throw new InvalidOperationException("fault " + n), null, "hook");
+				}
+				Assert.Equal(301, logged.Count);
+			} finally {
+				OniAccess.Util.Log.ErrorFn = error;
+			}
+		}
+
 		public ScreenManagerTests() {
 			ScreenManager.Reset();
 			ScreenManager.GameScreens = () => null;

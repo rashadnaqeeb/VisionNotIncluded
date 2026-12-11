@@ -110,6 +110,8 @@ namespace OniAccess.Screens {
 		private const int ArrivalTicks = 2;
 		// Destroyed game screens are swept out this often.
 		private const int SweepEveryTicks = 600;
+		// The most distinct faults remembered (see LogOnce).
+		private const int MaxLogged = 256;
 
 		/// <summary>True while focus is coming back to a screen from a child it
 		/// opened: the player never left the screen, so its name is not repeated.</summary>
@@ -352,7 +354,9 @@ namespace OniAccess.Screens {
 		// The polls run every frame: one that keeps throwing is logged once. It is
 		// an error, because the player has lost that screen.
 		private static void LogOnce(string message) {
-			if (_s.Logged.Count < 256 && _s.Logged.Add(message)) Log.Error(message);
+			// Past the cap the memory starts over, so a fault is logged again rather than dropped.
+			if (_s.Logged.Count >= MaxLogged) _s.Logged.Clear();
+			if (_s.Logged.Add(message)) Log.Error(message);
 		}
 
 		private static bool SafeSuspended() {
