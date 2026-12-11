@@ -130,19 +130,6 @@ namespace OniAccess.UI {
 			return this;
 		}
 
-		/// <summary>A row whose cells sit at stated columns, for a sparse grid (a research tier
-		/// with entries in only some categories). Columns count from 1; 0 is the primary.</summary>
-		public GraphSheet RowAt(NodeVtable primary, object rowRef, IEnumerable<KeyValuePair<int, NodeVtable>> cells) {
-			BeginRow(primary, rowRef);
-			if (cells != null)
-				foreach (var kv in cells) {
-					if (kv.Value == null) continue;
-					EmitCell(kv.Value, kv.Key);
-				}
-			WireVertical();
-			return this;
-		}
-
 		/// <summary>
 		/// A row of column names the player can land on, above the rows of the region:
 		/// <paramref name="primary"/> stands over the rows' own names and <paramref name="cells"/>
@@ -185,11 +172,6 @@ namespace OniAccess.UI {
 				}
 			},
 		};
-
-		/// <summary>The sort after one more press, for a table the screen sorts itself: high to
-		/// low first, as the game's own tables do, then low to high, then none.</summary>
-		public static SheetSort NextSort(SheetSort sort) =>
-			sort == SheetSort.None ? SheetSort.Descending : sort == SheetSort.Descending ? SheetSort.Ascending : SheetSort.None;
 
 		private bool _headerRow;
 
@@ -352,16 +334,6 @@ namespace OniAccess.UI {
 
 		private string Header(int col)
 			=> _columns != null && col - 1 >= 0 && col - 1 < _columns.Length ? _columns[col - 1] : null;
-
-		/// <summary>
-		/// The identity of a cell of a row declared with an object: for
-		/// <see cref="GraphBuilder.SetStart"/> and <see cref="Navigation.FocusNode"/>, where a
-		/// screen wants focus on one row's cell. <paramref name="keyPrefix"/> is the sheet's own
-		/// (its constructor's), <paramref name="column"/> 0 for the row's primary cell. To follow
-		/// a row without knowing the sheet or the column, use <see cref="Navigation.FocusRow"/>.
-		/// </summary>
-		public static ControlId CellId(string keyPrefix, object rowRef, int column) =>
-			ControlId.Structural(new RowCellKey(keyPrefix, rowRef, column));
 
 		/// <summary>The object of the row a node is a cell of, or null for a node that is no
 		/// cell of a row declared with one.</summary>

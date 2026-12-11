@@ -79,12 +79,11 @@ namespace OniAccess.Tests.UI {
 				Content = b => {
 					var sheet = new GraphSheet(b, "tech");
 					sheet.Region("Research", new[] { "Food", "Power", "Gases" });
-					sheet.RowAt(GraphNodes.Text(() => "Tier 1"), "t1", new[] {
-						new KeyValuePair<int, NodeVtable>(1, GraphNodes.Text(() => "Farming")),
-						new KeyValuePair<int, NodeVtable>(3, GraphNodes.Text(() => "Ventilation")),
+					sheet.Row(GraphNodes.Text(() => "Tier 1"), "t1", new[] {
+						GraphNodes.Text(() => "Farming"), null, GraphNodes.Text(() => "Ventilation"),
 					});
-					sheet.RowAt(GraphNodes.Text(() => "Tier 2"), "t2", new[] {
-						new KeyValuePair<int, NodeVtable>(3, GraphNodes.Text(() => "Pressure")),
+					sheet.Row(GraphNodes.Text(() => "Tier 2"), "t2", new[] {
+						null, null, GraphNodes.Text(() => "Pressure"),
 					});
 					sheet.Finish();
 				},
@@ -129,7 +128,7 @@ namespace OniAccess.Tests.UI {
 			_nav = new NavKit { Verbose = true };
 			_nav.Open(new TestScreen {
 				Content = b => Jobs(b, dupes, header: sheet => sheet.HeaderRow(GraphNodes.Text(() => "Name"),
-					GraphSheet.SortHeader(() => "Digging", () => sort, () => sort = GraphSheet.NextSort(sort)))),
+					GraphSheet.SortHeader(() => "Digging", () => sort, () => sort = Next(sort)))),
 			});
 			Assert.Equal(new[] { "ScreenChange: Priorities, table, Name, column 1 of 4" }, _nav.Take());
 			_nav.Press("ui.right");
@@ -141,6 +140,10 @@ namespace OniAccess.Tests.UI {
 			_nav.Press("ui.down"); // the same column: only the row is new
 			Assert.Equal(new[] { "KeyAnswer: Ada, 5, row 1 of 1" }, _nav.Take());
 		}
+
+		// The game's own tables sort high to low first, then low to high, then not at all.
+		private static SheetSort Next(SheetSort sort) =>
+			sort == SheetSort.None ? SheetSort.Descending : sort == SheetSort.Descending ? SheetSort.Ascending : SheetSort.None;
 
 		[Fact]
 		public void ATableSearchedAcrossFindsTheColumnsOfTheFocusedRow() {
@@ -174,18 +177,6 @@ namespace OniAccess.Tests.UI {
 			Navigation.FocusRow(new Dupe { Name = "Nobody" });
 			_nav.Tick();
 			Assert.Empty(_nav.Take());
-		}
-
-		[Fact]
-		public void ATableCanStartOnARowsCell() {
-			var dupes = new List<Dupe> { new Dupe { Name = "Ada", Job = "5" }, new Dupe { Name = "Bubbles", Job = "9" } };
-			_nav = new NavKit(new TestScreen {
-				Content = b => {
-					Jobs(b, dupes);
-					b.SetStart(GraphSheet.CellId("jobs", dupes[1], 2));
-				},
-			});
-			Assert.Equal(new[] { "ScreenChange: Priorities, Bubbles, Cooking, 3" }, _nav.Take());
 		}
 
 		[Fact]
