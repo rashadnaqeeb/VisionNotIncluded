@@ -375,11 +375,10 @@ namespace OniAccess.Tests {
 		// Candidates
 		// ========================================
 
-		private static SearchCandidate Candidate(string label, int depth, params string[] groupPath) {
+		private static SearchCandidate Candidate(string label, params string[] groupPath) {
 			return new SearchCandidate {
 				Label = label,
 				Id = new object(),
-				Depth = depth,
 				GroupPath = groupPath,
 			};
 		}
@@ -387,18 +386,18 @@ namespace OniAccess.Tests {
 		// Tools: Dig, Mop. Base: Tiles (Tile, Mesh Tile), Doors (Manual Airlock).
 		// Power: Generators (Manual Generator).
 		private static readonly SearchCandidate[] Tree = {
-			Candidate("Tools", 0),
-			Candidate("Dig", 1, "Tools"),
-			Candidate("Mop", 1, "Tools"),
-			Candidate("Base", 0),
-			Candidate("Tiles", 1, "Base"),
-			Candidate("Tile", 2, "Base", "Tiles"),
-			Candidate("Mesh Tile", 2, "Base", "Tiles"),
-			Candidate("Doors", 1, "Base"),
-			Candidate("Manual Airlock", 2, "Base", "Doors"),
-			Candidate("Power", 0),
-			Candidate("Generators", 1, "Power"),
-			Candidate("Manual Generator", 2, "Power", "Generators"),
+			Candidate("Tools"),
+			Candidate("Dig", "Tools"),
+			Candidate("Mop", "Tools"),
+			Candidate("Base"),
+			Candidate("Tiles", "Base"),
+			Candidate("Tile", "Base", "Tiles"),
+			Candidate("Mesh Tile", "Base", "Tiles"),
+			Candidate("Doors", "Base"),
+			Candidate("Manual Airlock", "Base", "Doors"),
+			Candidate("Power"),
+			Candidate("Generators", "Power"),
+			Candidate("Manual Generator", "Power", "Generators"),
 		};
 
 		// The lines with nothing under them.

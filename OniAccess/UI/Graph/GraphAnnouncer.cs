@@ -145,16 +145,12 @@ namespace OniAccess.UI.Graph {
 		/// <summary>A node's own readout: its effective announcement parts, resolved live, non-empty ones
 		/// joined: plus, for an expandable group, its expanded/collapsed state word. The first part is
 		/// the control's label, so path dedupe's prefix check applies.</summary>
-		public static string LeafText(GraphNode node) => LeafText(node, null);
-
-		/// <summary>The node's own readout without the parts of one kind (null = all parts).</summary>
-		public static string LeafText(GraphNode node, string withoutKind) {
+		public static string LeafText(GraphNode node) {
 			var anns = EffectiveAnnouncements(node);
 			var sb = new StringBuilder();
 			var own = new StringBuilder(); // the control's own text: what a tooltip is compared with
 			for (int i = 0; i < anns.Count; i++) {
 				if (anns[i].Kind == AnnouncementKinds.Hint) continue; // Compose puts it last
-				if (withoutKind != null && anns[i].Kind == withoutKind) continue;
 				string t = PartText(anns[i]);
 				if (string.IsNullOrEmpty(t)) continue;
 				if (anns[i].Kind == AnnouncementKinds.Tooltip) {

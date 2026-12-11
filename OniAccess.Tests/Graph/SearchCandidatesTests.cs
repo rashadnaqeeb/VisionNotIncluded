@@ -61,16 +61,12 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void ACandidateKnowsItsDepthAndTheGroupsAroundIt() {
+		public void ACandidateKnowsTheGroupsAroundIt() {
 			var airlock = Find("airlock");
-			Assert.Equal(2, airlock.Depth);
 			Assert.Equal("base, doors", string.Join(", ", airlock.GroupLabels()));
-			Assert.Equal(Id("base"), airlock.Root.Id);
 
 			var dig = Find("dig");
-			Assert.Equal(0, dig.Depth);
 			Assert.Empty(dig.Groups);
-			Assert.Null(dig.Root);
 		}
 
 		[Fact]
@@ -116,7 +112,7 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void LandingOnALineInsideAClosedSearchInsideGroupOpensIt() {
 			var battery = _graph.SearchCandidates(SearchScope.CurrentLevel).Single(c => c.Node.Id.Equals(Id("battery")));
-			Assert.Equal(1, battery.Depth);
+			Assert.Equal(1, battery.Groups.Count);
 			Assert.True(_graph.FocusInSubmenu(battery.Node, -1));
 			Assert.Equal("battery", At);
 			Assert.Contains(Id("power"), _state.Expanded);

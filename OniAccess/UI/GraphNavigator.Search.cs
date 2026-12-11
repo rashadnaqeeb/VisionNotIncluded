@@ -119,7 +119,6 @@ namespace OniAccess.UI {
 					Label = label,
 					Secondary = SearchText(item.Node.Vtable.SearchSecondary, null),
 					Id = item,
-					Depth = item.Depth,
 					GroupPath = item.GroupLabels(),
 					First = item.First,
 				});

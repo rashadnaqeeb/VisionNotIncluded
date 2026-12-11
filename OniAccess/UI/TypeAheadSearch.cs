@@ -21,9 +21,6 @@ namespace OniAccess.UI {
 		/// <summary>Whatever the navigator needs to find the item again. Handed back untouched.</summary>
 		public object Id;
 
-		/// <summary>0 at the root level.</summary>
-		public int Depth;
-
 		/// <summary>The labels of the groups the item is inside, outermost first. Empty at the root level.</summary>
 		public IReadOnlyList<string> GroupPath = System.Array.Empty<string>();
 
@@ -437,14 +434,8 @@ namespace OniAccess.UI {
 		/// 3 = mid-string word prefix ("wood" in "a wooden thing")
 		/// 4 = substring anywhere ("wood" in "plywood")
 		/// 5 = space-delimited word-prefix abbreviation ("ga pi" in "gas pipe")
-		/// </summary>
-		public static int MatchTier(string lowerName, string lowerPrefix) {
-			return MatchTier(lowerName, lowerPrefix, out _);
-		}
-
-		/// <summary>
-		/// As <see cref="MatchTier(string, string)"/>. <paramref name="position"/> is where the
-		/// match starts in the name once its accents are stripped and its ligatures spelled out.
+		/// <paramref name="position"/> is where the match starts in the name once its accents are
+		/// stripped and its ligatures spelled out.
 		/// </summary>
 		public static int MatchTier(string lowerName, string lowerPrefix, out int position) {
 			return MatchFolded(Util.StringUtil.RemoveDiacritics(lowerName), Util.StringUtil.RemoveDiacritics(lowerPrefix), out position);

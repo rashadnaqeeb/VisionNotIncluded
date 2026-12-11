@@ -27,19 +27,12 @@ namespace OniAccess.UI.Graph {
 		/// <see cref="KeyGraph.FocusInSubmenu"/>, which opens the way to it.</summary>
 		public GraphNode Node;
 
-		/// <summary>How many groups the node is inside: 0 on the top level of its stop.</summary>
-		public int Depth;
-
 		/// <summary>A line of the group the player is in or on: among matches equally good, it
 		/// comes first.</summary>
 		public bool First;
 
 		/// <summary>The groups the node is inside, outermost first. Empty on the top level.</summary>
 		public IReadOnlyList<GraphNode> Groups;
-
-		/// <summary>The outermost group the node is inside, or null on the top level: what keeps
-		/// results of one top-level group together.</summary>
-		public GraphNode Root => Groups.Count > 0 ? Groups[0] : null;
 
 		/// <summary>The labels of <see cref="Groups"/>, outermost first, read live.</summary>
 		public List<string> GroupLabels() {
@@ -77,7 +70,7 @@ namespace OniAccess.UI.Graph {
 					if (n.Vtable.ExcludeFromSearch || !Equals(n.StopKey, focus.StopKey) || !Equals(n.Vtable.RowKey, focus.Vtable.RowKey)) continue;
 					var around = new List<GraphNode>();
 					for (var p = SubmenuOf(n); p != null; p = SubmenuOf(p)) around.Insert(0, p);
-					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around });
+					found.Add(new SearchCandidate { Node = n, Groups = around });
 				}
 				return found;
 			}
@@ -116,7 +109,7 @@ namespace OniAccess.UI.Graph {
 					if (group == null || !group.Id.Equals(at.Id)) continue;
 					var around = new List<GraphNode>();
 					for (var p = group; p != null; p = SubmenuOf(p)) around.Insert(0, p);
-					found.Add(new SearchCandidate { Node = n, Depth = around.Count, Groups = around, First = true });
+					found.Add(new SearchCandidate { Node = n, Groups = around, First = true });
 					first.Add(n);
 				}
 			}
@@ -138,7 +131,7 @@ namespace OniAccess.UI.Graph {
 				}
 				// The level the player is on, kept inside the section they are in.
 				if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && OutOfReach(at, section)) continue;
-				found.Add(new SearchCandidate { Node = n, Depth = groups.Count, Groups = groups });
+				found.Add(new SearchCandidate { Node = n, Groups = groups });
 			}
 			return found;
 		}

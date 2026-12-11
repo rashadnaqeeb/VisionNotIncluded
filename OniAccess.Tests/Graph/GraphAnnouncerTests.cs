@@ -277,16 +277,6 @@ namespace OniAccess.Tests.Graph {
 		}
 
 		[Fact]
-		public void LeafTextCanLeaveOneKindOut() {
-			var node = new GraphNode {
-				Id = ControlId.Structural("n"),
-				Vtable = new NodeVtable { Announcements = new[] { Part("Launch", AnnouncementKinds.Label), Part("disabled", AnnouncementKinds.Enabled) } },
-			};
-			Assert.Equal("Launch", GraphAnnouncer.LeafText(node, AnnouncementKinds.Enabled));
-			Assert.Equal("Launch, disabled", GraphAnnouncer.LeafText(node));
-		}
-
-		[Fact]
 		public void ANodeThatSaysItsOwnPositionGetsNoStampedOne() {
 			GraphNode Stamped(bool speaksOwn) => new GraphNode {
 				Id = ControlId.Structural("n"),
