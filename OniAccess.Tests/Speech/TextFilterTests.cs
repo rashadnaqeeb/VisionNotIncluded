@@ -84,7 +84,7 @@ namespace OniAccess.Tests.Speech {
 		// Bracketed words that are not a key are the game's text
 		[InlineData("[LOG BEGINS]\n\nSubject [REDACTED] was moved.\n\n[LOG ENDS]", "[LOG BEGINS]. Subject [REDACTED] was moved. [LOG ENDS]")]
 		[InlineData("The file was [REDACTED]", "The file was [REDACTED]")]
-		// A sprite token and a number in brackets, as before
+		// A sprite token and a number in brackets
 		[InlineData("[icon_name] some text [ui_arrow_2]", "some text")]
 		[InlineData("Growing [45%] [LIFE CYCLE: 3]", "Growing 45% [LIFE CYCLE: 3]")]
 		private static (string, bool, string) TextFilterTellsKeyNamesFromOtherBrackets(string text, string want) {

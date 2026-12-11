@@ -158,7 +158,7 @@ namespace OniAccess.Input {
 		}
 
 		// Keys the type-ahead owns whenever a menu takes typed text: the letters,
-		// which start a search, and the keys a search has always edited with.
+		// which start a search, and the keys a search is edited with.
 		private static bool IsTextKey(KeyCode key) =>
 			(key >= KeyCode.A && key <= KeyCode.Z) || (key >= KeyCode.Alpha0 && key <= KeyCode.Alpha9)
 			|| (key >= KeyCode.Keypad0 && key <= KeyCode.Keypad9) || key == KeyCode.Space || key == KeyCode.Backspace

@@ -177,7 +177,7 @@ namespace OniAccess.GameHelpers {
 					}
 					break;
 				case OrderKind.EmptyPipe:
-					// Gas, liquid, conveyor: the order the readout has always spoken them in.
+					// Gas, liquid, conveyor: the order they are spoken in.
 					AddEmptyPipe(cell, UtilityNetworks.Gas, into);
 					AddEmptyPipe(cell, UtilityNetworks.Liquid, into);
 					AddEmptyPipe(cell, UtilityNetworks.Conveyor, into);
