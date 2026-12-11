@@ -59,83 +59,102 @@ namespace OniAccess.Map.Extras.Sweeper {
 		/// </summary>
 		private const int DropReach = 2;
 
+		// An arm: where it stands and what it reaches.
+		private sealed class Arm {
+			public readonly GameObject Go;
+			public readonly int X, Y, Range;
+
+			private Arm(SolidTransferArm arm) {
+				Go = arm.gameObject;
+				Grid.CellToXY(Grid.PosToCell(Go.transform.GetPosition()), out X, out Y);
+				Range = arm.pickupRange;
+			}
+
+			/// <summary>Null for an object that is not an Auto-Sweeper, or is gone.</summary>
+			public static Arm Of(GameObject go) {
+				var arm = go != null ? go.GetComponent<SolidTransferArm>() : null;
+				return arm != null ? new Arm(arm) : null;
+			}
+
+			/// <summary>In cells, a diagonal step counting as one.</summary>
+			public int Distance(int cell) {
+				Grid.CellToXY(cell, out int x, out int y);
+				return Mathf.Max(Mathf.Abs(x - X), Mathf.Abs(y - Y));
+			}
+
+			/// <summary>The arm's own check, on the terrain as it is.</summary>
+			public bool Reaches(int cell) {
+				if (!Grid.IsValidCell(cell) || Distance(cell) > Range) return false;
+				Grid.CellToXY(cell, out int x, out int y);
+				return Grid.IsPhysicallyAccessible(X, Y, x, y, blocking_tile_visible: true);
+			}
+		}
+
 		/// <summary>Declare the section for the selected object, on every
 		/// render. Nothing for an object that is not an Auto-Sweeper.</summary>
 		internal static void Declare(TabWriter w, GameObject target) {
-			var arm = target.GetComponent<SolidTransferArm>();
+			var arm = Arm.Of(target);
 			if (arm == null) return;
 
-			int armCell = Grid.PosToCell(target.transform.GetPosition());
-			Grid.CellToXY(armCell, out int ax, out int ay);
-			int range = arm.pickupRange;
-
-			var reachable = new HashSet<int>();
-			for (int y = ay - range; y <= ay + range; y++) {
-				for (int x = ax - range; x <= ax + range; x++) {
-					int cell = Grid.XYToCell(x, y);
-					if (Grid.IsValidCell(cell) && Grid.IsPhysicallyAccessible(
-							ax, ay, x, y, blocking_tile_visible: true))
-						reachable.Add(cell);
-				}
-			}
-
-			// Candidates: every building in the box (a dropper on an
-			// unreachable cell can still land debris on a reachable one),
-			// widened by DropReach columns because a dropper just outside
-			// the box can drop sideways into it, plus droppers above the
-			// box found by column scan.
-			var candidates = new HashSet<GameObject>();
-			for (int y = ay - range; y <= ay + range; y++) {
-				for (int x = ax - range - DropReach; x <= ax + range + DropReach; x++) {
-					int cell = Grid.XYToCell(x, y);
-					if (!Grid.IsValidCell(cell)) continue;
-					foreach (int layer in BuildingLayers) {
-						var go = Grid.Objects[cell, layer];
-						if (go != null && go != target)
-							candidates.Add(go);
-					}
-				}
-			}
-			for (int x = ax - range - DropReach; x <= ax + range + DropReach; x++) {
-				int cell = Grid.XYToCell(x, ay + range);
-				while (true) {
-					cell = Grid.CellAbove(cell);
-					if (!Grid.IsValidCell(cell) || Grid.Solid[cell]) break;
-					var go = Grid.Objects[cell, (int)ObjectLayer.Building];
-					if (go != null && go != target && GetDropCell(go) != Grid.InvalidCell)
-						candidates.Add(go);
-				}
-			}
-
-			// Building -> chebyshev distance from the arm to the cell it is
-			// serviced through (pivot, or drop landing for debris sources).
-			var found = new Dictionary<GameObject, int>();
-			foreach (var go in candidates) {
-				int cell = GetServiceCell(go, reachable);
-				if (cell == Grid.InvalidCell) continue;
-				found[go] = ChebyshevDistance(cell, ax, ay);
-			}
-
-			AppendMiners(target, ax, ay, range, reachable, found);
-			AppendLiveChoreTargets(target, ax, ay, reachable, found);
-
-			var ordered = new List<KeyValuePair<GameObject, int>>(found);
-			ordered.Sort((a, b) => {
-				int byDist = a.Value.CompareTo(b.Value);
-				if (byDist != 0) return byDist;
-				return Grid.PosToCell(a.Key).CompareTo(Grid.PosToCell(b.Key));
-			});
-
 			w.Section(ControlId.Structural("sweeperRange"), () => STRINGS.ONIACCESS.DETAILS.IN_RANGE);
-			foreach (var pair in ordered) {
-				var go = pair.Key;
+			var buildings = Serviced(arm);
+			foreach (var go in buildings) {
 				var node = GraphNodes.Button(() => FormatItem(go, target), () => Tracking.Select(go));
 				node.SearchText = () => go.GetComponent<KSelectable>().GetName();
 				w.Line(DetailsIds.For(go, "sweeperRange"), node);
 			}
-			if (ordered.Count == 0)
+			if (buildings.Count == 0)
 				w.Text(ControlId.Structural("sweeperRangeEmpty"), () => STRINGS.ONIACCESS.DETAILS.NOTHING_IN_RANGE);
 			w.EndSection();
+		}
+
+		// Every building the arm can service, nearest first by the cell it is
+		// serviced through (pivot, or drop landing for debris sources).
+		private static List<GameObject> Serviced(Arm arm) {
+			var found = new Dictionary<GameObject, int>();
+			foreach (var go in Candidates(arm)) {
+				int cell = GetServiceCell(go, arm);
+				if (cell != Grid.InvalidCell) found[go] = arm.Distance(cell);
+			}
+			AppendMiners(arm, found);
+			AppendLiveChoreTargets(arm, found);
+
+			var ordered = new List<GameObject>(found.Keys);
+			ordered.Sort((a, b) => {
+				int byDist = found[a].CompareTo(found[b]);
+				return byDist != 0 ? byDist : Grid.PosToCell(a).CompareTo(Grid.PosToCell(b));
+			});
+			return ordered;
+		}
+
+		// Every building in the box (a dropper on an unreachable cell can still
+		// land debris on a reachable one), widened by DropReach columns because a
+		// dropper just outside the box can drop sideways into it, plus droppers
+		// above the box found by column scan.
+		private static HashSet<GameObject> Candidates(Arm arm) {
+			var candidates = new HashSet<GameObject>();
+			int left = arm.X - arm.Range - DropReach, right = arm.X + arm.Range + DropReach;
+			for (int y = arm.Y - arm.Range; y <= arm.Y + arm.Range; y++) {
+				for (int x = left; x <= right; x++) {
+					int cell = Grid.XYToCell(x, y);
+					if (!Grid.IsValidCell(cell)) continue;
+					foreach (int layer in BuildingLayers) {
+						var go = Grid.Objects[cell, layer];
+						if (go != null && go != arm.Go)
+							candidates.Add(go);
+					}
+				}
+			}
+			for (int x = left; x <= right; x++) {
+				int cell = Grid.CellAbove(Grid.XYToCell(x, arm.Y + arm.Range));
+				while (Grid.IsValidCell(cell) && !Grid.Solid[cell]) {
+					var go = Grid.Objects[cell, (int)ObjectLayer.Building];
+					if (go != null && go != arm.Go && GetDropCell(go) != Grid.InvalidCell)
+						candidates.Add(go);
+					cell = Grid.CellAbove(cell);
+				}
+			}
+			return candidates;
 		}
 
 		/// <summary>
@@ -143,17 +162,15 @@ namespace OniAccess.Map.Extras.Sweeper {
 		/// box is widened by MinerReach because a miner well outside the
 		/// arm's own box can still dig cells inside it.
 		/// </summary>
-		private static void AppendMiners(
-				GameObject target, int ax, int ay, int range,
-				HashSet<int> reachable, Dictionary<GameObject, int> found) {
-			int reach = range + MinerReach;
+		private static void AppendMiners(Arm arm, Dictionary<GameObject, int> found) {
+			int reach = arm.Range + MinerReach;
 			var miners = new HashSet<GameObject>();
-			for (int y = ay - reach; y <= ay + reach; y++) {
-				for (int x = ax - reach; x <= ax + reach; x++) {
+			for (int y = arm.Y - reach; y <= arm.Y + reach; y++) {
+				for (int x = arm.X - reach; x <= arm.X + reach; x++) {
 					int cell = Grid.XYToCell(x, y);
 					if (!Grid.IsValidCell(cell)) continue;
 					var go = Grid.Objects[cell, (int)ObjectLayer.Building];
-					if (go != null && go != target && !found.ContainsKey(go)
+					if (go != null && go != arm.Go && !found.ContainsKey(go)
 							&& go.GetComponent<AutoMiner>() != null)
 						miners.Add(go);
 				}
@@ -161,10 +178,8 @@ namespace OniAccess.Map.Extras.Sweeper {
 
 			foreach (var go in miners) {
 				int best = int.MaxValue;
-				foreach (int cell in MiningAreaCells(go)) {
-					if (!reachable.Contains(cell)) continue;
-					best = Mathf.Min(best, ChebyshevDistance(cell, ax, ay));
-				}
+				foreach (int cell in MiningAreaCells(go))
+					if (arm.Reaches(cell)) best = Mathf.Min(best, arm.Distance(cell));
 				if (best != int.MaxValue)
 					found[go] = best;
 			}
@@ -196,22 +211,20 @@ namespace OniAccess.Map.Extras.Sweeper {
 		/// materials, tinker microchips, and any future chore source. Only
 		/// additive over the static rules, and only while the chore exists.
 		/// </summary>
-		private static void AppendLiveChoreTargets(
-				GameObject target, int ax, int ay,
-				HashSet<int> reachable, Dictionary<GameObject, int> found) {
+		private static void AppendLiveChoreTargets(Arm arm, Dictionary<GameObject, int> found) {
 			if (!GlobalChoreProvider.Instance.fetchMap.TryGetValue(
-					target.GetMyParentWorldId(), out var chores))
+					arm.Go.GetMyParentWorldId(), out var chores))
 				return;
 			foreach (var chore in chores) {
 				if (chore == null || chore.destination == null) continue;
 				var go = chore.destination.gameObject;
 				// The cheap tests first: this walks every fetch chore of the world.
 				int cell = Grid.PosToCell(go);
-				if (!reachable.Contains(cell)) continue;
-				if (go == target || found.ContainsKey(go)) continue;
+				if (!arm.Reaches(cell)) continue;
+				if (go == arm.Go || found.ContainsKey(go)) continue;
 				if (go.GetComponent<MinionIdentity>() != null) continue;
 				if (!IsArmCarryable(chore)) continue;
-				found[go] = ChebyshevDistance(cell, ax, ay);
+				found[go] = arm.Distance(cell);
 			}
 		}
 
@@ -239,26 +252,21 @@ namespace OniAccess.Map.Extras.Sweeper {
 			return false;
 		}
 
-		private static int ChebyshevDistance(int cell, int ax, int ay) {
-			Grid.CellToXY(cell, out int cx, out int cy);
-			return Mathf.Max(Mathf.Abs(cx - ax), Mathf.Abs(cy - ay));
-		}
-
 		/// <summary>
 		/// The cell the arm services this building through: the pivot for
 		/// fetch destinations and pickup sources, or the drop landing for
 		/// debris sources. Grid.InvalidCell when the arm cannot service it.
 		/// </summary>
-		private static int GetServiceCell(GameObject go, HashSet<int> reachable) {
+		private static int GetServiceCell(GameObject go, Arm arm) {
 			if (go.GetComponent<SolidTransferArm>() != null)
 				return Grid.InvalidCell;
 			int pivot = Grid.PosToCell(go);
-			if (CanServiceBuilding(go) && reachable.Contains(pivot))
+			if (CanServiceBuilding(go) && arm.Reaches(pivot))
 				return pivot;
 			int drop = GetDropCell(go);
 			if (drop != Grid.InvalidCell) {
 				int landing = FallCell(drop);
-				if (reachable.Contains(landing))
+				if (arm.Reaches(landing))
 					return landing;
 			}
 			return Grid.InvalidCell;
@@ -409,10 +417,9 @@ namespace OniAccess.Map.Extras.Sweeper {
 			// Buildings with both a delivery cell (pivot) and a separate
 			// output landing get each side qualified, so a fabricator the
 			// arm can only half-service says which half works. Skipped when
-			// the arm is gone: ArmReaches would report everything blocked.
-			bool armAlive = armGo != null
-				&& armGo.GetComponent<SolidTransferArm>() != null;
-			if (armAlive && CanServiceBuilding(go) && !ArmReaches(armGo, pivot))
+			// the arm is gone.
+			var arm = Arm.Of(armGo);
+			if (arm != null && CanServiceBuilding(go) && !arm.Reaches(pivot))
 				parts.Add(STRINGS.ONIACCESS.DETAILS.DELIVERY_OUT_OF_REACH);
 
 			int drop = GetDropCell(go);
@@ -420,14 +427,13 @@ namespace OniAccess.Map.Extras.Sweeper {
 				int landing = FallCell(drop);
 				if (landing != pivot)
 					parts.Add(string.Format(
-						!armAlive || ArmReaches(armGo, landing)
+						arm == null || arm.Reaches(landing)
 							? (string)STRINGS.ONIACCESS.DETAILS.DROPS_TO
 							: (string)STRINGS.ONIACCESS.DETAILS.DROPS_TO_BLOCKED,
 						GridCoordinates.Format(landing)));
 			}
 
-			if (go.GetComponent<AutoMiner>() != null
-					&& MinerOverlapsReach(go, armGo))
+			if (go.GetComponent<AutoMiner>() != null && arm != null && MinerOverlapsReach(go, arm))
 				parts.Add(STRINGS.ONIACCESS.DETAILS.MINING_OVERLAP);
 			else if (!CanServiceBuilding(go) && drop == Grid.InvalidCell) {
 				var chore = FindLiveChore(go);
@@ -438,30 +444,9 @@ namespace OniAccess.Map.Extras.Sweeper {
 			return string.Join(", ", parts);
 		}
 
-		/// <summary>
-		/// Live check that the arm can reach this cell, recomputed at speech
-		/// time so terrain changes between section rebuilds never produce a
-		/// stale claim.
-		/// </summary>
-		private static bool ArmReaches(GameObject armGo, int cell) {
-			if (armGo == null) return false;
-			var arm = armGo.GetComponent<SolidTransferArm>();
-			if (arm == null) return false;
-			int armCell = Grid.PosToCell(armGo.transform.GetPosition());
-			Grid.CellToXY(armCell, out int ax, out int ay);
-			Grid.CellToXY(cell, out int cx, out int cy);
-			if (Mathf.Abs(cx - ax) > arm.pickupRange
-					|| Mathf.Abs(cy - ay) > arm.pickupRange)
-				return false;
-			return Grid.IsPhysicallyAccessible(
-				ax, ay, cx, cy, blocking_tile_visible: true);
-		}
-
-		private static bool MinerOverlapsReach(GameObject go, GameObject armGo) {
-			foreach (int cell in MiningAreaCells(go)) {
-				if (ArmReaches(armGo, cell))
-					return true;
-			}
+		private static bool MinerOverlapsReach(GameObject go, Arm arm) {
+			foreach (int cell in MiningAreaCells(go))
+				if (arm.Reaches(cell)) return true;
 			return false;
 		}
 
@@ -476,6 +461,5 @@ namespace OniAccess.Map.Extras.Sweeper {
 			}
 			return null;
 		}
-
 	}
 }
