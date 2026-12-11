@@ -15,9 +15,10 @@ namespace OniAccess.Screens.Details {
 	///
 	/// A module says its name, "not buildable" with the game's reasons, whether
 	/// it is chosen, then its description and the game's tooltip (effect and
-	/// what it changes on the rocket). Enter clicks its toggle. After Build the
-	/// game selects the new module and opens the picker again on it: the screen
-	/// starts afresh in place, on the module that was chosen.
+	/// what it changes on the rocket). Landing on it clicks its toggle; Enter goes
+	/// to its materials. After Build the game selects the new module and opens
+	/// the picker again on it: the screen starts afresh in place, on the module
+	/// that was chosen.
 	/// </summary>
 	internal sealed class SelectModuleScreen: SecondaryScreen<SelectModuleSideScreen> {
 		public SelectModuleScreen(SelectModuleSideScreen view) : base(view) { }
@@ -63,7 +64,9 @@ namespace OniAccess.Screens.Details {
 
 		private static NodeVtable Module(SelectModuleSideScreen view, BuildingDef def, MultiToggle toggle) {
 			var name = toggle.GetComponentInChildren<LocText>();
-			var node = ControlNodes.Choice(toggle, () => def == view.selectedModuleDef, () => Spoken.Text(name))
+			System.Func<bool> selected = () => def == view.selectedModuleDef;
+			var node = ControlNodes.Choice(toggle, selected, () => Spoken.Text(name))
+				.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("materials", byKey: true))
 				.WithValue(() => view.moduleBuildableState[def] ? null : NotBuildable(view.GetErrorTooltips(def)));
 			// The game's tooltip: the name, the effect, what the module changes on
 			// the rocket, and the reasons it cannot be built.

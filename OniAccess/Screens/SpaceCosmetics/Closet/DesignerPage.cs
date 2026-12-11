@@ -12,9 +12,11 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	///  - Slots: the outfit's name, then the game's slot buttons, each saying
 	///    what the outfit has in it ("Top: Basic Blue Top"), the game's Save and
 	///    Copy buttons (Apply to the duplicant and Apply to template when
-	///    editing a duplicant) and its DLC filter. A slot opens like a group and
-	///    lists the slot's items, so type-ahead finds an item in any slot; Enter
-	///    on one presses the slot and then the item.
+	///    editing a duplicant) and its DLC filter. Landing on a slot presses it,
+	///    which makes the game list its blueprints; Enter goes to them. A slot
+	///    opens like a group (Right) and lists the slot's items, so type-ahead
+	///    finds an item in any slot; Enter on one presses the slot and then the
+	///    item.
 	///  - Blueprints: the game's default item for the slot, then its blueprints,
 	///    under the game's subcategory headings, which open and close with the
 	///    game's own buttons. Enter presses one, which puts it in the outfit.
@@ -37,8 +39,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var pair in ClosetControls.Pair(categories, ClosetControls.Borrowed(d.categoryRowPool))) {
 				var category = pair.Key;
 				var toggle = pair.Value.GetComponent<MultiToggle>();
-				var header = ControlNodes.Choice(toggle, () => d.SelectedCategory == category,
-					() => OutfitHelper.GetSlotLabel(category, d.outfitState.GetItemForCategory(category)));
+				System.Func<bool> selected = () => d.SelectedCategory == category;
+				var header = ControlNodes.Choice(toggle, selected,
+						() => OutfitHelper.GetSlotLabel(category, d.outfitState.GetItemForCategory(category)))
+					.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("blueprints", byKey: true));
 				header.SearchText = () => PermitCategories.GetDisplayName(category);
 				// The slot opens as a group of the navigator's own: the game's slot is
 				// pressed when an item is chosen, so type-ahead can open any slot.

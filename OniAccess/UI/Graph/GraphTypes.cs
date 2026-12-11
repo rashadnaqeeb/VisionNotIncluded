@@ -136,6 +136,15 @@ namespace OniAccess.UI.Graph {
 		/// <summary>Optional. Primary activation: the left-click equivalent (Enter).</summary>
 		public System.Action OnActivate;
 
+		/// <summary>Optional, both or neither. A line that focus landing on it selects, with no
+		/// Enter: one whose selection decides what another part of the screen shows.
+		/// <see cref="Chosen"/> says whether the game has it selected now; while focus is on the
+		/// line and it does not, the navigator runs <see cref="Choose"/>, which presses the game's
+		/// control and answers whether there was one to press. Choosing must do nothing but change
+		/// what is shown: never for a line that spends, commits, or changes a setting.</summary>
+		public Func<bool> Chosen;
+		public Func<bool> Choose;
+
 		/// <summary>What a screen's own keys do on this control, by the id of the key's
 		/// registration ("resources.pin"). The key's one handler asks the navigator to run the
 		/// focused control's entry; a control without one leaves the key with nothing to do.

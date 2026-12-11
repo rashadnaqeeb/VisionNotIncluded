@@ -19,11 +19,11 @@ namespace OniAccess.Screens.FrontEnd {
 	///   has selected, with its Load and Delete buttons.
 	///
 	/// Enter on a colony presses its button, which opens the colony with its
-	/// newest save selected; Enter on a save presses its row, which is what fills
-	/// the detail panel. Escape in the colony view goes back as the game's Back
-	/// button does, one level at a time: from the details to the save they show,
-	/// from the saves to the colony list. Everywhere else Escape is the game's,
-	/// which closes the screen.
+	/// newest save selected. Landing on a save presses its row, which is what fills
+	/// the detail panel; Enter goes to the details. Escape in the colony view goes
+	/// back as the game's Back button does, one level at a time: from the details
+	/// to the save they show, from the saves to the colony list. Everywhere else
+	/// Escape is the game's, which closes the screen.
 	///
 	/// The game keeps the parts of these views in <c>HierarchyReferences</c>
 	/// that hold <c>RectTransform</c>s, so a reference is read untyped and its
@@ -189,11 +189,9 @@ namespace OniAccess.Screens.FrontEnd {
 				return string.Join(", ", parts);
 			}).WithTooltip(() => IconTooltips(dlcIcons));
 			node.SearchText = () => Spoken.Text(name);
-			node.OnActivate = () => {
-				// The row's click selects the save and fills the detail panel.
-				Press.Click(row);
-				Navigation.FocusNode(ControlNodes.Id(Ref<LocText>(ColonyView(view), "Title")), byKey: true);
-			};
+			// The row's click selects the save and fills the detail panel.
+			node.SelectsOnLanding(row, () => view.selectedSave != null && view.selectedSave.button == row,
+				() => Navigation.FocusNode(ControlNodes.Id(Ref<LocText>(ColonyView(view), "Title")), byKey: true));
 			b.AddItem(SaveId(row), node);
 		}
 

@@ -78,6 +78,7 @@ namespace OniAccess.UI {
 				_pressedHere = null;
 				_pressedLine = null;
 				_acted = null;
+				_chosenFor = null;
 				if (screen != null) {
 					_spokenOn.TryGetValue(screen, out _returnKey);
 					_pressedOn.TryGetValue(screen, out _returnPressed);
@@ -333,6 +334,7 @@ namespace OniAccess.UI {
 			_renderDue = false;
 			if (!mustRender && now - _lastIdleRender < IdleRenderEvery) {
 				var kept = _graph.CurrentNode;
+				ChooseLanded(kept);
 				AnswerPress();
 				if (kept != null) WatchLive(kept);
 				return;
@@ -425,8 +427,37 @@ namespace OniAccess.UI {
 				_lastSpokenNode = node;
 			}
 
+			ChooseLanded(node);
 			AnswerPress();
 			WatchLive(node);
+		}
+
+		// The line whose control was pressed because focus is on it, until the game has it
+		// selected or focus moves on: a control that does not take is pressed once, not every
+		// frame.
+		private ControlId _chosenFor;
+		private bool _choiceFailed; // reported for that line
+
+		// Focus on a line that landing selects (NodeVtable.Choose). It runs after the landing has
+		// been spoken and before the live watch takes its baseline, so the line is read as it was
+		// found, and "selected" is not said after it.
+		private void ChooseLanded(GraphNode node) {
+			if (node?.Vtable.Choose == null || node.Vtable.Chosen()) {
+				_chosenFor = null;
+				return;
+			}
+			if (node.Id.Equals(_chosenFor)) {
+				if (_choiceFailed) return;
+				_choiceFailed = true;
+				// The rest of the screen shows another thing than the line the player is on.
+				GraphErrors.Report("landing on " + node.Id + " did not select it");
+				return;
+			}
+			// Set first, so one that throws is not run again every frame.
+			_chosenFor = node.Id;
+			_choiceFailed = false;
+			if (node.Vtable.Choose()) _renderDue = true; // what the screen declares for it has changed
+			else _chosenFor = null; // no control to press yet: again next frame
 		}
 
 		private bool HasStop(object stopKey) {
@@ -452,6 +483,10 @@ namespace OniAccess.UI {
 			// A remembered focus with no render behind it (a build that failed at attach): try
 			// again now, so the key acts on the focused node.
 			if (_graph != null && _graph.Current == null && _state.CurKey != null) _graph.Rerender();
+
+			// The line landed on since the last focus update (by a typed letter, or by another key
+			// of this frame) is selected before this key acts on it or leaves it.
+			ChooseLanded(_graph?.CurrentNode);
 
 			if (_search.IsSearchActive) {
 				if (SearchStale) ClearSearch(announce: false);
@@ -853,6 +888,7 @@ namespace OniAccess.UI {
 		public bool RunKey(string actionKey) {
 			if (_graph == null || !_graph.Rerender()) return false;
 			var node = _graph.CurrentNode;
+			ChooseLanded(node);
 			System.Action run = null;
 			if (node?.Vtable.KeyActions == null || !node.Vtable.KeyActions.TryGetValue(actionKey, out run) || run == null) return false;
 			ClearSearch(announce: false);

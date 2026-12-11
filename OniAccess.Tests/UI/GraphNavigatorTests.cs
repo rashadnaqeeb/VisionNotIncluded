@@ -905,5 +905,100 @@ namespace OniAccess.Tests.UI {
 			Assert.Null(Navigation.FocusedText());
 			Assert.Null(Navigation.FocusedIdentity);
 		}
+
+		// ---- lines that landing selects ----
+
+		// Lines that landing selects, over a "game" that keeps one selected and lists its details.
+		private sealed class Selector {
+			public string Selected = "alpha";
+			public bool Ready = true, Takes = true;
+			public readonly List<string> Presses = new List<string>();
+
+			public void Build(GraphBuilder b) {
+				b.BeginStop("list");
+				foreach (string line in new[] { "alpha", "beta", "gamma" }) {
+					string name = line;
+					var node = GraphNodes.ChoiceOption(() => name, () => Selected == name, () => { });
+					node.Chosen = () => Selected == name;
+					node.Choose = () => {
+						if (!Ready) return false;
+						Presses.Add(name);
+						if (Takes) Selected = name;
+						return true;
+					};
+					b.AddItem(Id(name), node);
+				}
+				b.BeginStop("details").AddItem(Id("of " + Selected), Line("details of " + Selected));
+			}
+		}
+
+		[Fact]
+		public void LandingOnASelectorSelectsItOnceAndSaysOnlyItsLine() {
+			var game = new Selector();
+			_nav = new NavKit(new TestScreen { Content = game.Build });
+			_nav.Tick(1f);
+			Assert.Empty(game.Presses); // the one the game has selected is not pressed
+			_nav.Take();
+			_nav.Press("ui.down");
+			_nav.Tick();
+			_nav.Tick(1f);
+			Assert.Equal(new[] { "beta" }, game.Presses.ToArray());
+			Assert.Equal(new[] { "KeyAnswer: beta" }, _nav.Take());
+			// The other part shows it, and coming back to it presses nothing.
+			_nav.Press("ui.next");
+			Assert.Equal("of beta", _nav.At);
+			_nav.Tick();
+			_nav.Press("ui.prev");
+			_nav.Tick();
+			Assert.Equal(new[] { "beta" }, game.Presses.ToArray());
+		}
+
+		[Fact]
+		public void ALandingTheScreenAsksForSelectsWithoutSayingSelected() {
+			var game = new Selector();
+			_nav = new NavKit(new TestScreen { Content = game.Build });
+			_nav.Take();
+			Navigation.FocusNode(Id("gamma"), byKey: true);
+			_nav.Tick();
+			_nav.Tick();
+			Assert.Equal("gamma", game.Selected);
+			Assert.Equal(new[] { "KeyAnswer: gamma" }, _nav.Take());
+		}
+
+		[Fact]
+		public void ASelectorWhoseControlIsNotThereYetIsPressedWhenItIs() {
+			var game = new Selector { Ready = false };
+			_nav = new NavKit(new TestScreen { Content = game.Build });
+			_nav.Press("ui.down");
+			_nav.Tick();
+			_nav.Tick();
+			game.Ready = true;
+			_nav.Tick();
+			Assert.Equal(new[] { "beta" }, game.Presses.ToArray());
+			Assert.Empty(_nav.Errors);
+		}
+
+		[Fact]
+		public void AKeyRightAfterALandingFindsTheLineSelected() {
+			var game = new Selector();
+			_nav = new NavKit(new TestScreen { Content = game.Build });
+			_nav.Type("g"); // lands after the frame's focus update
+			_nav.Press("ui.next");
+			Assert.Equal("of gamma", _nav.At);
+		}
+
+		[Fact]
+		public void ASelectorThatDoesNotTakeIsPressedOnceAndReported() {
+			var game = new Selector { Takes = false };
+			_nav = new NavKit(new TestScreen { Content = game.Build });
+			_nav.Press("ui.down");
+			for (int i = 0; i < 5; i++) _nav.Tick(0.3f);
+			Assert.Equal(new[] { "beta" }, game.Presses.ToArray());
+			Assert.Single(_nav.Errors);
+			// Another landing tries again.
+			_nav.Press("ui.down");
+			_nav.Tick();
+			Assert.Equal(new[] { "beta", "gamma" }, game.Presses.ToArray());
+		}
 	}
 }

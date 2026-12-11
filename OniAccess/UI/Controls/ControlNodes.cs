@@ -124,6 +124,21 @@ namespace OniAccess.UI.Controls {
 		}
 
 		/// <summary>
+		/// Make a line one that landing selects, with no Enter (<see cref="NodeVtable.Choose"/>):
+		/// landing presses <paramref name="control"/> unless <paramref name="selected"/> says the
+		/// game has it selected. For a line whose selection only changes what another part of the
+		/// screen shows. Enter on the line goes into that part: <paramref name="enter"/> moves the
+		/// focus there. It answers with the line it lands on and not with "selected".
+		/// </summary>
+		public static NodeVtable SelectsOnLanding(this NodeVtable node, Component control, Func<bool> selected, System.Action enter) {
+			node.Chosen = selected;
+			node.Choose = () => Press.Shown(control) && Press.Enabled(control) && Press.Click(control);
+			node.OnActivate = enter;
+			node.StateText = null;
+			return node;
+		}
+
+		/// <summary>
 		/// A slider over a <c>KSlider</c> or a Unity slider: "label, value". Left
 		/// and Right move it, with Shift, Ctrl and Ctrl+Shift for the three larger
 		/// steps (<see cref="Set.StepSize"/>), and the value is spoken after each

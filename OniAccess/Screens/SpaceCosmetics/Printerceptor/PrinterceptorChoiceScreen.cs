@@ -9,13 +9,13 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// The Hijacked Headquarters' choice of blueprint (the game's <c>PrinterceptorScreen</c>), in
 	/// two parts:
 	///  - Catalog: the game's own entries, critters by the creature that hatches and plants by
-	///    the plant the seed grows, each group in alphabetical order. Enter presses the entry,
-	///    which the game selects, and focus goes to the details.
+	///    the plant the seed grows, each group in alphabetical order. Landing on an entry presses
+	///    it, which the game selects. Enter goes to the details.
 	///  - Details: the selected entry's name and description, the data banks the next print
 	///    costs and the ones stored, and the game's print button, which refuses with its own
 	///    sound and says why in its tooltip when the data banks fall short.
-	/// Tab on an entry presses it too and shows its details; Escape on the details goes back
-	/// to the entry, and Escape on the catalog closes the screen.
+	/// Tab on an entry goes to its details too; Escape on the details goes back to the entry,
+	/// and Escape on the catalog closes the screen.
 	/// </summary>
 	public sealed class PrinterceptorChoiceScreen: GameScreen<PrinterceptorScreen> {
 		private const string CatalogStop = "catalog";
@@ -76,19 +76,19 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.BeginGroup(ControlId.Structural(key), GraphNodes.Group(name));
 			foreach (var entry in entries) {
 				var toggle = entry.Toggle;
-				var node = GraphNodes.Button(() => entry.Name, () => Choose(view, toggle))
-					.On(TabKey, () => Choose(view, toggle));
+				var node = GraphNodes.Button(() => entry.Name, null)
+					.SelectsOnLanding(toggle, () => toggle.CurrentState == 1, () => ShowDetails(view))
+					.On(TabKey, () => ShowDetails(view));
 				node.Target = toggle;
 				b.AddItem(ControlId.Referenced(toggle, "printable:" + entry.Tag.Name), node);
 			}
 			b.EndGroup();
 		}
 
-		// The entry's own toggle: the game's PrinterceptorScreen.SelectEntity fills the details and
-		// sets whether the print button takes a click. Focus goes to the entry's name there.
-		private static void Choose(PrinterceptorScreen view, MultiToggle toggle) {
-			Press.Click(toggle);
+		// Focus goes to the selected entry's name in the details. (Landing on the entry pressed
+		// its toggle: the game's PrinterceptorScreen.SelectEntity fills the details and sets
+		// whether the print button takes a click.)
+		private static void ShowDetails(PrinterceptorScreen view) =>
 			Navigation.FocusNode(ControlNodes.Id(view.selectedTitleText), byKey: true);
-		}
 	}
 }

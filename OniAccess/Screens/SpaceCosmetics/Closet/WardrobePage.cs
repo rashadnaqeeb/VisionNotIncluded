@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using HarmonyLib;
 using OniAccess.UI;
 using OniAccess.UI.Controls;
 using OniAccess.UI.Graph;
@@ -13,9 +14,9 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	///    (the game hides them when the wardrobe was opened for one type), its
 	///    search field, then the outfits the game shows, in its order: the none
 	///    outfit while picking for a duplicant, the duplicant's own outfit, then
-	///    the templates of the type, and last its New Outfit button. Enter on an
-	///    outfit presses it, which makes the game select it, and goes to its
-	///    details.
+	///    the templates of the type, and last its New Outfit button. Landing on
+	///    an outfit presses it, which makes the game select it. Enter goes to
+	///    its details.
 	///  - Details: the selected outfit's name, one line per slot, the game's line
 	///    for an outfit with blueprints the colony does not own, and the game's
 	///    Assign, Edit, Rename and Delete buttons. Each disabled one says the
@@ -51,14 +52,12 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				// The game hides the outfits its search leaves out.
 				if (!item.activeSelf) continue;
 				var toggle = item.GetComponent<MultiToggle>();
-				var node = ControlNodes.Choice(toggle, () => toggle.CurrentState == 1, () => target.HasValue
-					? OutfitHelper.GetOutfitLabel(target.Value)
-					: KleiItemsUI.GetNoneOutfitName(o.state.CurrentOutfitType));
+				System.Func<bool> selected = () => toggle.CurrentState == 1;
+				var node = ControlNodes.Choice(toggle, selected, () => target.HasValue
+						? OutfitHelper.GetOutfitLabel(target.Value)
+						: KleiItemsUI.GetNoneOutfitName(o.state.CurrentOutfitType))
+					.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("details", byKey: true));
 				node.SearchText = () => target.HasValue ? target.Value.ReadName() : KleiItemsUI.GetNoneOutfitName(o.state.CurrentOutfitType);
-				node.OnActivate = () => {
-					Press.Click(toggle);
-					Navigation.FocusStop("details", byKey: true);
-				};
 				var id = ControlId.Referenced(item, "outfit:" + (target.HasValue ? target.Value.OutfitId : "none"));
 				b.AddItem(id, node.WithoutTooltip());
 				if (toggle.CurrentState == 1) b.SetStart(id);
@@ -105,6 +104,31 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			// Rename and Delete are pictures; the game's tooltips name them.
 			b.Button(o.renameOutfitButton, () => STRINGS.UI.OUTFIT_BROWSER_SCREEN.TOOLTIP_RENAME_OUTFIT);
 			b.Button(o.deleteOutfitButton, () => STRINGS.UI.OUTFIT_BROWSER_SCREEN.TOOLTIP_DELETE_OUTFIT);
+		}
+	}
+
+	// Each selection of an outfit makes the game subscribe its gallery refresh to its own events
+	// once more (OutfitBrowserScreen.FirstTimeSetup), so every selection, over the life of the
+	// screen, refreshes the whole gallery one more time than the one before. A click here and
+	// there hides it; landing selects on every arrow key, and the list would slow down as the
+	// player walks it. A refresh that repeats one already made in this frame, for the same
+	// gallery, selection and search, is left out: it would set everything to what it is.
+	[HarmonyPatch(typeof(OutfitBrowserScreen), nameof(OutfitBrowserScreen.RefreshGallery))]
+	internal static class OutfitBrowserScreen_RefreshGallery_Patch {
+		private static int _frame = -1;
+		private static System.Action _gallery;
+		private static Option<ClothingOutfitTarget> _selected;
+		private static string _filter;
+
+		private static bool Prefix(OutfitBrowserScreen __instance) {
+			var state = __instance.state;
+			if (_frame == Time.frameCount && ReferenceEquals(_gallery, __instance.RefreshGalleryFn)
+				&& _selected == state.SelectedOutfitOpt && _filter == state.Filter) return false;
+			_frame = Time.frameCount;
+			_gallery = __instance.RefreshGalleryFn;
+			_selected = state.SelectedOutfitOpt;
+			_filter = state.Filter;
+			return true;
 		}
 	}
 }

@@ -33,6 +33,7 @@
 * Receptacles say "1 item", not "1 items".
 * The research and skills trees are grids: each row is a tier. Left/Right walk the tier, Up/Down stay in the category, Ctrl+Up/Down change tier, and Shift+Up/Down go to prerequisites and to what a tech or skill leads to.
 * Space on the research screen no longer jumps to the tree.
+* Landing on an item selects it, with no Enter, on the load screen's saves, the supply closet's lists, the rocket module picker and the Hijacked Headquarters' catalog. Enter goes to what the item shows.
 * Boosters on the skills screen have Assign and Unassign buttons on their row, reached with Left/Right, instead of Plus and Minus.
 * In the resource and diagnostics browsers, Left goes back instead of Backspace.
 * Type-ahead tries the group you are in first.

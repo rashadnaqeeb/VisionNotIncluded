@@ -8,8 +8,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// The Duplicants browser (<c>MinionBrowserScreen</c>), as two Tab stops:
 	///  - Duplicants: one line per duplicant the game lists, with the
 	///    personality's name where the duplicant was renamed, its appearance
-	///    and the game's personality description. Enter presses it, which makes
-	///    the game select that duplicant, and goes to the details.
+	///    and the game's personality description. Landing on one presses it,
+	///    which makes the game select that duplicant. Enter goes to the details.
 	///  - Details: the duplicant's name, the game's outfit type cycler as a
 	///    picker ("Type: Clothing"), whose Left and Right press the game's own
 	///    previous and next buttons, the outfit's name and one line per slot
@@ -29,12 +29,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			foreach (var pair in ClosetControls.Pair(m.Config.items, ClosetControls.Borrowed(m.galleryGridItemPool))) {
 				var dupe = pair.Key;
 				var toggle = pair.Value.GetComponent<MultiToggle>();
-				var node = ControlNodes.Choice(toggle, () => toggle.CurrentState == 1, () => Label(dupe));
+				System.Func<bool> selected = () => toggle.CurrentState == 1;
+				var node = ControlNodes.Choice(toggle, selected, () => Label(dupe))
+					.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("details", byKey: true));
 				node.SearchText = dupe.GetName;
-				node.OnActivate = () => {
-					Press.Click(toggle);
-					Navigation.FocusStop("details", byKey: true);
-				};
 				var id = ControlId.Referenced(pair.Value, "duplicant:" + dupe.GetUniqueId());
 				b.AddItem(id, node);
 				if (toggle.CurrentState == 1) b.SetStart(id);

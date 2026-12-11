@@ -64,16 +64,6 @@ namespace OniAccess.Screens.Knowledge {
 			return live != null ? live.gameObject : stored != null ? stored.gameObject : null;
 		}
 
-		public override void OnUpdate() {
-			base.OnUpdate();
-			// Focus on a duplicant's row selects that duplicant, by pressing the row as a click
-			// would, so the skills and the tree show whoever focus is on.
-			if (!Equals(Navigation.FocusedStop, DupesStop)) return;
-			if (!(Navigation.FocusedTarget is SkillMinionWidget row) || !Press.Shown(row)) return;
-			if (Target(row.assignableIdentity) == Target(Selected)) return;
-			Press.Click(row);
-		}
-
 		protected override void Build(GraphBuilder b, SkillsScreen view) {
 			var selected = Selected;
 			bool opening = _opening;
@@ -105,11 +95,12 @@ namespace OniAccess.Screens.Knowledge {
 				var node = GraphNodes.Text(() => SkillsHelper.BuildDupeLabel(identity));
 				node.SearchText = () => identity.GetProperName();
 				node.Target = widget;
-				// Enter goes into the duplicant's Dupe Info.
-				node.OnActivate = () => {
+				// Landing selects the duplicant, so the skills and the tree show whoever focus is
+				// on. Enter goes into the duplicant's Dupe Info.
+				node.SelectsOnLanding(widget, () => Target(identity) == Target(Selected), () => {
 					_infoOpen = true;
 					Navigation.FocusNode(InfoLine(0), byKey: true);
-				};
+				});
 				var id = ControlId.Referenced(identity, new TierGrid.ItemKey(DupesStop, identity));
 				b.AddItem(id, node);
 				if (opening && Target(identity) == selected) b.SetStart(id);
