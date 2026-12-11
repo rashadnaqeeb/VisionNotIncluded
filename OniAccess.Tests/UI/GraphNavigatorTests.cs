@@ -880,6 +880,28 @@ namespace OniAccess.Tests.UI {
 			Assert.Equal("b", _nav.At);
 		}
 
+		// The screen over it is rendered, and moves, between the request and its closing.
+		[Theory]
+		[InlineData("node")]
+		[InlineData("stop")]
+		[InlineData("quiet")]
+		public void AFocusRequestForAnotherScreenWaitsThroughTheAttachedOnesRenders(string kind) {
+			var parent = new TestScreen { Name = "parent", Content = b => { b.AddItem(Id("a"), Line("alpha")); b.BeginStop("second"); b.AddItem(Id("b"), Line("beta")); } };
+			bool more = true;
+			var child = new TestScreen { Name = "child", Content = b => { if (more) b.AddItem(Id("c"), Line("gamma")); b.AddItem(Id("b"), Line("delta")); } };
+			_nav = new NavKit(parent);
+			_nav.Open(child);
+			if (kind == "stop") Navigation.FocusStop("second", on: parent);
+			else Navigation.FocusNode(Id("b"), quiet: kind == "quiet", on: parent);
+			_nav.Take();
+			more = false; // the child's line goes: focus moves there by itself, and is read
+			_nav.Tick(1f);
+			Assert.Equal(new[] { "LiveChange: delta" }, _nav.Take());
+			_nav.Open(parent);
+			Assert.Equal("b", _nav.At);
+			Assert.Equal(kind == "quiet" ? new string[0] : new[] { "ScreenChange: beta" }, _nav.Take());
+		}
+
 		[Fact]
 		public void ATooltipGivenToANodeReplacesTheOneItHad() {
 			_nav = new NavKit(new TestScreen {

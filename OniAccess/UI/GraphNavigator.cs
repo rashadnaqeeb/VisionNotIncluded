@@ -255,6 +255,9 @@ namespace OniAccess.UI {
 			_pendingOn = on;
 		}
 
+		// Whether a pending request is for the screen attached now.
+		private bool PendingHere => _pendingOn == null || ReferenceEquals(_pendingOn, Screen);
+
 		private void ClearPending() {
 			_pendingFocus = null;
 			_pendingStop = null;
@@ -359,8 +362,7 @@ namespace OniAccess.UI {
 			if (Screen == null || _graph == null) return;
 
 			// A request for a screen that is not attached yet waits for it.
-			bool asked = (_pendingFocus != null || _pendingStop != null || _pendingRow != null)
-				&& (_pendingOn == null || ReferenceEquals(_pendingOn, Screen));
+			bool asked = PendingHere && (_pendingFocus != null || _pendingStop != null || _pendingRow != null);
 			bool byKey = asked && _pendingByKey;
 			if (asked) _pendingByKey = false;
 
@@ -375,7 +377,7 @@ namespace OniAccess.UI {
 				return;
 			}
 
-			if (_state.CurKey == null && !asked ? !SeatFirstFocus() : !RenderAndApplyRequests()) return;
+			if (_state.CurKey == null && !asked ? !SeatFirstFocus() : !RenderAndApplyRequests(asked)) return;
 
 			var node = _graph.CurrentNode;
 			if (node == null) return;
@@ -432,15 +434,16 @@ namespace OniAccess.UI {
 			return true;
 		}
 
-		// Rebuild, and move focus where the pending requests ask. False when nothing is focused
-		// after it.
-		private bool RenderAndApplyRequests() {
+		// Rebuild, and move focus where the pending requests ask, if they are for this screen.
+		// False when nothing is focused after it.
+		private bool RenderAndApplyRequests(bool asked) {
 			// A request made while nothing is focused (a map key that enters a part of the
 			// HUD): the rebuild seats the start node as a side effect, so a request whose
 			// target is not there must put an unfocused screen back as it was.
 			bool wasUnfocused = _state.CurKey == null;
 			bool landed = !wasUnfocused;
 			if (!_graph.Rerender()) return false; // nothing focusable this frame
+			if (!asked) return true;
 			if (_pendingFocus != null) {
 				if (_graph.Current.Nodes.ContainsKey(_pendingFocus))
 					landed |= _graph.Focus(_pendingFocus);
@@ -482,8 +485,9 @@ namespace OniAccess.UI {
 				}
 			}
 			_returnHoldUntil = -1;
-			bool quiet = _quietLanding != null && _quietLanding.Equals(node.Id);
-			_quietLanding = null;
+			// A quiet landing asked for on another screen is that screen's.
+			bool quiet = PendingHere && _quietLanding != null && _quietLanding.Equals(node.Id);
+			if (PendingHere) _quietLanding = null;
 			if (!quiet) {
 				// Nothing here answers a key directly: the landing on a screen the game
 				// opened or gave focus back to, and focus moving because the list changed.
