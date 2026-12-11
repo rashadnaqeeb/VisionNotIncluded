@@ -49,23 +49,28 @@ namespace OniAccess.Map.Cursor {
 		internal static string Read(int centre, HashedString overlay) {
 			if (!_readers.TryGetValue(overlay, out var reader)) reader = _default;
 			if (reader == null) return null;
-			int cx = Grid.CellColumn(centre);
-			int cy = Grid.CellRow(centre);
-			int radius = CursorSize.Radius;
 			_cells.Clear();
 			int unexplored = 0;
-			for (int dy = -radius; dy <= radius; dy++) {
-				for (int dx = -radius; dx <= radius; dx++) {
-					int cell = Grid.XYToCell(cx + dx, cy + dy);
-					if (!TileCursor.IsInWorldBounds(cell)) continue;
-					if (!Fog.IsRevealed(cell)) {
-						unexplored++;
-						continue;
-					}
-					_cells.Add(cell);
+			foreach (int cell in Square(centre, CursorSize.Radius)) {
+				if (!TileCursor.IsInWorldBounds(cell)) continue;
+				if (!Fog.IsRevealed(cell)) {
+					unexplored++;
+					continue;
 				}
+				_cells.Add(cell);
 			}
 			return reader(new CursorArea(_cells, CursorSize.Size * CursorSize.Size, unexplored, overlay));
+		}
+
+		/// <summary>The cells of the square around a centre cell, without those past the
+		/// grid's left or right edge, whose numbers are cells at the other edge. The
+		/// rows past the top and bottom give numbers that are no cell.</summary>
+		internal static IEnumerable<int> Square(int centre, int radius) {
+			int cx = Grid.CellColumn(centre);
+			int cy = Grid.CellRow(centre);
+			for (int y = cy - radius; y <= cy + radius; y++)
+				for (int x = Math.Max(cx - radius, 0); x <= Math.Min(cx + radius, Grid.WidthInCells - 1); x++)
+					yield return Grid.XYToCell(x, y);
 		}
 
 		internal static void Reset() {
