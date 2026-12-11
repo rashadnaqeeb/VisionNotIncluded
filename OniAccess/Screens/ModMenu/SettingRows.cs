@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using OniAccess.Events;
 using OniAccess.Screens.Common;
 using OniAccess.Settings;
 using OniAccess.UI;
@@ -39,16 +38,11 @@ namespace OniAccess.Screens.ModMenu {
 			if (!setting.Visible) return;
 			string id = prefix + setting.FullPath + "/" + setting.Key;
 			if (!(setting is CategorySetting category)) {
-				var leaf = Leaf(setting, () => setting.Label);
+				var leaf = Leaf(setting);
 				if (leaf != null) b.AddItem(ControlId.Structural(id), leaf);
 				return;
 			}
 			if (!HasVisibleLeaf(category)) return;
-			var only = OnlySwitch(category);
-			if (only != null) {
-				b.AddItem(ControlId.Structural(id), Leaf(only, () => category.Label));
-				return;
-			}
 			if (!category.Inline) b.BeginGroup(ControlId.Structural(id), GraphNodes.Group(() => category.Label, searchInside: true));
 			foreach (var child in category.Children) Declare(b, child, prefix);
 			if (!category.Inline) b.EndGroup();
@@ -68,20 +62,8 @@ namespace OniAccess.Screens.ModMenu {
 			setting is BoolSetting || setting is IntSetting || setting is ChoiceSetting
 			|| setting is ActionSetting || setting is StringSetting;
 
-		// A category that shows nothing but its switch named "enabled" (an event)
-		// reads as that switch, under the category's name: "Research complete, on",
-		// not a group "Research complete" holding "Announce, on".
-		private static Setting OnlySwitch(CategorySetting category) {
-			Setting found = null;
-			foreach (var child in category.Children) {
-				if (!child.Visible) continue;
-				if (found != null || child.Key != EventRegistry.SwitchKey || !(child is BoolSetting)) return null;
-				found = child;
-			}
-			return found;
-		}
-
-		private static NodeVtable Leaf(Setting setting, Func<string> label) {
+		private static NodeVtable Leaf(Setting setting) {
+			Func<string> label = () => setting.Label;
 			NodeVtable node;
 			switch (setting) {
 				case BoolSetting s:

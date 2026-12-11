@@ -13,8 +13,7 @@ namespace OniAccess.Events {
 	/// <item>Lines are ordered by their event's priority, then by arrival.</item>
 	/// </list>
 	/// Speech is the callback. The pipeline never interrupts: that is the
-	/// caller's speech function, which queues. Whether an event is switched on is decided before a
-	/// line gets here, by <see cref="EventDispatcher"/>.
+	/// caller's speech function, which queues.
 	/// </summary>
 	public sealed class EventPipeline {
 		/// <summary>How long lines are gathered before they are spoken, in seconds.</summary>

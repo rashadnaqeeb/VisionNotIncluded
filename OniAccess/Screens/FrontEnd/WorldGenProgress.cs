@@ -19,8 +19,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 	/// <summary>
 	/// World generation progress, every 25 percent, and its completion, as an
-	/// event of its own: it queues behind what is being said and has a switch
-	/// in the settings. Read every frame from the game's generator
+	/// event of its own: it queues behind what is being said. Read every frame from the game's generator
 	/// (<c>OfflineWorldGen.currentPercent</c>, 0 to 1, written by its thread).
 	///
 	/// The completion is said when the game itself ends the generation and
@@ -33,18 +32,12 @@ namespace OniAccess.Screens.FrontEnd {
 	/// generator it was announced for.
 	/// </summary>
 	internal static class WorldGenProgress {
-		internal static readonly EventGroup Group = new EventGroup("new_game", () => STRINGS.ONIACCESS.EVENTS.GROUP_NEW_GAME, 8);
-
-		internal static EventDef Progress { get; private set; }
+		private static readonly EventDef Progress = new EventDef("world_gen_progress");
 
 		// The generator announced for: a reference to the live component, kept
 		// only to notice that a new generation has started.
 		private static OfflineWorldGen _generator;
 		private static int _lastStep;
-
-		internal static void RegisterEvent() {
-			Progress = EventRegistry.Register(new EventDef("world_gen_progress", Group, () => STRINGS.ONIACCESS.HANDLERS.WORLD_GEN));
-		}
 
 		internal static void Tick() {
 			var screen = WorldGenScreen.Instance; // null outside world generation
@@ -67,7 +60,7 @@ namespace OniAccess.Screens.FrontEnd {
 			var screen = WorldGenScreen.Instance; // null outside world generation
 			// A failed generation leaves for the main menu instead.
 			if (screen == null || App.loadingSceneName != screen.offlineWorldGen.mainGameLevel) return;
-			if (!ModToggle.IsEnabled || !EventRegistry.Enabled(Progress)) return;
+			if (!ModToggle.IsEnabled) return;
 			_lastStep = Complete;
 			Tts.Speak(STRINGS.ONIACCESS.WORLD_GEN.COMPLETE, SpeechKind.Event);
 			SpeechManager.Flush();
@@ -76,7 +69,6 @@ namespace OniAccess.Screens.FrontEnd {
 		internal static void Reset() {
 			_generator = null;
 			_lastStep = 0;
-			Progress = null;
 		}
 
 		internal const int Complete = 100;

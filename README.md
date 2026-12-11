@@ -357,10 +357,6 @@ Most menu screens support type-ahead: start typing to jump to a match. Matches a
 - **Stop skips at bridge middles** -- in utility overlays, Ctrl+Arrow stops on the middle of any bridge it reaches, whether it is following the bridge or the line underneath. Off by default
 - **Stop skips at building ports** -- in utility overlays, a building's input or output on a pipe or wire counts as a branch, so a port partway along a line is a junction where Ctrl+Arrow stops. Off by default
 
-### Game events
-
-One switch for each thing the mod announces on its own, such as pause, speed changes, new cycles, alerts and notifications, grouped by topic. All are on by default.
-
 ### Scanner settings
 
 - **Auto-move cursor when cycling scanner entries** -- when on, the cursor teleports as you cycle scanner instances, and distances are measured from where you scanned. Off by default
@@ -382,6 +378,7 @@ One switch for each thing the mod announces on its own, such as pause, speed cha
 
 - **Follow movement earcons** -- plays a directional tone matching the dupe or bot's movement direction during follow mode. See Earcons below. Off by default
 - **Follow movement volume** -- volume for follow movement earcons (0-200%)
+- **Auto-Sweeper activity readout** -- speaks each pickup and delivery of the Auto-Sweeper whose details screen is open. On by default
 - **Auto-Sweeper pickup earcons** -- plays a sound when an Auto-Sweeper picks something up. On by default
 - **Auto-Sweeper pickup volume** -- volume for Auto-Sweeper pickup earcons (0-200%)
 

@@ -8,10 +8,10 @@ namespace OniAccess.Tests {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly EventPipeline _pipeline;
 
-		private static readonly EventDef Research = EventTestKit.Def("research");
-		private static readonly EventDef Trapped = EventTestKit.Def("trapped", priority: -10);
-		private static readonly EventDef Discovery = EventTestKit.Def("discovery", priority: 20);
-		private static readonly EventDef Alert = EventTestKit.Def("alerts", priority: 10);
+		private static readonly EventDef Research = new EventDef("research");
+		private static readonly EventDef Trapped = new EventDef("trapped", priority: -10);
+		private static readonly EventDef Discovery = new EventDef("discovery", priority: 20);
+		private static readonly EventDef Alert = new EventDef("alerts", priority: 10);
 
 		public EventPipelineTests() {
 			_pipeline = new EventPipeline {
@@ -71,8 +71,8 @@ namespace OniAccess.Tests {
 		[Fact]
 		public void The_same_text_from_two_events_is_not_collapsed() {
 			// The same key in two groups: they are two events all the same.
-			Raise(EventTestKit.Def("same", EventTestKit.Colony), "same", 0);
-			Raise(EventTestKit.Def("same", EventTestKit.Duplicants), "same", 0);
+			Raise(new EventDef("same"), "same", 0);
+			Raise(new EventDef("same"), "same", 0);
 			_pipeline.Flush(1);
 			EventTestKit.AssertLines(_spoken, "same", "same");
 		}

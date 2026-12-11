@@ -7,17 +7,15 @@ namespace OniAccess.Map.Cursor {
 	/// an overlay with a readout profile, "default view" for none and for every
 	/// overlay without one.
 	///
-	/// The change is an event with its own switch in the settings. It is raised
-	/// as the answer to a key, because an overlay changes when the player
-	/// presses an overlay hotkey or picks a tool, so it interrupts; except
+	/// The change is an event. It is raised as the answer to a key, because
+	/// an overlay changes when the player presses an overlay hotkey or picks a
+	/// tool, so it interrupts; except
 	/// right after a tool's mode closed, when it queues so the mode's closing
 	/// line is heard (<see cref="QueueNext"/>).
 	/// </summary>
 	public static class MapOverlay {
-		public static readonly EventGroup Group = new EventGroup("map", () => STRINGS.ONIACCESS.EVENTS.GROUP_MAP, 2);
-
 		/// <summary>The overlay changed.</summary>
-		public static EventDef Changed { get; private set; }
+		public static readonly EventDef Changed = new EventDef("overlay_changed");
 
 		// The overlay screen listened to: a reference to the live screen, kept
 		// only to notice that a load has made another one.
@@ -38,10 +36,6 @@ namespace OniAccess.Map.Cursor {
 		/// cutting it off. Leaving a tool often puts the overlay back.
 		/// </summary>
 		public static void QueueNext() => _queueFrames = 3;
-
-		internal static void RegisterEvent() {
-			Changed = EventRegistry.Register(new EventDef("overlay_changed", Group, () => STRINGS.ONIACCESS.EVENTS.OVERLAY_CHANGED));
-		}
 
 		/// <summary>Every frame of a loaded game: listen to the live overlay screen.</summary>
 		internal static void Tick() {
@@ -156,7 +150,6 @@ namespace OniAccess.Map.Cursor {
 			Unsubscribe();
 			_queueFrames = 0;
 			_due = null;
-			Changed = null;
 		}
 	}
 }

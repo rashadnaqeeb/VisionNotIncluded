@@ -106,8 +106,7 @@ namespace OniAccess {
 		}
 
 		/// <summary>What must be ready before the first area registers its settings:
-		/// the settings no area owns, and the events core, since each area
-		/// registers its own events with its settings. The offline test of the
+		/// the settings no area owns, and the events core. The offline test of the
 		/// areas' registration runs this same step.</summary>
 		internal static void BeforeAreaSettings() {
 			CoreSettings.Register();

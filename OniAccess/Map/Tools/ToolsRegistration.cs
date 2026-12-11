@@ -59,8 +59,8 @@ namespace OniAccess.Map.Tools {
 				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter);
 		}
 
-		/// <summary>The sandbox on and off line, as an event.</summary>
-		public static void RegisterSettings() => SandboxToggle.RegisterEvent();
+		/// <summary>The area's settings, before the saved settings load.</summary>
+		public static void RegisterSettings() { }
 
 		/// <summary>The tool mode over the map, its menus, and the tools in the action menu.</summary>
 		public static void RegisterScreens() {

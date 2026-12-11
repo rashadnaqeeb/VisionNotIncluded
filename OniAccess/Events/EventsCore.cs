@@ -4,16 +4,14 @@ using OniAccess.Util;
 namespace OniAccess.Events {
 	/// <summary>
 	/// The event dispatcher's wiring to the rest of the mod. It is not an area:
-	/// <see cref="ModuleMain"/> prepares it before any area registers its
+	/// <see cref="ModuleMain"/> prepares it before the areas register their
 	/// settings, starts it before any area starts, ticks it after the areas and
-	/// disposes it after them, so an area may register an event in its own
-	/// <c>RegisterSettings</c> and raise one from its own <c>Start</c>, <c>Tick</c>
+	/// disposes it after them, so an area may raise an event from its own <c>Start</c>, <c>Tick</c>
 	/// or <c>Dispose</c> wherever the area stands in <see cref="Areas"/>.
 	/// </summary>
 	internal static class EventsCore {
-		/// <summary>Before any area's RegisterSettings: events can be registered from here on.</summary>
+		/// <summary>Before any area registers its settings: the dispatcher's speech, clock and load gate.</summary>
 		public static void Prepare() {
-			EventRegistry.Settings = new EventSettings();
 			EventDispatcher.Now = () => UnityEngine.Time.unscaledTimeAsDouble;
 			EventDispatcher.Speak = text => Tts.Speak(text, SpeechKind.Event);
 			EventDispatcher.Answer = text => Tts.Speak(text, SpeechKind.KeyAnswer);
@@ -40,8 +38,6 @@ namespace OniAccess.Events {
 		public static void Dispose() {
 			LoadGate.BeforeSceneLoad -= EventDispatcher.SceneLoading;
 			EventDispatcher.Dispose();
-			EventRegistry.Clear();
-			EventRegistry.Settings = null;
 			EventDispatcher.Now = null;
 			EventDispatcher.Speak = null;
 			EventDispatcher.Answer = null;

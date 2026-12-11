@@ -20,9 +20,6 @@ namespace OniAccess.Tests {
 		public ColonyEventTests() {
 			Log.ErrorFn = _errors.Add;
 			EventWithSound.Play = _sounds.Add;
-			EventRegistry.Clear();
-			EventRegistry.Settings = new FakeEventSettings();
-			GameEvents.Register();
 			EventDispatcher.Speak = _spoken.Add;
 			EventDispatcher.Answer = _answered.Add;
 			EventDispatcher.Now = () => _now;
@@ -40,9 +37,6 @@ namespace OniAccess.Tests {
 			EventDispatcher.Now = null;
 			EventDispatcher.Loading = null;
 			EventDispatcher.Settling = null;
-			GameEvents.Reset();
-			EventRegistry.Clear();
-			EventRegistry.Settings = null;
 			EventWithSound.Play = _play;
 			Log.ErrorFn = _errorFn;
 		}
