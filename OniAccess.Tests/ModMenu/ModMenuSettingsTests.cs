@@ -100,6 +100,14 @@ namespace OniAccess.Tests.ModMenu {
 			Assert.Equal(new[] { "verbose_ui", "check_for_updates" }, section.Children.Select(c => c.FullPath).ToArray());
 		}
 
+		// Two areas fill the section; the order is 1.8.2's whichever registers first.
+		[Fact]
+		public void TheMiscellaneousSectionIsLastAndInOrder() {
+			var section = (CategorySetting)ModSettings.Root.Children.Last(c => !c.Hidden);
+			Assert.Equal(new[] { "misc.follow_movement_earcons", "misc.follow_movement_volume", "misc.sweeper_activity_readout",
+				"misc.sweeper_pickup_earcons", "misc.sweeper_pickup_volume" }, section.Children.Select(c => c.FullPath).ToArray());
+		}
+
 		[Fact]
 		public void TheScannerSectionOpensTheCustomCategories() {
 			var scanner = ModSettings.GetCategory("scanner");

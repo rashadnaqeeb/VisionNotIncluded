@@ -14,10 +14,8 @@ namespace OniAccess.Screens.FrontEnd {
 			DestinationScreen.RegisterInput();
 		}
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() {
-			WorldGenProgress.RegisterEvent();
-		}
+		/// <summary>The area's settings, before the saved settings load.</summary>
+		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
 		public static void RegisterScreens() {

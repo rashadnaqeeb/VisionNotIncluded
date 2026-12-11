@@ -86,10 +86,9 @@ namespace OniAccess.Map.Cursor {
 
 		private static void ReadCoordinates() => Tts.Speak(GridCoordinates.Format(TileCursor.Cell), SpeechKind.KeyAnswer);
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
+		/// <summary>The area's settings, before the saved settings load.</summary>
 		public static void RegisterSettings() {
 			CursorSettings.Register();
-			MapOverlay.RegisterEvent();
 		}
 
 		/// <summary>The area's screens.</summary>

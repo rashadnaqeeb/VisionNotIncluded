@@ -248,6 +248,17 @@ namespace OniAccess.Tests {
 			Assert.Equal(new[] { "settings_version", "late.other" }, SavedKeys());
 		}
 
+		// A file of an earlier build can hold values of settings that are gone: the switches
+		// the events once had.
+		[Fact]
+		public void ValuesOfSettingsThatAreGoneLoadQuietly() {
+			_dir.Write(FileName, "{ \"settings_version\": 1, \"events.colony.saved.enabled\": false, \"events.map.sweeper_activity.enabled\": false, \"cat.bool\": true }");
+			Assert.Equal(LoadOutcome.Loaded, Load());
+			Assert.True(_bool.Value);
+			Assert.Empty(_log.Errors);
+			Assert.Empty(_log.Warnings);
+		}
+
 		[Fact]
 		public void ABatchWritesTheFileOnceAtItsEnd() {
 			Load();

@@ -1,9 +1,8 @@
 namespace OniAccess.Events {
 	/// <summary>
 	/// An event whose line comes with one of the game's interface sounds. The
-	/// sound plays when the dispatcher takes the event up, which it does only
-	/// for an event that is switched on and not held back by a load: a switched
-	/// off event makes no sound either.
+	/// sound plays when the dispatcher takes the event up, so an
+	/// event held over a load sounds when it is spoken, and a dropped one not at all.
 	/// </summary>
 	public sealed class EventWithSound: ModEvent {
 		private readonly string _text;

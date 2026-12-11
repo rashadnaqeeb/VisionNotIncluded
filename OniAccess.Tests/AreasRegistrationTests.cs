@@ -9,7 +9,7 @@ using Xunit;
 namespace OniAccess.Tests {
 	/// <summary>
 	/// The module's load order, for the part that needs no game: every area
-	/// registers its settings and its events, in the order of
+	/// registers its settings, in the order of
 	/// <see cref="Areas.All"/>, after exactly what <see cref="ModuleMain"/> has
 	/// made ready by then. An area that needs something a later step provides
 	/// fails here and not as a module that does not load.
@@ -39,7 +39,7 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void EveryAreaRegistersItsSettingsAndEventsInOrder() {
+		public void EveryAreaRegistersItsSettingsInOrder() {
 			ModuleMain.BeforeAreaSettings(); // the step ModuleMain.Load itself runs before the areas
 
 			var failures = new List<string>();
@@ -52,31 +52,6 @@ namespace OniAccess.Tests {
 			}
 			Assert.True(failures.Count == 0, string.Join("; ", failures));
 			Assert.True(_errors.Count == 0, string.Join("; ", _errors));
-		}
-
-		// An event registered from an area's settings step gets its switch in the
-		// settings tree, whichever area it is: the dispatcher's seam is set before
-		// the first area runs.
-		[Fact]
-		public void AnEventCanBeRegisteredOnceTheCoreIsPrepared() {
-			ModuleMain.BeforeAreaSettings();
-			var group = new EventGroup("test", () => "test group", 1);
-			var def = EventRegistry.Register(new EventDef("thing", group, () => "thing happened"));
-			Assert.True(EventRegistry.Enabled(def));
-			Assert.NotNull(ModSettings.GetCategory(EventRegistry.Path(def)));
-		}
-
-		// The events' groups are listed by their number, whichever area registered first.
-		[Fact]
-		public void EventGroupsAreListedByTheirOrderNotByWhoRegisteredFirst() {
-			ModuleMain.BeforeAreaSettings();
-			var later = new EventGroup("later", () => "later", 2);
-			var sooner = new EventGroup("sooner", () => "sooner", 1);
-			EventRegistry.Register(new EventDef("a", later, () => "a"));
-			EventRegistry.Register(new EventDef("b", sooner, () => "b"));
-			var groups = ModSettings.GetCategory(EventRegistry.RootKey).Children;
-			Assert.Equal("sooner", groups[0].Key);
-			Assert.Equal("later", groups[1].Key);
 		}
 
 		// A key registered after the binding settings were made would have none,

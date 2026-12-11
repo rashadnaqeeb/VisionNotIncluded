@@ -41,27 +41,8 @@ namespace STRINGS {
 			public static LocString ACHIEVEMENT_EARNED = "achievement earned: {0}";
 		}
 
-		// Game events: the settings groups and switches of the events area
+		// Game events: what the game does by itself, announced as it happens
 		public partial class EVENTS {
-			public static LocString GROUP_COLONY = "Colony";
-			public static LocString GROUP_DUPLICANTS = "Duplicants";
-			public static LocString GROUP_WORLDS = "Worlds";
-			public static LocString GROUP_STORY = "Story events";
-			// Settings switches, one per event
-			public static LocString NOTIFICATION = "New notifications";
-			public static LocString SAVED = "Game saved";
-			public static LocString RESOURCE_DISCOVERED = "Resource discovered";
-			public static LocString DIAGNOSTIC_WORSENED = "Diagnostic worsened";
-			public static LocString DUPE_TRAPPED = "Duplicant trapped";
-			public static LocString DUPE_FREED = "Duplicant freed";
-			public static LocString WORLD_SWITCHED = "World switched";
-			public static LocString WORLD_DISCOVERED = "World discovered";
-			public static LocString WORLD_DIAGNOSTIC = "Other world diagnostic worsened";
-			public static LocString DEMOLIOR_DETECTED = "Demolior detected";
-			public static LocString DEMOLIOR_IMPACTED = "Demolior impact";
-			public static LocString DEMOLIOR_HEALTH = "Demolior health";
-			public static LocString MINNOW_REWARDS = "Quest rewards";
-			public static LocString MINNOW_NEXT_SITE = "Next quest site";
 			// A diagnostic and what it says. {0} = diagnostic name, {1} = its message or opinion
 			public static LocString DIAGNOSTIC_LINE = "{0}: {1}";
 			// {0} = world name, {1} = the world's status text, {2} = opinion word

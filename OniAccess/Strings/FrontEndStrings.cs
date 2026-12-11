@@ -375,11 +375,5 @@ namespace STRINGS {
 				}
 			}
 		}
-
-		// Group A: colony setup and world generation
-		public partial class EVENTS {
-			// Settings menu: the group of game events heard while a new game is set up and generated
-			public static LocString GROUP_NEW_GAME = "New game";
-		}
 	}
 }

@@ -1,19 +1,19 @@
 namespace OniAccess.Events {
 	/// <summary>
 	/// One thing that happened (a game event we hook, or one we raise ourselves), queued through
-	/// <see cref="EventDispatcher"/> and read out per its event's setting. A subclass per kind of
+	/// <see cref="EventDispatcher"/> and read out. A subclass per kind of
 	/// event that has something to work out; <see cref="EventDispatcher.Raise(EventDef, string)"/>
 	/// covers the event whose text is known when it happens.
 	/// </summary>
 	public abstract class ModEvent {
-		/// <summary>The kind of event this is: its switch and its priority.</summary>
+		/// <summary>The kind of event this is: its priority and what a load does to it.</summary>
 		public EventDef Def { get; }
 
 		protected ModEvent(EventDef def) { Def = def; }
 
 		/// <summary>The spoken line, or null/empty to skip. Asked once, on the dispatcher's tick
 		/// after the event was raised, so the game has finished what it was doing when it raised it.
-		/// Not asked when the event is switched off or not <see cref="Visible"/>.</summary>
+		/// Not asked when the event is not <see cref="Visible"/>.</summary>
 		public abstract string GetMessage();
 
 

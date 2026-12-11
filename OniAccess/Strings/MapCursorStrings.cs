@@ -261,11 +261,6 @@ namespace STRINGS {
 		}
 
 		// Game events the map raises, as listed in the settings
-		public partial class EVENTS {
-			public static LocString GROUP_MAP = "Map";
-			public static LocString OVERLAY_CHANGED = "Overlay changed";
-		}
-
 		// World selector (Spaced Out DLC world list)
 		public partial class WORLD_SELECTOR {
 			// The world list key pressed where there is only one world

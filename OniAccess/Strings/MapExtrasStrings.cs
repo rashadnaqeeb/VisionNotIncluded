@@ -52,22 +52,6 @@ namespace STRINGS {
 		}
 
 		// Game events this area raises, as listed in the settings under "Game events"
-		public partial class EVENTS {
-			public static LocString GROUP_GAME_STATE = "Speed and alerts";
-			public static LocString PAUSED = "Paused";
-			public static LocString UNPAUSED = "Unpaused";
-			public static LocString SPEED_CHANGED = "Game speed changed";
-			public static LocString NEW_CYCLE = "New cycle";
-			public static LocString RED_ALERT = "Red alert on or off";
-			public static LocString YELLOW_ALERT = "Yellow alert on or off";
-			public static LocString WORLD_ALERT = "Alert on arriving at a world";
-			// While the camera follows a duplicant, critter or bot
-			public static LocString GROUP_FOLLOWING = "Following";
-			public static LocString FOLLOW_STATUS = "Status changes";
-			public static LocString FOLLOW_ERRAND = "New errand";
-			public static LocString FOLLOW_SUIT = "Suit put on or taken off";
-		}
-
 		// Disinfect threshold settings (germ overlay sidebar panel)
 		public partial class DISINFECT_SETTINGS {
 			// Shift+G pressed outside the germ overlay

@@ -21,9 +21,6 @@ namespace OniAccess.Tests {
 
 		public NotificationAnnouncerTests() {
 			Log.ErrorFn = _errors.Add;
-			EventRegistry.Clear();
-			EventRegistry.Settings = new FakeEventSettings();
-			GameEvents.Register();
 			EventDispatcher.Speak = _spoken.Add;
 			EventDispatcher.Answer = _answered.Add;
 			EventDispatcher.Now = () => _now;
@@ -41,9 +38,6 @@ namespace OniAccess.Tests {
 			EventDispatcher.Now = null;
 			EventDispatcher.Loading = null;
 			EventDispatcher.Settling = null;
-			GameEvents.Reset();
-			EventRegistry.Clear();
-			EventRegistry.Settings = null;
 			Log.ErrorFn = _errorFn;
 		}
 
@@ -217,35 +211,8 @@ namespace OniAccess.Tests {
 		}
 	}
 
-	/// <summary>The events' saved settings paths. A key that moves loses every player's switch.</summary>
-	public class GameEventsTests: IDisposable {
-		private readonly FakeEventSettings _settings = new FakeEventSettings();
-
-		public GameEventsTests() {
-			EventRegistry.Clear();
-			EventRegistry.Settings = _settings;
-			GameEvents.Register();
-		}
-
-		public void Dispose() {
-			GameEvents.Reset();
-			EventRegistry.Clear();
-			EventRegistry.Settings = null;
-		}
-
-		[Fact]
-		public void EverySwitchKeepsItsSavedPath() {
-			foreach (string path in new[] {
-				"events.notifications.notification", "events.colony.saved", "events.colony.resource_discovered",
-				"events.colony.diagnostic_worsened", "events.duplicants.trapped",
-				"events.duplicants.freed", "events.map.world_switched", "events.worlds.world_discovered",
-				"events.worlds.world_diagnostic", "events.story.demolior_detected", "events.story.demolior_impacted",
-				"events.story.demolior_destroyed", "events.story.demolior_health", "events.story.quest_rewards",
-				"events.story.quest_next_site",
-			})
-				Assert.True(_settings.Values.ContainsKey(path + ".enabled"), path);
-		}
-
+	/// <summary>What a load does to each event.</summary>
+	public class GameEventsTests {
 		[Fact]
 		public void OnlyWhat182GatedIsDroppedWhileASaveSettles() {
 			Assert.True(GameEvents.Notification.HeldAtLoad);

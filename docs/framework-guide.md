@@ -23,15 +23,15 @@ Each area has a folder, a registration file and a strings file. Work inside your
 - Screens: `OniAccess/Screens/<Area>/`. Map features: `OniAccess/Map/<Area>/`. Events: `OniAccess/Events/`. Sound: `OniAccess/Audio/`.
 - The registration file, `<Area>Registration.cs`, has six entry points that the module calls for every area, in the order of `OniAccess/Areas.cs` (`Dispose` in reverse order):
   - `RegisterInput()`: the area's keys and its own input categories.
-  - `RegisterSettings()`: its settings and its events, before the saved settings load.
+  - `RegisterSettings()`: its settings, before the saved settings load.
   - `RegisterScreens()`: its screens.
   - `Start()`: after the saved settings have loaded and speech is up.
   - `Tick()`: every frame, after the screens, while the mod is on. An area that must act while the mod stands aside (switched off, or the crash dialog up) passes `ticksWhileAside: true` in `Areas.cs`.
   - `Dispose()`: undo what the area hooked into the game or the host. A hook left behind is doubled by the next reload.
 - Strings: `OniAccess/Strings/<Area>Strings.cs`.
-- The order of the areas in `Areas.cs` must never matter to you. What every area needs is ready before the first area runs each step: the events core before `RegisterSettings` (register your events there) and started before `Start` (you may raise one there), speech, the settings no area owns. Two rules keep it so:
+- The order of the areas in `Areas.cs` must never matter to you. What every area needs is ready before the first area runs each step: the events core before `Start` (you may raise an event there), speech, the settings no area owns. Two rules keep it so:
   - Keys are registered in `RegisterInput` only. A key registered later is refused when the module loads, because it would have no saved binding.
-  - Settings and events are registered in `RegisterSettings` only, before the saved file is read. For a settings category two areas share, both call `ModSettingsRegistry.EnsureCategory(path, labels)`; neither assumes the other ran first.
+  - Settings are registered in `RegisterSettings` only, before the saved file is read. For a settings category two areas share, both call `ModSettingsRegistry.EnsureCategory(path, labels)`; neither assumes the other ran first.
 - Nothing area-specific goes in `ModuleMain.cs` or `Areas.cs`. Shared code (`UI`, `UI/Graph`, `UI/Controls`, `Input`, `Speech`, `Screens`' base classes, the details framework) is used by every area: change it with care and only for what all areas need; prefer a helper in your own area.
 - A Harmony patch is a class with `[HarmonyPatch]` anywhere in your area, named `GameType_MethodName_Patch`. The module applies every such class at load and removes them at unload; you write no patching code. Private game methods are named directly (`nameof(InputInit.Awake)`).
 
@@ -290,35 +290,30 @@ A key of one screen, and a menu key with another meaning on one screen:
 - `SpeechKind.KeyAnswer`: the answer to a key the player just pressed (a cursor move, the result of a command). It cuts off what is being spoken.
 - `SpeechKind.ScreenChange`: a screen that opened or closed, and the line focus landed on. It cuts off speech when the player pressed a key or clicked just before (it is that key's answer); a screen the game opens on its own is queued.
 - `SpeechKind.LiveChange`: a value that changed under the focus. Queued.
-- `SpeechKind.Event`: something the game did. Queued. Use the event dispatcher, not this, for anything that should have a setting.
+- `SpeechKind.Event`: something the game did. Queued. Use the event dispatcher, not this, unless the line has to be heard before a load.
 
 Everything said in one frame goes out as one utterance. The frame's first answer to a key cuts what was said before it; every answer after it in the same frame is kept, so a key may answer in several lines (a name, then its details) and all are heard, in order. A line the next one begins with (then a comma) is said once, in the next. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup, and turns the line breaks and bullets inside one label into pauses (a line the game wrapped in mid-sentence reads on); it also speaks a key hint that ends a line of game text as the key that works now: the mod's key where a mod key `StandsFor` the game's action (`InputAction.StandsFor`), else the game's. So pass a multi-line label through as it is. A screen rarely calls `Tts.Speak` at all.
 
 ## An event
 
-Something the game does that the player should hear: a notification, an alert, a discovery. The area that owns the code that notices it registers it, from its own registration file.
+Something the game does that the player should hear: a notification, an alert, a discovery. The area that owns the code that notices it declares it.
 
 ```csharp
-public static EventDef Saved { get; private set; }
-
-public static void RegisterSettings() {
-	Saved = EventRegistry.Register(new EventDef("saved", EventGroups.Colony, () => STRINGS.ONIACCESS.EVENTS.SAVED));
-}
+public static readonly EventDef Saved = new EventDef("saved");
 ```
 
-- That is also the event's setting: its switch appears under "Game events" in its group. The keys are the saved path (`events.colony.saved.enabled`): do not rename them once released. Set the property back to null in `Dispose`.
+- Every event is always on: none has a switch in the settings.
 - Raise it from your patch or your poll: `EventDispatcher.Raise(Saved, text)`, or a `ModEvent` subclass when the text has to be worked out (its `GetMessage` runs on the next tick, after the game method has finished).
 - The dispatcher does the rest: it batches for 0.2 seconds, orders the lines by their event's `priority` and then by arrival, turns identical lines of one event that follow each other into one with a count ("Stress Alert x3"), and speaks queued.
 - Around a load: while a scene loads or the mod is off, nothing is spoken. From then until the game has run for a second (a loaded save starts paused; the second counts from the player's first unpause, and a pause does not start it over), the game replays some of its state through code that raises events. An event the replay would raise as news (a discovery, a diagnostic, the sweeper's activity) is declared `gatedAtLoad: true` and is dropped then. An event the player must still be told once the game runs (the notifications standing at load, a duplicant trapped in the save) is declared `heldAtLoad: true`: it waits and is spoken then. Every other event is spoken whenever it happens, paused or not: nothing else is withheld. Do not check for a load yourself, and keep any state of your own (the last value seen) up to date while the game settles, so the replay is not news later.
 - The game's `App.isLoading` is up for part of one frame, after the module's tick, so polling it in a tick sees nothing. When a scene is swapped the dispatcher drops what was raised and what waits by itself. An area that must say or drop something of the scene being left subscribes to `LoadGate.BeforeSceneLoad` in its `Start` and unsubscribes in its `Dispose`: it is raised from the game's own call just before the swap, with the old scene still whole. What must be heard before the load (world generation's "complete") is sent with `Tts.Speak` and `SpeechManager.Flush()` there, since an event raised then would be dropped with the rest.
 - An event that is the answer to a key the player just pressed (the game's pause hotkey, cancelling a tool, picking a world) is raised with `EventDispatcher.RaiseAsAnswer(def, text)`: it is spoken at once and interrupts, as any answer to a key does. Only the raiser knows that. It is spoken just after a load too, before the game has run: the overlay, pause and speed keys work then. Where one game method is reached both by the player and by the game itself (a world switch), `PlayerInput.JustActed` says whether a key or click came just before.
 - Never speak from a patch directly. Do not check `ModToggle` in a patch: the dispatcher drops what is raised while the mod is off.
-- A sound that belongs to the event (the trapped duplicant's alarm) goes with it: `new EventWithSound(def, text, soundName)` plays it when the event is taken up, so a switched-off event is silent too.
+- A sound that belongs to the event (the trapped duplicant's alarm) goes with it: `new EventWithSound(def, text, soundName)` plays it when the event is taken up.
 
 Conventions:
 
-- Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). The label is the same thing in words ("Resource discovered"), a `LocString` in your strings file under `STRINGS.ONIACCESS.EVENTS`.
-- Groups. The shared groups are in `OniAccess/Events/EventGroups.cs`: notifications (0), colony (1), duplicants (3), worlds (4), story events (5). The map core's `MapOverlay.Group` (2), the map extras' `ExtrasEvents.GameState` (1) and `ExtrasEvents.Following` (3), and world generation's `WorldGenProgress.Group` (8) live with their areas. Use one of them; add a group only for a topic none covers, so no topic is made twice with two labels. The number is the place in the menu; equal numbers keep the order they were added in.
+- Names. The event's key is a short noun phrase in snake case naming what happened (`resource_discovered`, `world_switched`, `trapped`), never a verb for what the mod does ("announce_..."). It is only for the log.
 - The text. The game's own words where it has them; a mod sentence with values is one `LocString` with `{0}`. Make the text the same for the same thing, so a burst collapses with a count: a notification's text is its title alone.
 - What not to raise: what a screen the player has open already says. There is no repeat window: every time a thing happens it is spoken, and identical lines in a row are counted ("x5").
 
@@ -327,7 +322,7 @@ Conventions:
 
 `OniAccess/Events/` holds, besides the core:
 
-- The notifications (`Notifications/`): each notification the game adds is an event (`events.notifications.notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel (with none standing it refuses, "no notifications"): one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
+- The notifications (`Notifications/`): each notification the game adds is an event (`GameEvents.Notification`), held at a load. Shift+N on the map opens the notification menu, read live from the game's notification panel (with none standing it refuses, "no notifications"): one line per title, a group of several opens into its members, Enter opens one, Delete presses the game's dismiss button for the group.
 - The events with no other home (`GameEvents`): saved, resource discovered, diagnostic worsened, duplicant trapped and freed, world switched, world discovered, another world's diagnostic, Demolior and the Minnow quest.
 - The pause muffling fix (`GameFixes/`).
 
@@ -344,7 +339,7 @@ ModSettings.Root.Add(category);
 
 - Keep the setting in a static field and read `.Value` when you need it; set the field to null in `Dispose`.
 - The saved name is the path of keys (`tile_cursor.lock_zoom`): do not rename a key once released. Only values that differ from the default are saved.
-- A category keeps its children in the order they are shown: by `SortPriority`, lower first, then in the order added. Set it before adding. An event group's number is its category's priority.
+- A category keeps its children in the order they are shown: by `SortPriority`, lower first, then in the order added. Set it before adding.
 - Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), the nullable ones (follow another setting until changed), and `CategorySetting` for a group.
 - The settings live in `settings.json` in the mod's data folder. The released mod's `oni-access-config.yml` is read once, on the first run, for the speech choices and the custom scanner categories, and is never written.
 

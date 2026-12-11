@@ -8,8 +8,7 @@ namespace OniAccess.Events {
 	///
 	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
 	/// module's load, frame and unload. The dispatcher itself is not started or
-	/// ticked here (<see cref="EventsCore"/>): it is ready before any area's
-	/// <see cref="RegisterSettings"/> runs, so every area registers its own events.
+	/// ticked here (<see cref="EventsCore"/>).
 	/// The Harmony patches of the area are applied and removed by the module;
 	/// everything else the area hooks is undone in <see cref="Dispose"/>, or a
 	/// module reload doubles it.
@@ -18,8 +17,8 @@ namespace OniAccess.Events {
 		/// <summary>The area's keys: the notification menu's.</summary>
 		public static void RegisterInput() => NotificationMenu.RegisterInput();
 
-		/// <summary>The area's events and settings, before the saved settings load.</summary>
-		public static void RegisterSettings() => GameEvents.Register();
+		/// <summary>The area's settings, before the saved settings load.</summary>
+		public static void RegisterSettings() { }
 
 		/// <summary>The area's screens.</summary>
 		public static void RegisterScreens() => NotificationMenu.RegisterScreens();
@@ -35,7 +34,6 @@ namespace OniAccess.Events {
 			NotificationTracker.Dispose();
 			Colony.TrappedDuplicants.Reset();
 			NotificationMenu.Closed();
-			GameEvents.Reset();
 		}
 	}
 }

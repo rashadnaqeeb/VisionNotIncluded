@@ -5,16 +5,15 @@ using OniAccess.Util;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The dispatcher: when an event's line is asked for, what its switch, the load gate
-	/// and a hush do to it, and that what gets through is spoken queued and kept.</summary>
+	/// <summary>The dispatcher: when an event's line is asked for, what the load gate and a hush
+	/// do to it, and that what gets through is spoken queued and kept.</summary>
 	public class EventDispatcherTests: IDisposable {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly List<string> _errors = new List<string>();
-		private readonly FakeEventSettings _settings = new FakeEventSettings();
 		private readonly List<string> _answered = new List<string>();
 		private readonly Action<string> _errorFn = Log.ErrorFn;
-		private readonly EventDef _stress;
-		private readonly EventDef _cycle;
+		private readonly EventDef _stress = new EventDef("stress");
+		private readonly EventDef _cycle = new EventDef("cycle");
 		private double _now = 100;
 		private bool _loading;
 		private bool _settling;
@@ -38,10 +37,6 @@ namespace OniAccess.Tests {
 
 		public EventDispatcherTests() {
 			Log.ErrorFn = _errors.Add;
-			EventRegistry.Clear();
-			EventRegistry.Settings = _settings;
-			_stress = EventRegistry.Register(EventTestKit.Def("stress", EventTestKit.Duplicants));
-			_cycle = EventRegistry.Register(EventTestKit.Def("cycle"));
 			EventDispatcher.Speak = _spoken.Add;
 			EventDispatcher.Answer = _answered.Add;
 			EventDispatcher.Now = () => _now;
@@ -57,8 +52,6 @@ namespace OniAccess.Tests {
 			EventDispatcher.Now = null;
 			EventDispatcher.Loading = null;
 			EventDispatcher.Settling = null;
-			EventRegistry.Clear();
-			EventRegistry.Settings = null;
 			Log.ErrorFn = _errorFn;
 		}
 
@@ -108,27 +101,6 @@ namespace OniAccess.Tests {
 			TickPastTheWindow();
 			Assert.Equal(1, probe.Asked);
 			EventTestKit.AssertLines(_spoken, "Cycle 12");
-		}
-
-		[Fact]
-		public void An_event_switched_off_is_not_asked_for_its_line_or_spoken() {
-			_settings.Values["events.colony.cycle.enabled"] = false;
-			var probe = new Probe(_cycle);
-			EventDispatcher.Raise(probe);
-			EventDispatcher.Raise(_stress, "Stress");
-			TickPastTheWindow();
-			Assert.Equal(0, probe.Asked);
-			EventTestKit.AssertLines(_spoken, "Stress");
-		}
-
-		[Fact]
-		public void The_switch_is_read_when_the_event_is_taken_up_not_when_it_is_spoken() {
-			EventDispatcher.Raise(_cycle, "before");
-			EventDispatcher.Tick();
-			_settings.Values["events.colony.cycle.enabled"] = false;
-			EventDispatcher.Raise(_cycle, "after");
-			TickPastTheWindow();
-			EventTestKit.AssertLines(_spoken, "before");
 		}
 
 		[Fact]
@@ -229,10 +201,7 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_answer_to_a_key_keeps_its_switch_and_the_load_gate() {
-			_settings.Values["events.colony.cycle.enabled"] = false;
-			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
-			_settings.Values["events.colony.cycle.enabled"] = true;
+		public void An_answer_to_a_key_is_silent_while_a_scene_loads() {
 			_loading = true;
 			EventDispatcher.RaiseAsAnswer(_cycle, "paused");
 			Assert.Empty(_answered);
@@ -250,7 +219,7 @@ namespace OniAccess.Tests {
 		// What the game replays while it restores a save is not news.
 		[Fact]
 		public void A_gated_event_raised_while_the_game_settles_is_dropped_for_good() {
-			var restored = EventRegistry.Register(new EventDef("restored", EventTestKit.Colony, () => "restored", gatedAtLoad: true));
+			var restored = new EventDef("restored", gatedAtLoad: true);
 			_settling = true;
 			EventDispatcher.Raise(restored, "restored");
 			EventDispatcher.Tick();
@@ -274,7 +243,7 @@ namespace OniAccess.Tests {
 		// The notifications standing at load are held and spoken once the game runs.
 		[Fact]
 		public void A_held_event_waits_while_the_game_settles_and_is_spoken_after() {
-			var standing = EventRegistry.Register(new EventDef("standing", EventTestKit.Duplicants, () => "standing", heldAtLoad: true));
+			var standing = new EventDef("standing", heldAtLoad: true);
 			_settling = true;
 			EventDispatcher.Raise(standing, "Stress");
 			EventDispatcher.Raise(standing, "Stress");

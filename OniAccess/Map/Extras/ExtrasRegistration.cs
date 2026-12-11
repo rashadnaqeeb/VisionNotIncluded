@@ -29,11 +29,8 @@ namespace OniAccess.Map.Extras {
 			DisinfectPanel.RegisterInput();
 		}
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() {
-			ExtrasEvents.Register();
-			Sweepers.RegisterSettings();
-		}
+		/// <summary>The area's settings, before the saved settings load.</summary>
+		public static void RegisterSettings() => Sweepers.RegisterSettings();
 
 		/// <summary>The area's screens.</summary>
 		public static void RegisterScreens() {
@@ -67,7 +64,6 @@ namespace OniAccess.Map.Extras {
 			Ruler.Reset();
 			GameStateMonitor.Reset();
 			FastTravelStorage.Reset();
-			ExtrasEvents.Reset();
 		}
 	}
 }

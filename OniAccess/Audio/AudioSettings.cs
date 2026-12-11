@@ -75,11 +75,13 @@ namespace OniAccess.Audio {
 				utility.Add(setting);
 			}
 
+			// The sweeper's activity readout (Sweepers) stands between the two earcons.
 			var misc = ModSettingsRegistry.EnsureCategory(MiscCategory, STRINGS.ONIACCESS.CONFIG.SECTION_MISC);
 			_followMovement = new BoolSetting("follow_movement_earcons", STRINGS.ONIACCESS.CONFIG.FOLLOW_MOVEMENT_EARCONS, false);
 			_followMovementVolume = Percent("follow_movement_volume", STRINGS.ONIACCESS.CONFIG.FOLLOW_MOVEMENT_VOLUME, 11);
-			_sweeperPickup = new BoolSetting("sweeper_pickup_earcons", STRINGS.ONIACCESS.CONFIG.SWEEPER_PICKUP_EARCONS, true);
+			_sweeperPickup = new BoolSetting("sweeper_pickup_earcons", STRINGS.ONIACCESS.CONFIG.SWEEPER_PICKUP_EARCONS, true) { SortPriority = 2 };
 			_sweeperPickupVolume = Percent("sweeper_pickup_volume", STRINGS.ONIACCESS.CONFIG.SWEEPER_PICKUP_VOLUME, 100);
+			_sweeperPickupVolume.SortPriority = 2;
 			misc.Add(_followMovement).Add(_followMovementVolume).Add(_sweeperPickup).Add(_sweeperPickupVolume);
 		}
 

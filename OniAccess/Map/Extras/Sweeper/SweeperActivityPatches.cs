@@ -36,7 +36,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 			if (screen == null || screen.target != go) return false;
 			if (!screen.gameObject.activeInHierarchy) return false;
 			if (go.GetComponent<SolidTransferArm>() == null) return false;
-			return EventRegistry.Enabled(Sweepers.Activity);
+			return Sweepers.ActivityReadout;
 		}
 
 		/// <summary>Raise the event for the sweeper.</summary>

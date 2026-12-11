@@ -1,49 +1,15 @@
-using System;
-
 namespace OniAccess.Events {
-	/// <summary>A topic the events' switches are listed under in the settings.</summary>
-	public sealed class EventGroup {
-		/// <summary>The group's name. It is part of the saved settings path
-		/// (<c>events.&lt;group&gt;.&lt;event&gt;.enabled</c>), so it does not change once released.</summary>
-		public string Key { get; }
-
-		/// <summary>The group's name in the settings menu. A function, because the game replaces a
-		/// <c>LocString</c> field's object when a translation loads: read the field each time.</summary>
-		public Func<string> Label { get; }
-
-		/// <summary>The group's place among the groups in the menu: lower first.</summary>
-		public int Order { get; }
-
-		public EventGroup(string key, Func<string> label, int order) {
-			Key = key;
-			Label = label;
-			Order = order;
-		}
-	}
-
 	/// <summary>
-	/// One kind of game event the mod announces: its name, where its switch sits in the settings,
-	/// and how the pipeline treats it.
+	/// One kind of game event the mod announces, and how the dispatcher and the pipeline
+	/// treat it.
 	/// </summary>
 	public sealed class EventDef {
-		/// <summary>The event's name. It is the last part of the saved settings path
-		/// (<c>events.&lt;group&gt;.&lt;key&gt;.enabled</c>), so it does not change once released.</summary>
+		/// <summary>The event's name, for the log.</summary>
 		public string Key { get; }
-
-		/// <summary>The settings group the switch is listed under.</summary>
-		public EventGroup Group { get; }
-
-		/// <summary>The name of the switch in the settings menu. A function for the same reason as
-		/// <see cref="EventGroup.Label"/>.</summary>
-		public Func<string> Label { get; }
-
-		/// <summary>Whether the event is announced until the player says otherwise.</summary>
-		public bool DefaultOn { get; }
 
 		/// <summary>Order among lines spoken together: lower first. Lines of equal priority keep the
 		/// order the game raised them in.</summary>
 		public int Priority { get; }
-
 
 		/// <summary>What happens to this event when it is raised just after a save has loaded,
 		/// before the game has run (<see cref="EventDispatcher.Settling"/>), when
@@ -57,11 +23,8 @@ namespace OniAccess.Events {
 		/// (discoveries, diagnostics, the sweeper's activity); nothing else is withheld.</summary>
 		public bool GatedAtLoad { get; }
 
-		public EventDef(string key, EventGroup group, Func<string> label, bool defaultOn = true, int priority = 0, bool heldAtLoad = false, bool gatedAtLoad = false) {
+		public EventDef(string key, int priority = 0, bool heldAtLoad = false, bool gatedAtLoad = false) {
 			Key = key;
-			Group = group;
-			Label = label;
-			DefaultOn = defaultOn;
 			Priority = priority;
 			HeldAtLoad = heldAtLoad;
 			GatedAtLoad = gatedAtLoad;

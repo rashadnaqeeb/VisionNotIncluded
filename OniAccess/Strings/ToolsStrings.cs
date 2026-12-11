@@ -126,10 +126,6 @@ namespace STRINGS {
 		}
 
 		// The game events the tools raise, as listed in the settings
-		public partial class EVENTS {
-			public static LocString SANDBOX_TOGGLED = "Sandbox mode switched";
-		}
-
 		// Sandbox tool mode
 		public partial class SANDBOX {
 			public static LocString TOOLS_ON = "sandbox tools on";

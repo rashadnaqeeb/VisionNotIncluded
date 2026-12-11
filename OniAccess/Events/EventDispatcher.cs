@@ -6,8 +6,8 @@ namespace OniAccess.Events {
 	/// <summary>
 	/// The one way out for what the game does by itself. It collects <see cref="ModEvent"/>s and
 	/// takes them up once per frame, in arrival order, so an event's line is never worked out in
-	/// the middle of the game method that raised it. Each event that is switched on
-	/// (<see cref="EventRegistry"/>) hands its line to the <see cref="EventPipeline"/>, which
+	/// the middle of the game method that raised it. Each event
+	/// hands its line to the <see cref="EventPipeline"/>, which
 	/// gathers lines for a moment, collapses identical ones, orders them, and passes each to
 	/// speech.
 	///
@@ -67,12 +67,11 @@ namespace OniAccess.Events {
 
 		/// <summary>Announce an event that is the answer to a key the player just pressed. The
 		/// raiser knows that; nothing else can. It is spoken at once, as any answer to a key is,
-		/// cutting off what was being said, and it does not wait in the batch. It still has its
-		/// switch. Only a scene load or the mod being off silences
+		/// cutting off what was being said, and it does not wait in the batch. Only a scene load or the mod being off silences
 		/// it: just after a load, before the game has run, the player's keys are still answered.</summary>
 		public static void RaiseAsAnswer(EventDef def, string text) {
 			if (Loading()) return;
-			if (!EventRegistry.Enabled(def) || string.IsNullOrEmpty(text)) return;
+			if (string.IsNullOrEmpty(text)) return;
 			Answer(text);
 		}
 
@@ -112,7 +111,7 @@ namespace OniAccess.Events {
 
 		private static void Dispatch(ModEvent e, double now) {
 			try {
-				if (!EventRegistry.Enabled(e.Def) || !e.Visible) return;
+				if (!e.Visible) return;
 				string text = e.GetMessage();
 				if (string.IsNullOrEmpty(text)) return;
 				_pipeline.Raise(new EventLine(e.Def, text), now);

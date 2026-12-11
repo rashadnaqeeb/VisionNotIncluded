@@ -1,19 +1,14 @@
 using HarmonyLib;
 using OniAccess.Events;
-using OniAccess.Map.Cursor;
 
 namespace OniAccess.Map.Tools {
 	/// <summary>"sandbox tools on" and "sandbox tools off", as an event.</summary>
 	internal static class SandboxToggle {
-		public static EventDef Toggled { get; private set; }
+		public static readonly EventDef Toggled = new EventDef("sandbox_toggled");
 
 		// True while the game's tool menu handles a key: its sandbox hotkey is
 		// what turns sandbox mode on and off there, so the line answers that key.
 		internal static bool InHotkey;
-
-		internal static void RegisterEvent() {
-			Toggled = EventRegistry.Register(new EventDef("sandbox_toggled", MapOverlay.Group, () => STRINGS.ONIACCESS.EVENTS.SANDBOX_TOGGLED));
-		}
 
 		internal static void Raise(bool on) {
 			string line = on ? STRINGS.ONIACCESS.SANDBOX.TOOLS_ON : STRINGS.ONIACCESS.SANDBOX.TOOLS_OFF;
@@ -22,7 +17,6 @@ namespace OniAccess.Map.Tools {
 		}
 
 		internal static void Reset() {
-			Toggled = null;
 			InHotkey = false;
 		}
 	}
