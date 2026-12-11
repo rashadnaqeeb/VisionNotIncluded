@@ -328,6 +328,11 @@ namespace OniAccess.Screens.Details {
 			_quiet = _continued && DetailsReturn.TakeQuiet();
 			bool started = ReferenceEquals(_visitFor, target);
 			_visitFor = target;
+			if (!started) {
+				// Left when the screen closed under a secondary screen: a place of that visit's.
+				_left = null;
+				_returnTo = null;
+			}
 
 			if (resumed) return;
 			// Not the visit the tool interrupted: the place kept for that one is void.

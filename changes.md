@@ -13,6 +13,8 @@
 * On the details screen, Ctrl+B and a Copy line in the Actions tab copy the building.
 * Boosters on the skills screen have Assign and Unassign buttons on their row, reached with Left/Right, instead of Plus and Minus.
 * In the resource and diagnostics browsers, Left goes back instead of Backspace.
+* The number pad's Enter works on the map wherever Enter does.
+* At the left or right edge of the map, the big cursor's summary no longer includes tiles from the opposite edge.
 * On the base game starmap, Space launches the rocket the game has selected, and destinations are picked by pressing the game's planet.
 
 ## 1.8.2

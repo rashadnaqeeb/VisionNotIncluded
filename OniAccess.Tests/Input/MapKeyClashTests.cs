@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using OniAccess.Input;
 using OniAccess.Map.Cursor;
+using OniAccess.Screens.ModMenu;
 using OniAccess.UI;
+using UnityEngine;
 using Xunit;
 
 namespace OniAccess.Tests.Input {
@@ -66,6 +68,30 @@ namespace OniAccess.Tests.Input {
 			Assert.Contains("map.move_up", registered.Select(a => a.Action));
 			var clashes = KeyClashes.Defaults(registered);
 			Assert.True(clashes.Count == 0, string.Join("; ", clashes.Select(c => c.first + " and " + c.second + " on " + c.chord.Replace("\n", " "))));
+		}
+
+		// A screen's own keys are live with the menu keys: a key given to one of them that a
+		// menu key has is taken from it, and the player is told.
+		[Theory]
+		[InlineData("notifications.dismiss", "ui.home", KeyCode.Home)]
+		[InlineData("resources.clear_pins", "ui.home", KeyCode.Home)]
+		[InlineData("diagnostics.pin", "ui.home", KeyCode.Home)]
+		[InlineData("starmap.launch", "ui.home", KeyCode.Home)]
+		[InlineData("knowledge.tree_prerequisites", "ui.home", KeyCode.Home)]
+		[InlineData("priorities.reset", "tables.next_world", KeyCode.Tab)]
+		public void ARebindFindsTheOwnerInTheGroupLiveWithIt(string key, string owner, KeyCode taken) {
+			Registered(isMac: false);
+			Assert.Equal(new[] { owner }, KeyRebinding.Owners(InputManager.Find(key), new KeyboardBinding(taken)).Select(a => a.Key).ToArray());
+		}
+
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void TheKeypadsEnterDoesWhatEnterDoes(bool isMac) {
+			foreach (var action in Registered(isMac))
+				foreach (var chord in InputManager.Find(action.Action).Bindings.OfType<KeyboardBinding>().Where(b => b.Key == KeyCode.Return))
+					Assert.True(InputManager.Find(action.Action).Bindings.OfType<KeyboardBinding>().Any(b => b.Key == KeyCode.KeypadEnter
+						&& b.Ctrl == chord.Ctrl && b.Shift == chord.Shift && b.Alt == chord.Alt && b.Cmd == chord.Cmd), action.Action);
 		}
 
 		[Theory]

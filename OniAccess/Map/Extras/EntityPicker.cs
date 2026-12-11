@@ -25,7 +25,7 @@ namespace OniAccess.Map.Extras {
 		internal static void RegisterInput() {
 			// Enter: no game hotkey on the map.
 			InputManager.Register("map.select", () => STRINGS.ONIACCESS.HELP.SELECT_ENTITY, MapInput.Category, Pick)
-				.AddBinding(KeyCode.Return);
+				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter);
 		}
 
 		private static void Pick() {

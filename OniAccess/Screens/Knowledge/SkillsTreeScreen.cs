@@ -211,8 +211,8 @@ namespace OniAccess.Screens.Knowledge {
 					// differs from the refusal above for a slot still ejecting its booster.
 					assigned = BoosterHelper.Assigned(minion, tag) > before ? (string)STRINGS.ONIACCESS.SKILLS.BOOSTER_ASSIGNED
 						: (string)STRINGS.ONIACCESS.SKILLS.NO_EMPTY_SLOTS;
-				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false);
-				assign.StateText = () => assigned;
+				}, () => AssignRefusal(minion, tag) == null, () => AssignRefusal(minion, tag), pressWhenDisabled: false)
+					.Answer(() => assigned);
 				assign.ExcludeFromSearch = true;
 				assign.Target = toggle;
 
@@ -220,8 +220,8 @@ namespace OniAccess.Screens.Knowledge {
 				var unassign = GraphNodes.Button(() => STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGN, () => {
 					Unassign(view, minion, tag);
 					unassigned = STRINGS.ONIACCESS.SKILLS.BOOSTER_UNASSIGNED;
-				}, () => BoosterHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false);
-				unassign.StateText = () => unassigned;
+				}, () => BoosterHelper.SlotToUnassign(minion, tag) >= 0, () => STRINGS.ONIACCESS.SKILLS.NONE_ASSIGNED, pressWhenDisabled: false)
+					.Answer(() => unassigned);
 				unassign.ExcludeFromSearch = true;
 				unassign.Target = row;
 
