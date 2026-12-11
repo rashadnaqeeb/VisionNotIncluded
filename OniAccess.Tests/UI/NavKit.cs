@@ -19,7 +19,6 @@ namespace OniAccess.Tests {
 		public bool Typeahead = true;
 		public SearchScope Scope = SearchScope.Leaves;
 		public int Depth = -1;
-		public bool GroupsByRoot;
 		public CrossingScope Cross = CrossingScope.WholeLevel;
 
 		public override string Key => Name;
@@ -34,7 +33,6 @@ namespace OniAccess.Tests {
 		public override bool AllowsTypeahead => Typeahead;
 		public override SearchScope SearchScope => Scope;
 		public override int SearchDepth => Depth;
-		public override bool SearchGroupsByRoot => GroupsByRoot;
 		public override CrossingScope Crossing => Cross;
 		public override void OnStopGone() => StopsGone++;
 		public override IEnumerable<ElementAction> GetActions() {
