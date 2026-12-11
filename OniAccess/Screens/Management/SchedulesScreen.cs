@@ -202,7 +202,7 @@ namespace OniAccess.Screens.Management {
 				return string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_ALREADY, column, GroupOf(view));
 			}
 			SetBlock(view, row, column);
-			ScheduleHelper.PlayPaintSound(0);
+			Press.PaintSound(0);
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.BLOCK_LABEL, GroupOf(view), column);
 		}
 
@@ -213,7 +213,7 @@ namespace OniAccess.Screens.Management {
 			_dragCount = dragging ? _dragCount + 1 : 0;
 			int target = (column + direction + 24) % 24;
 			SetBlock(view, row, target);
-			ScheduleHelper.PlayPaintSound(_dragCount);
+			Press.PaintSound(_dragCount);
 			_dragRow = row.Key;
 			_dragColumn = target;
 			Navigation.FocusRow(row.Key, target, quiet: true);
@@ -224,7 +224,7 @@ namespace OniAccess.Screens.Management {
 			_dragColumn = -1;
 			int from = Mathf.Min(column, target), to = Mathf.Max(column, target);
 			for (int c = from; c <= to; c++) SetBlock(view, row, c);
-			ScheduleHelper.PlayPaintSound(0);
+			Press.PaintSound(0);
 			Navigation.FocusRow(row.Key, target, quiet: true);
 			return string.Format(STRINGS.ONIACCESS.SCHEDULE.PAINTED_RANGE, GroupOf(view), from, to);
 		}

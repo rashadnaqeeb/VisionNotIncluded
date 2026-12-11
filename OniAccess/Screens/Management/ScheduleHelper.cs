@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-using OniAccess.Util;
+using OniAccess.UI.Controls;
 
 namespace OniAccess.Screens.Management {
 	internal static class ScheduleHelper {
@@ -42,24 +42,9 @@ namespace OniAccess.Screens.Management {
 
 		internal static int GetTimetableCount(global::Schedule schedule) => schedule.GetBlocks().Count / 24;
 
-		internal static void PlayPaintSound(int dragCount) {
-			string sound = PaintSound("ScheduleMenu_Select");
-			if (sound == null) return;
-			var instance = SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition());
-			instance.setParameterByName("Drag_Count", dragCount);
-			SoundEvent.EndOneShot(instance);
-		}
-
 		internal static void PlayPaintNoneSound() {
-			string sound = PaintSound("ScheduleMenu_Select_none");
+			string sound = Press.ScheduleSound("ScheduleMenu_Select_none");
 			if (sound != null) SoundEvent.EndOneShot(SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition()));
-		}
-
-		// A missing sound is an error: the paint is heard, not seen.
-		private static string PaintSound(string name) {
-			string sound = GlobalAssets.GetSound(name);
-			if (sound == null) Log.Error("The schedule sound " + name + " is missing");
-			return sound;
 		}
 	}
 }

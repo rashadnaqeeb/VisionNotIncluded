@@ -82,10 +82,10 @@ namespace OniAccess.Map.Extras {
 					KFMOD.PlayUISound(GlobalAssets.GetSound("HUD_Click"));
 					break;
 				case Zone.OnLine:
-					Screens.Management.ScheduleHelper.PlayPaintSound(12);
+					UI.Controls.Press.PaintSound(12);
 					break;
 				case Zone.Near:
-					Screens.Management.ScheduleHelper.PlayPaintSound(4);
+					UI.Controls.Press.PaintSound(4);
 					break;
 			}
 		}

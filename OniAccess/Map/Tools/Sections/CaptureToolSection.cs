@@ -8,7 +8,7 @@ namespace OniAccess.Map.Tools.Sections {
 	public sealed class CaptureToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var marked = ToolOrders.ByTarget(cell, OrderKind.Capture);
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var obj = item.gameObject;
 				var capturable = obj.GetComponent<Capturable>();
 				if (capturable == null) continue;

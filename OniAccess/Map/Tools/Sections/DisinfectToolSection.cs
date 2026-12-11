@@ -13,7 +13,7 @@ namespace OniAccess.Map.Tools.Sections {
 			var tile = Grid.Objects[cell, (int)ObjectLayer.FoundationTile];
 			if (building != null && ReadDisinfectable(building, into)) ctx.Claim(building);
 			if (tile != null && tile != building && ReadDisinfectable(tile, into)) ctx.Claim(tile);
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem)
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem)
 				if (ReadDisinfectable(item.gameObject, into)) ctx.Claim(item.gameObject);
 		}
 

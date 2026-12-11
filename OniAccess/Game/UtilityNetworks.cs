@@ -71,6 +71,13 @@ namespace OniAccess.GameHelpers {
 		/// <summary>Whether contents move along this network (liquid, gas, conveyor).</summary>
 		public bool HasFlow => ConduitType != ConduitType.None;
 
+		/// <summary>Whether a piece of this network's line is on the cell: asked of the flow for
+		/// liquid, gas and the conveyor, and of the line layer for the others.</summary>
+		public bool HasLine(int cell) =>
+			SolidFlow != null ? SolidFlow.HasConduit(cell)
+			: FluidFlow != null ? FluidFlow.HasConduit(cell)
+			: Grid.Objects[cell, (int)LineLayer] != null;
+
 		/// <summary>Whether the layer is this network's line or connection layer.</summary>
 		public bool OnLayer(int layer) => layer == (int)LineLayer || layer == (int)ConnectionLayer;
 

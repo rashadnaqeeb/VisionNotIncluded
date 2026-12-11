@@ -18,7 +18,7 @@ namespace OniAccess.Map.Cursor.Readout {
 
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			bool temperatures = ctx.Overlay == OverlayModes.Temperature.ID;
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var go = item.gameObject;
 				if (go.GetComponent<MinionIdentity>() != null || go.GetComponent<CreatureBrain>() != null) continue;
 				if (ctx.IsClaimed(go)) continue;

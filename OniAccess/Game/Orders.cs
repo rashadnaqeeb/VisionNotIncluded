@@ -213,7 +213,9 @@ namespace OniAccess.GameHelpers {
 			}
 		}
 
-		private static ObjectLayerListItem FirstPickupable(int cell) {
+		/// <summary>The first of the things on a cell that the game keeps as pickupables (loose
+		/// items, critters and duplicants), or null; step through them with <c>nextItem</c>.</summary>
+		public static ObjectLayerListItem FirstPickupable(int cell) {
 			var go = Grid.Objects[cell, (int)ObjectLayer.Pickupables];
 			if (go == null) return null;
 			var pickupable = go.GetComponent<Pickupable>();

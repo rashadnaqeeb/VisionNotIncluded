@@ -25,7 +25,7 @@ namespace OniAccess.Audio {
 			var network = AudioSettings.Flow.On ? UtilityNetworks.ForOverlay(overlayMode) : null;
 			bool sonified = network == UtilityNetworks.Power
 				? Game.Instance.electricalConduitSystem.GetNetworkForCell(cell) != null
-				: network != null && network.HasFlow && HasConduit(network, cell);
+				: network != null && network.HasFlow && network.HasLine(cell);
 			if (!sonified) {
 				Stop();
 				return;
@@ -58,9 +58,6 @@ namespace OniAccess.Audio {
 			var network = UtilityNetworks.ForOverlay(overlay);
 			return network != null && (network == UtilityNetworks.Power || network.HasFlow);
 		}
-
-		private static bool HasConduit(UtilityType network, int cell) =>
-			network.SolidFlow != null ? network.SolidFlow.HasConduit(cell) : network.FluidFlow.HasConduit(cell);
 
 		private static void Sample() {
 			if (_network == UtilityNetworks.Power) SamplePower();
