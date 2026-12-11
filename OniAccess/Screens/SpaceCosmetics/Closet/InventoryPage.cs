@@ -8,13 +8,13 @@ namespace OniAccess.Screens.SpaceCosmetics {
 	/// <summary>
 	/// The inventory (<c>KleiInventoryScreen</c>), as the game's columns, each a
 	/// Tab stop:
-	///  - Categories: the game's category buttons. Enter presses one, which
-	///    makes the game show that category and select its first blueprint, and
-	///    goes to the gallery.
+	///  - Categories: the game's category buttons. Landing on one presses it,
+	///    which makes the game show that category and select its first
+	///    blueprint. Enter goes to the gallery.
 	///  - Gallery: the blueprints the game shows for the category under its
 	///    filters, under the game's subcategory headings, which open and close
-	///    with the game's own buttons. Enter presses a blueprint, which makes
-	///    the game select it, and goes to its details.
+	///    with the game's own buttons. Landing on a blueprint presses it, which
+	///    makes the game select it. Enter goes to its details.
 	///  - Filters: the game's ownership filter and DLC filter as pickers, and its
 	///    search field.
 	///  - Details: the game's panel for the selected blueprint, the filament
@@ -39,12 +39,14 @@ namespace OniAccess.Screens.SpaceCosmetics {
 				var toggle = pair.Value;
 				// The game greys out a category with no blueprints and ignores its button.
 				if (InventoryOrganization.categoryIdToIsEmptyMap[id]) continue;
-				var node = ControlNodes.Choice(toggle, () => k.SelectedCategoryId == id, () => InventoryOrganization.GetCategoryName(id));
-				node.OnActivate = () => {
-					Press.Click(toggle);
-					Navigation.FocusStop("gallery", byKey: true);
-				};
-				b.AddItem(ControlId.Referenced(toggle.gameObject, "category:" + id), node.WithoutTooltip());
+				System.Func<bool> selected = () => k.SelectedCategoryId == id;
+				var node = ControlNodes.Choice(toggle, selected, () => InventoryOrganization.GetCategoryName(id))
+					.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("gallery", byKey: true));
+				var category = ControlId.Referenced(toggle.gameObject, "category:" + id);
+				b.AddItem(category, node.WithoutTooltip());
+				// Where the gallery has no line for the selected blueprint (below), focus starts on
+				// its category: starting on another would select that one.
+				if (selected()) b.SetStart(category);
 			}
 		}
 
@@ -76,12 +78,10 @@ namespace OniAccess.Screens.SpaceCosmetics {
 		}
 
 		private static void Item(GraphBuilder b, MultiToggle toggle, PermitResource permit) {
-			var node = ControlNodes.Choice(toggle, () => toggle.CurrentState == 1, () => InventoryHelper.GetPermitLabel(permit));
+			System.Func<bool> selected = () => toggle.CurrentState == 1;
+			var node = ControlNodes.Choice(toggle, selected, () => InventoryHelper.GetPermitLabel(permit))
+				.SelectsOnLanding(toggle, selected, () => Navigation.FocusStop("details", byKey: true));
 			node.SearchText = () => permit.Name;
-			node.OnActivate = () => {
-				Press.Click(toggle);
-				Navigation.FocusStop("details", byKey: true);
-			};
 			var id = ControlId.Referenced(toggle.gameObject, "permit:" + permit.Id);
 			b.AddItem(id, node.WithoutTooltip());
 			if (toggle.CurrentState == 1) b.SetStart(id);
