@@ -39,8 +39,6 @@ namespace OniAccess.UI.Graph {
 			_state = state;
 		}
 
-		public GraphState State => _state;
-
 		/// <summary>The most recently built render, or null if not yet rendered / empty.</summary>
 		public GraphRender Current => _current;
 

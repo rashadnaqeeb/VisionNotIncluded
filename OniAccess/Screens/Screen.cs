@@ -51,8 +51,8 @@ namespace OniAccess.Screens {
 		/// nothing while the screen's content does not exist yet.</summary>
 		public virtual void Build(UI.Graph.GraphBuilder b) { }
 
-		/// <summary>Keep this screen's navigation state (focus, stop memory, tree
-		/// expansion) when it leaves the stack. Default false: closing a window
+		/// <summary>Keep this screen's navigation state (focus, stop memory, open
+		/// groups) when it leaves the stack. Default false: closing a window
 		/// resets it. True where leaving is not really closing (a panel the game
 		/// hides for a moment) or where resuming is the point (a history log).</summary>
 		public virtual bool KeepStateOnPop => false;

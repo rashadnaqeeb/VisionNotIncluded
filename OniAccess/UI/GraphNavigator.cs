@@ -426,7 +426,7 @@ namespace OniAccess.UI {
 			// A declared first landing: seat it before the landing is spoken.
 			var stop = Screen.InitialFocusStop;
 			if (stop != null) {
-				var land = KeyGraph.StopLanding(_graph.Current, _graph.State, stop);
+				var land = KeyGraph.StopLanding(_graph.Current, _state, stop);
 				if (land != null) _graph.Focus(land.Id);
 			}
 			return true;
