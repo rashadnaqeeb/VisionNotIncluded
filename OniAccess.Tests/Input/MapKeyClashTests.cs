@@ -87,6 +87,16 @@ namespace OniAccess.Tests.Input {
 		[Theory]
 		[InlineData(false)]
 		[InlineData(true)]
+		public void TheKeypadsEnterDoesWhatEnterDoes(bool isMac) {
+			foreach (var action in Registered(isMac))
+				foreach (var chord in InputManager.Find(action.Action).Bindings.OfType<KeyboardBinding>().Where(b => b.Key == KeyCode.Return))
+					Assert.True(InputManager.Find(action.Action).Bindings.OfType<KeyboardBinding>().Any(b => b.Key == KeyCode.KeypadEnter
+						&& b.Ctrl == chord.Ctrl && b.Shift == chord.Shift && b.Alt == chord.Alt && b.Cmd == chord.Cmd), action.Action);
+		}
+
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
 		public void EveryMapKeysOwnCombosDiffer(bool isMac) {
 			foreach (var action in Registered(isMac).Where(a => a.Category == MapInput.Category))
 				Assert.True(action.Chords.Distinct().Count() == action.Chords.Count, action.Action);
