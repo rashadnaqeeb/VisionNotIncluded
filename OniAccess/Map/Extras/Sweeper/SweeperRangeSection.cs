@@ -398,7 +398,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 			string name = go.GetComponent<KSelectable>().GetName();
 			if (go.GetComponent<Constructable>() != null)
 				name = string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
+					STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
 			parts.Add(name);
 			var pri = go.GetComponent<Prioritizable>();
 			if (pri != null && pri.IsPrioritizable())
@@ -413,7 +413,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 			bool armAlive = armGo != null
 				&& armGo.GetComponent<SolidTransferArm>() != null;
 			if (armAlive && CanServiceBuilding(go) && !ArmReaches(armGo, pivot))
-				parts.Add((string)STRINGS.ONIACCESS.DETAILS.DELIVERY_OUT_OF_REACH);
+				parts.Add(STRINGS.ONIACCESS.DETAILS.DELIVERY_OUT_OF_REACH);
 
 			int drop = GetDropCell(go);
 			if (drop != Grid.InvalidCell) {
@@ -428,7 +428,7 @@ namespace OniAccess.Map.Extras.Sweeper {
 
 			if (go.GetComponent<AutoMiner>() != null
 					&& MinerOverlapsReach(go, armGo))
-				parts.Add((string)STRINGS.ONIACCESS.DETAILS.MINING_OVERLAP);
+				parts.Add(STRINGS.ONIACCESS.DETAILS.MINING_OVERLAP);
 			else if (!CanServiceBuilding(go) && drop == Grid.InvalidCell) {
 				var chore = FindLiveChore(go);
 				if (chore != null)

@@ -534,7 +534,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					break;
 				case What.Overloaded:
 					name = warning.Name;
-					carrier = string.Format((string)STRINGS.ONIACCESS.GLANCE.WIRE_LOAD_PERCENT, LoadPercent(cell))
+					carrier = string.Format(STRINGS.ONIACCESS.GLANCE.WIRE_LOAD_PERCENT, LoadPercent(cell))
 						+ ", " + DescribeLine(cell, warning.Layer, entry.Count);
 					break;
 				case What.MixedWires:
@@ -547,7 +547,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					break;
 			}
 			if (string.IsNullOrEmpty(name)) name = entry.ItemName;
-			return string.Format((string)STRINGS.ONIACCESS.SCANNER.WARNINGS.LABEL, name, carrier);
+			return string.Format(STRINGS.ONIACCESS.SCANNER.WARNINGS.LABEL, name, carrier);
 		}
 
 		public override bool Covers(ScanEntry entry, ScanPos position) {

@@ -49,7 +49,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private static string NameOf(SubWorld.ZoneType zone) =>
 			BiomeNameResolver.GetGameName(zone)
-			?? string.Format((string)STRINGS.ONIACCESS.SCANNER.BIOME_NAME, BiomeNameResolver.GetName(zone));
+			?? string.Format(STRINGS.ONIACCESS.SCANNER.BIOME_NAME, BiomeNameResolver.GetName(zone));
 
 		public override bool Covers(ScanEntry entry, ScanPos position) => _flood.ClusterAt(TileScan.Cell(position)) == entry.Tag;
 	}

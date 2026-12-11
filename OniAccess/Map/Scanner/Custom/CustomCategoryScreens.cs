@@ -105,8 +105,6 @@ namespace OniAccess.Map.Scanner.Custom {
 			_manager.RemoveChild(this);
 		}
 
-		private static string Text(LocString text) => text;
-
 		public override void Build(GraphBuilder b) {
 			var category = CustomCategoryStore.Find(_id);
 			if (category == null) return;
@@ -168,17 +166,17 @@ namespace OniAccess.Map.Scanner.Custom {
 		private void RemoveKeyword(string keyword) {
 			CustomCategoryStore.RemoveKeyword(_id, keyword);
 			MapInput.PlaySound("HUD_Click_Close");
-			Tts.Speak(string.Format(Text(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_REMOVED), keyword), SpeechKind.KeyAnswer);
+			Tts.Speak(string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_REMOVED, keyword), SpeechKind.KeyAnswer);
 		}
 
 		private void AddKeyword() {
 			TextPrompt.Open(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_PROMPT, "", text => {
 				switch (CustomCategoryStore.AddKeyword(_id, text)) {
 					case CustomCategoryStore.KeywordResult.Added:
-						Tts.Speak(string.Format(Text(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_ADDED), text.Trim()), SpeechKind.KeyAnswer);
+						Tts.Speak(string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_ADDED, text.Trim()), SpeechKind.KeyAnswer);
 						break;
 					case CustomCategoryStore.KeywordResult.Duplicate:
-						Tts.Speak(string.Format(Text(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_DUPLICATE), text.Trim()), SpeechKind.KeyAnswer);
+						Tts.Speak(string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_DUPLICATE, text.Trim()), SpeechKind.KeyAnswer);
 						break;
 					case CustomCategoryStore.KeywordResult.Gone:
 						Tts.Speak(STRINGS.ONIACCESS.SCANNER.INVALID, SpeechKind.KeyAnswer);
@@ -197,7 +195,7 @@ namespace OniAccess.Map.Scanner.Custom {
 			TextPrompt.Open(STRINGS.ONIACCESS.CUSTOM_CATEGORY.RENAME_PROMPT, category.Name, text => {
 				if (text.Trim().Length == 0) return;
 				if (CustomCategoryStore.Rename(_id, text))
-					Tts.Speak(string.Format(Text(STRINGS.ONIACCESS.CUSTOM_CATEGORY.RENAMED), text), SpeechKind.KeyAnswer);
+					Tts.Speak(string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.RENAMED, text), SpeechKind.KeyAnswer);
 				else
 					Tts.Speak(STRINGS.ONIACCESS.SCANNER.INVALID, SpeechKind.KeyAnswer);
 			});
@@ -209,7 +207,7 @@ namespace OniAccess.Map.Scanner.Custom {
 				MapInput.Refuse(STRINGS.ONIACCESS.SCANNER.INVALID);
 				return;
 			}
-			Tts.Speak(string.Format(Text(STRINGS.ONIACCESS.CUSTOM_CATEGORY.DELETED), name), SpeechKind.KeyAnswer);
+			Tts.Speak(string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.DELETED, name), SpeechKind.KeyAnswer);
 			Close();
 		}
 	}

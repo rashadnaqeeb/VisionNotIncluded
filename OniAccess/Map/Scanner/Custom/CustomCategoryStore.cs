@@ -60,7 +60,7 @@ namespace OniAccess.Map.Scanner.Custom {
 		public static string NextDefaultName() {
 			var names = new HashSet<string>(Load().Select(c => c.Name), StringComparer.OrdinalIgnoreCase);
 			for (int n = 1; ; n++) {
-				string name = string.Format((string)STRINGS.ONIACCESS.CUSTOM_CATEGORY.DEFAULT_NAME, n);
+				string name = string.Format(STRINGS.ONIACCESS.CUSTOM_CATEGORY.DEFAULT_NAME, n);
 				if (!names.Contains(name)) return name;
 			}
 		}

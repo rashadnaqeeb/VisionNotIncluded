@@ -171,7 +171,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			float mass = _sum[0];
 			if (mass <= 0f) return null;
 			if (entry.Category == Categories.Gases && entry.Count > 1)
-				return string.Format((string)STRINGS.ONIACCESS.SCANNER.MASS_AVERAGE,
+				return string.Format(STRINGS.ONIACCESS.SCANNER.MASS_AVERAGE,
 					ElementFormat.FormatGlanceMass(mass / entry.Count));
 			return ElementFormat.FormatGlanceMass(mass);
 		}

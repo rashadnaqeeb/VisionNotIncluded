@@ -278,7 +278,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		// What orders are grouped by: "dig Sandstone", "sweep".
 		private static string ItemName(OrderType type, string target) =>
-			string.IsNullOrEmpty(target) ? type.Label : string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_LABEL, type.Label, target);
+			string.IsNullOrEmpty(target) ? type.Label : string.Format(STRINGS.ONIACCESS.SCANNER.ORDER_LABEL, type.Label, target);
 
 		// An order's entry holds its kind in its key and what it takes as its data.
 		private const string OrderKey = "order";
@@ -290,8 +290,8 @@ namespace OniAccess.Map.Scanner.Sources {
 			string target = (string)entry.Data;
 			if (entry.Count <= 1) return ItemName(type, target);
 			return string.IsNullOrEmpty(target)
-				? string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_COUNT, entry.Count, type.Label)
-				: string.Format((string)STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_LABEL, entry.Count, type.Label, target);
+				? string.Format(STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_COUNT, entry.Count, type.Label)
+				: string.Format(STRINGS.ONIACCESS.SCANNER.ORDER_CLUSTER_LABEL, entry.Count, type.Label, target);
 		}
 
 		public override bool Covers(ScanEntry entry, ScanPos position) {

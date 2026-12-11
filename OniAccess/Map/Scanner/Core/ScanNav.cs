@@ -310,11 +310,9 @@ namespace OniAccess.Map.Scanner.Core {
 			return answer;
 		}
 
-		private static string Text(LocString text) => text;
-
-		private ScanAnswer Failed(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.SCAN_FAILED));
-		private ScanAnswer NoResults(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.EMPTY));
-		private ScanAnswer Gone(ScanAnswer answer) => answer.Refuse(Text(STRINGS.ONIACCESS.SCANNER.INVALID));
+		private ScanAnswer Failed(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.SCAN_FAILED);
+		private ScanAnswer NoResults(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.EMPTY);
+		private ScanAnswer Gone(ScanAnswer answer) => answer.Refuse(STRINGS.ONIACCESS.SCANNER.INVALID);
 
 		// ---- stepping ----
 
@@ -546,7 +544,7 @@ namespace OniAccess.Map.Scanner.Core {
 			var answer = Current();
 			if (answer.Entry == null || _host.Cursor != answer.Entry.Position) return answer;
 			answer.Here = true;
-			return answer.Say(Text(STRINGS.ONIACCESS.SCANNER.HERE));
+			return answer.Say(STRINGS.ONIACCESS.SCANNER.HERE);
 		}
 
 		/// <summary>End: distance and direction from the cursor, then the name,
@@ -556,8 +554,8 @@ namespace OniAccess.Map.Scanner.Core {
 			if (answer.Entry == null) return answer;
 			var cursor = _host.Cursor;
 			string distance = cursor == answer.Entry.Position ? "" : _geometry.Direction(cursor, answer.Entry.Position);
-			if (distance.Length == 0) distance = Text(STRINGS.ONIACCESS.SCANNER.HERE);
-			return answer.Say(string.Format(Text(STRINGS.ONIACCESS.SCANNER.ORIENT), distance, answer.Entry.ItemName));
+			if (distance.Length == 0) distance = STRINGS.ONIACCESS.SCANNER.HERE;
+			return answer.Say(string.Format(STRINGS.ONIACCESS.SCANNER.ORIENT, distance, answer.Entry.ItemName));
 		}
 
 		/// <summary>
@@ -588,7 +586,7 @@ namespace OniAccess.Map.Scanner.Core {
 				View = null;
 				_origin = savedOrigin;
 				_hasOrigin = savedHas;
-				return answer.Refuse(string.Format(Text(STRINGS.ONIACCESS.SEARCH.NO_MATCH), query));
+				return answer.Refuse(string.Format(STRINGS.ONIACCESS.SEARCH.NO_MATCH, query));
 			}
 			if (_query == null) _preSearchCategory = _category;
 			_query = query;

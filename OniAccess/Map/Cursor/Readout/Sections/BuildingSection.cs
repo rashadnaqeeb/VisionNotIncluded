@@ -117,12 +117,12 @@ namespace OniAccess.Map.Cursor.Readout {
 		private static string WithBuildState(GameObject go, string name) {
 			if (go.GetComponent<Constructable>() != null)
 				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
+					STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION, name);
 			// Null for a plant and for a building that cannot be taken down
 			var deconstructable = go.GetComponent<Deconstructable>();
 			if (deconstructable != null && deconstructable.IsMarkedForDeconstruction())
 				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name);
+					STRINGS.ONIACCESS.GLANCE.MARKED_DECONSTRUCTION, name);
 			return name;
 		}
 
@@ -131,7 +131,7 @@ namespace OniAccess.Map.Cursor.Readout {
 			var go = Grid.Objects[cell, (int)layer];
 			if (go == null || ctx.IsClaimed(go)) return;
 			tokens.Add(string.Format(
-				(string)STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
+				STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
 				go.GetComponent<KSelectable>().GetName()));
 		}
 
@@ -178,7 +178,7 @@ namespace OniAccess.Map.Cursor.Readout {
 			var connections = FindTubeLinkConnections(cell, ctx, out string name);
 			if (connections == (UtilityConnections)0) return;
 			tokens.Add(name);
-			tokens.Add((string)STRINGS.ONIACCESS.GLANCE.TUBE_CONNECTION);
+			tokens.Add(STRINGS.ONIACCESS.GLANCE.TUBE_CONNECTION);
 		}
 
 		private static UtilityConnections FindTubeLinkConnections(
@@ -237,10 +237,10 @@ namespace OniAccess.Map.Cursor.Readout {
 		private static string ExtensionLabel(GameObject go, string buildingName) {
 			if (go.GetComponent<LiquidPumpingStation>() != null)
 				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.INTAKE_PIPE, buildingName);
+					STRINGS.ONIACCESS.GLANCE.INTAKE_PIPE, buildingName);
 			if (go.GetSMI<WaterTrapTrail.Instance>() != null)
 				return string.Format(
-					(string)STRINGS.ONIACCESS.GLANCE.LURE, buildingName);
+					STRINGS.ONIACCESS.GLANCE.LURE, buildingName);
 			return buildingName;
 		}
 
@@ -297,7 +297,7 @@ namespace OniAccess.Map.Cursor.Readout {
 				string name = GetBuildingName(portGo, ctx);
 				if (portGo.GetComponent<Constructable>() != null)
 					name = string.Format(
-						(string)STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
+						STRINGS.ONIACCESS.GLANCE.UNDER_CONSTRUCTION,
 						name);
 				tokens.Add(name);
 			}
@@ -345,7 +345,7 @@ namespace OniAccess.Map.Cursor.Readout {
 				out int linkCell1, out int linkCell2);
 			if (targetCell != linkCell1 && targetCell != linkCell2) return;
 
-			tokens.Add((string)STRINGS.ONIACCESS.GLANCE.CONNECTION);
+			tokens.Add(STRINGS.ONIACCESS.GLANCE.CONNECTION);
 			if (!ctx.IsClaimed(go))
 				tokens.Add(GetBuildingName(go, ctx));
 		}
@@ -465,12 +465,12 @@ namespace OniAccess.Map.Cursor.Readout {
 			if (!isAccess && !isOutput) return;
 
 			if (isAccess && isOutput) {
-				tokens.Add((string)STRINGS.ONIACCESS.GLANCE.TILE_OF_INTEREST);
+				tokens.Add(STRINGS.ONIACCESS.GLANCE.TILE_OF_INTEREST);
 			} else {
 				if (isAccess)
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.ACCESS_POINT);
+					tokens.Add(STRINGS.ONIACCESS.GLANCE.ACCESS_POINT);
 				if (isOutput)
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.OUTPUT_POINT);
+					tokens.Add(STRINGS.ONIACCESS.GLANCE.OUTPUT_POINT);
 			}
 		}
 
@@ -500,17 +500,17 @@ namespace OniAccess.Map.Cursor.Readout {
 			if (ctx.Network == UtilityNetworks.Power) {
 				if (def.RequiresPowerInput
 					&& IsAt(def.PowerInputOffset, orientation, origin, cell))
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_INPUT);
+					tokens.Add(STRINGS.ONIACCESS.GLANCE.POWER_INPUT);
 				if (def.RequiresPowerOutput
 					&& IsAt(def.PowerOutputOffset, orientation, origin, cell))
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.POWER_OUTPUT);
+					tokens.Add(STRINGS.ONIACCESS.GLANCE.POWER_OUTPUT);
 				// Wire bridges and joint plates
 				var wireLink = go.GetComponent<WireUtilityNetworkLink>();
 				if (wireLink != null) {
 					wireLink.GetCells(origin, orientation,
 						out int linkCell1, out int linkCell2);
 					if (cell == linkCell1 || cell == linkCell2)
-						tokens.Add((string)STRINGS.ONIACCESS.GLANCE.CONNECTION);
+						tokens.Add(STRINGS.ONIACCESS.GLANCE.CONNECTION);
 				}
 			}
 
@@ -561,7 +561,7 @@ namespace OniAccess.Map.Cursor.Readout {
 
 			if (def.UseHighEnergyParticleInputPort
 				&& IsAt(def.HighEnergyParticleInputOffset, orientation, origin, cell))
-				tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_INPUT);
+				tokens.Add(STRINGS.ONIACCESS.GLANCE.RADBOLT_INPUT);
 			if (def.UseHighEnergyParticleOutputPort
 				&& IsAt(def.HighEnergyParticleOutputOffset, orientation, origin, cell)) {
 				// Null for a building that emits one way only
@@ -570,9 +570,9 @@ namespace OniAccess.Map.Cursor.Readout {
 				if (dirComponent != null) {
 					var dirString = DirectionNames.EightDirectionToString(dirComponent.Direction);
 					tokens.Add(string.Format(
-						(string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT_DIRECTION, dirString));
+						STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT_DIRECTION, dirString));
 				} else {
-					tokens.Add((string)STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT);
+					tokens.Add(STRINGS.ONIACCESS.GLANCE.RADBOLT_OUTPUT);
 				}
 			}
 		}
