@@ -5,8 +5,8 @@ namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// The registry of side screen sections: one entry for every side screen
 	/// class of the game. An entry is a section for the configuration tab, or a
-	/// statement that the class is read in another tab, is never shown by the
-	/// game, or is still owed by a thread of the rewrite.
+	/// statement that the class is read in another tab or is never shown by the
+	/// game.
 	///
 	/// The offline registration test takes the list of classes from the game's
 	/// assembly and fails for any class without an entry, so a side screen a
@@ -29,15 +29,13 @@ namespace OniAccess.Screens.Details {
 			OtherTab,
 			/// <summary>The game never shows the class.</summary>
 			NeverShown,
-			/// <summary>Not written yet.</summary>
-			Pending,
 		}
 
 		public sealed class Entry {
 			public Type ScreenType;
 			public Kind Kind;
 			public SideScreenSection Section;
-			/// <summary>Why the class is never shown, which tab reads it, or who owes it.</summary>
+			/// <summary>Why the class is never shown or which tab reads it.</summary>
 			public string Note;
 		}
 
@@ -46,8 +44,8 @@ namespace OniAccess.Screens.Details {
 		private static readonly Dictionary<Type, Entry> _resolved = new Dictionary<Type, Entry>();
 
 		/// <summary>The reader for a side screen no entry covers: one a Workshop mod
-		/// added. It says the screen is unverified. Set by its owner.</summary>
-		public static SideScreenSection Unknown;
+		/// added. It says the screen is unverified.</summary>
+		public static readonly SideScreenSection Unknown = new WorkshopSideScreenSection();
 
 		public static IEnumerable<Entry> Entries => _entries.Values;
 
@@ -67,10 +65,6 @@ namespace OniAccess.Screens.Details {
 		/// <summary>The game never shows the class, for the stated reason.</summary>
 		public static void NeverShown<T>(string reason) where T : SideScreenContent =>
 			Add(new Entry { ScreenType = typeof(T), Kind = Kind.NeverShown, Note = reason });
-
-		/// <summary>The class has no section yet. <paramref name="owner"/> is the thread that owes it.</summary>
-		public static void Pending<T>(string owner) where T : SideScreenContent =>
-			Add(new Entry { ScreenType = typeof(T), Kind = Kind.Pending, Note = owner });
 
 		private static void Add(Entry entry) {
 			if (_entries.ContainsKey(entry.ScreenType))
@@ -104,7 +98,6 @@ namespace OniAccess.Screens.Details {
 		public static void Reset() {
 			_entries.Clear();
 			_resolved.Clear();
-			Unknown = null;
 		}
 	}
 }

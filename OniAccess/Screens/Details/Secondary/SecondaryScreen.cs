@@ -7,7 +7,7 @@ using UnityEngine;
 namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// A screen over one of the game's secondary side screens. Register the class
-	/// with <see cref="SecondaryScreens.Register{T}"/>.
+	/// in <see cref="SideScreenCatalog"/>.
 	///
 	/// The details screen stays under it, so nothing has to be done to come
 	/// back: when the game hides the secondary screen, focus returns to the

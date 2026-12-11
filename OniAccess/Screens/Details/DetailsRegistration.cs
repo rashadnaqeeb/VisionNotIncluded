@@ -59,7 +59,6 @@ namespace OniAccess.Screens.Details {
 		/// attributes are removed by the module itself.</summary>
 		public static void Dispose() {
 			SideScreens.Reset();
-			SecondaryScreens.Reset();
 			PropertiesSections.Reset();
 			DetailsReturn.Reset();
 			ActionsTab.Reset();

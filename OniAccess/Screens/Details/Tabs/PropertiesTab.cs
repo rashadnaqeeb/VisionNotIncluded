@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.UI.Graph;
-using OniAccess.Util;
 using UnityEngine;
 
 namespace OniAccess.Screens.Details {
@@ -104,14 +103,12 @@ namespace OniAccess.Screens.Details {
 			{ GameNavGrids.ROBOT_FLYER_1X1, () => Pathing.ROBOT_FLYER },
 		};
 
-		private static readonly HashSet<string> _unknownGrids = new HashSet<string>();
-
 		private static string PathingLine(Navigator navigator) {
 			string grid = navigator.NavGridName;
 			if (!NavGrids.TryGetValue(grid, out var describe)) {
 				// A grid from a Workshop mod or a newer game: its name is all there
 				// is to say, and the player hears the internal name.
-				if (_unknownGrids.Add(grid)) Log.Error("No pathing description for the navigation grid " + grid);
+				GraphErrors.Report("No pathing description for the navigation grid " + grid);
 				return string.Format(STRINGS.ONIACCESS.DETAILS.PATHING,
 					string.Format(STRINGS.ONIACCESS.DETAILS.PATHING_UNKNOWN, grid));
 			}
