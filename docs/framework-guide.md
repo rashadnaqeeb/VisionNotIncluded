@@ -21,12 +21,12 @@ Three screens are worked examples:
 Each area has a folder, a registration file and a strings file. Work inside yours.
 
 - Screens: `OniAccess/Screens/<Area>/`. Map features: `OniAccess/Map/<Area>/`. Events: `OniAccess/Events/`. Sound: `OniAccess/Audio/`.
-- The registration file, `<Area>Registration.cs`, has six entry points that the module calls for every area, in the order of `OniAccess/Areas.cs` (`Dispose` in reverse order):
+- The registration file, `<Area>Registration.cs`, is a subclass of `Area`: its `Name`, and an `override` of each entry point it has something for. A new area adds its `new <Area>Registration()` to the list in `OniAccess/Areas.cs`. The module calls the six entry points of every area in the order of that list (`Dispose` in reverse order):
   - `RegisterInput()`: the area's keys and its own input categories.
   - `RegisterSettings()`: its settings, before the saved settings load.
   - `RegisterScreens()`: its screens.
   - `Start()`: after the saved settings have loaded and speech is up.
-  - `Tick()`: every frame, after the screens, while the mod is on. An area that must act while the mod stands aside (switched off, or the crash dialog up) passes `ticksWhileAside: true` in `Areas.cs`.
+  - `Tick()`: every frame, after the screens, while the mod is on. An area that must act while the mod stands aside (switched off, or the crash dialog up) overrides `TicksWhileAside` as `true`.
   - `Dispose()`: undo what the area hooked into the game or the host. A hook left behind is doubled by the next reload.
 - Strings: `OniAccess/Strings/<Area>Strings.cs`.
 - The order of the areas in `Areas.cs` must never matter to you. What every area needs is ready before the first area runs each step: the events core before `Start` (you may raise an event there), speech, the settings no area owns. Two rules keep it so:

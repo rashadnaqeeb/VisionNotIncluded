@@ -6,22 +6,15 @@ using OniAccess.Screens;
 namespace OniAccess.Map.Building {
 	/// <summary>
 	/// The build menu, material and facade pickers, placement, utility routing.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class BuildingRegistration {
-		/// <summary>The area's keys: Tab on the map, and the placement keys.</summary>
-		public static void RegisterInput() => PlacementScreen.RegisterInput();
+	internal sealed class BuildingRegistration: Area {
+		public override string Name => "building";
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() { }
+		/// <summary>The area's keys: Tab on the map, and the placement keys.</summary>
+		public override void RegisterInput() => PlacementScreen.RegisterInput();
 
 		/// <summary>The action menu and the placement mode.</summary>
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.Register(new ActionMenuScreen());
 			PlacementScreen.RegisterScreens();
 			// The details screen's Properties tab: what a support building reaches.
@@ -29,7 +22,7 @@ namespace OniAccess.Map.Building {
 		}
 
 		/// <summary>The readout while a building tool is active, and what follows the cursor.</summary>
-		public static void Start() {
+		public override void Start() {
 			var utilityLines = new UtilityLayerSection();
 			var priority = new BuildPrioritySection();
 			var extent = new ExtentSection();
@@ -49,12 +42,12 @@ namespace OniAccess.Map.Building {
 		}
 
 		/// <summary>Follow the game's building tools.</summary>
-		public static void Tick() => Placement.Tick();
+		public override void Tick() => Placement.Tick();
 
 		/// <summary>Undo what the area hooked. Harmony patches declared with
 		/// attributes are removed by the module itself; the readout profiles and
 		/// the cursor's event are emptied by the map core.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			TileCursor.Moved -= Placement.CursorMoved;
 			ActionMenu.Reset();
 			Placement.Reset();

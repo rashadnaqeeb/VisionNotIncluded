@@ -8,24 +8,19 @@ namespace OniAccess.Events {
 	///
 	/// The dispatcher itself is not started or ticked here (<see cref="EventsCore"/>).
 	/// </summary>
-	internal static class EventsRegistration {
+	internal sealed class EventsRegistration: Area {
+		public override string Name => "events";
+
 		/// <summary>The area's keys: the notification menu's.</summary>
-		public static void RegisterInput() => NotificationMenu.RegisterInput();
+		public override void RegisterInput() => NotificationMenu.RegisterInput();
 
-		/// <summary>The area's settings, before the saved settings load.</summary>
-		public static void RegisterSettings() { }
+		public override void RegisterScreens() => NotificationMenu.RegisterScreens();
 
-		/// <summary>The area's screens.</summary>
-		public static void RegisterScreens() => NotificationMenu.RegisterScreens();
+		public override void Start() => NotificationTracker.Start();
 
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() => NotificationTracker.Start();
+		public override void Tick() => NotificationTracker.Tick();
 
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() => NotificationTracker.Tick();
-
-		/// <summary>Undo what the area hooked.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			NotificationTracker.Dispose();
 			Colony.TrappedDuplicants.Reset();
 			NotificationMenu.Closed();

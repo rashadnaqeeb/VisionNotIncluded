@@ -9,19 +9,15 @@ namespace OniAccess.Map.Tools {
 	/// <summary>
 	/// One mode per game tool, rectangle selection, filters, the action menu's
 	/// tools, sandbox.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class ToolsRegistration {
+	internal sealed class ToolsRegistration: Area {
+		public override string Name => "tools";
+
 		/// <summary>The keys of the tool modes. Each mode's category is live only
 		/// while its mode is current, and shadows the map's keys of the same
 		/// chord. The game's Escape stays the game's: it turns the tool off, and
 		/// the mode follows.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			var drag = DragToolMode.Keys;
 			// Space: the game's pause, which a tool's mode takes while it is up.
 			InputManager.Register("tools.corner", () => STRINGS.ONIACCESS.HELP.TOOLS_HELP.SET_CORNER, drag, () => DragToolMode.Active?.Corner())
@@ -59,11 +55,8 @@ namespace OniAccess.Map.Tools {
 				.AddBinding(KeyCode.Return).AddBinding(KeyCode.KeypadEnter);
 		}
 
-		/// <summary>The area's settings, before the saved settings load.</summary>
-		public static void RegisterSettings() { }
-
 		/// <summary>The tool mode over the map, its menus, and the tools in the action menu.</summary>
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.Register(new ToolModeScreen());
 			ScreenManager.Register(new FilterMenuScreen());
 			ScreenManager.Register(new SandboxParametersScreen());
@@ -71,7 +64,7 @@ namespace OniAccess.Map.Tools {
 		}
 
 		/// <summary>The tools' readouts and the pending rectangle.</summary>
-		public static void Start() {
+		public override void Start() {
 			var selection = new SelectionSection();
 			Prepend<DigTool>(selection, new DigToolSection());
 			Prepend<MopTool>(selection, new MopToolSection());
@@ -95,11 +88,11 @@ namespace OniAccess.Map.Tools {
 			ToolProfiles.Register<T>(new ToolProfile(ToolProfileMode.Prepend, sections));
 
 		/// <summary>Every frame: follow the game's active tool.</summary>
-		public static void Tick() => ToolModes.Tick();
+		public override void Tick() => ToolModes.Tick();
 
 		/// <summary>Undo what the area hooked. The profiles, the pending rectangle
 		/// and the cursor's subscribers are dropped by the map core.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			ToolModes.Reset();
 			SandboxToggle.Reset();
 			DragTool_GetConfirmSound_Patch.Suppress = false;

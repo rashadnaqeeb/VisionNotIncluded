@@ -16,7 +16,7 @@ namespace OniAccess.Tests.Details {
 		private static void Register(bool isMac) {
 			InputManager.Reset();
 			InputUtil.IsMacOverride = isMac;
-			DetailsRegistration.RegisterInput();
+			new DetailsRegistration().RegisterInput();
 		}
 
 		[Fact]

@@ -8,32 +8,21 @@ namespace OniAccess.Audio {
 	/// <summary>
 	/// Sonification and earcons.
 	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
-	///
 	/// The cursor's sounds hang off <see cref="TileCursor.Moved"/> and
 	/// <see cref="TileCursor.Blocked"/> (<see cref="LandingAudio"/>). The
 	/// scanner calls <see cref="ScannerDirectionEarcon.Play"/>, the Auto-Sweeper
 	/// pickup calls <see cref="SweeperPickupEarcon.OnPickup"/>. All sound goes
 	/// through the game's FMOD core system, as ONI turns Unity's audio off.
 	/// </summary>
-	internal static class AudioRegistration {
+	internal sealed class AudioRegistration: Area {
+		public override string Name => "audio";
+		public override bool TicksWhileAside => true;
+
 		private static bool _stopped;
 
-		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() { }
+		public override void RegisterSettings() => AudioSettings.Register();
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() => AudioSettings.Register();
-
-		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() { }
-
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() {
+		public override void Start() {
 			AudioLibrary.Load(Path.Combine(Mod.ModDir, "audio"));
 			ShapeEarconPlayer.Start();
 			ScannerDirectionEarcon.Start();
@@ -48,8 +37,7 @@ namespace OniAccess.Audio {
 			LineShapes.ShapesSpoken = () => !AudioSettings.PipeShape.On;
 		}
 
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() {
+		public override void Tick() {
 			// Off, the crash dialog up, or out of a game: nothing sounds, and nothing waits to.
 			if (ModToggle.StandsAside || Game.Instance == null) {
 				if (!_stopped) StopAll();
@@ -77,9 +65,7 @@ namespace OniAccess.Audio {
 			Sonifier.StopNow();
 		}
 
-		/// <summary>Undo what the area hooked. Harmony patches declared with
-		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			TileCursor.Moved -= LandingAudio.OnMoved;
 			TileCursor.Blocked -= LandingAudio.OnBlocked;
 			TileCursor.Stayed -= LandingAudio.OnStayed;

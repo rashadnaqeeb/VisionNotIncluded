@@ -13,13 +13,16 @@ namespace OniAccess.Speech {
 	/// loaded (<see cref="SpeechManager.Initialize"/>), flushes it last in every
 	/// frame and shuts it down.
 	/// </summary>
-	internal static class SpeechRegistration {
+	internal sealed class SpeechRegistration: Area {
+		public override string Name => "speech";
+		public override bool TicksWhileAside => true;
+
 		public const string ReviewNextKey = "speech.review_next";
 		public const string ReviewPreviousKey = "speech.review_previous";
 
 		/// <summary>Line review: Alt+Down and Alt+Up in every menu (Command on the
 		/// Mac). Not on the map, where the arrows move the cursor.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			InputManager.Register(ReviewNextKey, () => STRINGS.ONIACCESS.HELP.REVIEW_LINES, InputCategory.UI, LineReview.Next)
 				.AddBinding(KeyCode.DownArrow, alt: true);
 			InputManager.Register(ReviewPreviousKey, () => STRINGS.ONIACCESS.HELP.REVIEW_LINES, InputCategory.UI, LineReview.Previous)
@@ -27,10 +30,10 @@ namespace OniAccess.Speech {
 		}
 
 		/// <summary>The Speech settings, before the saved settings load.</summary>
-		public static void RegisterSettings() => SpeechManager.RegisterSettings();
+		public override void RegisterSettings() => SpeechManager.RegisterSettings();
 
-		public static void Tick() => SpeechManager.Tick();
+		public override void Tick() => SpeechManager.Tick();
 
-		public static void Dispose() => LineReview.Reset();
+		public override void Dispose() => LineReview.Reset();
 	}
 }

@@ -4,14 +4,14 @@ namespace OniAccess.Screens.FrontEnd {
 	/// selection, the Printing Pod, save and load, mods, translations, videos,
 	/// the pause menu, story and event messages.
 	/// </summary>
-	internal static class FrontEndRegistration {
-		public static void RegisterInput() {
+	internal sealed class FrontEndRegistration: Area {
+		public override string Name => "front end";
+
+		public override void RegisterInput() {
 			DestinationScreen.RegisterInput();
 		}
 
-		public static void RegisterSettings() { }
-
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.RegisterGame<MainMenu>(view => new MainMenuScreen(view));
 			ScreenManager.RegisterGame<PauseScreen>(view => new PauseMenuScreen(view));
 			ScreenManager.RegisterGame<LoadScreen>(view => new SaveLoadScreen(view));
@@ -34,15 +34,15 @@ namespace OniAccess.Screens.FrontEnd {
 			ScreenManager.RegisterGame<OldVersionMessageScreen>(view => new OldVersionMessageReader(view));
 		}
 
-		public static void Start() {
+		public override void Start() {
 			Util.LoadGate.BeforeSceneLoad += WorldGenProgress.SceneLoading;
 		}
 
-		public static void Tick() {
+		public override void Tick() {
 			WorldGenProgress.Tick();
 		}
 
-		public static void Dispose() {
+		public override void Dispose() {
 			Util.LoadGate.BeforeSceneLoad -= WorldGenProgress.SceneLoading;
 		}
 	}

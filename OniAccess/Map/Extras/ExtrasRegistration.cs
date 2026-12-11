@@ -9,16 +9,12 @@ namespace OniAccess.Map.Extras {
 	/// numbered bookmarks and home, the ruler, fast travel, the entity picker,
 	/// the big cursor's area scans, the colony status keys and the game state
 	/// events, the Auto-Sweeper's activity, the germ overlay's disinfect panel.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class ExtrasRegistration {
+	internal sealed class ExtrasRegistration: Area {
+		public override string Name => "map extras";
+
 		/// <summary>The area's keys, each once, in the map's input context.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			EntityPicker.RegisterInput();
 			Tracking.RegisterInput();
 			NumberedBookmarks.RegisterInput();
@@ -29,34 +25,28 @@ namespace OniAccess.Map.Extras {
 			DisinfectPanel.RegisterInput();
 		}
 
-		/// <summary>The area's settings, before the saved settings load.</summary>
-		public static void RegisterSettings() => Sweepers.RegisterSettings();
+		public override void RegisterSettings() => Sweepers.RegisterSettings();
 
-		/// <summary>The area's screens.</summary>
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.Register(new EntityPicker());
 			ScreenManager.Register(new FastTravelScreen());
 			ScreenManager.Register(new DisinfectPanel());
 			Sweepers.RegisterScreens();
 		}
 
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() {
+		public override void Start() {
 			AreaScanners.Register();
 			Ruler.Start();
 			Sweepers.Start();
 		}
 
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() {
+		public override void Tick() {
 			if (!TileCursor.GameReady) return;
 			Following.Tick();
 			GameStateMonitor.Tick();
 		}
 
-		/// <summary>Undo what the area hooked. Harmony patches declared with
-		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			Sweepers.Dispose();
 			Following.Reset();
 			Tracking.Reset();

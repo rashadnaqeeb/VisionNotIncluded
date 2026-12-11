@@ -4,20 +4,15 @@ using UnityEngine;
 namespace OniAccess.Screens.Details {
 	/// <summary>
 	/// The details screen: its tabs, the user menu, and one typed section per side screen class.
-	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. Everything the area registers is
-	/// registered here, so no shared file changes when the area grows. What the
-	/// area hooks into the game or the host is undone in <see cref="Dispose"/>,
-	/// or a module reload doubles it.
 	/// </summary>
-	internal static class DetailsRegistration {
+	internal sealed class DetailsRegistration: Area {
+		public override string Name => "details";
+
 		/// <summary>The details screen's own keys. The screen lists it before the
 		/// menu keys, so Tab and Shift+Tab are the screen's there.</summary>
 		public static readonly InputCategory Keys = new InputCategory("details", () => STRINGS.ONIACCESS.HANDLERS.DETAILS_SCREEN, inMenus: true);
 
-		/// <summary>The area's keys: <c>InputManager.Register(...)</c>, and its own input categories.</summary>
-		public static void RegisterInput() {
+		public override void RegisterInput() {
 			InputManager.Register("details.next_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, Keys,
 				() => EntityDetailsScreen.Instance.CycleTab(1)).AddBinding(KeyCode.Tab).Repeating();
 			InputManager.Register("details.prev_tab", () => STRINGS.ONIACCESS.HELP.SWITCH_PANEL, Keys,
@@ -40,24 +35,14 @@ namespace OniAccess.Screens.Details {
 			RecipeQueueScreen.RegisterInput();
 		}
 
-		/// <summary>The area's settings and events, before the saved settings load.</summary>
-		public static void RegisterSettings() { }
-
-		/// <summary>The area's screens: <c>ScreenManager.RegisterGame</c> and <c>ScreenManager.Register</c>.</summary>
-		public static void RegisterScreens() {
+		public override void RegisterScreens() {
 			ScreenManager.RegisterGame<DetailsScreen>(view => new EntityDetailsScreen(view));
 			SideScreenCatalog.RegisterAll();
 		}
 
-		/// <summary>After the saved settings have loaded and speech is up.</summary>
-		public static void Start() { }
+		public override void Tick() => DetailsReturn.Tick();
 
-		/// <summary>Every frame, after the screens.</summary>
-		public static void Tick() => DetailsReturn.Tick();
-
-		/// <summary>Undo what the area hooked. Harmony patches declared with
-		/// attributes are removed by the module itself.</summary>
-		public static void Dispose() {
+		public override void Dispose() {
 			SideScreens.Reset();
 			PropertiesSections.Reset();
 			DetailsReturn.Reset();

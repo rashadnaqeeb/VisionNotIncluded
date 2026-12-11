@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using OniAccess.Events;
 using OniAccess.Input;
 using OniAccess.Settings;
@@ -52,6 +54,23 @@ namespace OniAccess.Tests {
 			}
 			Assert.True(failures.Count == 0, string.Join("; ", failures));
 			Assert.True(_errors.Count == 0, string.Join("; ", _errors));
+		}
+
+		// Left out of the list, an area's file compiles and none of it ever runs.
+		[Fact]
+		public void EveryAreaIsListedOnce() {
+			var written = typeof(Area).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Area)));
+			Assert.Equal(written.Select(t => t.FullName).OrderBy(n => n), Areas.All.Select(a => a.GetType().FullName).OrderBy(n => n));
+		}
+
+		// An entry point misspelt, or written without "override", compiles and is
+		// never called.
+		[Fact]
+		public void AnAreasPublicMethodsAreItsEntryPoints() {
+			var uncalled = Areas.All.SelectMany(a => a.GetType().GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+				.Where(m => m.GetBaseDefinition().DeclaringType != typeof(Area))
+				.Select(m => m.DeclaringType.Name + "." + m.Name).ToList();
+			Assert.True(uncalled.Count == 0, string.Join("; ", uncalled));
 		}
 
 		// A key registered after the binding settings were made would have none,

@@ -144,7 +144,7 @@ namespace OniAccess {
 			Stage("typeahead", Navigation.TickTypeahead); // typed letters, after dispatch
 			bool aside = ModToggle.StandsAside;
 			foreach (var area in Areas.All)
-				if (!aside || area.TicksWhileAside) Stage(area.Name, area.Tick);
+				if (!aside || area.TicksWhileAside) TickArea(area);
 			Stage("event dispatcher", EventsCore.Tick);   // after the areas: what they raised this frame
 			Stage("typed text", TypedText.EndFrame);     // drop characters nothing read this frame
 #if DEBUG
@@ -170,9 +170,23 @@ namespace OniAccess {
 			try {
 				run();
 			} catch (Exception e) {
-				// The player has lost whatever the stage does.
-				if (_failures.IsNew(what, e)) Log.Error("[tick] " + what + ": " + e);
+				StageFailed(what, e);
 			}
+		}
+
+		// An area's tick called as itself: handed to Stage, it would be a new
+		// delegate for every area in every frame.
+		private static void TickArea(Area area) {
+			try {
+				area.Tick();
+			} catch (Exception e) {
+				StageFailed(area.Name, e);
+			}
+		}
+
+		// The player has lost whatever the stage does.
+		private static void StageFailed(string what, Exception e) {
+			if (_failures.IsNew(what, e)) Log.Error("[tick] " + what + ": " + e);
 		}
 
 		/// <summary>Undo everything Load did, each step guarded so one failure
