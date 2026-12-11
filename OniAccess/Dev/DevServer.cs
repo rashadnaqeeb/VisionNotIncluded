@@ -133,7 +133,7 @@ namespace OniAccess.Dev {
 		/// <summary>The cursor a later /speech?since= call would pass to see only newer lines.</summary>
 		public long SpeechCursor => _speech.Next;
 
-		/// <summary>The lines in the speech ring from <paramref name="since"/> on, for module routes.</summary>
+		/// <summary>The lines in the speech ring from <paramref name="since"/> on.</summary>
 		public string SpeechSince(long since) => _speech.Render(since, out _);
 
 		// Enabled by the env var or a marker file the dev launcher drops. The marker
@@ -230,7 +230,8 @@ namespace OniAccess.Dev {
 			if (_quit) UnityEngine.Application.Quit();
 		}
 
-		private static Dictionary<string, string> ParseQuery(string query) {
+		/// <summary>A route's query string as a map.</summary>
+		public static Dictionary<string, string> Query(string query) {
 			var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 			if (string.IsNullOrEmpty(query)) return map;
 			foreach (string kv in query.Split('&')) {
@@ -242,9 +243,6 @@ namespace OniAccess.Dev {
 			}
 			return map;
 		}
-
-		/// <summary>Parse a route's query string into a map, for module routes.</summary>
-		public static Dictionary<string, string> Query(string query) => ParseQuery(query);
 
 		private static long QueryLong(Dictionary<string, string> q, string name, long fallback) =>
 			q.TryGetValue(name, out string v) && long.TryParse(v, out long n) ? n : fallback;
@@ -258,7 +256,7 @@ namespace OniAccess.Dev {
 				route = path.Substring(0, qi);
 				query = path.Substring(qi + 1);
 			}
-			var q = ParseQuery(query);
+			var q = Query(query);
 
 			if (route == "/health" || route == "/") return Health();
 
@@ -379,7 +377,7 @@ namespace OniAccess.Dev {
 				+ "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n"
 				+ "audio muted: " + _audioMuted + "\n"
 				+ "crash dialog: " + (Mod.CrashDialogUp ? "up" : "not up") + ", host speech: " + CrashDialog.HostSpeech.Describe() + "\n"
-				+ "crash guard: "+ (CrashGuard.Installed ? "on, errors do not end the session" : "off") + "\n"
+				+ "crash guard: " + (CrashGuard.Installed ? "on, errors do not end the session" : "off") + "\n"
 				+ "errors logged: " + _errors.Next + " (GET /log?level=error)\n"
 				+ "eval assemblies: " + _evaluator.Compiles + " (never unloaded; restart the game when this reaches tens of thousands)\n"
 				+ "evals interrupted: " + _evaluator.Aborts + "\n"

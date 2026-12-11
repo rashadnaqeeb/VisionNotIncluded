@@ -21,8 +21,6 @@ namespace OniAccess.Speech {
 		bool SetVoice(int index);
 		/// <param name="rate">Normalized rate in [0, 1]; 0.5 is the voice's default speed.</param>
 		bool SetRate(float rate);
-		/// <summary>The rate in use, normalized to [0, 1], or -1 on failure.</summary>
-		float GetRate();
 		/// <param name="volume">Normalized volume in [0, 1].</param>
 		bool SetVolume(float volume);
 	}

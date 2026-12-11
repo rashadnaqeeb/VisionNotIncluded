@@ -3,8 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-// The subset of xUnit's surface the tests use, so tests written for WOTR and
-// ATS (which run on xUnit) carry over unchanged while the suite stays one
+// The subset of xUnit's surface the tests use, so that the suite stays one
 // .NET Framework program that Mono runs. Program.cs is the runner.
 namespace Xunit {
 	[AttributeUsage(AttributeTargets.Method)]

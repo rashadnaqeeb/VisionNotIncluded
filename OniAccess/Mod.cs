@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -61,6 +60,7 @@ namespace OniAccess {
 		private static extern IntPtr DlOpen(string path, int flags);
 
 		const int RTLD_NOW = 2;
+		private const string TolkOverrideFile = "tolk_override.dll";
 
 		public override void OnLoad(Harmony harmony) {
 			Instance = this;
@@ -94,55 +94,31 @@ namespace OniAccess {
 		// Native libraries cannot be unloaded, so they are the host's job: a dlopen
 		// survives every module generation.
 		private static void PreloadNativeSpeech() {
-			// Check for Tolk override on Windows before loading Prism
-			string tolkOverridePath = Path.Combine(DataDir, "tolk_override.dll");
 			UseTolk = Application.platform == RuntimePlatform.WindowsPlayer
-				&& File.Exists(tolkOverridePath);
-
+				&& File.Exists(Path.Combine(DataDir, TolkOverrideFile));
 			if (UseTolk) {
-				Log.Info("Using Tolk override backend");
-				string tempDir = Path.Combine(Path.GetTempPath(), "OniAccess");
-				Directory.CreateDirectory(tempDir);
-
-				// Copy all DLLs and INI files from DataDir to temp dir
-				foreach (string file in Directory.GetFiles(DataDir, "*.dll")) {
-					string fileName = Path.GetFileName(file);
-					string destName = fileName.Equals("tolk_override.dll", StringComparison.OrdinalIgnoreCase)
-						? "Tolk.dll"
-						: fileName;
-					File.Copy(file, Path.Combine(tempDir, destName), true);
-				}
-				foreach (string file in Directory.GetFiles(DataDir, "*.ini")) {
-					File.Copy(file, Path.Combine(tempDir, Path.GetFileName(file)), true);
-				}
-
-				// Pre-load companion DLLs, then Tolk itself
-				foreach (string dll in Directory.GetFiles(tempDir, "*.dll")) {
-					if (Path.GetFileName(dll).Equals("Tolk.dll", StringComparison.OrdinalIgnoreCase))
-						continue;
-					LoadLibrary(dll);
-				}
-				if (LoadLibrary(Path.Combine(tempDir, "Tolk.dll")) == IntPtr.Zero)
-					Log.Warn("Failed to pre-load Tolk.dll from temp dir");
+				PreloadTolk();
 				return;
 			}
 
-			// Pre-load the platform-specific Prism native library so that
-			// PrismBackend's DllImport("prism") resolves correctly.
-			string platform;
-			string libName;
+			// The DllImports of the module and of HostSpeech resolve to what is
+			// loaded here. There is no Loadstar build for Linux.
+			string platform, libName, loadstarName;
 			switch (Application.platform) {
 				case RuntimePlatform.WindowsPlayer:
 					platform = "win-x64";
 					libName = "prism.dll";
+					loadstarName = "loadstar.dll";
 					break;
 				case RuntimePlatform.LinuxPlayer:
 					platform = "linux-x64";
 					libName = "libprism.so";
+					loadstarName = null;
 					break;
 				case RuntimePlatform.OSXPlayer:
 					platform = "osx";
 					libName = "libprism.dylib";
+					loadstarName = "libloadstar.dylib";
 					break;
 				default:
 					Log.Error($"Unsupported platform: {Application.platform}");
@@ -152,10 +128,7 @@ namespace OniAccess {
 			if (!PrismLoaded)
 				Log.Warn($"Failed to pre-load Prism from native/{platform}/{libName}");
 
-			// Loadstar sits beside Prism and loads it at run time, so Prism goes
-			// first. There is no Loadstar build for Linux.
-			string loadstarName = Application.platform == RuntimePlatform.WindowsPlayer ? "loadstar.dll"
-				: Application.platform == RuntimePlatform.OSXPlayer ? "libloadstar.dylib" : null;
+			// Loadstar sits beside Prism and loads it at run time, so Prism goes first.
 			if (loadstarName != null) {
 				LoadstarLoaded = LoadNative(Path.Combine(ModDir, "native", platform, loadstarName));
 				// Not an error here: the module falls back to Prism, and reports
@@ -163,6 +136,30 @@ namespace OniAccess {
 				if (!LoadstarLoaded)
 					Log.Warn($"Failed to pre-load Loadstar from native/{platform}/{loadstarName}");
 			}
+		}
+
+		// Tolk and the screen readers' own libraries beside it are loaded from a
+		// copy, where the override has the name the DllImports ask for.
+		private static void PreloadTolk() {
+			Log.Info("Using Tolk override backend");
+			string tempDir = Path.Combine(Path.GetTempPath(), "OniAccess");
+			Directory.CreateDirectory(tempDir);
+
+			foreach (string file in Directory.GetFiles(DataDir, "*.dll")) {
+				string name = Path.GetFileName(file);
+				if (name.Equals(TolkOverrideFile, StringComparison.OrdinalIgnoreCase)) name = "Tolk.dll";
+				File.Copy(file, Path.Combine(tempDir, name), true);
+			}
+			foreach (string file in Directory.GetFiles(DataDir, "*.ini"))
+				File.Copy(file, Path.Combine(tempDir, Path.GetFileName(file)), true);
+
+			// Tolk itself last.
+			foreach (string dll in Directory.GetFiles(tempDir, "*.dll")) {
+				if (!Path.GetFileName(dll).Equals("Tolk.dll", StringComparison.OrdinalIgnoreCase))
+					LoadLibrary(dll);
+			}
+			if (LoadLibrary(Path.Combine(tempDir, "Tolk.dll")) == IntPtr.Zero)
+				Log.Warn("Failed to pre-load Tolk.dll from temp dir");
 		}
 
 		private static bool LoadNative(string path) {
@@ -181,30 +178,21 @@ namespace OniAccess {
 			private void Update() {
 #if DEBUG
 				// Apart from the module's tick, so the driver stays usable when no module is loaded.
-				try {
-					Dev.DevServer.Instance.Pump();
-				} catch (Exception e) {
-					WarnOnce("[dev pump] ", e);
-				}
+				Run("[dev pump] ", Dev.DevServer.Instance.Pump);
 #endif
 				// Apart from the module's tick: this must work when the module has failed.
-				try {
-					CrashDialog.CrashDialogReader.Tick();
-				} catch (Exception e) {
-					WarnOnce("[crash dialog] ", e);
-				}
+				Run("[crash dialog] ", CrashDialog.CrashDialogReader.Tick);
 				ModuleLoader.Tick();
 			}
 
-			// The last failure of each step, so one that throws every frame is logged
-			// once, not sixty times a second.
-			private readonly Dictionary<string, string> _lastFailure = new Dictionary<string, string>();
+			private readonly FailureLog _failures = new FailureLog();
 
-			private void WarnOnce(string step, Exception e) {
-				string message = e.GetType().Name + ": " + e.Message;
-				if (_lastFailure.TryGetValue(step, out string last) && last == message) return;
-				_lastFailure[step] = message;
-				Log.Warn(step + e);
+			private void Run(string step, System.Action tick) {
+				try {
+					tick();
+				} catch (Exception e) {
+					if (_failures.IsNew(step, e)) Log.Warn(step + e);
+				}
 			}
 		}
 	}

@@ -3,8 +3,6 @@ namespace OniAccess {
 	/// The mod's areas, each with its own folder, registration file and strings
 	/// file. <see cref="ModuleMain"/> runs every area's entry points in this
 	/// order at each phase of the load, every frame, and in reverse on unload.
-	/// An area thread works in its own registration file; this list changes
-	/// only when an area is added.
 	/// </summary>
 	internal sealed class Area {
 		public readonly string Name;

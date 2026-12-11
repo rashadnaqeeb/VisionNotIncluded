@@ -9,7 +9,6 @@ namespace OniAccess.Input {
 
 		public abstract bool JustPressed();
 		public abstract bool Held();
-		public abstract bool Released();
 
 		// ---- persistence (for BindingSetting) ----
 

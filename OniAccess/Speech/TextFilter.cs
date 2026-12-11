@@ -153,8 +153,7 @@ namespace OniAccess.Speech {
 				string spriteName = match.Groups[1].Value.Trim().ToLowerInvariant();
 				if (_spriteTextMap.TryGetValue(spriteName, out var word)) {
 					string spoken = word();
-					// Append space after spoken text so it separates from following content;
-					// whitespace normalization in step 7 will collapse any extra spaces
+					// A space apart from what follows; extra ones are collapsed in step 8.
 					return string.IsNullOrEmpty(spoken) ? "" : spoken + " ";
 				}
 				if (_warnedSprites.Add(spriteName))

@@ -368,7 +368,6 @@ namespace OniAccess.Tests.Speech {
 			public int CurrentVoice => -1;
 			public bool SetVoice(int index) => true;
 			public bool SetRate(float rate) => true;
-			public float GetRate() => 0.5f;
 			public bool SetVolume(float volume) => true;
 		}
 
@@ -393,7 +392,7 @@ namespace OniAccess.Tests.Speech {
 		public void APickNamesItsVoiceItsCategoryOrTheAutomaticVoice() {
 			Assert.Equal(0x596e810192eaeefdUL, SpeechVoices.Resolve(ReedPick));
 			Assert.Equal(ReedPick, SpeechVoices.Leaf(0x596e810192eaeefdUL));
-			Assert.Equal(SpeechVoices.CategoryAutoId("sapi5"), SpeechVoices.Resolve(SpeechVoices.CategoryAuto("sapi5")));
+			Assert.Equal(SpeechVoices.CategoryAutoId("sapi5"), SpeechVoices.Resolve("auto:sapi5"));
 			Assert.Equal(0UL, SpeechVoices.Resolve(SpeechVoices.Auto));
 			Assert.Equal(0UL, SpeechVoices.Resolve(""));
 			Assert.Equal(0UL, SpeechVoices.Resolve("v:not hex"));

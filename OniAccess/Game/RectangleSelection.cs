@@ -20,8 +20,6 @@ namespace OniAccess.GameHelpers {
 
 		public bool HasSelection => _rectangles.Count > 0 || PendingCorner != Grid.InvalidCell;
 
-		public int RectangleCount => _rectangles.Count;
-
 		public IReadOnlyList<RectCorners> Rectangles => _rectangles;
 
 		/// <summary>Set a corner: the first one starts a rectangle and answers
@@ -132,13 +130,8 @@ namespace OniAccess.GameHelpers {
 			var cells = new List<int>();
 			var seen = new HashSet<int>();
 			foreach (var rect in _rectangles) {
-				rect.GetBounds(out int minX, out int maxX, out int minY, out int maxY);
-				for (int y = minY; y <= maxY; y++)
-					for (int x = minX; x <= maxX; x++) {
-						if (rect.Hollow && x != minX && x != maxX && y != minY && y != maxY) continue;
-						int cell = Grid.XYToCell(x, y);
-						if (Grid.IsValidCell(cell) && usable(cell) && seen.Add(cell)) cells.Add(cell);
-					}
+				foreach (int cell in rect.Cells())
+					if (Grid.IsValidCell(cell) && usable(cell) && seen.Add(cell)) cells.Add(cell);
 			}
 			return cells;
 		}

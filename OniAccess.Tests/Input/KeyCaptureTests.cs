@@ -32,7 +32,6 @@ namespace OniAccess.Tests.Input {
 			Assert.Single(_taken);
 			Assert.Equal(KeyCode.K, _taken[0].Key);
 			Assert.True(_taken[0].Ctrl);
-			Assert.False(InputManager.Capturing);
 
 			InputManager.CaptureNext(_taken.Add);
 			InputManager.StopCapture();

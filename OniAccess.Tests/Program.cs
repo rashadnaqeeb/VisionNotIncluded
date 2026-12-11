@@ -11,8 +11,8 @@ namespace OniAccess.Tests {
 	/// in this assembly, so a test file needs no entry here: add the file and
 	/// its tests run. Each test gets a fresh instance of its class (the
 	/// constructor is the setup; IDisposable.Dispose the teardown), as in xUnit,
-	/// whose small subset XunitShim.cs provides. A carried test may instead be a
-	/// static method returning (name, passed, detail).
+	/// whose small subset XunitShim.cs provides. A test may instead be a static
+	/// method returning (name, passed, detail).
 	///
 	///   OniAccess.Tests.exe [filter] [--exclude-evaluator | --evaluator-only]
 	/// A filter runs only the tests whose Class.Method name contains it. The two
@@ -121,8 +121,8 @@ namespace OniAccess.Tests {
 				for (int i = 0; i < args.Length; i++)
 					args[i] = i < row.Length ? Coerce(row[i], parameters[i].ParameterType) : parameters[i].DefaultValue;
 				object result = method.Invoke(instance, args);
-				if (result is ValueTuple<string, bool, string> carried && !carried.Item2)
-					return carried.Item3;
+				if (result is ValueTuple<string, bool, string> outcome && !outcome.Item2)
+					return outcome.Item3;
 				return null;
 			} catch (TargetInvocationException e) {
 				var inner = e.InnerException;

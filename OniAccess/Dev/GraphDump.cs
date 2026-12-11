@@ -17,9 +17,7 @@ namespace OniAccess.Dev {
 		private static readonly GraphDir[] Dirs = { GraphDir.Up, GraphDir.Down, GraphDir.Left, GraphDir.Right };
 
 		public static string Dump(string query) {
-			bool edges = false;
-			foreach (string kv in (query ?? "").Split('&'))
-				if (kv == "edges=1" || kv == "edges=true") edges = true;
+			bool edges = DevServer.Query(query).TryGetValue("edges", out string e) && (e == "1" || e == "true");
 
 			var screen = ScreenManager.Current;
 			if (screen == null) return "(no active screen)\n";
@@ -31,8 +29,8 @@ namespace OniAccess.Dev {
 			GraphRender render;
 			try {
 				render = nav?.PeekRender();
-			} catch (Exception e) {
-				return sb.Append("[build threw] ").Append(e).Append('\n').ToString();
+			} catch (Exception ex) {
+				return sb.Append("[build threw] ").Append(ex).Append('\n').ToString();
 			}
 			if (render == null || render.Order.Count == 0) return sb.Append("(nothing focusable)\n").ToString();
 

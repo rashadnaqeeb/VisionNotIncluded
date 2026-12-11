@@ -10,7 +10,7 @@ namespace OniAccess.Speech {
 	/// well over 100 ms of silence between utterances, which a screen reader user
 	/// hears as speech stopping and restarting on every line. When the stream
 	/// cannot be set up or can no longer render, the backend is unavailable and
-	/// <see cref="SpeechManager"/> speaks the system voice another way. Voice,
+	/// <see cref="Speaker"/> speaks the system voice another way. Voice,
 	/// rate, and volume are on AVSpeech's own [0, 1] scales. Only constructed on
 	/// macOS; every call happens on the game's main thread.
 	/// </summary>
@@ -136,8 +136,6 @@ namespace OniAccess.Speech {
 			_rate = rate;
 			return true;
 		}
-
-		public float GetRate() => _rate;
 
 		public bool SetVolume(float volume) {
 			if (volume < 0f || volume > 1f) {

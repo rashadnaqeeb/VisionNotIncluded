@@ -62,7 +62,6 @@ namespace OniAccess.Input {
 
 		public override bool JustPressed() => ModifiersMatch() && UnityEngine.Input.GetKeyDown(Key);
 		public override bool Held() => ModifiersMatch() && UnityEngine.Input.GetKey(Key);
-		public override bool Released() => ModifiersMatch() && UnityEngine.Input.GetKeyUp(Key);
 
 		/// <summary>Whether this is the combo the game sees as <paramref name="key"/>
 		/// with these modifiers. Never for a combo with Command: the game cannot see

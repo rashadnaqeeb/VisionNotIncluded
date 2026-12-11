@@ -16,7 +16,7 @@ namespace OniAccess.Events.Notifications {
 		private static NotificationManager _manager;
 		private static NotificationAnnouncer _announcer;
 		// The mod's switch at the last tick: switched back on, the player hears
-		// again what stands (as 1.8.2 did), once the game runs.
+		// again what stands, once the game runs.
 		private static bool _wasOn = true;
 
 		/// <summary>The module starts: a manager already there belongs to a game in
@@ -58,7 +58,7 @@ namespace OniAccess.Events.Notifications {
 				() => UnityEngine.Time.unscaledTimeAsDouble,
 				EventDispatcher.Settling,
 				() => Shown(manager),
-				text => EventDispatcher.Raise(new NotificationEvent(text)));
+				text => EventDispatcher.Raise(GameEvents.Notification, text));
 			manager.notificationAdded += OnAdded;
 			if (announceStanding) _announcer.Arrived();
 			else _announcer.Adopt();
@@ -93,11 +93,12 @@ namespace OniAccess.Events.Notifications {
 	///
 	/// While a loaded save settles the game brings its notifications back a few
 	/// at a time; nothing is counted until it has settled, so what stood at the
-	/// load is said once, with its full numbers, as 1.8.2 did. The first count
+	/// load is said once, with its full numbers. The first count
 	/// after a load also waits for a longer quiet since the last arrival (the
 	/// game goes on adding them for a few seconds once it runs).
 	///
-	/// No speech of its own: each line is raised as an event.
+	/// No speech of its own: each line is raised as an event, and is spoken even
+	/// if the game has taken the notification away again by then.
 	/// </summary>
 	public sealed class NotificationAnnouncer {
 		public const double QuietSeconds = 0.2;
@@ -173,18 +174,6 @@ namespace OniAccess.Events.Notifications {
 				if (!present.Contains(title)) gone.Add(title);
 			foreach (string title in gone) _known.Remove(title);
 		}
-	}
-
-	/// <summary>One title of notifications, announced. It is spoken even if the
-	/// game has taken it away again by then: it stood when it was counted.</summary>
-	public sealed class NotificationEvent: ModEvent {
-		private readonly string _text;
-
-		public NotificationEvent(string text) : base(GameEvents.Notification) {
-			_text = text;
-		}
-
-		public override string GetMessage() => _text;
 	}
 
 	/// <summary>

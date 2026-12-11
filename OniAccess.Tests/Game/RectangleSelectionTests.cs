@@ -19,7 +19,7 @@ namespace OniAccess.Tests.GameHelpers {
 			var sel = new RectangleSelection();
 			Assert.Null(sel.SetCorner(Cell(5, 5)));
 			Assert.Equal(Cell(5, 5), sel.PendingCorner);
-			Assert.Equal(0, sel.RectangleCount);
+			Assert.Equal(0, sel.Rectangles.Count);
 			Assert.True(sel.HasSelection);
 		}
 
@@ -29,7 +29,7 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.SetCorner(Cell(2, 3));
 			var rect = sel.SetCorner(Cell(5, 7)).Value;
 			Assert.Equal(Grid.InvalidCell, sel.PendingCorner);
-			Assert.Equal(1, sel.RectangleCount);
+			Assert.Equal(1, sel.Rectangles.Count);
 			Assert.Equal(Cell(2, 3), rect.Cell1);
 			Assert.Equal(Cell(5, 7), rect.Cell2);
 		}
@@ -39,7 +39,7 @@ namespace OniAccess.Tests.GameHelpers {
 			var sel = new RectangleSelection();
 			sel.AddRectangle(Cell(1, 1), Cell(3, 3));
 			sel.AddRectangle(Cell(6, 6), Cell(7, 7));
-			Assert.Equal(2, sel.RectangleCount);
+			Assert.Equal(2, sel.Rectangles.Count);
 			Assert.True(sel.IsSelected(Cell(2, 2)));
 			Assert.True(sel.IsSelected(Cell(1, 1)));
 			Assert.True(sel.IsSelected(Cell(3, 3)));
@@ -54,14 +54,14 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.SetCorner(Cell(9, 9));
 			sel.AddRectangle(Cell(0, 0), Cell(1, 1));
 			Assert.Equal(Grid.InvalidCell, sel.PendingCorner);
-			Assert.Equal(1, sel.RectangleCount);
+			Assert.Equal(1, sel.Rectangles.Count);
 		}
 
 		[Fact]
 		public void ASingleCellIsAOneByOneRectangle() {
 			var sel = new RectangleSelection();
 			sel.AddRectangle(Cell(5, 5), Cell(5, 5));
-			Assert.Equal(1, sel.RectangleCount);
+			Assert.Equal(1, sel.Rectangles.Count);
 			Assert.True(sel.IsSelected(Cell(5, 5)));
 			Assert.False(sel.IsSelected(Cell(5, 6)));
 		}
@@ -72,7 +72,7 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.AddRectangle(Cell(0, 0), Cell(2, 2));
 			sel.SetCorner(Cell(1, 1));
 			sel.Clear();
-			Assert.Equal(0, sel.RectangleCount);
+			Assert.Equal(0, sel.Rectangles.Count);
 			Assert.Equal(Grid.InvalidCell, sel.PendingCorner);
 			Assert.False(sel.HasSelection);
 		}
@@ -84,7 +84,7 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.AddRectangle(Cell(0, 0), Cell(4, 4));
 			Assert.False(sel.ClearAt(Cell(5, 5)));
 			Assert.True(sel.ClearAt(Cell(2, 2)));
-			Assert.Equal(0, sel.RectangleCount);
+			Assert.Equal(0, sel.Rectangles.Count);
 		}
 
 		[Fact]
@@ -97,7 +97,7 @@ namespace OniAccess.Tests.GameHelpers {
 			for (int y = 0; y <= 4; y++)
 				for (int x = 0; x <= 4; x++)
 					if (x != 2 || y != 2) Assert.True(sel.IsSelected(Cell(x, y)), x + "," + y);
-			Assert.Equal(4, sel.RectangleCount);
+			Assert.Equal(4, sel.Rectangles.Count);
 			Assert.False(sel.ExcludeCell(Cell(8, 8)));
 		}
 
@@ -106,7 +106,7 @@ namespace OniAccess.Tests.GameHelpers {
 			var sel = new RectangleSelection();
 			sel.AddRectangle(Cell(0, 0), Cell(2, 2));
 			Assert.True(sel.ExcludeCell(Cell(0, 0)));
-			Assert.Equal(2, sel.RectangleCount);
+			Assert.Equal(2, sel.Rectangles.Count);
 			Assert.False(sel.IsSelected(Cell(0, 0)));
 			Assert.True(sel.IsSelected(Cell(1, 0)));
 			Assert.True(sel.IsSelected(Cell(0, 1)));
@@ -132,7 +132,7 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.SetCorner(Cell(4, 4), hollow: true);
 			Assert.False(sel.ClearAt(Cell(2, 2)));
 			Assert.True(sel.ClearAt(Cell(0, 2)));
-			Assert.Equal(0, sel.RectangleCount);
+			Assert.Equal(0, sel.Rectangles.Count);
 		}
 
 		[Fact]
@@ -143,7 +143,7 @@ namespace OniAccess.Tests.GameHelpers {
 			sel.SetCorner(Cell(2, 2));
 			sel.SetCorner(Cell(4, 4));
 			Assert.True(sel.ClearAt(Cell(3, 3)));
-			Assert.Equal(1, sel.RectangleCount);
+			Assert.Equal(1, sel.Rectangles.Count);
 			Assert.True(sel.IsSelected(Cell(0, 3)));
 			Assert.False(sel.IsSelected(Cell(3, 3)));
 		}

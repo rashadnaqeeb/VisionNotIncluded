@@ -38,11 +38,6 @@ namespace OniAccess.Events {
 		public static void Dispose() {
 			LoadGate.BeforeSceneLoad -= EventDispatcher.SceneLoading;
 			EventDispatcher.Dispose();
-			EventDispatcher.Now = null;
-			EventDispatcher.Speak = null;
-			EventDispatcher.Answer = null;
-			EventDispatcher.Loading = null;
-			EventDispatcher.Settling = null;
 		}
 	}
 }

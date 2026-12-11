@@ -45,7 +45,6 @@ namespace OniAccess.Speech {
 		/// <summary>Registry ids from prism.h. Zero asks Prism for whichever backend it ranks best.</summary>
 		public const ulong BACKEND_BEST = 0;
 		public const ulong BACKEND_SAPI = 0x1D6DF72422CEEE66;
-		public const ulong BACKEND_AV_SPEECH = 0x28E3429577805C24;
 		public const ulong BACKEND_SPEECH_DISPATCHER = 0xE3D6F895D949EBFE;
 
 		// PrismBackendFeature bits
@@ -128,9 +127,6 @@ namespace OniAccess.Speech {
 
 		[DllImport("prism", CallingConvention = CallingConvention.Cdecl)]
 		private static extern int prism_backend_set_rate(IntPtr backend, float rate);
-
-		[DllImport("prism", CallingConvention = CallingConvention.Cdecl)]
-		private static extern int prism_backend_get_rate(IntPtr backend, out float rate);
 
 		// Voice ids are zero-based indices into the backend's current voice list.
 		// size_t marshals as UIntPtr.
@@ -362,8 +358,6 @@ namespace OniAccess.Speech {
 			}
 		}
 
-		public void Update() { }
-
 		public void Stop() {
 			if (!_available) return;
 
@@ -479,22 +473,6 @@ namespace OniAccess.Speech {
 			} catch (Exception ex) {
 				Log.Warn($"Prism set rate error: {ex}");
 				return false;
-			}
-		}
-
-		/// <summary>The rate in use, normalized to [0, 1], or -1 on failure.</summary>
-		public float GetRate() {
-			if (!_available) return -1f;
-			try {
-				int err = prism_backend_get_rate(_backend, out float rate);
-				if (err != PRISM_OK) {
-					Log.Warn($"Prism get rate error: {ErrorText(err)}");
-					return -1f;
-				}
-				return rate;
-			} catch (Exception ex) {
-				Log.Warn($"Prism get rate error: {ex}");
-				return -1f;
 			}
 		}
 

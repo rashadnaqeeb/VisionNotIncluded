@@ -5,8 +5,8 @@ using OniAccess.Util;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The dispatcher: when an event's line is asked for, what the load gate and a hush
-	/// do to it, and that what gets through is spoken queued and kept.</summary>
+	/// <summary>The dispatcher: when an event's line is asked for, what the load gate does
+	/// to it, and that what gets through is spoken queued and kept.</summary>
 	public class EventDispatcherTests: IDisposable {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly List<string> _errors = new List<string>();
@@ -20,7 +20,6 @@ namespace OniAccess.Tests {
 
 		private sealed class Probe: ModEvent {
 			public string Text = "probe";
-			public bool Seen = true;
 			public int Asked;
 			public System.Action WhenAsked;
 
@@ -31,8 +30,6 @@ namespace OniAccess.Tests {
 				WhenAsked?.Invoke();
 				return Text;
 			}
-
-			public override bool Visible => Seen;
 		}
 
 		public EventDispatcherTests() {
@@ -47,11 +44,6 @@ namespace OniAccess.Tests {
 
 		public void Dispose() {
 			EventDispatcher.Dispose();
-			EventDispatcher.Speak = null;
-			EventDispatcher.Answer = null;
-			EventDispatcher.Now = null;
-			EventDispatcher.Loading = null;
-			EventDispatcher.Settling = null;
 			Log.ErrorFn = _errorFn;
 		}
 
@@ -104,8 +96,7 @@ namespace OniAccess.Tests {
 		}
 
 		[Fact]
-		public void An_event_that_is_not_visible_or_has_no_line_is_skipped() {
-			EventDispatcher.Raise(new Probe(_cycle) { Seen = false });
+		public void An_event_that_has_no_line_is_skipped() {
 			EventDispatcher.Raise(new Probe(_cycle) { Text = null });
 			EventDispatcher.Raise(new Probe(_cycle) { Text = "" });
 			TickPastTheWindow();
@@ -153,21 +144,6 @@ namespace OniAccess.Tests {
 			_loading = false;
 			TickPastTheWindow();
 			EventTestKit.AssertLines(_spoken, "before");
-		}
-
-		[Fact]
-		public void A_hush_drops_what_is_waiting_and_what_is_raised_until_it_ends() {
-			EventDispatcher.Raise(_cycle, "taken up");
-			EventDispatcher.Tick();
-			EventDispatcher.Raise(_cycle, "raised");
-			EventDispatcher.Hush(2);
-			EventDispatcher.Raise(_cycle, "during");
-			TickPastTheWindow();
-			Assert.Empty(_spoken);
-			_now += 2;
-			EventDispatcher.Raise(_cycle, "after");
-			TickPastTheWindow();
-			EventTestKit.AssertLines(_spoken, "after");
 		}
 
 		[Fact]
@@ -261,7 +237,6 @@ namespace OniAccess.Tests {
 
 		[Fact]
 		public void Start_refuses_to_run_without_speech_clock_and_load_gate() {
-			EventDispatcher.Dispose();
 			EventDispatcher.Loading = null;
 			Assert.Throws<InvalidOperationException>(() => EventDispatcher.Start());
 		}

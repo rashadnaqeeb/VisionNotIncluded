@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace OniAccess.GameHelpers {
 	/// <summary>
@@ -33,18 +34,33 @@ namespace OniAccess.GameHelpers {
 			/// on: full box for filled rects, edges only for hollow rects.
 			/// </summary>
 			public bool IsSelected(int cell) {
+				if (!Contains(cell)) return false;
 				GetBounds(out int minX, out int maxX, out int minY, out int maxY);
 				int cx = Grid.CellColumn(cell);
 				int cy = Grid.CellRow(cell);
-				if (cx < minX || cx > maxX || cy < minY || cy > maxY)
-					return false;
 				return !Hollow || cx == minX || cx == maxX || cy == minY || cy == maxY;
+			}
+
+			/// <summary>
+			/// The selected cells, row by row from the bottom. A cell may lie
+			/// off the grid or in the fog: the caller checks.
+			/// </summary>
+			public IEnumerable<int> Cells() {
+				GetBounds(out int minX, out int maxX, out int minY, out int maxY);
+				for (int y = minY; y <= maxY; y++)
+					for (int x = minX; x <= maxX; x++)
+						if (!Hollow || x == minX || x == maxX || y == minY || y == maxY)
+							yield return Grid.XYToCell(x, y);
 			}
 		}
 
+		private static void Size(int cell1, int cell2, out int width, out int height) {
+			width = Math.Abs(Grid.CellColumn(cell2) - Grid.CellColumn(cell1)) + 1;
+			height = Math.Abs(Grid.CellRow(cell2) - Grid.CellRow(cell1)) + 1;
+		}
+
 		public static int ComputeArea(int cell1, int cell2) {
-			int width = Math.Abs(Grid.CellColumn(cell2) - Grid.CellColumn(cell1)) + 1;
-			int height = Math.Abs(Grid.CellRow(cell2) - Grid.CellRow(cell1)) + 1;
+			Size(cell1, cell2, out int width, out int height);
 			return width * height;
 		}
 
@@ -53,8 +69,7 @@ namespace OniAccess.GameHelpers {
 		/// two corners. When either dimension is 1, every cell is an edge.
 		/// </summary>
 		public static int ComputePerimeter(int cell1, int cell2) {
-			int width = Math.Abs(Grid.CellColumn(cell2) - Grid.CellColumn(cell1)) + 1;
-			int height = Math.Abs(Grid.CellRow(cell2) - Grid.CellRow(cell1)) + 1;
+			Size(cell1, cell2, out int width, out int height);
 			if (width == 1 || height == 1)
 				return width * height;
 			return 2 * width + 2 * height - 4;
@@ -64,15 +79,13 @@ namespace OniAccess.GameHelpers {
 		/// Width by height of the rectangle spanned by the two corners.
 		/// </summary>
 		public static string FormatDimensions(int cell1, int cell2) {
-			int width = Math.Abs(Grid.CellColumn(cell2) - Grid.CellColumn(cell1)) + 1;
-			int height = Math.Abs(Grid.CellRow(cell2) - Grid.CellRow(cell1)) + 1;
+			Size(cell1, cell2, out int width, out int height);
 			return string.Format(
 				(string)STRINGS.ONIACCESS.TOOLS.RECT_DIMENSIONS, width, height);
 		}
 
 		public static int TileCountBetween(int cell1, int cell2) {
-			int width = Math.Abs(Grid.CellColumn(cell2) - Grid.CellColumn(cell1)) + 1;
-			int height = Math.Abs(Grid.CellRow(cell2) - Grid.CellRow(cell1)) + 1;
+			Size(cell1, cell2, out int width, out int height);
 			return width + height - 1;
 		}
 
@@ -81,43 +94,27 @@ namespace OniAccess.GameHelpers {
 		/// place of countTargets when set; only unusable cells are invalid.</param>
 		public static string BuildRectSummary(int cell1, int cell2, Func<int, int> countTargets,
 			bool allowUnexplored = false, bool hollow = false,
-			Func<System.Collections.Generic.HashSet<int>, int> countInCells = null) {
-			int minX = Math.Min(Grid.CellColumn(cell1), Grid.CellColumn(cell2));
-			int maxX = Math.Max(Grid.CellColumn(cell1), Grid.CellColumn(cell2));
-			int minY = Math.Min(Grid.CellRow(cell1), Grid.CellRow(cell2));
-			int maxY = Math.Max(Grid.CellRow(cell1), Grid.CellRow(cell2));
-			int width = maxX - minX + 1;
-			int height = maxY - minY + 1;
+			Func<HashSet<int>, int> countInCells = null) {
 			int valid = 0;
 			int invalid = 0;
-			var usable = countInCells != null
-				? new System.Collections.Generic.HashSet<int>() : null;
-
-			for (int y = minY; y <= maxY; y++) {
-				for (int x = minX; x <= maxX; x++) {
-					if (hollow && x != minX && x != maxX && y != minY && y != maxY)
-						continue;
-					int cell = Grid.XYToCell(x, y);
-					if (!Grid.IsValidCell(cell) || (!allowUnexplored && !Grid.IsVisible(cell))) {
-						invalid++;
-						continue;
-					}
-					if (usable != null) {
-						usable.Add(cell);
-					} else if (countTargets != null) {
-						int count = countTargets(cell);
-						if (count > 0)
-							valid += count;
-						else
-							invalid++;
-					} else {
-						valid++;
-					}
+			var usable = countInCells != null ? new HashSet<int>() : null;
+			foreach (int cell in new RectCorners { Cell1 = cell1, Cell2 = cell2, Hollow = hollow }.Cells()) {
+				if (!Grid.IsValidCell(cell) || (!allowUnexplored && !Grid.IsVisible(cell))) {
+					invalid++;
+					continue;
 				}
+				if (usable != null) {
+					usable.Add(cell);
+					continue;
+				}
+				int count = countTargets != null ? countTargets(cell) : 1;
+				if (count > 0) valid += count;
+				else invalid++;
 			}
 			if (usable != null)
 				valid = countInCells(usable);
 
+			Size(cell1, cell2, out int width, out int height);
 			string format;
 			if (hollow)
 				format = invalid > 0

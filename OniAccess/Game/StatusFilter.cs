@@ -8,28 +8,23 @@ namespace OniAccess.GameHelpers {
 	/// the default set covers everything else.
 	/// </summary>
 	public static class StatusFilter {
-		/// <summary>
-		/// Status item ids that only appear in a specific overlay.
-		/// Keyed by overlay mode, values are sets of StatusItem.Id, taken from
-		/// the game's own status items.
-		/// </summary>
-		private static Dictionary<HashedString, HashSet<string>> overlayItems;
+		/// <summary>The lists: sets of <c>StatusItem.Id</c>.</summary>
+		private sealed class Lists {
+			/// <summary>The items that speak only in one overlay, by overlay mode.</summary>
+			public readonly Dictionary<HashedString, HashSet<string>> ByOverlay = new Dictionary<HashedString, HashSet<string>>();
 
-		/// <summary>
-		/// Neutral status items that should always be spoken regardless of overlay.
-		/// </summary>
-		private static HashSet<string> alwaysNeutrals;
+			/// <summary>All of <see cref="ByOverlay"/>, which the default view leaves out.</summary>
+			public readonly HashSet<string> AnyOverlay = new HashSet<string>();
 
-		/// <summary>
-		/// Union of all overlay-specific IDs, for fast exclusion in default mode.
-		/// </summary>
-		private static HashSet<string> allOverlayItems;
+			/// <summary>Overlay items that speak in the default view too: warnings
+			/// about a building's own job that an overlay explains further.</summary>
+			public HashSet<string> SharedWithDefault;
 
-		/// <summary>
-		/// Overlay-specific IDs that also speak in the default view: warnings
-		/// about a building's own job that an overlay explains further.
-		/// </summary>
-		private static HashSet<string> sharedWithDefault;
+			/// <summary>Neutral items the default view speaks.</summary>
+			public HashSet<string> AlwaysNeutrals;
+		}
+
+		private static Lists _lists;
 
 		/// <summary>
 		/// The lists, built from the game's own status items the first time
@@ -38,7 +33,7 @@ namespace OniAccess.GameHelpers {
 		/// item is a build error; one the game left null is reported once.
 		/// </summary>
 		private static void EnsureInitialized() {
-			if (overlayItems != null) return;
+			if (_lists != null) return;
 			var b = Db.Get().BuildingStatusItems;
 			Configure(
 				new Dictionary<HashedString, StatusItem[]> {
@@ -78,8 +73,7 @@ namespace OniAccess.GameHelpers {
 						b.PressureOk, b.UnderPressure,
 					},
 				},
-				// An unarmed trap catches nothing: said in the default view too, as it
-				// always has been.
+				// An unarmed trap catches nothing: said in the default view too.
 				sharedWithDefaultView: new[] { b.OutputPipeFull, b.OutputPipeFull_Lavatory, b.TrapNeedsArming },
 				alwaysSpokenNeutrals: new[] {
 					b.UnderConstruction, b.UnderConstructionNoWorker,
@@ -93,15 +87,15 @@ namespace OniAccess.GameHelpers {
 		/// asked; the offline tests set their own.</summary>
 		internal static void Configure(Dictionary<HashedString, StatusItem[]> perOverlay,
 				StatusItem[] sharedWithDefaultView, StatusItem[] alwaysSpokenNeutrals) {
-			overlayItems = new Dictionary<HashedString, HashSet<string>>();
-			allOverlayItems = new HashSet<string>();
+			_lists = new Lists {
+				SharedWithDefault = Ids(sharedWithDefaultView, "shared with the default view"),
+				AlwaysNeutrals = Ids(alwaysSpokenNeutrals, "always spoken"),
+			};
 			foreach (var pair in perOverlay) {
 				var ids = Ids(pair.Value, "overlay " + pair.Key);
-				overlayItems[pair.Key] = ids;
-				allOverlayItems.UnionWith(ids);
+				_lists.ByOverlay[pair.Key] = ids;
+				_lists.AnyOverlay.UnionWith(ids);
 			}
-			sharedWithDefault = Ids(sharedWithDefaultView, "shared with the default view");
-			alwaysNeutrals = Ids(alwaysSpokenNeutrals, "always spoken");
 		}
 
 		private static HashSet<string> Ids(StatusItem[] items, string list) {
@@ -119,12 +113,7 @@ namespace OniAccess.GameHelpers {
 		}
 
 		/// <summary>Forget the lists (module unload, and between tests).</summary>
-		internal static void Reset() {
-			overlayItems = null;
-			alwaysNeutrals = null;
-			allOverlayItems = null;
-			sharedWithDefault = null;
-		}
+		internal static void Reset() => _lists = null;
 
 		/// <summary>
 		/// Returns true if the active overlay is a focused utility view
@@ -132,7 +121,7 @@ namespace OniAccess.GameHelpers {
 		/// </summary>
 		public static bool IsOverlayFocused(HashedString activeOverlay) {
 			EnsureInitialized();
-			return overlayItems.ContainsKey(activeOverlay);
+			return _lists.ByOverlay.ContainsKey(activeOverlay);
 		}
 
 		/// <summary>
@@ -146,18 +135,12 @@ namespace OniAccess.GameHelpers {
 
 			// Overlays with their own list: only speak that overlay's items
 			// (plus plant neutrals in the farming overlay)
-			HashSet<string> activeSet;
-			if (overlayItems.TryGetValue(activeOverlay, out activeSet)) {
-				if (activeSet.Contains(id))
-					return true;
-				if (severity == NotificationType.Neutral && isPlant
-					&& activeOverlay == OverlayModes.Crop.ID)
-					return true;
-				return false;
-			}
+			if (_lists.ByOverlay.TryGetValue(activeOverlay, out var activeSet))
+				return activeSet.Contains(id)
+					|| (severity == NotificationType.Neutral && isPlant && activeOverlay == OverlayModes.Crop.ID);
 
 			// Default view: hand-picked neutrals always speak
-			if (severity == NotificationType.Neutral && alwaysNeutrals.Contains(id))
+			if (severity == NotificationType.Neutral && _lists.AlwaysNeutrals.Contains(id))
 				return true;
 
 			// Other neutrals suppressed
@@ -165,7 +148,7 @@ namespace OniAccess.GameHelpers {
 				return false;
 
 			// Bad/BadMinor not claimed by any overlay
-			return !allOverlayItems.Contains(id) || sharedWithDefault.Contains(id);
+			return !_lists.AnyOverlay.Contains(id) || _lists.SharedWithDefault.Contains(id);
 		}
 
 		/// <summary>

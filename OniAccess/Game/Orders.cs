@@ -7,14 +7,9 @@ namespace OniAccess.GameHelpers {
 		Build, Replace, Deconstruct, Dig, Mop, Sweep, Harvest, Uproot, Disinfect, Attack, Capture, EmptyPipe,
 	}
 
-	/// <summary>How a list of orders groups one kind: by the box the player
-	/// dragged, by what is ordered (one entry per building type), or one by one.</summary>
-	public enum OrderGrouping { Box, SameType, Individual }
-
-	/// <summary>One kind of order: its word and how lists group it.</summary>
+	/// <summary>One kind of order and its word.</summary>
 	public sealed class OrderType {
 		public OrderKind Kind { get; }
-		public OrderGrouping Grouping { get; }
 
 		// A function, not the LocString: the game replaces a LocString field's
 		// object when a translation loads.
@@ -23,9 +18,8 @@ namespace OniAccess.GameHelpers {
 		/// <summary>The order's word ("dig", "sweep"), in the game's current language.</summary>
 		public string Label => _label();
 
-		internal OrderType(OrderKind kind, OrderGrouping grouping, System.Func<string> label) {
+		internal OrderType(OrderKind kind, System.Func<string> label) {
 			Kind = kind;
-			Grouping = grouping;
 			_label = label;
 		}
 	}
@@ -47,18 +41,18 @@ namespace OniAccess.GameHelpers {
 	/// here; none of them tests a layer or a component for an order itself.
 	/// </summary>
 	public static class Orders {
-		public static readonly OrderType Build = new OrderType(OrderKind.Build, OrderGrouping.SameType, () => STRINGS.ONIACCESS.GLANCE.ORDER_BUILD);
-		public static readonly OrderType Replace = new OrderType(OrderKind.Replace, OrderGrouping.SameType, () => STRINGS.ONIACCESS.GLANCE.ORDER_REPLACE);
-		public static readonly OrderType Deconstruct = new OrderType(OrderKind.Deconstruct, OrderGrouping.SameType, () => STRINGS.ONIACCESS.GLANCE.ORDER_DECONSTRUCT);
-		public static readonly OrderType Dig = new OrderType(OrderKind.Dig, OrderGrouping.Box, () => STRINGS.ONIACCESS.GLANCE.ORDER_DIG);
-		public static readonly OrderType Mop = new OrderType(OrderKind.Mop, OrderGrouping.Box, () => STRINGS.ONIACCESS.GLANCE.ORDER_MOP);
-		public static readonly OrderType Sweep = new OrderType(OrderKind.Sweep, OrderGrouping.Box, () => STRINGS.ONIACCESS.GLANCE.ORDER_SWEEP);
-		public static readonly OrderType Harvest = new OrderType(OrderKind.Harvest, OrderGrouping.SameType, () => STRINGS.ONIACCESS.GLANCE.ORDER_HARVEST);
-		public static readonly OrderType Uproot = new OrderType(OrderKind.Uproot, OrderGrouping.SameType, () => STRINGS.ONIACCESS.GLANCE.ORDER_UPROOT);
-		public static readonly OrderType Disinfect = new OrderType(OrderKind.Disinfect, OrderGrouping.Box, () => STRINGS.ONIACCESS.GLANCE.ORDER_DISINFECT);
-		public static readonly OrderType Attack = new OrderType(OrderKind.Attack, OrderGrouping.Individual, () => STRINGS.ONIACCESS.GLANCE.ORDER_ATTACK);
-		public static readonly OrderType Capture = new OrderType(OrderKind.Capture, OrderGrouping.Individual, () => STRINGS.ONIACCESS.GLANCE.ORDER_CAPTURE);
-		public static readonly OrderType EmptyPipe = new OrderType(OrderKind.EmptyPipe, OrderGrouping.Individual, () => STRINGS.ONIACCESS.GLANCE.ORDER_EMPTY_PIPE);
+		public static readonly OrderType Build = new OrderType(OrderKind.Build, () => STRINGS.ONIACCESS.GLANCE.ORDER_BUILD);
+		public static readonly OrderType Replace = new OrderType(OrderKind.Replace, () => STRINGS.ONIACCESS.GLANCE.ORDER_REPLACE);
+		public static readonly OrderType Deconstruct = new OrderType(OrderKind.Deconstruct, () => STRINGS.ONIACCESS.GLANCE.ORDER_DECONSTRUCT);
+		public static readonly OrderType Dig = new OrderType(OrderKind.Dig, () => STRINGS.ONIACCESS.GLANCE.ORDER_DIG);
+		public static readonly OrderType Mop = new OrderType(OrderKind.Mop, () => STRINGS.ONIACCESS.GLANCE.ORDER_MOP);
+		public static readonly OrderType Sweep = new OrderType(OrderKind.Sweep, () => STRINGS.ONIACCESS.GLANCE.ORDER_SWEEP);
+		public static readonly OrderType Harvest = new OrderType(OrderKind.Harvest, () => STRINGS.ONIACCESS.GLANCE.ORDER_HARVEST);
+		public static readonly OrderType Uproot = new OrderType(OrderKind.Uproot, () => STRINGS.ONIACCESS.GLANCE.ORDER_UPROOT);
+		public static readonly OrderType Disinfect = new OrderType(OrderKind.Disinfect, () => STRINGS.ONIACCESS.GLANCE.ORDER_DISINFECT);
+		public static readonly OrderType Attack = new OrderType(OrderKind.Attack, () => STRINGS.ONIACCESS.GLANCE.ORDER_ATTACK);
+		public static readonly OrderType Capture = new OrderType(OrderKind.Capture, () => STRINGS.ONIACCESS.GLANCE.ORDER_CAPTURE);
+		public static readonly OrderType EmptyPipe = new OrderType(OrderKind.EmptyPipe, () => STRINGS.ONIACCESS.GLANCE.ORDER_EMPTY_PIPE);
 
 		/// <summary>Every order type, indexed by <see cref="OrderKind"/>.</summary>
 		public static readonly IReadOnlyList<OrderType> All = new[] {
