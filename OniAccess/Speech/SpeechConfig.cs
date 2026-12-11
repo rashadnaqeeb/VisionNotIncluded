@@ -80,6 +80,9 @@ namespace OniAccess.Speech {
 		/// <summary>False while the operating system's own voice is in use.</summary>
 		public bool HasSavedVoice => _voice.Value.Length > 0 || _voiceName.Value.Length > 0;
 
+		/// <summary>The saved voice, or null while the operating system's own is in use.</summary>
+		public VoiceOffer SavedVoice => HasSavedVoice ? new VoiceOffer(VoicePick, VoiceName, VoiceLanguage) : null;
+
 		/// <summary>0 to 100.</summary>
 		public int Rate => _rate.Value;
 

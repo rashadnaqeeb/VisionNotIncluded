@@ -41,8 +41,7 @@ namespace OniAccess.Speech {
 		/// only for VoiceOver, which Loadstar leaves out. Whether two Prism contexts
 		/// can live in one process is not known. If they cannot, set this to false:
 		/// Loadstar then opens without Prism on the Mac, and the direct backend
-		/// carries both readers as version 1.8.2 did, as the only Prism context.
-		/// Nothing else changes.
+		/// carries both readers, as the only Prism context. Nothing else changes.
 		/// </summary>
 		public const bool MacReadersThroughLoadstar = true;
 

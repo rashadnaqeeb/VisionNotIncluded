@@ -60,7 +60,7 @@ namespace OniAccess.Tests.Speech {
 
 		[Fact]
 		private static (string, bool, string) PercentOfFailedReadIsZero() {
-			// PrismBackend.GetRate returns -1 on failure; the slider must stay in range.
+			// A rate that could not be read is -1; the slider must stay in range.
 			int p = SpeechOutputSelector.ToPercent(-1f);
 			return Assert("PercentOfFailedReadIsZero", p == 0, $"{p}");
 		}

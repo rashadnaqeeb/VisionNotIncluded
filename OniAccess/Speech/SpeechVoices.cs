@@ -28,7 +28,6 @@ namespace OniAccess.Speech {
 		/// <summary>Loadstar's name for its own AVSpeech backend, the first half of a Mac voice's id.</summary>
 		public const string AvSpeechBackend = "avspeech";
 
-		public static string CategoryAuto(string categoryKey) => CategoryPrefix + categoryKey;
 		public static string Leaf(ulong voiceId) => LeafPrefix + voiceId.ToString("x");
 
 		/// <summary>The Loadstar voice id a pick names (0 is the root auto). An unknown

@@ -16,7 +16,7 @@ namespace OniAccess.Speech {
 	/// voice, a rate and a volume (<see cref="IVoiceControl"/>). The 0-100
 	/// settings are the player-facing scale; the backends take [0.0, 1.0] and
 	/// reject anything outside it. Which backend speaks is
-	/// <see cref="SpeechManager"/>'s decision.
+	/// the <see cref="Speaker"/>'s decision.
 	/// </summary>
 	public static class SpeechOutputSelector {
 		public const int VolumeDefault = 100;

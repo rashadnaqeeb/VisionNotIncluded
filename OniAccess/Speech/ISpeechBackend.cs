@@ -1,7 +1,7 @@
 namespace OniAccess.Speech {
 	/// <summary>
 	/// A way to speak that is not Loadstar: the direct Prism backend, the Mac
-	/// system voice, the Tolk override. <see cref="SpeechManager"/> chooses
+	/// system voice, the Tolk override. <see cref="Speaker"/> chooses
 	/// between them and decides how a failure is logged; a backend only reports.
 	/// </summary>
 	public interface ISpeechBackend {
@@ -22,11 +22,5 @@ namespace OniAccess.Speech {
 
 		/// <summary>Cut what is speaking and what is queued.</summary>
 		void Stop();
-
-		/// <summary>
-		/// Once per frame, after the frame's line has been handed over, for
-		/// backends that pace speech themselves. Most do nothing.
-		/// </summary>
-		void Update();
 	}
 }
