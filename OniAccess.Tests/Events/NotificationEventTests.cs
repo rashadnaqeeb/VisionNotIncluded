@@ -6,9 +6,8 @@ using OniAccess.Util;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The game's notifications, announced through the real dispatcher: the old
-	/// announcer's rules (a quiet window, the number standing, only titles that rose), on the new
-	/// speech rule (game events queue) and the one load gate.</summary>
+	/// <summary>The game's notifications, announced through the real dispatcher: a quiet
+	/// window, the number standing, only titles that rose, queued, and held over a load.</summary>
 	public class NotificationAnnouncerTests: IDisposable {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly List<string> _answered = new List<string>();
@@ -28,16 +27,11 @@ namespace OniAccess.Tests {
 			EventDispatcher.Settling = () => _settling;
 			EventDispatcher.Start();
 			_announcer = new NotificationAnnouncer(() => _now, () => _settling, () => _standing,
-				text => EventDispatcher.Raise(new NotificationEvent(text)));
+				text => EventDispatcher.Raise(GameEvents.Notification, text));
 		}
 
 		public void Dispose() {
 			EventDispatcher.Dispose();
-			EventDispatcher.Speak = null;
-			EventDispatcher.Answer = null;
-			EventDispatcher.Now = null;
-			EventDispatcher.Loading = null;
-			EventDispatcher.Settling = null;
 			Log.ErrorFn = _errorFn;
 		}
 
@@ -214,7 +208,7 @@ namespace OniAccess.Tests {
 	/// <summary>What a load does to each event.</summary>
 	public class GameEventsTests {
 		[Fact]
-		public void OnlyWhat182GatedIsDroppedWhileASaveSettles() {
+		public void OnlyWhatTheGameRestoresIsDroppedWhileASaveSettles() {
 			Assert.True(GameEvents.Notification.HeldAtLoad);
 			Assert.True(GameEvents.DupeTrapped.HeldAtLoad);
 			Assert.True(GameEvents.DupeFreed.HeldAtLoad);

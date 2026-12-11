@@ -6,12 +6,7 @@ namespace OniAccess.Events {
 	/// Shift+N, opening and dismissing), the events with no other home
 	/// (<see cref="GameEvents"/>), and the game fixes no other area owns.
 	///
-	/// This area's entry points, called from <see cref="OniAccess.Areas"/> in the
-	/// module's load, frame and unload. The dispatcher itself is not started or
-	/// ticked here (<see cref="EventsCore"/>).
-	/// The Harmony patches of the area are applied and removed by the module;
-	/// everything else the area hooks is undone in <see cref="Dispose"/>, or a
-	/// module reload doubles it.
+	/// The dispatcher itself is not started or ticked here (<see cref="EventsCore"/>).
 	/// </summary>
 	internal static class EventsRegistration {
 		/// <summary>The area's keys: the notification menu's.</summary>

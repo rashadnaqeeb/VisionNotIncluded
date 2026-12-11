@@ -6,19 +6,13 @@ namespace OniAccess.Events {
 	/// covers the event whose text is known when it happens.
 	/// </summary>
 	public abstract class ModEvent {
-		/// <summary>The kind of event this is: its priority and what a load does to it.</summary>
+		/// <summary>The kind of event this is.</summary>
 		public EventDef Def { get; }
 
 		protected ModEvent(EventDef def) { Def = def; }
 
 		/// <summary>The spoken line, or null/empty to skip. Asked once, on the dispatcher's tick
-		/// after the event was raised, so the game has finished what it was doing when it raised it.
-		/// Not asked when the event is not <see cref="Visible"/>.</summary>
+		/// after the event was raised, so the game has finished what it was doing when it raised it.</summary>
 		public abstract string GetMessage();
-
-
-		/// <summary>Whether this event should be read right now. The dispatcher drops it when
-		/// false. Override for event-specific rules.</summary>
-		public virtual bool Visible => true;
 	}
 }

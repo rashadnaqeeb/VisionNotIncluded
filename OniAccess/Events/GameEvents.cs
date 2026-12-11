@@ -5,7 +5,7 @@ namespace OniAccess.Events {
 		public static readonly EventDef Notification = new EventDef("notification", heldAtLoad: true);
 
 		public static readonly EventDef Saved = new EventDef("saved");
-		// The game restores these while a save settles, as 1.8.2 knew: dropped then.
+		// The game restores these while a save settles, which is no news: dropped then.
 		public static readonly EventDef ResourceDiscovered = new EventDef("resource_discovered", gatedAtLoad: true);
 		public static readonly EventDef DiagnosticWorsened = new EventDef("diagnostic_worsened", gatedAtLoad: true);
 

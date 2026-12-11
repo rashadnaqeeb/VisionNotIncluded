@@ -32,11 +32,6 @@ namespace OniAccess.Tests {
 		public void Dispose() {
 			TrappedDuplicants.Reset();
 			EventDispatcher.Dispose();
-			EventDispatcher.Speak = null;
-			EventDispatcher.Answer = null;
-			EventDispatcher.Now = null;
-			EventDispatcher.Loading = null;
-			EventDispatcher.Settling = null;
 			EventWithSound.Play = _play;
 			Log.ErrorFn = _errorFn;
 		}

@@ -8,22 +8,24 @@ namespace OniAccess.Events {
 	/// takes them up once per frame, in arrival order, so an event's line is never worked out in
 	/// the middle of the game method that raised it. Each event
 	/// hands its line to the <see cref="EventPipeline"/>, which
-	/// gathers lines for a moment, collapses identical ones, orders them, and passes each to
-	/// speech.
+	/// gathers lines for a moment, collapses identical ones and passes each to speech.
 	///
 	/// It never interrupts: <see cref="Speak"/> queues behind what is being said. Nothing raised
 	/// while a save loads is spoken.
 	///
-	/// The dispatcher knows no speech, no clock and no game: <see cref="Speak"/>,
-	/// <see cref="Now"/> and <see cref="Loading"/> are set before <see cref="Start"/>.
+	/// The dispatcher knows no speech, no clock and no game: <see cref="EventsCore"/> sets
+	/// what it asks for before <see cref="Start"/>.
 	/// </summary>
 	public static class EventDispatcher {
 		private static readonly List<ModEvent> _raised = new List<ModEvent>();
 		private static EventPipeline _pipeline;
-		private static double _hushedUntil;
 
 		/// <summary>Speak one line. Must queue, never interrupt.</summary>
 		public static Action<string> Speak { get; set; }
+
+		/// <summary>The speech of an event that answers a key the player just pressed (the game's
+		/// pause or speed hotkey, cancelling a tool). Must interrupt.</summary>
+		public static Action<string> Answer { get; set; }
 
 		/// <summary>A clock in seconds that does not stop with the game's pause.</summary>
 		public static Func<double> Now { get; set; }
@@ -52,7 +54,7 @@ namespace OniAccess.Events {
 		/// <summary>Announce an event. Its line is asked for on the next <see cref="Tick"/>.</summary>
 		public static void Raise(ModEvent e) {
 			if (e == null) throw new ArgumentNullException(nameof(e));
-			if (Loading() || Now() < _hushedUntil) return;
+			if (Loading()) return;
 			if (e.Def.GatedAtLoad && Settling()) return;
 			_raised.Add(e);
 		}
@@ -61,14 +63,10 @@ namespace OniAccess.Events {
 		/// localized: the game's text, or a <c>LocString</c> of the mod.</summary>
 		public static void Raise(EventDef def, string text) => Raise(new TextEvent(def, text));
 
-		/// <summary>The speech of an event that answers a key the player just pressed (the game's
-		/// pause or speed hotkey, cancelling a tool). Must interrupt. Set before <see cref="Start"/>.</summary>
-		public static Action<string> Answer { get; set; }
-
 		/// <summary>Announce an event that is the answer to a key the player just pressed. The
 		/// raiser knows that; nothing else can. It is spoken at once, as any answer to a key is,
-		/// cutting off what was being said, and it does not wait in the batch. Only a scene load or the mod being off silences
-		/// it: just after a load, before the game has run, the player's keys are still answered.</summary>
+		/// cutting off what was being said, and it does not wait in the batch. Only a scene load or
+		/// the mod being off silences it: just after a load, before the game has run, the player's keys are still answered.</summary>
 		public static void RaiseAsAnswer(EventDef def, string text) {
 			if (Loading()) return;
 			if (string.IsNullOrEmpty(text)) return;
@@ -78,8 +76,7 @@ namespace OniAccess.Events {
 		/// <summary>Every frame: take up what was raised, speak what is due.</summary>
 		public static void Tick() {
 			if (Loading()) {
-				_raised.Clear();
-				_pipeline.Clear();
+				Forget();
 				return;
 			}
 			bool settling = Settling();
@@ -111,7 +108,6 @@ namespace OniAccess.Events {
 
 		private static void Dispatch(ModEvent e, double now) {
 			try {
-				if (!e.Visible) return;
 				string text = e.GetMessage();
 				if (string.IsNullOrEmpty(text)) return;
 				_pipeline.Raise(new EventLine(e.Def, text), now);
@@ -121,19 +117,13 @@ namespace OniAccess.Events {
 			}
 		}
 
-		/// <summary>Drop the lines that are waiting to be spoken and stay silent for a moment: a
-		/// screen is about to say what they lead up to.</summary>
-		public static void Hush(double seconds) {
-			_raised.Clear();
-			_pipeline.DropPending();
-			_hushedUntil = Now() + seconds;
-		}
-
-		/// <summary>Back to the state before <see cref="Start"/> (module Dispose).</summary>
+		/// <summary>Empty, as before anything was set (module Dispose).</summary>
 		public static void Dispose() {
 			_raised.Clear();
 			_pipeline = null;
-			_hushedUntil = 0;
+			Now = null;
+			Speak = Answer = null;
+			Loading = Settling = null;
 		}
 
 		private sealed class TextEvent: ModEvent {

@@ -3,15 +3,15 @@ using OniAccess.Events;
 using Xunit;
 
 namespace OniAccess.Tests {
-	/// <summary>The event pipeline's rules: batching, collapsing and order.</summary>
+	/// <summary>The event pipeline's rules: batching and collapsing.</summary>
 	public class EventPipelineTests {
 		private readonly List<string> _spoken = new List<string>();
 		private readonly EventPipeline _pipeline;
 
 		private static readonly EventDef Research = new EventDef("research");
-		private static readonly EventDef Trapped = new EventDef("trapped", priority: -10);
-		private static readonly EventDef Discovery = new EventDef("discovery", priority: 20);
-		private static readonly EventDef Alert = new EventDef("alerts", priority: 10);
+		private static readonly EventDef Trapped = new EventDef("trapped");
+		private static readonly EventDef Discovery = new EventDef("discovery");
+		private static readonly EventDef Alert = new EventDef("alerts");
 
 		public EventPipelineTests() {
 			_pipeline = new EventPipeline {
@@ -29,7 +29,8 @@ namespace OniAccess.Tests {
 			Assert.Empty(_spoken);
 			_pipeline.Tick(10 + EventPipeline.BatchSeconds);
 			EventTestKit.AssertLines(_spoken, "Research complete");
-			Assert.Equal(0, _pipeline.PendingCount);
+			_pipeline.Tick(10 + EventPipeline.BatchSeconds * 3); // once
+			EventTestKit.AssertLines(_spoken, "Research complete");
 		}
 
 		[Fact]
@@ -45,7 +46,7 @@ namespace OniAccess.Tests {
 			Raise(Alert, "Stress", 0);
 			Raise(Alert, "Stress", 0);
 			Raise(Alert, "Stress", 0);
-			_pipeline.Flush(1);
+			_pipeline.Flush();
 			EventTestKit.AssertLines(_spoken, "Stress x3");
 		}
 
@@ -55,7 +56,7 @@ namespace OniAccess.Tests {
 			Raise(Research, "Low oxygen", 0);
 			Raise(Research, "Low oxygen ended", 0);
 			Raise(Research, "Low oxygen", 0);
-			_pipeline.Flush(1);
+			_pipeline.Flush();
 			EventTestKit.AssertLines(_spoken, "Low oxygen", "Low oxygen ended", "Low oxygen");
 		}
 
@@ -64,7 +65,7 @@ namespace OniAccess.Tests {
 			Raise(Research, "Delivered", 0);
 			Raise(Research, "Delivered", 0);
 			Raise(Research, "Delivered", 0);
-			_pipeline.Flush(1);
+			_pipeline.Flush();
 			EventTestKit.AssertLines(_spoken, "Delivered x3");
 		}
 
@@ -73,38 +74,36 @@ namespace OniAccess.Tests {
 			// The same key in two groups: they are two events all the same.
 			Raise(new EventDef("same"), "same", 0);
 			Raise(new EventDef("same"), "same", 0);
-			_pipeline.Flush(1);
+			_pipeline.Flush();
 			EventTestKit.AssertLines(_spoken, "same", "same");
 		}
 
 		[Fact]
-		public void Lines_are_ordered_by_priority_then_by_arrival() {
+		public void Lines_are_spoken_in_the_order_they_arrived() {
 			Raise(Discovery, "discovery", 0);
 			Raise(Research, "research one", 0);
 			Raise(Alert, "alert", 0);
 			Raise(Trapped, "trapped", 0);
 			Raise(Research, "research two", 0);
-			_pipeline.Flush(1);
-			EventTestKit.AssertLines(_spoken, "trapped", "research one", "research two", "alert", "discovery");
+			_pipeline.Flush();
+			EventTestKit.AssertLines(_spoken, "discovery", "research one", "alert", "trapped", "research two");
 		}
 
 		// The owner's rule: nothing is withheld; the same line again is spoken again.
 		[Fact]
 		public void The_same_line_in_a_later_batch_is_spoken_again() {
 			Raise(Alert, "Low food", 0);
-			_pipeline.Flush(0);
+			_pipeline.Flush();
 			Raise(Alert, "Low food", 1);
-			_pipeline.Flush(1);
+			_pipeline.Flush();
 			EventTestKit.AssertLines(_spoken, "Low food", "Low food");
 		}
 
 		[Fact]
-		public void Clear_and_dropping_what_waits_drop_it_unspoken() {
+		public void Clear_drops_what_waits_unspoken() {
 			Raise(Alert, "pending", 0);
 			_pipeline.Clear();
-			Raise(Research, "waiting", 1);
-			_pipeline.DropPending();
-			_pipeline.Flush(2);
+			_pipeline.Flush();
 			Assert.Empty(_spoken);
 		}
 	}
