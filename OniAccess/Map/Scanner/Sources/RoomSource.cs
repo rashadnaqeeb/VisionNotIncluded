@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using OniAccess.Map.Scanner.Core;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -12,10 +13,10 @@ namespace OniAccess.Map.Scanner.Sources {
 	internal sealed class RoomSource: SourceBase {
 		public override string Name => "rooms";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
+		public override bool Produces(string category) => category == Categories.Zones;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Rooms)) return;
+			if (!request.Wants(Categories.Zones, Subcategories.Rooms)) return;
 			int worldId = TileScan.WorldId;
 			var neutral = Db.Get().RoomTypes.Neutral;
 			foreach (var room in Game.Instance.roomProber.rooms) {
@@ -25,7 +26,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (!TileScan.Seen(cells[0], worldId)) continue;
 				var nearest = new NearestCells(request);
 				for (int i = 0; i < cells.Count; i++) nearest.Offer(cells[i]);
-				var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Rooms,
+				var entry = Entry(Categories.Zones, Subcategories.Rooms,
 					room.roomType.Name, new ScanKey("room", RuntimeHelpers.GetHashCode(room)));
 				nearest.Apply(entry);
 				entry.Data = room;

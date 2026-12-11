@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OniAccess.Map.Scanner.Core;
 using UnityEngine;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -13,14 +14,14 @@ namespace OniAccess.Map.Scanner.Sources {
 	internal sealed class GeyserSource: SourceBase {
 		public override string Name => "geysers";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Geysers;
+		public override bool Produces(string category) => category == Categories.Geysers;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
 			foreach (var geyser in Components.Geysers.GetItems(worldId))
 				Add(geyser.gameObject, ShapeSubcategory(geyser), worldId, request, into);
 			foreach (var vent in Components.GeothermalVents.GetItems(worldId))
-				Add(vent.gameObject, ScannerTaxonomy.Subcategories.Geothermal, worldId, request, into);
+				Add(vent.gameObject, Subcategories.Geothermal, worldId, request, into);
 			foreach (var point in Components.BuildingAttachPoints.Items) {
 				string subcategory = HardpointSubcategory(point);
 				if (subcategory != null) Add(point.gameObject, subcategory, worldId, request, into);
@@ -28,12 +29,12 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		private void Add(GameObject go, string subcategory, int worldId, ScanRequest request, List<ScanEntry> into) {
-			if (!request.Wants(ScannerTaxonomy.Categories.Geysers, subcategory)) return;
+			if (!request.Wants(Categories.Geysers, subcategory)) return;
 			int cell = TileScan.CellOf(go);
 			if (!TileScan.Seen(cell, worldId)) return;
 			var uncoverable = go.GetComponent<Uncoverable>();
 			if (uncoverable != null && !uncoverable.IsUncovered) return;
-			into.Add(ObjectEntry(go, cell, ScannerTaxonomy.Categories.Geysers, subcategory, NameOf(go)));
+			into.Add(ObjectEntry(go, cell, Categories.Geysers, subcategory, NameOf(go)));
 		}
 
 		private static string HardpointSubcategory(BuildingAttachPoint attachPoint) {
@@ -41,22 +42,22 @@ namespace OniAccess.Map.Scanner.Sources {
 			for (int i = 0; i < points.Length; i++) {
 				var type = points[i].attachableType;
 				if (type == GameTags.OilWell)
-					return ScannerTaxonomy.Subcategories.Liquid;
+					return Subcategories.Liquid;
 				// Thermal Gas Fissure: natural gas; the Marine Drill attaches
 				if (type == GameTags.UnderwaterVentDrill)
-					return ScannerTaxonomy.Subcategories.Gas;
+					return Subcategories.Gas;
 				// Tidal Spring: the Tidal Turbine attaches
 				if (type == GameTags.ReefGenerator)
-					return ScannerTaxonomy.Subcategories.Liquid;
+					return Subcategories.Liquid;
 			}
 			return null;
 		}
 
 		private static string ShapeSubcategory(Geyser geyser) {
 			switch (geyser.configuration.geyserType.shape) {
-				case GeyserConfigurator.GeyserShape.Liquid: return ScannerTaxonomy.Subcategories.Liquid;
-				case GeyserConfigurator.GeyserShape.Molten: return ScannerTaxonomy.Subcategories.Molten;
-				default: return ScannerTaxonomy.Subcategories.Gas;
+				case GeyserConfigurator.GeyserShape.Liquid: return Subcategories.Liquid;
+				case GeyserConfigurator.GeyserShape.Molten: return Subcategories.Molten;
+				default: return Subcategories.Gas;
 			}
 		}
 

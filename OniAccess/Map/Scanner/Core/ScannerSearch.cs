@@ -35,11 +35,6 @@ namespace OniAccess.Map.Scanner.Core {
 		private static string NormalizeForMatch(string s) =>
 			StringUtil.RemoveDiacritics(s.ToLowerInvariant());
 
-		/// <summary>The rank of a raw name against a raw word, both normalized here.
-		/// Link markup is not stripped.</summary>
-		internal static int MatchSortKey(string itemName, string query) =>
-			MatchNormalized(NormalizeForMatch(itemName), NormalizeForMatch(query));
-
 		// Both arguments already normalized. Every position is tried for the best rank.
 		private static int MatchNormalized(string name, string query) {
 			if (name.StartsWith(query, StringComparison.Ordinal))

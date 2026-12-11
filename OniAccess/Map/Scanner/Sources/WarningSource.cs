@@ -3,6 +3,7 @@ using OniAccess.GameHelpers;
 using OniAccess.Map.Cursor.ConduitTracking;
 using OniAccess.Map.Scanner.Core;
 using UnityEngine;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -84,31 +85,24 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override string Name => "warnings";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Warnings;
+		public override bool Produces(string category) => category == Categories.Warnings;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			const string warnings = ScannerTaxonomy.Categories.Warnings;
+			const string warnings = Categories.Warnings;
 			if (!request.Wants(warnings)) return;
 			int worldId = TileScan.WorldId;
 			_warningsUsed = 0;
 			_cellListsUsed = 0;
 			_plainNames.Clear();
 			Tables();
-			ScanProbe.Mark("warnings.tables");
 			CollectNetworkCells(worldId);
-			ScanProbe.Mark("warnings.netcells");
 			ScanBuildingStatuses(request, worldId, into);
-			ScanProbe.Mark("warnings.buildings");
-			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Living))
+			if (request.Wants(warnings, Subcategories.Living))
 				ScanLifeStatuses(worldId, into);
-			ScanProbe.Mark("warnings.life");
 			ScanCircuits(request, into);
-			ScanProbe.Mark("warnings.circuits");
-			if (request.Wants(warnings, ScannerTaxonomy.Subcategories.Power))
+			if (request.Wants(warnings, Subcategories.Power))
 				ScanBatteries(worldId, into);
-			ScanProbe.Mark("warnings.batteries");
 			ScanFlowNetworks(request, into);
-			ScanProbe.Mark("warnings.flow");
 			// The warnings this scan did not use are made blank: what a larger scan
 			// before wrote in them (a game object since destroyed) is not kept alive.
 			for (int i = _warningsUsed; i < _warningsWritten; i++) Blank(_warnings[i]);
@@ -164,45 +158,45 @@ namespace OniAccess.Map.Scanner.Sources {
 		private static Dictionary<StatusItem, string> BuildingStatuses() {
 			var b = Db.Get().BuildingStatusItems;
 			return new Dictionary<StatusItem, string> {
-				{ b.Overheated, ScannerTaxonomy.Subcategories.Damage },
-				{ b.Broken, ScannerTaxonomy.Subcategories.Damage },
-				{ b.Entombed, ScannerTaxonomy.Subcategories.Damage },
-				{ b.Flooded, ScannerTaxonomy.Subcategories.Damage },
-				{ b.LiquidPipeFrozenDamaged, ScannerTaxonomy.Subcategories.Damage },
-				{ b.LiquidPipeBoiledDamaged, ScannerTaxonomy.Subcategories.Damage },
-				{ b.GasPipeCondensedDamaged, ScannerTaxonomy.Subcategories.Damage },
-				{ b.PipeMayMelt, ScannerTaxonomy.Subcategories.Damage },
-				{ b.LogicOverloaded, ScannerTaxonomy.Subcategories.Damage },
-				{ b.NeedPower, ScannerTaxonomy.Subcategories.Power },
-				{ b.NotEnoughPower, ScannerTaxonomy.Subcategories.Power },
-				{ b.NoWireConnected, ScannerTaxonomy.Subcategories.Power },
-				{ b.WireDisconnected, ScannerTaxonomy.Subcategories.Power },
-				{ b.PowerLoopDetected, ScannerTaxonomy.Subcategories.Power },
-				{ b.NeedLiquidOut, ScannerTaxonomy.Subcategories.Plumbing },
-				{ b.NeedGasOut, ScannerTaxonomy.Subcategories.Plumbing },
-				{ b.NeedSolidOut, ScannerTaxonomy.Subcategories.Plumbing },
-				{ b.OutputPipeFull, ScannerTaxonomy.Subcategories.Plumbing },
-				{ b.MissingFoundation, ScannerTaxonomy.Subcategories.Placement },
-				{ b.MissingFoundationBackwall, ScannerTaxonomy.Subcategories.Placement },
-				{ b.InvalidPortOverlap, ScannerTaxonomy.Subcategories.Placement },
+				{ b.Overheated, Subcategories.Damage },
+				{ b.Broken, Subcategories.Damage },
+				{ b.Entombed, Subcategories.Damage },
+				{ b.Flooded, Subcategories.Damage },
+				{ b.LiquidPipeFrozenDamaged, Subcategories.Damage },
+				{ b.LiquidPipeBoiledDamaged, Subcategories.Damage },
+				{ b.GasPipeCondensedDamaged, Subcategories.Damage },
+				{ b.PipeMayMelt, Subcategories.Damage },
+				{ b.LogicOverloaded, Subcategories.Damage },
+				{ b.NeedPower, Subcategories.Power },
+				{ b.NotEnoughPower, Subcategories.Power },
+				{ b.NoWireConnected, Subcategories.Power },
+				{ b.WireDisconnected, Subcategories.Power },
+				{ b.PowerLoopDetected, Subcategories.Power },
+				{ b.NeedLiquidOut, Subcategories.Plumbing },
+				{ b.NeedGasOut, Subcategories.Plumbing },
+				{ b.NeedSolidOut, Subcategories.Plumbing },
+				{ b.OutputPipeFull, Subcategories.Plumbing },
+				{ b.MissingFoundation, Subcategories.Placement },
+				{ b.MissingFoundationBackwall, Subcategories.Placement },
+				{ b.InvalidPortOverlap, Subcategories.Placement },
 				// Element filters and element sensors with no element chosen
-				{ b.NoFilterElementSelected, ScannerTaxonomy.Subcategories.Unconfigured },
-				{ b.NoStorageFilterSet, ScannerTaxonomy.Subcategories.Unconfigured },
-				{ b.NoLureElementSelected, ScannerTaxonomy.Subcategories.Unconfigured },
+				{ b.NoFilterElementSelected, Subcategories.Unconfigured },
+				{ b.NoStorageFilterSet, Subcategories.Unconfigured },
+				{ b.NoLureElementSelected, Subcategories.Unconfigured },
 				// Only ports that need a wire, such as a sensor's output
-				{ b.NoLogicWireConnected, ScannerTaxonomy.Subcategories.Unconfigured },
+				{ b.NoLogicWireConnected, Subcategories.Unconfigured },
 				// A planter set to a seed the colony has none of
-				{ b.NoAvailableSeed, ScannerTaxonomy.Subcategories.Unconfigured },
+				{ b.NoAvailableSeed, Subcategories.Unconfigured },
 			};
 		}
 
 		private static Dictionary<StatusItem, string> LifeStatuses() {
 			var c = Db.Get().CreatureStatusItems;
 			return new Dictionary<StatusItem, string> {
-				{ c.WiltingDomestic, ScannerTaxonomy.Subcategories.Living },
-				{ c.Entombed, ScannerTaxonomy.Subcategories.Living },
-				{ c.Drowning, ScannerTaxonomy.Subcategories.Living },
-				{ c.Scalding, ScannerTaxonomy.Subcategories.Living },
+				{ c.WiltingDomestic, Subcategories.Living },
+				{ c.Entombed, Subcategories.Living },
+				{ c.Drowning, Subcategories.Living },
+				{ c.Scalding, Subcategories.Living },
 			};
 		}
 
@@ -220,7 +214,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				if (!TileScan.Seen(cell, worldId)) continue;
 				foreach (var status in _found) {
 					string subcategory = table[status];
-					if (!request.Wants(ScannerTaxonomy.Categories.Warnings, subcategory)) continue;
+					if (!request.Wants(Categories.Warnings, subcategory)) continue;
 					if (building.Def.isUtility && TryLineNetwork(building, cell, out int layer, out int networkId)) {
 						var key = (status, layer, networkId);
 						if (!_lineGroups.TryGetValue(key, out var group)) {
@@ -228,7 +222,7 @@ namespace OniAccess.Map.Scanner.Sources {
 							group.Status = status;
 							group.Layer = layer;
 							group.Cells = NewCellList();
-							group.Entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
+							group.Entry = Entry(Categories.Warnings, subcategory, PlainName(status),
 								new ScanKey("warn-line", layer, 0, status.Id));
 							group.Entry.Data = group;
 							_lineGroups[key] = group;
@@ -275,7 +269,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		private ScanEntry ObjectWarning(GameObject go, int cell, StatusItem status, string subcategory) {
-			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, PlainName(status),
+			var entry = Entry(Categories.Warnings, subcategory, PlainName(status),
 				new ScanKey("warn", go.GetInstanceID(), 0, status.Id)).At(TileScan.Pos(cell));
 			var warning = NewWarning(What.Status);
 			warning.Thing = go;
@@ -364,16 +358,16 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		private void ScanCircuits(ScanRequest request, List<ScanEntry> into) {
-			const string warnings = ScannerTaxonomy.Categories.Warnings;
-			bool damage = request.Wants(warnings, ScannerTaxonomy.Subcategories.Damage);
-			bool power = request.Wants(warnings, ScannerTaxonomy.Subcategories.Power);
+			const string warnings = Categories.Warnings;
+			bool damage = request.Wants(warnings, Subcategories.Damage);
+			bool power = request.Wants(warnings, Subcategories.Power);
 			foreach (var net in NetworksOf(UtilityNetworks.Power)) {
 				var cells = net.Cells;
 				if (damage && IsOverloaded(cells[0]))
-					into.Add(NetworkWarning(request, What.Overloaded, ScannerTaxonomy.Subcategories.Damage,
+					into.Add(NetworkWarning(request, What.Overloaded, Subcategories.Damage,
 						STRINGS.MISC.NOTIFICATIONS.CIRCUIT_OVERLOADED.NAME, "overloaded", null, (int)ObjectLayer.Wire, cells));
 				if (power && WireTypesOf(cells[0]).Count > 1)
-					into.Add(NetworkWarning(request, What.MixedWires, ScannerTaxonomy.Subcategories.Power,
+					into.Add(NetworkWarning(request, What.MixedWires, Subcategories.Power,
 						STRINGS.ONIACCESS.SCANNER.WARNINGS.MIXED_WIRES, "mixed", null, (int)ObjectLayer.Wire, cells));
 			}
 		}
@@ -435,7 +429,7 @@ namespace OniAccess.Map.Scanner.Sources {
 				var go = battery.gameObject;
 				int cell = TileScan.CellOf(go);
 				if (!TileScan.Seen(cell, worldId)) continue;
-				var entry = Entry(ScannerTaxonomy.Categories.Warnings, ScannerTaxonomy.Subcategories.Power,
+				var entry = Entry(Categories.Warnings, Subcategories.Power,
 					STRINGS.ONIACCESS.SCANNER.WARNINGS.DEAD_BATTERY, new ScanKey("dead", go.GetInstanceID())).At(TileScan.Pos(cell));
 				var warning = NewWarning(What.DeadBattery);
 				warning.Thing = go;
@@ -445,9 +439,9 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		private void ScanFlowNetworks(ScanRequest request, List<ScanEntry> into) {
-			const string warnings = ScannerTaxonomy.Categories.Warnings;
-			bool plumbing = request.Wants(warnings, ScannerTaxonomy.Subcategories.Plumbing);
-			bool damage = request.Wants(warnings, ScannerTaxonomy.Subcategories.Damage);
+			const string warnings = Categories.Warnings;
+			bool plumbing = request.Wants(warnings, Subcategories.Plumbing);
+			bool damage = request.Wants(warnings, Subcategories.Damage);
 			foreach (var type in UtilityNetworks.Conduits) {
 				var manager = type.Manager;
 				int layer = (int)type.LineLayer;
@@ -456,10 +450,10 @@ namespace OniAccess.Map.Scanner.Sources {
 					var network = manager.GetNetworkForCell(cells[0]) as FlowUtilityNetwork;
 					if (plumbing && network != null) {
 						if (network.sinks.Count == 0 && network.sources.Count == 0)
-							into.Add(NetworkWarning(request, What.Line, ScannerTaxonomy.Subcategories.Plumbing,
+							into.Add(NetworkWarning(request, What.Line, Subcategories.Plumbing,
 								STRINGS.ONIACCESS.SCANNER.WARNINGS.NO_INPUT_OR_OUTPUT, "isolated", type.Key, layer, cells));
 						else if (network.sinks.Count == 0)
-							into.Add(NetworkWarning(request, What.Line, ScannerTaxonomy.Subcategories.Plumbing,
+							into.Add(NetworkWarning(request, What.Line, Subcategories.Plumbing,
 								NoIntakeName(type), "nointake", type.Key, layer, cells));
 					}
 					// Rails are never marked with Flow Conflict.
@@ -471,7 +465,7 @@ namespace OniAccess.Map.Scanner.Sources {
 						conflicts.Add(cell);
 					}
 					if (conflicts != null)
-						into.Add(NetworkWarning(request, What.Line, ScannerTaxonomy.Subcategories.Damage,
+						into.Add(NetworkWarning(request, What.Line, Subcategories.Damage,
 							STRINGS.UI.OVERLAYS.CONDUITFLOW.CONFLICTED, "conflict", type.Key, layer, conflicts));
 				}
 			}
@@ -487,7 +481,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private ScanEntry NetworkWarning(ScanRequest request, What what, string subcategory, string name, string kind, string network,
 				int layer, List<int> cells) {
-			var entry = Entry(ScannerTaxonomy.Categories.Warnings, subcategory, name, new ScanKey(kind, 0, 0, network));
+			var entry = Entry(Categories.Warnings, subcategory, name, new ScanKey(kind, 0, 0, network));
 			var warning = NewWarning(what);
 			warning.Name = name;
 			warning.Layer = layer;

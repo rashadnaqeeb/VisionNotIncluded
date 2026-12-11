@@ -25,7 +25,7 @@ namespace OniAccess.Tests.Map.Scanner {
 			var def = new ScanCustomDef { Key = "custom:x", Name = "Mine" };
 			foreach (var (category, sub) in selectors) def.Selectors.Add(new ScanSelector { Category = category, Subcategory = sub });
 			if (keywords != null) def.Keywords.AddRange(keywords);
-			return ScanSnap.Custom(_taxonomy, def, _entries, default, _geometry);
+			return new SnapBuilder().Custom(_taxonomy, def, _entries, default, _geometry);
 		}
 
 		private static List<string> Names(SnapSubcategory sub) => sub.Items.Select(i => i.Name).ToList();
@@ -102,7 +102,7 @@ namespace OniAccess.Tests.Map.Scanner {
 		public void DuplicantsAreNotInTheBuiltInLife() {
 			Add(C.Life, S.Duplicants, "Meep", 1);
 			Add(C.Life, S.TameCritters, "Hatch", 2);
-			var life = ScanSnap.Category(_taxonomy, _taxonomy.Find(C.Life), _entries, default, _geometry);
+			var life = new SnapBuilder().Category(_taxonomy, _taxonomy.Find(C.Life), _entries, default, _geometry);
 			Assert.Equal(new List<string> { "Hatch" }, Names(life.Subcategories[0]));
 			Assert.Equal(-1, life.IndexOfSub(S.Duplicants));
 		}
@@ -119,7 +119,7 @@ namespace OniAccess.Tests.Map.Scanner {
 		[Fact]
 		public void TheBuiltInAllSharesItemsWithTheNamedSubcategories() {
 			Add(C.Solids, S.Ores, "Iron", 1);
-			var solids = ScanSnap.Category(_taxonomy, _taxonomy.Find(C.Solids), _entries, default, _geometry);
+			var solids = new SnapBuilder().Category(_taxonomy, _taxonomy.Find(C.Solids), _entries, default, _geometry);
 			Assert.Same(solids.Subcategories[0].Items[0], solids.Subcategories[solids.IndexOfSub(S.Ores)].Items[0]);
 		}
 
@@ -128,7 +128,7 @@ namespace OniAccess.Tests.Map.Scanner {
 			Add(C.Life, S.WildPlants, "Mealwood", 1);
 			Add(C.Debris, S.Food, "Meal Lice", 5);
 			Add(C.Buildings, S.Production, "Food Meal Station", 2);
-			var search = ScanSnap.Search(_taxonomy, "meal", _entries, default, _geometry);
+			var search = new SnapBuilder().Search(_taxonomy, "meal", _entries, default, _geometry);
 			Assert.Equal(new List<string> { "Mealwood", "Meal Lice", "Food Meal Station" }, Names(search.Subcategories[0]));
 			Assert.Equal(new List<string> { "all", "Buildings", "Debris", "Life" }, SubLabels(search));
 		}
@@ -136,14 +136,14 @@ namespace OniAccess.Tests.Map.Scanner {
 		[Fact]
 		public void TheSearchFindsNothingAsNull() {
 			Add(C.Solids, S.Ores, "Iron", 1);
-			Assert.Null(ScanSnap.Search(_taxonomy, "gold", _entries, default, _geometry));
+			Assert.Null(new SnapBuilder().Search(_taxonomy, "gold", _entries, default, _geometry));
 		}
 
 		[Fact]
 		public void ThingsAtTheSameDistanceKeepTheOrderTheyWereFound() {
 			Add(C.Solids, S.Ores, "Iron", 2);
 			Add(C.Solids, S.Ores, "Gold", -2);
-			var solids = ScanSnap.Category(_taxonomy, _taxonomy.Find(C.Solids), _entries, default, _geometry);
+			var solids = new SnapBuilder().Category(_taxonomy, _taxonomy.Find(C.Solids), _entries, default, _geometry);
 			Assert.Equal(new List<string> { "Iron", "Gold" }, Names(solids.Subcategories[0]));
 		}
 	}

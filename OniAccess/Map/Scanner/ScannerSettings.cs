@@ -28,7 +28,7 @@ namespace OniAccess.Map.Scanner {
 			var category = ModSettingsRegistry.EnsureCategory(CategoryPath, STRINGS.ONIACCESS.CONFIG.SECTION_SCANNER);
 			_autoMove = new BoolSetting("auto_move_cursor", STRINGS.ONIACCESS.CONFIG.AUTO_MOVE_CURSOR, false);
 			_mass = new BoolSetting("mass_readout", STRINGS.ONIACCESS.CONFIG.SCANNER_MASS_READOUT, true);
-			// The key and shape the import of 1.8.2's settings writes (LegacyImport.CustomCategoriesKey).
+			// LegacyImport.CustomCategoriesKey names this setting and fills it from an older settings file.
 			_custom = new JsonSetting("custom_categories", STRINGS.ONIACCESS.CONFIG.CUSTOM_SCANNER_CATEGORIES, new JArray()) {
 				Hidden = true,
 			};

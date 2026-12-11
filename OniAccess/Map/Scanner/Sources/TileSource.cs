@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OniAccess.Map.Scanner.Core;
 using UnityEngine;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -27,10 +28,10 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override string Name => "tiles";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Solids;
+		public override bool Produces(string category) => category == Categories.Solids;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			if (!request.Wants(ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles)) return;
+			if (!request.Wants(Categories.Solids, Subcategories.Tiles)) return;
 			int worldId = TileScan.WorldId;
 			_keys.Clear();
 			_objects.Clear();
@@ -58,7 +59,6 @@ namespace OniAccess.Map.Scanner.Sources {
 					_objects[cell] = pair.Value;
 				}
 			}
-			ScanProbe.Mark("tiles.collect");
 			_into = into;
 			_flood.Run(request, _keys, _onRun);
 			_into = null;
@@ -69,7 +69,7 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private void OnRun(FloodCluster run, List<int> cells) {
 			string name = _objects[run.Start].GetComponent<KSelectable>().GetName();
-			_into.Add(RunEntry(run, ScannerTaxonomy.Categories.Solids, ScannerTaxonomy.Subcategories.Tiles,
+			_into.Add(RunEntry(run, Categories.Solids, Subcategories.Tiles,
 				name, new ScanKey("tile", run.Start, 0, _kinds[run.Key - 1].PrefabID)));
 		}
 

@@ -5,10 +5,9 @@ namespace OniAccess.Map.Scanner {
 	/// A user-defined scanner category: a named bundle of taxonomy
 	/// category/subcategory filters that sorts ahead of the built-in
 	/// categories in the scan cycle. Persisted with the mod's settings (the key
-	/// <c>scanner.custom_categories</c>, which the import of the 1.8.2 settings
-	/// file fills; see <c>LegacyImport</c>), so a player's preferred scan scopes
-	/// follow them to every colony. Public get and set properties, named as
-	/// 1.8.2 saved them.
+	/// <c>scanner.custom_categories</c>), so a player's preferred scan scopes
+	/// follow them to every colony. The property names are the saved format,
+	/// which <c>LegacyImport</c> also fills: never rename one.
 	/// </summary>
 	public class CustomScannerCategory {
 		/// <summary>

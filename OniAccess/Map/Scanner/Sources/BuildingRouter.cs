@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OniAccess.Util;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -17,58 +18,58 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private static readonly Dictionary<string, (string, string)> _prefabOverrides =
 			new Dictionary<string, (string, string)> {
-				{ "HighEnergyParticleRedirector", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "HEPBridgeTile", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ "HighEnergyParticleRedirector", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "HEPBridgeTile", (Categories.Buildings, Subcategories.Rocketry) },
 				// The ports in a rocket interior's wall (Spaced Out), placed with the interior
-				{ "RocketInteriorGasInputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "RocketInteriorGasOutputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "RocketInteriorLiquidInputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "RocketInteriorLiquidOutputPort", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "GravitasDoor", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "GravitasBathroomStall", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "GravitasCreatureManipulator", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "GravitasLabLight", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "GravitasContainer", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "GravitasPedestal", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "HijackedHeadquarters", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "TeleportalPad", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "MassiveHeatSink", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "WarpConduitSender", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "WarpConduitReceiver", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "MegaBrainTank", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "MorbRoverMaker", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "FossilDig", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "TemporalTearOpener", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "LonelyMinionHouse", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "LonelyMailBox", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "FacilityBackWallWindow", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "POIFacilityDoor", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "POIDoorInternal", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "POIDlc2ShowroomDoor", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "POIBunkerExteriorDoor", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasLabWall", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasLabWindow", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasLabWindowHorizontal", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasWall", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasWallPurple", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "PropGravitasWallPurpleWhiteDiagonal", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
+				{ "RocketInteriorGasInputPort", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "RocketInteriorGasOutputPort", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "RocketInteriorLiquidInputPort", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "RocketInteriorLiquidOutputPort", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "GravitasDoor", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "GravitasBathroomStall", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "GravitasCreatureManipulator", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "GravitasLabLight", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "GravitasContainer", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "GravitasPedestal", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "HijackedHeadquarters", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "TeleportalPad", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "MassiveHeatSink", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "WarpConduitSender", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "WarpConduitReceiver", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "MegaBrainTank", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "MorbRoverMaker", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "FossilDig", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "TemporalTearOpener", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "LonelyMinionHouse", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "LonelyMailBox", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "FacilityBackWallWindow", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "POIFacilityDoor", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "POIDoorInternal", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "POIDlc2ShowroomDoor", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "POIBunkerExteriorDoor", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasLabWall", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasLabWindow", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasLabWindowHorizontal", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasWall", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasWallPurple", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "PropGravitasWallPurpleWhiteDiagonal", (Categories.Buildings, Subcategories.Gravitas) },
 				// Ruins-spawned rec building (Aquatic DLC); hidden from the build
 				// menu so it never enters the PLANORDER-derived map
-				{ "PropBeachChair", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Gravitas) },
-				{ "Headquarters", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ "ResetSkillsStation", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ "RoleStation", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
+				{ "PropBeachChair", (Categories.Buildings, Subcategories.Gravitas) },
+				{ "Headquarters", (Categories.Buildings, Subcategories.Infrastructure) },
+				{ "ResetSkillsStation", (Categories.Buildings, Subcategories.Production) },
+				{ "RoleStation", (Categories.Buildings, Subcategories.Production) },
 			};
 
 		// Whole-category mappings: any building in these game categories routes here.
 		// Keys are lowercase — HashCache returns lowercase category strings at runtime.
 		private static readonly Dictionary<string, (string, string)> _wholeCategoryMap =
 			new Dictionary<string, (string, string)> {
-				{ "oxygen", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Oxygen) },
-				{ "refining", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Refining) },
-				{ "medical", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Wellness) },
-				{ "rocketry", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ "hep", (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ "oxygen", (Categories.Buildings, Subcategories.Oxygen) },
+				{ "refining", (Categories.Buildings, Subcategories.Refining) },
+				{ "medical", (Categories.Buildings, Subcategories.Wellness) },
+				{ "rocketry", (Categories.Buildings, Subcategories.Rocketry) },
+				{ "hep", (Categories.Buildings, Subcategories.Rocketry) },
 			};
 
 		// Subcategory-level mappings: (game category, game subcategory) → scanner destination.
@@ -76,107 +77,107 @@ namespace OniAccess.Map.Scanner.Sources {
 		private static readonly Dictionary<(string, string), (string, string)> _subcategoryMap =
 			new Dictionary<(string, string), (string, string)> {
 				// Buildings > Generators
-				{ ("power", "generators"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Generators) },
-				{ ("power", "electrobankbuildings"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Generators) },
-				{ ("equipment", "industrialstation"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Generators) },
+				{ ("power", "generators"), (Categories.Buildings, Subcategories.Generators) },
+				{ ("power", "electrobankbuildings"), (Categories.Buildings, Subcategories.Generators) },
+				{ ("equipment", "industrialstation"), (Categories.Buildings, Subcategories.Generators) },
 
 				// Buildings > Farming
-				{ ("farm", "farming"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Farming) },
-				{ ("farm", "ranching"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Farming) },
-				{ ("farm", "ranchingaquatic"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Farming) },
-				{ ("equipment", "workstations"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Farming) },
+				{ ("farm", "farming"), (Categories.Buildings, Subcategories.Farming) },
+				{ ("farm", "ranching"), (Categories.Buildings, Subcategories.Farming) },
+				{ ("farm", "ranchingaquatic"), (Categories.Buildings, Subcategories.Farming) },
+				{ ("equipment", "workstations"), (Categories.Buildings, Subcategories.Farming) },
 
 				// Buildings > Production
-				{ ("food", "cooking"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ ("equipment", "research"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ ("equipment", "manufacturing"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ ("equipment", "archaeology"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ ("equipment", "meteordefense"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
+				{ ("food", "cooking"), (Categories.Buildings, Subcategories.Production) },
+				{ ("equipment", "research"), (Categories.Buildings, Subcategories.Production) },
+				{ ("equipment", "manufacturing"), (Categories.Buildings, Subcategories.Production) },
+				{ ("equipment", "archaeology"), (Categories.Buildings, Subcategories.Production) },
+				{ ("equipment", "meteordefense"), (Categories.Buildings, Subcategories.Production) },
 				// Support buildings that speed up a nearby station (ForgeTools sits under refining)
-				{ ("food", "support"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
-				{ ("equipment", "support"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
+				{ ("food", "support"), (Categories.Buildings, Subcategories.Production) },
+				{ ("equipment", "support"), (Categories.Buildings, Subcategories.Production) },
 				// Marine Drill (geyser tamer, next to GeoTuner which routes via equipment > research)
-				{ ("utilities", "conveyancestructures"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Production) },
+				{ ("utilities", "conveyancestructures"), (Categories.Buildings, Subcategories.Production) },
 
 				// Buildings > Storage
-				{ ("base", "storage"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Storage) },
-				{ ("food", "storage"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Storage) },
+				{ ("base", "storage"), (Categories.Buildings, Subcategories.Storage) },
+				{ ("food", "storage"), (Categories.Buildings, Subcategories.Storage) },
 
 				// Buildings > Temperature
-				{ ("utilities", "temperature"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Temperature) },
+				{ ("utilities", "temperature"), (Categories.Buildings, Subcategories.Temperature) },
 
 				// Buildings > Refining
-				{ ("utilities", "oil"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Refining) },
+				{ ("utilities", "oil"), (Categories.Buildings, Subcategories.Refining) },
 
 				// Buildings > Wellness
-				{ ("plumbing", "washroom"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Wellness) },
-				{ ("furniture", "beds"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Wellness) },
+				{ ("plumbing", "washroom"), (Categories.Buildings, Subcategories.Wellness) },
+				{ ("furniture", "beds"), (Categories.Buildings, Subcategories.Wellness) },
 
 				// Buildings > Morale
-				{ ("furniture", "lights"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Morale) },
-				{ ("furniture", "dining"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Morale) },
-				{ ("furniture", "recreation"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Morale) },
-				{ ("furniture", "decor"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Morale) },
+				{ ("furniture", "lights"), (Categories.Buildings, Subcategories.Morale) },
+				{ ("furniture", "dining"), (Categories.Buildings, Subcategories.Morale) },
+				{ ("furniture", "recreation"), (Categories.Buildings, Subcategories.Morale) },
+				{ ("furniture", "decor"), (Categories.Buildings, Subcategories.Morale) },
 
 				// Buildings > Infrastructure
-				{ ("base", "doors"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("base", "printingpods"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("base", "operations"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("base", "tiles"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("base", "ladders"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("utilities", "sanitation"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("utilities", "materials"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("equipment", "equipment"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
-				{ ("equipment", "operations"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Infrastructure) },
+				{ ("base", "doors"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("base", "printingpods"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("base", "operations"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("base", "tiles"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("base", "ladders"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("utilities", "sanitation"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("utilities", "materials"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("equipment", "equipment"), (Categories.Buildings, Subcategories.Infrastructure) },
+				{ ("equipment", "operations"), (Categories.Buildings, Subcategories.Infrastructure) },
 
 				// Buildings > Rocketry (subcategory-level additions)
-				{ ("equipment", "telescopes"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ ("plumbing", "buildmenuports"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ ("hvac", "buildmenuports"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
-				{ ("conveyance", "buildmenuports"), (ScannerTaxonomy.Categories.Buildings, ScannerTaxonomy.Subcategories.Rocketry) },
+				{ ("equipment", "telescopes"), (Categories.Buildings, Subcategories.Rocketry) },
+				{ ("plumbing", "buildmenuports"), (Categories.Buildings, Subcategories.Rocketry) },
+				{ ("hvac", "buildmenuports"), (Categories.Buildings, Subcategories.Rocketry) },
+				{ ("conveyance", "buildmenuports"), (Categories.Buildings, Subcategories.Rocketry) },
 
 				// Networks > Transport
-				{ ("base", "transport"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Transport) },
+				{ ("base", "transport"), (Categories.Networks, Subcategories.Transport) },
 
 				// Networks > Power
-				{ ("power", "batteries"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power) },
-				{ ("power", "powercontrol"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power) },
-				{ ("power", "switches"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power) },
-				{ ("power", "wires"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power) },
+				{ ("power", "batteries"), (Categories.Networks, Subcategories.Power) },
+				{ ("power", "powercontrol"), (Categories.Networks, Subcategories.Power) },
+				{ ("power", "switches"), (Categories.Networks, Subcategories.Power) },
+				{ ("power", "wires"), (Categories.Networks, Subcategories.Power) },
 
 				// Networks > Liquid
-				{ ("plumbing", "pumps"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid) },
-				{ ("plumbing", "pipes"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid) },
-				{ ("plumbing", "valves"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid) },
-				{ ("plumbing", "sensors"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid) },
+				{ ("plumbing", "pumps"), (Categories.Networks, Subcategories.Liquid) },
+				{ ("plumbing", "pipes"), (Categories.Networks, Subcategories.Liquid) },
+				{ ("plumbing", "valves"), (Categories.Networks, Subcategories.Liquid) },
+				{ ("plumbing", "sensors"), (Categories.Networks, Subcategories.Liquid) },
 
 				// Networks > Gas
-				{ ("hvac", "pumps"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas) },
-				{ ("hvac", "pipes"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas) },
-				{ ("hvac", "valves"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas) },
-				{ ("hvac", "sensors"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas) },
+				{ ("hvac", "pumps"), (Categories.Networks, Subcategories.Gas) },
+				{ ("hvac", "pipes"), (Categories.Networks, Subcategories.Gas) },
+				{ ("hvac", "valves"), (Categories.Networks, Subcategories.Gas) },
+				{ ("hvac", "sensors"), (Categories.Networks, Subcategories.Gas) },
 
 				// Networks > Conveyor
-				{ ("conveyance", "conveyancestructures"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor) },
-				{ ("conveyance", "automated"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor) },
-				{ ("conveyance", "pumps"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor) },
-				{ ("conveyance", "sensors"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor) },
-				{ ("conveyance", "valves"), (ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor) },
+				{ ("conveyance", "conveyancestructures"), (Categories.Networks, Subcategories.Conveyor) },
+				{ ("conveyance", "automated"), (Categories.Networks, Subcategories.Conveyor) },
+				{ ("conveyance", "pumps"), (Categories.Networks, Subcategories.Conveyor) },
+				{ ("conveyance", "sensors"), (Categories.Networks, Subcategories.Conveyor) },
+				{ ("conveyance", "valves"), (Categories.Networks, Subcategories.Conveyor) },
 
 				// Automation > Sensors
-				{ ("automation", "sensors"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Sensors) },
+				{ ("automation", "sensors"), (Categories.Automation, Subcategories.Sensors) },
 
 				// Automation > Gates
-				{ ("automation", "logicgates"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Gates) },
+				{ ("automation", "logicgates"), (Categories.Automation, Subcategories.Gates) },
 
 				// Automation > Controls
-				{ ("automation", "switches"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Controls) },
-				{ ("automation", "logicmanager"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Controls) },
-				{ ("automation", "logicaudio"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Controls) },
-				{ ("automation", "transmissions"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Controls) },
+				{ ("automation", "switches"), (Categories.Automation, Subcategories.Controls) },
+				{ ("automation", "logicmanager"), (Categories.Automation, Subcategories.Controls) },
+				{ ("automation", "logicaudio"), (Categories.Automation, Subcategories.Controls) },
+				{ ("automation", "transmissions"), (Categories.Automation, Subcategories.Controls) },
 
 				// Automation > Wires
-				{ ("automation", "wires"), (ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Wires) },
+				{ ("automation", "wires"), (Categories.Automation, Subcategories.Wires) },
 			};
 
 		public BuildingRouter() {

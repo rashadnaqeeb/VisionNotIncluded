@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -45,13 +46,13 @@ namespace OniAccess.Map.Scanner.Sources {
 		public override string Name => "elements";
 
 		public override bool Produces(string category) =>
-			category == ScannerTaxonomy.Categories.Solids
-			|| category == ScannerTaxonomy.Categories.Liquids
-			|| category == ScannerTaxonomy.Categories.Gases;
+			category == Categories.Solids
+			|| category == Categories.Liquids
+			|| category == Categories.Gases;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			bool liquids = request.Wants(ScannerTaxonomy.Categories.Liquids);
-			bool gases = request.Wants(ScannerTaxonomy.Categories.Gases);
+			bool liquids = request.Wants(Categories.Liquids);
+			bool gases = request.Wants(Categories.Gases);
 			// Tiles are not element clusters: a request for Solids > Tiles alone reads no cell.
 			bool solidElements = WantsAnySolidElement(request);
 			if (!solidElements && !liquids && !gases) return;
@@ -68,7 +69,6 @@ namespace OniAccess.Map.Scanner.Sources {
 				_wanted[i] = request.Wants(_category[i], _subcategory[i]);
 			}
 			MarkFoundation();
-			ScanProbe.Mark("elements.prepare");
 
 			_into = into;
 			int worldId = TileScan.WorldId;
@@ -85,9 +85,7 @@ namespace OniAccess.Map.Scanner.Sources {
 					keys[cell] = key;
 				}
 			}
-			ScanProbe.Mark("elements.keys");
 			_elements.Flood(request, _onElementRun);
-			ScanProbe.Mark("elements.flood");
 
 			if (solidElements) {
 				keys = _backwall.Begin(out x0, out y0, out x1, out y1);
@@ -99,10 +97,8 @@ namespace OniAccess.Map.Scanner.Sources {
 							: 0;
 					}
 				}
-				ScanProbe.Mark("elements.backwall keys");
 				_backwall.Flood(request, _onBackwallRun);
 				_backwallNames.Clear();
-				ScanProbe.Mark("elements.backwall flood");
 			}
 			_into = null;
 		}
@@ -125,15 +121,15 @@ namespace OniAccess.Map.Scanner.Sources {
 				name = ElementFormat.FormatBackwallName(element);
 				_backwallNames[element] = name;
 			}
-			var entry = RunEntry(run, ScannerTaxonomy.Categories.Solids, subcategory, name, new ScanKey(BackwallKind, run.Key, run.Start));
+			var entry = RunEntry(run, Categories.Solids, subcategory, name, new ScanKey(BackwallKind, run.Key, run.Start));
 			entry.Data = element;
 			_into.Add(entry);
 		}
 
 		private static bool WantsAnySolidElement(ScanRequest request) {
-			var def = ScannerSources.Taxonomy.Find(ScannerTaxonomy.Categories.Solids);
+			var def = ScannerSources.Taxonomy.Find(Categories.Solids);
 			foreach (var sub in def.Subcategories)
-				if (sub.Key != ScannerTaxonomy.Subcategories.Tiles && request.Wants(ScannerTaxonomy.Categories.Solids, sub.Key))
+				if (sub.Key != Subcategories.Tiles && request.Wants(Categories.Solids, sub.Key))
 					return true;
 			return false;
 		}
@@ -149,13 +145,13 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		private static void Route(Element element, out string category, out string subcategory) {
 			if (element.IsSolid) {
-				category = ScannerTaxonomy.Categories.Solids;
+				category = Categories.Solids;
 				subcategory = ElementRouter.GetSolidSubcategory(element);
 			} else if (element.IsLiquid) {
-				category = ScannerTaxonomy.Categories.Liquids;
+				category = Categories.Liquids;
 				subcategory = ElementRouter.GetLiquidSubcategory(element);
 			} else {
-				category = ScannerTaxonomy.Categories.Gases;
+				category = Categories.Gases;
 				subcategory = ElementRouter.GetGasSubcategory(element);
 			}
 		}
@@ -174,7 +170,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			_cells.Clear();
 			float mass = _sum[0];
 			if (mass <= 0f) return null;
-			if (entry.Category == ScannerTaxonomy.Categories.Gases && entry.Count > 1)
+			if (entry.Category == Categories.Gases && entry.Count > 1)
 				return string.Format((string)STRINGS.ONIACCESS.SCANNER.MASS_AVERAGE,
 					ElementFormat.FormatGlanceMass(mass / entry.Count));
 			return ElementFormat.FormatGlanceMass(mass);

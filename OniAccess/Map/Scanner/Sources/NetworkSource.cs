@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
 using UnityEngine;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -22,12 +23,12 @@ namespace OniAccess.Map.Scanner.Sources {
 		}
 
 		public static readonly Row[] Rows = {
-			new Row(UtilityNetworks.Power, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Power),
-			new Row(UtilityNetworks.Liquid, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Liquid),
-			new Row(UtilityNetworks.Gas, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Gas),
-			new Row(UtilityNetworks.Conveyor, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Conveyor),
-			new Row(UtilityNetworks.TravelTube, ScannerTaxonomy.Categories.Networks, ScannerTaxonomy.Subcategories.Transport),
-			new Row(UtilityNetworks.Automation, ScannerTaxonomy.Categories.Automation, ScannerTaxonomy.Subcategories.Wires),
+			new Row(UtilityNetworks.Power, Categories.Networks, Subcategories.Power),
+			new Row(UtilityNetworks.Liquid, Categories.Networks, Subcategories.Liquid),
+			new Row(UtilityNetworks.Gas, Categories.Networks, Subcategories.Gas),
+			new Row(UtilityNetworks.Conveyor, Categories.Networks, Subcategories.Conveyor),
+			new Row(UtilityNetworks.TravelTube, Categories.Networks, Subcategories.Transport),
+			new Row(UtilityNetworks.Automation, Categories.Automation, Subcategories.Wires),
 		};
 
 		/// <summary>A line piece: where it is, the building it is, and the id of the network it is on.</summary>
@@ -93,7 +94,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		public override string Name => "networks";
 
 		public override bool Produces(string category) =>
-			category == ScannerTaxonomy.Categories.Networks || category == ScannerTaxonomy.Categories.Automation;
+			category == Categories.Networks || category == Categories.Automation;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
 			int worldId = TileScan.WorldId;
@@ -113,7 +114,6 @@ namespace OniAccess.Map.Scanner.Sources {
 				}
 			}
 			_pieces.Clear();
-			ScanProbe.Mark("networks.pieces");
 			for (int i = 0; i < _runsUsed; i++) {
 				var run = _runs[i];
 				var row = ScannerNetworks.Rows[run.RowIndex];

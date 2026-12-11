@@ -113,13 +113,10 @@ namespace OniAccess.Tests.Map.Scanner {
 					var search = Time(repeats, () => nav.Search("map 1"));
 					var searchItem = Time(repeats, () => nav.CycleItem(1));
 					if (!Full) continue;
-					nav.CycleItem(1);
-					string stages = ScanProbe.Report();
 					Console.WriteLine((ownNames ? "own names " : "shared    ") + count.ToString().PadLeft(7)
 						+ " category" + Cell(category) + " | item" + Cell(item) + " | instance" + Cell(instance)
 						+ " | sub" + Cell(subcategory) + " | item in sub" + Cell(itemInSub) + " | orient" + Cell(orient)
 						+ " | search" + Cell(search) + " | search item" + Cell(searchItem));
-					Console.WriteLine("    an item key by stage: " + stages);
 				}
 			}
 		}

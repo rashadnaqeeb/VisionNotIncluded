@@ -10,30 +10,32 @@ using S = OniAccess.Map.Scanner.ScannerTaxonomy.Subcategories;
 namespace OniAccess.Tests.Map.Scanner {
 	/// <summary>How a typed word matches a name: the search, keywords and the cluster map's search.</summary>
 	public class ScannerSearchTests {
+		private static int Rank(string name, string word) => new ScannerSearch.NameMatcher(word).Match(name);
+
 		[Fact]
 		public void APrefixRanksZeroAWholeWordOneAWordStartTwo() {
-			Assert.Equal(0, ScannerSearch.MatchSortKey("Copper Ore", "cop"));
-			Assert.Equal(1, ScannerSearch.MatchSortKey("Raw Copper", "copper"));
-			Assert.Equal(2, ScannerSearch.MatchSortKey("Raw Copper", "cop"));
-			Assert.Equal(-1, ScannerSearch.MatchSortKey("Copper Ore", "gold"));
+			Assert.Equal(0, Rank("Copper Ore", "cop"));
+			Assert.Equal(1, Rank("Raw Copper", "copper"));
+			Assert.Equal(2, Rank("Raw Copper", "cop"));
+			Assert.Equal(-1, Rank("Copper Ore", "gold"));
 			// Inside a word is no match.
-			Assert.Equal(-1, ScannerSearch.MatchSortKey("Sandstone", "stone"));
+			Assert.Equal(-1, Rank("Sandstone", "stone"));
 		}
 
 		[Fact]
 		public void TheBestRankOverEveryPositionWins() {
-			Assert.Equal(1, ScannerSearch.MatchSortKey("X Generators Gen", "gen"));
+			Assert.Equal(1, Rank("X Generators Gen", "gen"));
 		}
 
 		[Fact]
 		public void CaseAndDiacriticsDoNotCount() {
-			Assert.Equal(0, ScannerSearch.MatchSortKey("COPPER", "copper"));
-			Assert.Equal(0, ScannerSearch.MatchSortKey("Catégorie", "categ"));
+			Assert.Equal(0, Rank("COPPER", "copper"));
+			Assert.Equal(0, Rank("Catégorie", "categ"));
 		}
 
 		[Fact]
 		public void HangulSurvives() {
-			Assert.Equal(1, ScannerSearch.MatchSortKey("오염된 물", "물"));
+			Assert.Equal(1, Rank("오염된 물", "물"));
 		}
 
 		[Fact]

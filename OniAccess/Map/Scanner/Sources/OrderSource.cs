@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using OniAccess.GameHelpers;
 using OniAccess.Map.Scanner.Core;
 using UnityEngine;
+using static OniAccess.Map.Scanner.ScannerTaxonomy;
 
 namespace OniAccess.Map.Scanner.Sources {
 	/// <summary>
@@ -57,10 +58,10 @@ namespace OniAccess.Map.Scanner.Sources {
 
 		public override string Name => "orders";
 
-		public override bool Produces(string category) => category == ScannerTaxonomy.Categories.Zones;
+		public override bool Produces(string category) => category == Categories.Zones;
 
 		protected override void Find(ScanRequest request, List<ScanEntry> into) {
-			if (!request.Wants(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders)) return;
+			if (!request.Wants(Categories.Zones, Subcategories.Orders)) return;
 			int worldId = TileScan.WorldId;
 			_into = into;
 			_flags.Clear();
@@ -68,20 +69,14 @@ namespace OniAccess.Map.Scanner.Sources {
 			_complete.Clear();
 			// Every finished building of the game: only those met on this world's layers are asked about.
 			foreach (var building in Components.BuildingCompletes.Items) _complete.Add(building.gameObject.GetInstanceID());
-			ScanProbe.Mark("orders.lists");
 			CollectBoxOrders(worldId);
-			ScanProbe.Mark("orders.box.collect");
 			CollectSameTypeOrders(worldId);
-			ScanProbe.Mark("orders.same.collect");
 			for (int i = 0; i < BoxTypes.Length; i++) {
 				_boxType = BoxTypes[i];
 				_boxFloods[i].Run(request, _boxCells[i], _onBoxRun);
 			}
-			ScanProbe.Mark("orders.box.flood");
 			_sameFlood.Run(request, _sameCells, _onSameRun);
-			ScanProbe.Mark("orders.same.flood");
 			ScanSingleOrders(worldId, into);
-			ScanProbe.Mark("orders.single");
 			_into = null;
 			// The game's objects were needed for the scan only.
 			_sameObjects.Clear();
@@ -135,7 +130,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		private void OnBoxRun(FloodCluster run, List<int> cells) {
 			var type = _boxType;
 			string target = BoxTarget(type, cells);
-			var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
+			var entry = RunEntry(run, Categories.Zones, Subcategories.Orders,
 				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, run.Start));
 			entry.Data = target;
 			_into.Add(entry);
@@ -194,7 +189,7 @@ namespace OniAccess.Map.Scanner.Sources {
 			_distinct.Clear();
 			foreach (int cell in cells) _distinct.Add(_sameObjects[cell]);
 			string target = _sameObjects[run.Start].GetComponent<KSelectable>().GetName();
-			var entry = RunEntry(run, ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
+			var entry = RunEntry(run, Categories.Zones, Subcategories.Orders,
 				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, run.Start, kind.Prefab));
 			entry.Count = _distinct.Count;
 			entry.Data = target;
@@ -262,7 +257,7 @@ namespace OniAccess.Map.Scanner.Sources {
 		private void AddSingle(OrderType type, GameObject go, int cell, int worldId, List<ScanEntry> into) {
 			if (!TileScan.Seen(cell, worldId)) return;
 			string target = go.GetComponent<KSelectable>().GetName();
-			var entry = Entry(ScannerTaxonomy.Categories.Zones, ScannerTaxonomy.Subcategories.Orders,
+			var entry = Entry(Categories.Zones, Subcategories.Orders,
 				Grouped(type, target), new ScanKey(OrderKey, (int)type.Kind, go.GetInstanceID())).At(TileScan.Pos(cell));
 			entry.Data = target;
 			into.Add(entry);

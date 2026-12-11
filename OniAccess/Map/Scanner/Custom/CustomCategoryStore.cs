@@ -8,9 +8,8 @@ namespace OniAccess.Map.Scanner.Custom {
 	/// <summary>
 	/// The player's own scanner categories: reading, changing and saving them,
 	/// and the rules of their selectors. They are the player's settings, not the
-	/// game's state, and are kept in the mod's settings (one setting holding the
-	/// list, in the shape 1.8.2 saved it). Every change is saved at once and
-	/// counts from the next scanner key.
+	/// game's state, and are kept in the mod's settings, one setting holding the
+	/// list. Every change is saved at once and counts from the next scanner key.
 	///
 	/// The rules (<see cref="ApplyAll"/>, <see cref="ApplySub"/>, the keyword rules)
 	/// are pure functions over one category.
