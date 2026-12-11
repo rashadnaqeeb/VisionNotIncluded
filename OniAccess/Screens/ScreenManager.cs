@@ -31,32 +31,101 @@ namespace OniAccess.Screens {
 	/// Ticked from the module's Tick.
 	/// </summary>
 	public static class ScreenManager {
-		private static readonly List<Screen> _registered = new List<Screen>();
-		private static readonly Dictionary<Type, Func<KScreen, Screen>> _factories = new Dictionary<Type, Func<KScreen, Screen>>();
-		// A game class to the factory of its nearest registered base class, or null.
-		private static readonly Dictionary<Type, Func<KScreen, Screen>> _resolved = new Dictionary<Type, Func<KScreen, Screen>>();
-		// Each live game screen to its mod screen. The key is a reference to the
-		// live component; destroyed ones are swept out.
-		private static readonly Dictionary<KScreen, Screen> _forView = new Dictionary<KScreen, Screen>();
+		// Everything the manager holds, registrations included. Reset replaces it
+		// whole, so nothing is carried across a module reload or between tests.
+		private sealed class State {
+			public readonly List<Screen> Registered = new List<Screen>();
+			public readonly Dictionary<Type, Func<KScreen, Screen>> Factories = new Dictionary<Type, Func<KScreen, Screen>>();
+			// A game class to the factory of its nearest registered base class, or null.
+			public readonly Dictionary<Type, Func<KScreen, Screen>> Resolved = new Dictionary<Type, Func<KScreen, Screen>>();
+			// Each live game screen to its mod screen. The key is a reference to the
+			// live component; destroyed ones are swept out.
+			public readonly Dictionary<KScreen, Screen> ForView = new Dictionary<KScreen, Screen>();
 
-		private static List<Screen> _stack = new List<Screen>();
-		private static Screen _focused; // the deepest screen the navigator is attached to
+			public List<Screen> Stack = new List<Screen>();
+			public Screen Focused; // the deepest screen the navigator is attached to
+			public bool ReturningFromChild, Regained, AnsweredWhileAway;
+			// The screens that have had the focus since they came onto the stack.
+			public readonly HashSet<Screen> HadFocus = new HashSet<Screen>();
+			public readonly List<Screen> Restart = new List<Screen>();
+
+			// The poll's answer and its layers, kept from frame to frame so the poll
+			// makes no garbage.
+			public readonly List<Screen> Desired = new List<Screen>();
+			public readonly List<int> DesiredLayers = new List<int>();
+			// The game screens that were active at the last poll. A game screen counts
+			// from its second active frame: the game is still filling a view in on the
+			// frame it opens.
+			public List<Screen> Seen = new List<Screen>();
+			public List<Screen> SeenBefore = new List<Screen>();
+			// A game screen became active this tick and counts from the next.
+			public bool Arriving;
+			// An uncovered modal game screen is up (this tick, the tick before).
+			public bool Floor, FloorBefore;
+			// Screens that are showing but stand aside under an uncovered modal screen
+			// this frame. One that leaves the stack for that reason keeps its place:
+			// it comes back on the control the player left.
+			public HashSet<Screen> Aside = new HashSet<Screen>();
+			public HashSet<Screen> AsideBefore = new HashSet<Screen>();
+
+			public int Tick;
+			// Until this tick, focus that falls back to a screen is held (see GapTicks).
+			public int GapUntil;
+			// Screens that came onto the stack new during the wait: they take the focus at once.
+			public readonly HashSet<Screen> Fresh = new HashSet<Screen>();
+			// The screen focus was on when a wait began, for what its leaving means to the next one.
+			public Screen HeldFrom;
+			// A wait is under way, and how many key answers had been spoken when the
+			// tick before it ended: the key that closed the screen is answered in the
+			// same frame, before this manager sees the screen go.
+			public bool Holding;
+			public int AnswersAtHold;
+			public int AnswersSeen = Speech.Tts.KeyAnswers;
+			public int AnswerPromisedUntil;
+
+			// Screens that left the stack and may only be covered, with the tick each
+			// was last seen covered. One that comes back keeps its place and does not
+			// say its name again. One that stays away with nothing over it was closed:
+			// its navigation state is dropped, so it opens at its top next time.
+			public readonly List<Screen> Parked = new List<Screen>();
+			public readonly List<int> ParkedAt = new List<int>();
+
+			public readonly HashSet<Type> UncoveredWarned = new HashSet<Type>();
+			// The faults already logged (see LogOnce).
+			public readonly HashSet<string> Logged = new HashSet<string>();
+
+			public int SweepCountdown;
+			public readonly List<KScreen> Dead = new List<KScreen>();
+		}
+
+		private static State _s = new State();
+
+		// How long focus that falls back to a screen is held, in ticks. Moving
+		// through one of the game's flows, a screen closes and the next one opens a
+		// frame or two later, and counts a frame after that. Without the wait the
+		// screen underneath would say its name and its focused line in between.
+		private const int GapTicks = 3;
+		// A game screen seen for the first time during the wait counts from its
+		// second frame: the wait lasts at least until it does.
+		private const int ArrivalTicks = 2;
+		// Destroyed game screens are swept out this often.
+		private const int SweepEveryTicks = 600;
 
 		/// <summary>True while focus is coming back to a screen from a child it
 		/// opened: the player never left the screen, so its name is not repeated.</summary>
-		public static bool ReturningFromChild { get; private set; }
+		public static bool ReturningFromChild => _s.ReturningFromChild;
 
 		/// <summary>True while focus is coming back to a screen that stayed on the
 		/// stack while something over it had the focus. Its name is not said again;
 		/// the control focus returns to is.</summary>
-		public static bool Regained { get; private set; }
+		public static bool Regained => _s.Regained;
 
 		/// <summary>True while focus is coming back to a screen after a screen over
 		/// it left, and the key that closed that screen was answered in words since
 		/// then, or its handler promised that it will be (<see cref="PromiseAnswer"/>).
 		/// The player asked to go there and hears what the key did; the screen's
 		/// name is not said.</summary>
-		public static bool AnsweredWhileAway { get; private set; }
+		public static bool AnsweredWhileAway => _s.AnsweredWhileAway;
 
 		/// <summary>Say that the key now closing a screen will be answered in words,
 		/// though perhaps not at once: picking a world from a list closes the list
@@ -65,35 +134,30 @@ namespace OniAccess.Screens {
 		/// would otherwise be spoken first, in the wait. Call it from the handler
 		/// that closes the screen. It holds for the focus change that follows and
 		/// lapses if none does.</summary>
-		public static void PromiseAnswer() => _answerPromisedUntil = _tick + GapTicks + 2;
-
-		private static int _answerPromisedUntil;
-
-		// The screens that have had the focus since they came onto the stack.
-		private static readonly HashSet<Screen> _hadFocus = new HashSet<Screen>();
+		public static void PromiseAnswer() => _s.AnswerPromisedUntil = _s.Tick + GapTicks + ArrivalTicks;
 
 		/// <summary>A screen left the stack, or a child screen was removed: next time it is new.</summary>
-		internal static void Forget(Screen screen) => _hadFocus.Remove(screen);
+		internal static void Forget(Screen screen) => _s.HadFocus.Remove(screen);
 
 		/// <summary>The focused screen: the deepest active child of the top outer screen.</summary>
-		public static Screen Current => _stack.Count > 0 ? _stack[_stack.Count - 1].DeepestActiveScreen() : null;
+		public static Screen Current => _s.Stack.Count > 0 ? _s.Stack[_s.Stack.Count - 1].DeepestActiveScreen() : null;
 
 		/// <summary>The screen the navigator is attached to. It is <see cref="Current"/>
 		/// except in the moment after a screen left, while focus waits to see whether
 		/// a new screen opens: then it is null.</summary>
-		public static Screen Focused => _focused;
+		public static Screen Focused => _s.Focused;
 
 		/// <summary>The outer screens, bottom to top.</summary>
-		public static IReadOnlyList<Screen> Stack => _stack;
+		public static IReadOnlyList<Screen> Stack => _s.Stack;
 
 		/// <summary>Active screens in focus-priority order, into a list the caller
 		/// keeps: the focused screen first, then outward and down to the base
 		/// screen. The input layer walks this order every frame.</summary>
 		public static void FocusedFirst(List<Screen> into) {
 			into.Clear();
-			for (int i = _stack.Count - 1; i >= 0; i--) {
+			for (int i = _s.Stack.Count - 1; i >= 0; i--) {
 				int start = into.Count;
-				for (var s = _stack[i]; s != null; s = s.ActiveChild) into.Add(s); // outer to deepest
+				for (var s = _s.Stack[i]; s != null; s = s.ActiveChild) into.Add(s); // outer to deepest
 				into.Reverse(start, into.Count - start);                             // deepest to outer
 			}
 		}
@@ -107,23 +171,21 @@ namespace OniAccess.Screens {
 		/// switched off. Set by the module at load.</summary>
 		public static Func<bool> Suspended;
 
-		private static readonly List<Screen> _restart = new List<Screen>();
-
 		/// <summary>Start a screen afresh in place, from the next tick on: its
 		/// navigation state is dropped, and when focused its name is spoken and
 		/// focus goes to the top. For a view that turned to a new subject (the
 		/// details screen, when another thing is selected).</summary>
 		public static void Restart(Screen screen) {
-			if (screen != null && !_restart.Contains(screen)) _restart.Add(screen);
+			if (screen != null && !_s.Restart.Contains(screen)) _s.Restart.Add(screen);
 		}
 
 		/// <summary>Add a screen that answers <see cref="Screen.IsActive"/> itself.
 		/// Call from an area's RegisterScreens. A screen that is only ever pushed as
 		/// a child is not registered.</summary>
 		public static void Register(Screen screen) {
-			foreach (var r in _registered)
+			foreach (var r in _s.Registered)
 				if (r.Key == screen.Key) throw new ArgumentException("screen key registered twice: " + screen.Key);
-			_registered.Add(screen);
+			_s.Registered.Add(screen);
 		}
 
 		/// <summary>Cover a game screen class: <paramref name="make"/> is called once
@@ -131,25 +193,25 @@ namespace OniAccess.Screens {
 		/// holds. A subclass with no registration of its own uses its nearest base
 		/// class's.</summary>
 		public static void RegisterGame<T>(Func<T, Screen> make) where T : KScreen {
-			if (_factories.ContainsKey(typeof(T))) throw new ArgumentException("game screen registered twice: " + typeof(T).Name);
-			_factories[typeof(T)] = view => make((T)view);
-			_resolved.Clear();
+			if (_s.Factories.ContainsKey(typeof(T))) throw new ArgumentException("game screen registered twice: " + typeof(T).Name);
+			_s.Factories[typeof(T)] = view => make((T)view);
+			_s.Resolved.Clear();
 		}
 
 		/// <summary>Whether a mod screen covers this game screen class.</summary>
 		public static bool Covers(Type gameScreen) => FactoryFor(gameScreen) != null;
 
 		private static Func<KScreen, Screen> FactoryFor(Type type) {
-			if (_resolved.TryGetValue(type, out var known)) return known;
+			if (_s.Resolved.TryGetValue(type, out var known)) return known;
 			Func<KScreen, Screen> found = null;
 			for (var t = type; t != null && t != typeof(KScreen); t = t.BaseType)
-				if (_factories.TryGetValue(t, out found)) break;
-			_resolved[type] = found;
+				if (_s.Factories.TryGetValue(t, out found)) break;
+			_s.Resolved[type] = found;
 			return found;
 		}
 
 		private static Screen ForView(KScreen view) {
-			if (_forView.TryGetValue(view, out var screen)) return screen;
+			if (_s.ForView.TryGetValue(view, out var screen)) return screen;
 			var make = FactoryFor(view.GetType());
 			if (make == null) {
 				if (!view.IsModal() || UncoveredModalScreen.NothingToRead.Contains(view.GetType().Name)) return null;
@@ -157,23 +219,23 @@ namespace OniAccess.Screens {
 				make = v => new UncoveredModalScreen(v);
 			}
 			screen = make(view);
-			_forView[view] = screen;
+			_s.ForView[view] = screen;
 			return screen;
 		}
 
 		public static void Tick() {
-			_tick++;
-			if (_tick >= _gapUntil) _fresh.Clear();
+			_s.Tick++;
+			if (_s.Tick >= _s.GapUntil) _s.Fresh.Clear();
 			var desired = Resolve();
 			bool left = ApplyDiff(desired);
 			// A screen left, or an uncovered game screen closed: whatever is under it
 			// gets the focus only if nothing new opens in the next moment.
-			if (left || (_floorBefore && !_floor)) _gapUntil = _tick + GapTicks;
-			if (_tick < _gapUntil && _arriving) _gapUntil = Math.Max(_gapUntil, _tick + 2);
+			if (left || (_s.FloorBefore && !_s.Floor)) _s.GapUntil = _s.Tick + GapTicks;
+			if (_s.Tick < _s.GapUntil && _s.Arriving) _s.GapUntil = Math.Max(_s.GapUntil, _s.Tick + ArrivalTicks);
 			SettleParked();
 			ApplyRestarts();
 			SyncFocus();
-			var cur = _focused;
+			var cur = _s.Focused;
 			// May push or remove child screens. The guard is written out: handing
 			// cur.OnUpdate to Safe would make a delegate every frame.
 			if (cur != null) {
@@ -188,37 +250,13 @@ namespace OniAccess.Screens {
 			// announce focus changes and watch live values. Not for a screen that
 			// starts afresh next tick (its subject changed in OnUpdate): its lines
 			// stand for the thing it showed, which the game has let go.
-			if (cur == null || !_restart.Contains(OuterOf(cur))) Navigation.EnsureFocus();
-			_answersSeen = Speech.Tts.KeyAnswers;
-			if (++_sweepCountdown >= 600) {
-				_sweepCountdown = 0;
+			if (cur == null || !_s.Restart.Contains(OuterOf(cur))) Navigation.EnsureFocus();
+			_s.AnswersSeen = Speech.Tts.KeyAnswers;
+			if (++_s.SweepCountdown >= SweepEveryTicks) {
+				_s.SweepCountdown = 0;
 				Sweep();
 			}
 		}
-
-		// The poll's answer and its layers, kept from frame to frame so the poll
-		// makes no garbage.
-		private static readonly List<Screen> _desired = new List<Screen>();
-		private static readonly List<int> _layers = new List<int>();
-		// The game screens that were active at the last poll. A game screen counts
-		// from its second active frame: the game is still filling a view in on the
-		// frame it opens.
-		private static List<Screen> _seen = new List<Screen>();
-		private static List<Screen> _seenBefore = new List<Screen>();
-
-		// How long focus that falls back to a screen is held, in ticks. Moving
-		// through one of the game's flows, a screen closes and the next one opens a
-		// frame or two later, and counts a frame after that. Without the wait the
-		// screen underneath would say its name and its focused line in between.
-		private const int GapTicks = 3;
-		private static int _tick;
-		private static int _gapUntil;
-		// Screens that came onto the stack new during the wait: they take the focus at once.
-		private static readonly HashSet<Screen> _fresh = new HashSet<Screen>();
-		// A game screen became active this tick and counts from the next.
-		private static bool _arriving;
-		// An uncovered modal game screen is up (this tick, the tick before).
-		private static bool _floor, _floorBefore;
 
 		/// <summary>The game's own screen stack, bottom to top, or null while the
 		/// game has none. A seam: the offline tests run without the game.</summary>
@@ -230,20 +268,20 @@ namespace OniAccess.Screens {
 		}
 
 		private static List<Screen> Resolve() {
-			var active = _desired;
+			var active = _s.Desired;
 			active.Clear();
-			_layers.Clear();
-			var before = _seenBefore;
-			_seenBefore = _seen;
-			_seen = before;
-			_seen.Clear();
-			var asideBefore = _asideBefore;
-			_asideBefore = _aside;
-			_aside = asideBefore;
-			_aside.Clear();
-			_arriving = false;
-			_floorBefore = _floor;
-			_floor = false;
+			_s.DesiredLayers.Clear();
+			var before = _s.SeenBefore;
+			_s.SeenBefore = _s.Seen;
+			_s.Seen = before;
+			_s.Seen.Clear();
+			var asideBefore = _s.AsideBefore;
+			_s.AsideBefore = _s.Aside;
+			_s.Aside = asideBefore;
+			_s.Aside.Clear();
+			_s.Arriving = false;
+			_s.FloorBefore = _s.Floor;
+			_s.Floor = false;
 			if (SafeSuspended()) return active;
 
 			// The game's own stack, bottom to top. It is sorted by sort key, so
@@ -263,68 +301,58 @@ namespace OniAccess.Screens {
 					}
 					if (s == null) {
 						if (!view.IsModal()) continue;
-						for (int k = 0; k < active.Count; k++) _aside.Add(active[k]);
+						for (int k = 0; k < active.Count; k++) _s.Aside.Add(active[k]);
 						active.Clear();
-						_layers.Clear();
+						_s.DesiredLayers.Clear();
 						floor = Layers.Game + (int)view.GetSortKey();
-						_floor = true;
+						_s.Floor = true;
 						continue;
 					}
 					if (!SafeIsActive(s)) continue;
-					_seen.Add(s);
-					if (!_seenBefore.Contains(s)) {
-						_arriving = true;
+					_s.Seen.Add(s);
+					if (!_s.SeenBefore.Contains(s)) {
+						_s.Arriving = true;
 						continue;
 					}
 					Insert(active, s);
 				}
 			}
 
-			for (int i = 0; i < _registered.Count; i++) {
-				var s = _registered[i];
+			for (int i = 0; i < _s.Registered.Count; i++) {
+				var s = _s.Registered[i];
 				if (!SafeIsActive(s)) continue;
 				if (!SafeLayer(s, out int layer)) continue;
 				if (layer >= floor) Insert(active, s);
-				else _aside.Add(s);
+				else _s.Aside.Add(s);
 			}
 			return active;
 		}
-
-		// Screens that are showing but stand aside under an uncovered modal screen
-		// this frame. One that leaves the stack for that reason keeps its place:
-		// it comes back on the control the player left.
-		private static HashSet<Screen> _aside = new HashSet<Screen>();
-		private static HashSet<Screen> _asideBefore = new HashSet<Screen>();
 
 		// Insertion keeps the order stable: after every screen of the same layer or lower.
 		private static void Insert(List<Screen> active, Screen s) {
 			if (!SafeLayer(s, out int layer)) return;
 			int at = active.Count;
-			while (at > 0 && _layers[at - 1] > layer) at--;
+			while (at > 0 && _s.DesiredLayers[at - 1] > layer) at--;
 			active.Insert(at, s);
-			_layers.Insert(at, layer);
+			_s.DesiredLayers.Insert(at, layer);
 		}
 
-		private static readonly HashSet<Type> _uncoveredWarned = new HashSet<Type>();
-
 		private static void WarnUncovered(KScreen view) {
-			if (_uncoveredWarned.Add(view.GetType()))
+			if (_s.UncoveredWarned.Add(view.GetType()))
 				Log.Warn("No screen covers the game's modal " + view.GetType().Name + ": the last-resort reader reads its texts and buttons");
 		}
 
 		private static bool SameAsStack(List<Screen> desired) {
-			if (desired.Count != _stack.Count) return false;
+			if (desired.Count != _s.Stack.Count) return false;
 			for (int i = 0; i < desired.Count; i++)
-				if (!ReferenceEquals(desired[i], _stack[i])) return false;
+				if (!ReferenceEquals(desired[i], _s.Stack[i])) return false;
 			return true;
 		}
 
 		// The polls run every frame: one that keeps throwing is logged once. It is
 		// an error, because the player has lost that screen.
-		private static readonly HashSet<string> _logged = new HashSet<string>();
-
 		private static void LogOnce(string message) {
-			if (_logged.Count < 256 && _logged.Add(message)) Log.Error(message);
+			if (_s.Logged.Count < 256 && _s.Logged.Add(message)) Log.Error(message);
 		}
 
 		private static bool SafeSuspended() {
@@ -366,37 +394,37 @@ namespace OniAccess.Screens {
 			desired = new List<Screen>(desired); // the poll's list is reused next frame
 			bool left = false;
 			try {
-				for (int i = _stack.Count - 1; i >= 0; i--) {
-					var s = _stack[i];
+				for (int i = _s.Stack.Count - 1; i >= 0; i--) {
+					var s = _s.Stack[i];
 					if (desired.Contains(s)) continue;
 					left = true;
 					Safe(() => PopTree(s), s, "pop");
 				}
 				for (int i = 0; i < desired.Count; i++) {
 					var s = desired[i];
-					if (_stack.Contains(s)) continue;
+					if (_s.Stack.Contains(s)) continue;
 					// New, unless it only stood aside or was only covered.
-					if (!_asideBefore.Contains(s) && !_parked.Contains(s)) _fresh.Add(s);
+					if (!_s.AsideBefore.Contains(s) && !_s.Parked.Contains(s)) _s.Fresh.Add(s);
 					Safe(s.OnPush, s, "OnPush");
 					if (ScreenActivated != null) Safe(() => ScreenActivated(s), s, "ScreenActivated");
 				}
 			} finally {
-				_stack = desired;
+				_s.Stack = desired;
 			}
 			return left;
 		}
 
 		private static void ApplyRestarts() {
-			if (_restart.Count == 0) return;
-			var due = new List<Screen>(_restart);
-			_restart.Clear();
+			if (_s.Restart.Count == 0) return;
+			var due = new List<Screen>(_s.Restart);
+			_s.Restart.Clear();
 			foreach (var s in due) {
-				if (!_stack.Contains(s)) continue;
-				if (_focused != null && ReferenceEquals(s, OuterOf(_focused))) {
-					var f = _focused;
+				if (!_s.Stack.Contains(s)) continue;
+				if (_s.Focused != null && ReferenceEquals(s, OuterOf(_s.Focused))) {
+					var f = _s.Focused;
 					Safe(f.OnUnfocus, f, "OnUnfocus");
 					Navigation.Attach(null); // the next attach is a new screen
-					_focused = null;
+					_s.Focused = null;
 				}
 				Safe(() => PopTree(s), s, "pop");
 				Unpark(s);
@@ -417,33 +445,26 @@ namespace OniAccess.Screens {
 			Safe(s.OnPop, s, "OnPop");
 			bool keep = false;
 			Safe(() => keep = s.KeepStateOnPop, s, "KeepStateOnPop");
-			if (keep || _aside.Contains(s)) {
+			if (keep || _s.Aside.Contains(s)) {
 				Forget(s);
 				return;
 			}
 			// Closed, or only covered: some game screens hide themselves while a
 			// dialog of their own is up (the pause menu). Decided in a moment.
-			if (!_parked.Contains(s)) {
-				_parked.Add(s);
-				_parkedAt.Add(_tick);
+			if (!_s.Parked.Contains(s)) {
+				_s.Parked.Add(s);
+				_s.ParkedAt.Add(_s.Tick);
 			}
 		}
 
-		// Screens that left the stack and may only be covered, with the tick each
-		// was last seen covered. One that comes back keeps its place and does not
-		// say its name again. One that stays away with nothing over it was closed:
-		// its navigation state is dropped, so it opens at its top next time.
-		private static readonly List<Screen> _parked = new List<Screen>();
-		private static readonly List<int> _parkedAt = new List<int>();
-
 		private static void SettleParked() {
-			for (int i = _parked.Count - 1; i >= 0; i--) {
-				var s = _parked[i];
-				if (_stack.Contains(s)) {
+			for (int i = _s.Parked.Count - 1; i >= 0; i--) {
+				var s = _s.Parked[i];
+				if (_s.Stack.Contains(s)) {
 					RemoveParked(i);
 				} else if (Covered(s)) {
-					_parkedAt[i] = _tick;
-				} else if (_tick - _parkedAt[i] >= GapTicks) {
+					_s.ParkedAt[i] = _s.Tick;
+				} else if (_s.Tick - _s.ParkedAt[i] >= GapTicks) {
 					RemoveParked(i);
 					Forget(s);
 					Navigation.ScreenClosed(s);
@@ -454,57 +475,57 @@ namespace OniAccess.Screens {
 		// Something the game shows is over this screen's place: an uncovered modal
 		// screen, or another game screen at its layer or above.
 		private static bool Covered(Screen s) {
-			if (_floor) return true;
+			if (_s.Floor) return true;
 			if (!SafeLayer(s, out int layer)) return false;
-			for (int i = 0; i < _seen.Count; i++)
-				if (!ReferenceEquals(_seen[i], s) && SafeLayer(_seen[i], out int other) && other >= layer) return true;
+			for (int i = 0; i < _s.Seen.Count; i++)
+				if (!ReferenceEquals(_s.Seen[i], s) && SafeLayer(_s.Seen[i], out int other) && other >= layer) return true;
 			return false;
 		}
 
 		private static void Unpark(Screen s) {
-			int i = _parked.IndexOf(s);
+			int i = _s.Parked.IndexOf(s);
 			if (i >= 0) RemoveParked(i);
 		}
 
 		private static void RemoveParked(int i) {
-			_parked.RemoveAt(i);
-			_parkedAt.RemoveAt(i);
+			_s.Parked.RemoveAt(i);
+			_s.ParkedAt.RemoveAt(i);
 		}
 
 		// Re-attach the navigator whenever the focused screen changes, from an
 		// outer push or pop or a child push or remove.
 		private static void SyncFocus() {
 			var cur = Current;
-			if (ReferenceEquals(cur, _focused)) return;
-			if (cur != null && _tick < _gapUntil && !_fresh.Contains(OuterOf(cur))) {
+			if (ReferenceEquals(cur, _s.Focused)) return;
+			if (cur != null && _s.Tick < _s.GapUntil && !_s.Fresh.Contains(OuterOf(cur))) {
 				// Focus is falling back to a screen that was already there. Hold it:
 				// if a new screen opens in the next moment, this one is never read.
-				if (!_holding) {
-					_holding = true;
-					_answersAtHold = _answersSeen;
+				if (!_s.Holding) {
+					_s.Holding = true;
+					_s.AnswersAtHold = _s.AnswersSeen;
 				}
-				if (_focused == null) return;
-				_heldFrom = _focused;
-				Safe(_focused.OnUnfocus, _focused, "OnUnfocus");
-				_focused = null;
+				if (_s.Focused == null) return;
+				_s.HeldFrom = _s.Focused;
+				Safe(_s.Focused.OnUnfocus, _s.Focused, "OnUnfocus");
+				_s.Focused = null;
 				Navigation.Attach(null);
 				return;
 			}
-			_gapUntil = _tick; // focus has settled
-			AnsweredWhileAway = (_holding && Speech.Tts.KeyAnswers != _answersAtHold) || _tick <= _answerPromisedUntil;
-			_answerPromisedUntil = 0;
-			_holding = false;
-			var prev = _focused ?? _heldFrom;
-			_heldFrom = null;
-			if (_focused != null) Safe(_focused.OnUnfocus, _focused, "OnUnfocus");
-			ReturningFromChild = false;
+			_s.GapUntil = _s.Tick; // focus has settled
+			_s.AnsweredWhileAway = (_s.Holding && Speech.Tts.KeyAnswers != _s.AnswersAtHold) || _s.Tick <= _s.AnswerPromisedUntil;
+			_s.AnswerPromisedUntil = 0;
+			_s.Holding = false;
+			var prev = _s.Focused ?? _s.HeldFrom;
+			_s.HeldFrom = null;
+			if (_s.Focused != null) Safe(_s.Focused.OnUnfocus, _s.Focused, "OnUnfocus");
+			_s.ReturningFromChild = false;
 			for (var s = prev; s != null && cur != null; s = s.OpenedFrom) {
 				if (!ReferenceEquals(s.OpenedFrom, cur)) continue;
-				ReturningFromChild = true;
+				_s.ReturningFromChild = true;
 				break;
 			}
-			Regained = cur != null && !_hadFocus.Add(cur);
-			_focused = cur;
+			_s.Regained = cur != null && !_s.HadFocus.Add(cur);
+			_s.Focused = cur;
 			if (cur != null) Safe(cur.OnFocus, cur, "OnFocus"); // speaks the screen's name
 			Navigation.Attach(cur);
 			// Closing a window the player opened from the map lands back on the map,
@@ -517,24 +538,12 @@ namespace OniAccess.Screens {
 			}
 		}
 
-		// The screen focus was on when a wait began, for what its leaving means to the next one.
-		private static Screen _heldFrom;
-		// A wait is under way, and how many key answers had been spoken when the
-		// tick before it ended: the key that closed the screen is answered in the
-		// same frame, before this manager sees the screen go.
-		private static bool _holding;
-		private static int _answersAtHold;
-		private static int _answersSeen;
-
-		private static int _sweepCountdown;
-		private static readonly List<KScreen> _dead = new List<KScreen>();
-
 		// Drop the screens of game screens Unity has destroyed (a scene change).
 		private static void Sweep() {
-			_dead.Clear();
-			foreach (var pair in _forView)
-				if (pair.Key == null && !_stack.Contains(pair.Value)) _dead.Add(pair.Key);
-			for (int i = 0; i < _dead.Count; i++) _forView.Remove(_dead[i]);
+			_s.Dead.Clear();
+			foreach (var pair in _s.ForView)
+				if (pair.Key == null && !_s.Stack.Contains(pair.Value)) _s.Dead.Add(pair.Key);
+			for (int i = 0; i < _s.Dead.Count; i++) _s.ForView.Remove(_s.Dead[i]);
 		}
 
 		/// <summary>Run one screen hook. A throw is logged, once per distinct fault,
@@ -551,39 +560,9 @@ namespace OniAccess.Screens {
 		/// <summary>Pop every screen, unfocus, and forget every registration. Called
 		/// from the module's Dispose, so the next Load registers into an empty manager.</summary>
 		public static void Reset() {
-			if (_focused != null) Safe(_focused.OnUnfocus, _focused, "OnUnfocus");
-			for (int i = _stack.Count - 1; i >= 0; i--) PopTree(_stack[i]);
-			_stack = new List<Screen>();
-			_desired.Clear();
-			_layers.Clear();
-			_seen.Clear();
-			_seenBefore.Clear();
-			_registered.Clear();
-			_factories.Clear();
-			_resolved.Clear();
-			_forView.Clear();
-			_focused = null;
-			ReturningFromChild = false;
-			Regained = false;
-			_restart.Clear();
-			_hadFocus.Clear();
-			_logged.Clear();
-			_uncoveredWarned.Clear();
-			_aside.Clear();
-			_asideBefore.Clear();
-			_parked.Clear();
-			_parkedAt.Clear();
-			_fresh.Clear();
-			_heldFrom = null;
-			_holding = false;
-			_answerPromisedUntil = 0;
-			AnsweredWhileAway = false;
-			_answersSeen = Speech.Tts.KeyAnswers;
-			_tick = 0;
-			_gapUntil = 0;
-			_arriving = false;
-			_floor = false;
-			_floorBefore = false;
+			if (_s.Focused != null) Safe(_s.Focused.OnUnfocus, _s.Focused, "OnUnfocus");
+			for (int i = _s.Stack.Count - 1; i >= 0; i--) PopTree(_s.Stack[i]);
+			_s = new State();
 			Suspended = null;
 			GameScreens = LiveGameScreens;
 			ScreenActivated = null;
