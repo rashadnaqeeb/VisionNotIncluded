@@ -5393,11 +5393,6 @@ msgctxt "STRINGS.ONIACCESS.SETTINGS.FILE_UNREADABLE"
 msgid "Settings file unreadable. Settings reset to defaults. Old file kept as {0}"
 msgstr ""
 
-#. STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT
-msgctxt "STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT"
-msgid "inherit default"
-msgstr ""
-
 #. STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO
 msgctxt "STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO"
 msgid "Copilot: Robo-Pilot"

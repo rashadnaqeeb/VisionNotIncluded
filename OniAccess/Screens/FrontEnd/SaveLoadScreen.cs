@@ -95,9 +95,9 @@ namespace OniAccess.Screens.FrontEnd {
 
 		private static void Colonies(GraphBuilder b, LoadScreen view) {
 			b.BeginStop(ColoniesStop);
-			b.Button(view.colonyInfoButton, ButtonNames.TextOr(view.colonyInfoButton, () => STRINGS.ONIACCESS.SAVE_LOAD.SAVE_INFO));
-			b.Button(view.colonyCloudButton, ButtonNames.TextOr(view.colonyCloudButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_CLOUD));
-			b.Button(view.colonyLocalButton, ButtonNames.TextOr(view.colonyLocalButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_LOCAL));
+			b.Button(view.colonyInfoButton, ControlNodes.TextOr(view.colonyInfoButton, () => STRINGS.ONIACCESS.SAVE_LOAD.SAVE_INFO));
+			b.Button(view.colonyCloudButton, ControlNodes.TextOr(view.colonyCloudButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_CLOUD));
+			b.Button(view.colonyLocalButton, ControlNodes.TextOr(view.colonyLocalButton, () => STRINGS.ONIACCESS.SAVE_LOAD.CONVERT_ALL_TO_LOCAL));
 
 			// The game's colony rows, in the order it shows them. They come from a
 			// pool, so one row object stands for different colonies in turn: a
@@ -211,9 +211,9 @@ namespace OniAccess.Screens.FrontEnd {
 			foreach (string name in new[] { "Title", "Date", "InfoWorld", "InfoCycles", "InfoDupes", "FileSize", "Filename", "AutoInfo" })
 				b.Line(Ref<LocText>(refs, name));
 			var load = Ref<KButton>(selected.GetComponent<HierarchyReferences>(), "LoadButton");
-			b.Button(load, ButtonNames.TextOr(load, () => global::STRINGS.UI.FRONTEND.LOADSCREEN.TITLE));
+			b.Button(load, ControlNodes.TextOr(load, () => global::STRINGS.UI.FRONTEND.LOADSCREEN.TITLE));
 			var delete = Ref<KButton>(refs, "DeleteButton");
-			var deleteNode = b.Button(delete, ButtonNames.TextOr(delete, () => STRINGS.ONIACCESS.SAVE_LOAD.DELETE));
+			var deleteNode = b.Button(delete, ControlNodes.TextOr(delete, () => STRINGS.ONIACCESS.SAVE_LOAD.DELETE));
 			deleteNode.OnActivate = () => {
 				var row = view.selectedSave.button;
 				Press.Click(delete);

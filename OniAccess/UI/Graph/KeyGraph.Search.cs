@@ -101,7 +101,7 @@ namespace OniAccess.UI.Graph {
 			// lines inside that group come first. The player opened it to get at them, and the
 			// header's own level seldom holds what they are typing.
 			HashSet<GraphNode> first = null;
-			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && at.Expandable && at.Expanded) {
+			if (fixedDepth < 0 && scope == SearchScope.CurrentLevel && at.IsGroup && at.IsOpen) {
 				first = new HashSet<GraphNode>();
 				foreach (var n in all.Order) {
 					if (n.Vtable.ExcludeFromSearch || n.Vtable.Column > 0 || !Equals(n.StopKey, focus.StopKey)) continue;

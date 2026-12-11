@@ -41,7 +41,7 @@ namespace OniAccess.Tests.UI {
 		[Fact]
 		public void TheGroupThePlayerIsInLeadsEachKindOfMatch() {
 			// A storage filter: categories searched inside, the player on Granite in Raw Mineral.
-			var expanded = new System.Collections.Generic.HashSet<ControlId>();
+			var open = new System.Collections.Generic.HashSet<ControlId>();
 			Open(new TestScreen {
 				Scope = SearchScope.CurrentLevel,
 				Content = b => {

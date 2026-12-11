@@ -20,7 +20,7 @@ namespace OniAccess.Tests.Graph {
 		private static NodeVtable Vt(string label) => new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(label) } };
 
 		private GraphRender Build(bool all) {
-			var b = new GraphBuilder(_state.Expanded) { OpenAll = all };
+			var b = new GraphBuilder(_state.OpenGroups) { OpenAll = all };
 			b.BeginStop("goods");
 			b.AddItem(Id("total"), Vt("total"));
 			b.BeginGroup(Id("food"), Vt("food")).AddItem(Id("meat"), Vt("meat"));
@@ -30,9 +30,9 @@ namespace OniAccess.Tests.Graph {
 				.AddItem(Id("wood"), Vt("wood")).EndGroup();
 			b.BeginGroup(Id("empty"), Vt("empty")).EndGroup();
 			var late = Vt("late");
-			late.OnExpand = () => _lateOpen = true;
-			late.OnCollapse = () => _lateOpen = false;
-			b.BeginGroup(Id("late"), late, expanded: _lateOpen);
+			late.OnOpen = () => _lateOpen = true;
+			late.OnClose = () => _lateOpen = false;
+			b.BeginGroup(Id("late"), late, open: _lateOpen);
 			if (_lateOpen) b.AddItem(Id("first"), Vt("first")).AddItem(Id("last"), Vt("last"));
 			b.EndGroup();
 			b.BeginStop("other").AddItem(Id("close"), Vt("close"));
@@ -59,7 +59,7 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void AStepRunsOnThroughEverySubmenuOfTheLevel() {
 			_graph.Focus(Id("food"));
-			Assert.Equal(KeyGraph.TreeMove.Descended, _graph.EnterSubmenu().Kind);
+			Assert.Equal(KeyGraph.SubmenuMove.Descended, _graph.EnterSubmenu().Kind);
 			Assert.Equal("meat", At);
 			Assert.Equal("bread coal wood first last meat", Walk(() => _graph.StepOnLevel(1), 6));
 			Assert.Equal("last first wood coal bread", Walk(() => _graph.StepOnLevel(-1), 5));
@@ -72,10 +72,10 @@ namespace OniAccess.Tests.Graph {
 			_graph.StepOnLevel(1);
 			_graph.StepOnLevel(1);
 			Assert.Equal("coal", At);
-			Assert.Equal(KeyGraph.TreeMove.Ascended, _graph.LeaveSubmenu().Kind);
+			Assert.Equal(KeyGraph.SubmenuMove.Ascended, _graph.LeaveSubmenu().Kind);
 			Assert.Equal("fuel", At);
-			Assert.Empty(_state.Expanded);
-			Assert.Equal(KeyGraph.TreeMove.Leaf, _graph.LeaveSubmenu().Kind);
+			Assert.Empty(_state.OpenGroups);
+			Assert.Equal(KeyGraph.SubmenuMove.Leaf, _graph.LeaveSubmenu().Kind);
 		}
 
 		[Fact]
@@ -99,7 +99,7 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void AnEmptySubmenuIsNotEntered() {
 			_graph.Focus(Id("empty"));
-			Assert.Equal(KeyGraph.TreeMove.EmptyGroup, _graph.EnterSubmenu().Kind);
+			Assert.Equal(KeyGraph.SubmenuMove.EmptyGroup, _graph.EnterSubmenu().Kind);
 			Assert.Equal("empty", At);
 		}
 

@@ -67,7 +67,7 @@ namespace OniAccess.Dev {
 				b.BeginGroup(id, new NodeVtable {
 					Announcements = new[] { new NodeAnnouncement(() => category, kind: AnnouncementKinds.Label) },
 				});
-				if (b.IsExpanded(id)) {
+				if (b.IsOpen(id)) {
 					foreach (var pair in group.Value) {
 						var entry = pair.Value;
 						b.AddLabel(ControlId.Referenced(entry, pair.Key), () => entry.name);
@@ -78,10 +78,10 @@ namespace OniAccess.Dev {
 			return b.Build();
 		}
 
-		private static void Measure(StringBuilder sb, string what, int runs, Func<GraphRender> build, HashSet<ControlId> expansion = null) {
+		private static void Measure(StringBuilder sb, string what, int runs, Func<GraphRender> build, HashSet<ControlId> openGroups = null) {
 			var state = new GraphState();
-			if (expansion != null)
-				foreach (var id in expansion) state.Expanded.Add(id);
+			if (openGroups != null)
+				foreach (var id in openGroups) state.OpenGroups.Add(id);
 			var graph = new KeyGraph(build, state);
 			// Warm up: the first renders compile the code and place the cursor.
 			for (int i = 0; i < 5; i++) graph.Rerender();

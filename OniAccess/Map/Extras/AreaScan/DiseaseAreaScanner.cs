@@ -27,7 +27,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 				AddObject(foundation, totals);
 				AddStored(building, totals);
 				AddStored(foundation, totals);
-				for (var item = LooseItems.First(cell); item != null; item = item.nextItem)
+				for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem)
 					totals.Add(item.pickupable.PrimaryElement);
 				AddPipe(UtilityNetworks.Liquid, cell, totals);
 				AddPipe(UtilityNetworks.Gas, cell, totals);

@@ -9,7 +9,7 @@ namespace OniAccess.Map.Tools.Sections {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			foreach (var network in UtilityNetworks.Conduits) {
 				if (!ToolFilter.Allows(network.LineLayer)) continue;
-				if (!DisconnectToolSection.HasConduit(network, cell)) continue;
+				if (!network.HasLine(cell)) continue;
 				string typeName = DisconnectToolSection.ConduitName(network.ConduitType);
 				string mass;
 				string contents = network.SolidFlow != null

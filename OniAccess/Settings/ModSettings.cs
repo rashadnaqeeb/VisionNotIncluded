@@ -119,12 +119,15 @@ namespace OniAccess.Settings {
 		public static void MarkDirty() { _state.Dirty = true; SaveIfDirty(); }
 		private static void SaveIfDirty() { if (_state.Dirty) Save(); }
 
-		public static T GetSetting<T>(string path) where T : Setting
+		// The lookups by path and the rebuild of the index are internal: areas keep their settings
+		// in fields, and only the offline tests ask by path.
+
+		internal static T GetSetting<T>(string path) where T : Setting
 			=> (_state.ByPath.TryGetValue(path, out var s) ? s : null) as T;
 
 		/// <summary>Resolve a CATEGORY by dotted path, walking segment-wise from Root: the flat index
 		/// holds leaves only, and category paths never contain dotted keys (unlike action-key leaves).</summary>
-		public static CategorySetting GetCategory(string path) {
+		internal static CategorySetting GetCategory(string path) {
 			CategorySetting cat = Root;
 			foreach (var seg in path.Split('.')) {
 				cat = cat.Get<CategorySetting>(seg);
@@ -134,7 +137,7 @@ namespace OniAccess.Settings {
 		}
 
 		/// <summary>Rebuild the flat index of settings by FullPath from the tree as it is now.</summary>
-		public static void Reindex() {
+		internal static void Reindex() {
 			_state.ByPath.Clear();
 			Index(Root);
 		}

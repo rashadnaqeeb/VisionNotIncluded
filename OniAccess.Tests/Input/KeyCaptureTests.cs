@@ -12,8 +12,8 @@ namespace OniAccess.Tests.Input {
 
 		public KeyCaptureTests() {
 			InputManager.Reset();
-			InputManager.KeyPressedNow = key => key == _down;
-			InputManager.WithHeldModifiers = key => new KeyboardBinding(key, ctrl: true);
+			KeyCapture.KeyPressedNow = key => key == _down;
+			KeyCapture.WithHeldModifiers = key => new KeyboardBinding(key, ctrl: true);
 		}
 
 		public void Dispose() => InputManager.Reset();
@@ -22,20 +22,20 @@ namespace OniAccess.Tests.Input {
 		// never taken (it cancels), and a stopped capture takes nothing.
 		[Fact]
 		public void TheNextKeyIsTakenOnceEscapeNeverAndAStoppedCaptureNothing() {
-			InputManager.CaptureNext(_taken.Add);
-			Assert.False(InputManager.Captured());
+			KeyCapture.Next(_taken.Add);
+			Assert.False(KeyCapture.Taken());
 			_down = KeyCode.Escape;
-			Assert.False(InputManager.Captured());
+			Assert.False(KeyCapture.Taken());
 			_down = KeyCode.K;
-			Assert.True(InputManager.Captured());
-			Assert.False(InputManager.Captured());
+			Assert.True(KeyCapture.Taken());
+			Assert.False(KeyCapture.Taken());
 			Assert.Single(_taken);
 			Assert.Equal(KeyCode.K, _taken[0].Key);
 			Assert.True(_taken[0].Ctrl);
 
-			InputManager.CaptureNext(_taken.Add);
-			InputManager.StopCapture();
-			Assert.False(InputManager.Captured());
+			KeyCapture.Next(_taken.Add);
+			KeyCapture.Stop();
+			Assert.False(KeyCapture.Taken());
 			Assert.Single(_taken);
 		}
 	}

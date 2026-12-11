@@ -135,11 +135,6 @@ namespace OniAccess.Map.Scanner.Core {
 
 		internal const char Sep = '\u001f';
 
-		/// <summary><see cref="SnapBuilder.Category"/>, with a builder of its own: for the cluster map's tests.</summary>
-		public static SnapCategory Category(ScanTaxonomy taxonomy, ScanCategoryDef def, List<ScanEntry> entries,
-				ScanPos origin, IScanGeometry geometry) =>
-			new SnapBuilder().Category(taxonomy, def, entries, origin, geometry);
-
 		public static string KeywordKey(string keyword) => "keyword" + Sep + keyword;
 		public static string SelectorKey(string category, string subcategory) => category + Sep + subcategory;
 	}

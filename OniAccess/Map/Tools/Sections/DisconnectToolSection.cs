@@ -8,14 +8,11 @@ namespace OniAccess.Map.Tools.Sections {
 	public sealed class DisconnectToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			foreach (var network in UtilityNetworks.Conduits)
-				if (ToolFilter.Allows(network.LineLayer) && HasConduit(network, cell))
+				if (ToolFilter.Allows(network.LineLayer) && network.HasLine(cell))
 					into.Add(ConduitName(network.ConduitType));
-			if (ToolFilter.Allows(UtilityNetworks.Power.LineLayer) && Grid.Objects[cell, (int)UtilityNetworks.Power.LineLayer] != null)
+			if (ToolFilter.Allows(UtilityNetworks.Power.LineLayer) && UtilityNetworks.Power.HasLine(cell))
 				into.Add(STRINGS.ONIACCESS.GLANCE.WIRE);
 		}
-
-		internal static bool HasConduit(UtilityType network, int cell) =>
-			network.SolidFlow != null ? network.SolidFlow.HasConduit(cell) : network.FluidFlow.HasConduit(cell);
 
 		/// <summary>"liquid", "gas" or "solid".</summary>
 		internal static string ConduitName(ConduitType type) {

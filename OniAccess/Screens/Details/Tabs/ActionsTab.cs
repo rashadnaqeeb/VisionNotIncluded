@@ -284,23 +284,18 @@ namespace OniAccess.Screens.Details {
 			DeclareNaming(w, bar, bar.editNameButton, () => STRINGS.ONIACCESS.PANELS.RENAME);
 		}
 
+		// The title bar's buttons are pictures: the text a button shows, or the name given here.
 		private static void DeclareButton(TabWriter w, KButton button, Func<string> fallback) {
 			if (!Press.Shown(button)) return;
-			w.Line(ControlNodes.Id(button), ControlNodes.Button(button, label: NameOf(button, fallback)));
+			w.Line(ControlNodes.Id(button), ControlNodes.Button(button, label: ControlNodes.TextOr(button, fallback)));
 		}
-
-		// The title bar's buttons are pictures: the text a button shows, or the name given here.
-		private static Func<string> NameOf(KButton button, Func<string> fallback) => () => {
-			string text = Spoken.Texts(button);
-			return Spoken.IsBlank(text) ? fallback() : text;
-		};
 
 		// ---- renaming ----
 
 		// A button that puts the title into its input field.
 		private static void DeclareNaming(TabWriter w, EditableTitleBar bar, KButton button, Func<string> fallback) {
 			if (!Press.Shown(button)) return;
-			w.Line(ControlNodes.Id(button), GraphNodes.Button(NameOf(button, fallback),
+			w.Line(ControlNodes.Id(button), GraphNodes.Button(ControlNodes.TextOr(button, fallback),
 				() => PressToEdit(bar, button), () => Press.Enabled(button))
 				.WithTooltip(() => Spoken.Tooltip(button)));
 		}

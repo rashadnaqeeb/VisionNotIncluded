@@ -219,9 +219,7 @@ namespace OniAccess.Screens.Details {
 		// A growing condition. The game shows whether it is met as a check mark.
 		private static void CheckLine(TabWriter w, GameObject go, LocText text) {
 			var check = go.GetComponent<HierarchyReferences>().GetReference("Check").gameObject;
-			w.Line(DetailsIds.For(go), GraphNodes.Condition(() => Spoken.Text(text), () => check.activeSelf
-					? (string)global::STRINGS.ONIACCESS.STATES.CONDITION_MET
-					: (string)global::STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
+			w.Line(DetailsIds.For(go), GraphNodes.Condition(() => Spoken.Text(text), () => Spoken.Met(check.activeSelf))
 				.WithTooltip(() => StatusPanelRows.OwnTooltip(go.transform)));
 		}
 

@@ -12,7 +12,7 @@ namespace OniAccess.Map.Tools.Sections {
 	/// </summary>
 	public sealed class SweepToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var obj = item.gameObject;
 				if (!Orders.IsMarkedForSweep(obj)) continue;
 				into.Add(ToolOrders.WithPriority(obj, STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP_PRIORITY, STRINGS.ONIACCESS.TOOLS.MARKED_SWEEP));

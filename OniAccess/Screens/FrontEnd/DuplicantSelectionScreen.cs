@@ -81,11 +81,11 @@ namespace OniAccess.Screens.FrontEnd {
 			var naming = view.GetComponent<BaseNaming>();
 			b.TextField(naming.inputField, () => STRINGS.ONIACCESS.PANELS.COLONY_NAME);
 			b.Button(naming.shuffleBaseNameButton,
-					ButtonNames.TextOr(naming.shuffleBaseNameButton, () => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME))
+					ControlNodes.TextOr(naming.shuffleBaseNameButton, () => STRINGS.ONIACCESS.PANELS.SHUFFLE_NAME))
 				.WithoutTooltip()
 				.Answer(() => STRINGS.ONIACCESS.PANELS.COLONY_NAME + ", " + naming.inputField.text);
-			b.Button(view.proceedButton, ButtonNames.TextOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.EMBARK));
-			b.Button(view.backButton, ButtonNames.TextOr(view.backButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.BACK));
+			b.Button(view.proceedButton, ControlNodes.TextOr(view.proceedButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.EMBARK));
+			b.Button(view.backButton, ControlNodes.TextOr(view.backButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.BACK));
 
 			int slot = 0;
 			foreach (var offer in OfferControls.Ordered(view.containers)) {
@@ -127,7 +127,7 @@ namespace OniAccess.Screens.FrontEnd {
 
 			FilterPicker.Interest(b, c);
 			FilterPicker.Species(b, c);
-			b.Button(c.reshuffleButton, ButtonNames.TextOr(c.reshuffleButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.SHUFFLE))
+			b.Button(c.reshuffleButton, ControlNodes.TextOr(c.reshuffleButton, () => global::STRINGS.UI.IMMIGRANTSCREEN.SHUFFLE))
 				.Answer(() => CharacterReader.NameAndInterests(c));
 		}
 	}

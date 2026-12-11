@@ -220,7 +220,7 @@ namespace OniAccess.Screens.Management {
 		}
 
 		private static string Status(RetiredColonyInfoScreen view, ColonyAchievement achievement, RetiredColonyData data) {
-			if (data == null) return MetByAny(view, achievement.Id) ? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET : STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET;
+			if (data == null) return Spoken.Met(MetByAny(view, achievement.Id));
 			if (data.achievements != null && Array.IndexOf(data.achievements, achievement.Id) >= 0) return STRINGS.ONIACCESS.STATES.CONDITION_MET;
 			if (InGame) {
 				var tracker = SaveGame.Instance.GetComponent<ColonyAchievementTracker>();

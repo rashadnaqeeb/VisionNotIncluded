@@ -311,7 +311,7 @@ namespace OniAccess.UI {
 		// the screen shows what it declared before the throw. While builds fail they run at the
 		// idle pace, not every frame.
 		private GraphRender BuildRender(Screens.Screen screen, bool openAll = false) {
-			var b = new GraphBuilder(_state.Expanded) { OpenAll = openAll };
+			var b = new GraphBuilder(_state.OpenGroups) { OpenAll = openAll };
 			try {
 				screen.Build(b);
 				var render = b.Build();
@@ -346,7 +346,7 @@ namespace OniAccess.UI {
 		// is entered at its top, with its groups closed.
 		private GraphNode Enter(object stopKey) {
 			if (Screen != null && Screen.StartUnfocused) {
-				_state.Expanded.Clear();
+				_state.OpenGroups.Clear();
 				if (!_graph.Rerender()) return null;
 				_state.StopMemory.Clear();
 			}
@@ -582,7 +582,7 @@ namespace OniAccess.UI {
 		private bool Activate() {
 			if (_graph?.CurrentNode == null) return false;
 			if (VtableActivate()) return true;
-			if (!_graph.CurrentNode.Expandable) return true;
+			if (!_graph.CurrentNode.IsGroup) return true;
 			ClearSearch(announce: false); // going into a group ends a search
 			Side(_graph.EnterSubmenu()); // a group with nothing in it: the key is taken and nothing is said
 			return true;
@@ -649,15 +649,15 @@ namespace OniAccess.UI {
 		}
 
 		// Say what a step into or out of a group did, with no sound. False when it did not apply.
-		private bool Side(KeyGraph.TreeResult tr) {
+		private bool Side(KeyGraph.SubmenuResult tr) {
 			switch (tr.Kind) {
-				case KeyGraph.TreeMove.EmptyGroup:
+				case KeyGraph.SubmenuMove.EmptyGroup:
 					return true; // a group with nothing in it: taken in silence
-				case KeyGraph.TreeMove.Descended:
-				case KeyGraph.TreeMove.Ascended:
+				case KeyGraph.SubmenuMove.Descended:
+				case KeyGraph.SubmenuMove.Ascended:
 					AnnounceMove(tr.Move, sound: false);
 					return true;
-				case KeyGraph.TreeMove.Leaf:
+				case KeyGraph.SubmenuMove.Leaf:
 					return true; // inside a group, with nothing that way: taken in silence
 				default:
 					return false;
@@ -858,7 +858,7 @@ namespace OniAccess.UI {
 	/// screen with groups (<see cref="Screens.Screen.Crossing"/>).</summary>
 	public enum CrossingScope {
 		/// <summary>Over every line of the level, in every group.</summary>
-		FullTree,
+		WholeLevel,
 
 		/// <summary>On the third level and deeper, only over the lines that share the focused
 		/// line's grandparent group: the contents of one section stay inside it.</summary>

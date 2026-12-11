@@ -39,9 +39,9 @@ namespace OniAccess.Screens.Details {
 				var node = GraphNodes.Group(() => Spoken.Text(label))
 					.WithValue(() => Counted.Of(ShownEntries(screen, grid).Count, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT), live: false);
 				node.Target = header;
-				node.OnExpand = () => { if (!screen.categoryExpandedStatus[tag]) Press.Click(header); };
-				node.OnCollapse = () => { if (screen.categoryExpandedStatus[tag]) Press.Click(header); };
-				b.BeginGroup(ControlId.Referenced(container, ("receptacle category", tag)), node, expanded: open);
+				node.OnOpen = () => { if (!screen.categoryExpandedStatus[tag]) Press.Click(header); };
+				node.OnClose = () => { if (screen.categoryExpandedStatus[tag]) Press.Click(header); };
+				b.BeginGroup(ControlId.Referenced(container, ("receptacle category", tag)), node, open: open);
 				if (open)
 					foreach (var entry in ShownEntries(screen, grid))
 						b.AddItem(ControlId.Referenced(entry.gameObject, ("receptacle entry", screen.depositObjectMap[entry].tag)),

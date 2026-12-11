@@ -46,9 +46,7 @@ namespace OniAccess.Screens.Details {
 					var label = references.GetReference<LocText>("Label");
 					var check = references.GetReference<Image>("Check");
 					var tooltip = row.GetComponent<ToolTip>();
-					var node = GraphNodes.Condition(() => Spoken.Text(label), () => check.enabled
-							? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET
-							: (string)STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
+					var node = GraphNodes.Condition(() => Spoken.Text(label), () => Spoken.Met(check.enabled))
 						.WithTooltip(() => Spoken.Tooltip(tooltip));
 					node.Target = row.transform;
 					b.AddItem(ControlId.ForObject(requirement.Key), node);

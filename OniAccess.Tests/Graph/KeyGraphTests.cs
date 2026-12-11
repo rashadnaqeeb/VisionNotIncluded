@@ -64,7 +64,7 @@ namespace OniAccess.Tests.Graph {
 		public void AGroupWhoseFirstContentIsALabelledBlockStillOpens() {
 			var state = new GraphState();
 			var g = new KeyGraph(() => {
-				var b = new GraphBuilder(state.Expanded);
+				var b = new GraphBuilder(state.OpenGroups);
 				b.BeginGroup(Id("group"), Vt("Species"));
 				b.PushContext("Humans");
 				b.AddItem(Id("child"), Vt("Biscuits"));
@@ -73,7 +73,7 @@ namespace OniAccess.Tests.Graph {
 				return b.Build();
 			}, state);
 			g.Rerender();
-			Assert.Equal(KeyGraph.TreeMove.Descended, g.EnterSubmenu().Kind); // not "empty"
+			Assert.Equal(KeyGraph.SubmenuMove.Descended, g.EnterSubmenu().Kind); // not "empty"
 			Assert.Equal(Id("child"), state.CurKey);
 		}
 
@@ -398,8 +398,8 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void CollapseWhileInsideLandsOnNearestSurvivor() {
 			var state = new GraphState();
-			state.Expanded.Add(Id("combat"));
-			var g = new KeyGraph(() => new GraphBuilder(state.Expanded)
+			state.OpenGroups.Add(Id("combat"));
+			var g = new KeyGraph(() => new GraphBuilder(state.OpenGroups)
 				.BeginGroup(Id("combat"), Vt("Combat"))
 					.AddItem(Id("pause"), Vt("Auto pause"))
 				.EndGroup()
@@ -407,7 +407,7 @@ namespace OniAccess.Tests.Graph {
 
 			g.Rerender();
 			g.Focus(Id("pause"));
-			state.Expanded.Remove(Id("combat")); // collapsed externally while focus was inside
+			state.OpenGroups.Remove(Id("combat")); // collapsed externally while focus was inside
 			Assert.True(g.Rerender());
 			Assert.Equal(Id("combat"), state.CurKey); // nearest survivor = the header
 		}
@@ -497,12 +497,12 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void ForgetStartsEveryStopAtTheTopWithEveryGroupClosed() {
 			var state = new GraphState();
-			var g = new KeyGraph(() => new GraphBuilder(state.Expanded)
+			var g = new KeyGraph(() => new GraphBuilder(state.OpenGroups)
 				.BeginGroup(Id("g"), Vt("G")).AddItem(Id("child"), Vt("Child")).EndGroup()
 				.AddItem(Id("last"), Vt("Last"))
 				.Build(), state);
 			Assert.True(g.Rerender());
-			state.Expanded.Add(Id("g"));
+			state.OpenGroups.Add(Id("g"));
 			g.Focus(Id("last"));
 
 			// Focus is dropped and the place forgotten, as when the player leaves the list.

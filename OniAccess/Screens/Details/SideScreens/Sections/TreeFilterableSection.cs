@@ -66,17 +66,17 @@ namespace OniAccess.Screens.Details {
 				() => Press.Shown(row.checkBoxToggle) && screen.CurrentSearchValue == "");
 			// The arrow is one switch for both; a category with no resources
 			// refuses it with the game's sound.
-			header.OnExpand = () => { if (!row.ArrowExpanded) Press.Click(row.arrowToggle); };
-			header.OnCollapse = () => { if (row.ArrowExpanded) Press.Click(row.arrowToggle); };
+			header.OnOpen = () => { if (!row.ArrowExpanded) Press.Click(row.arrowToggle); };
+			header.OnClose = () => { if (row.ArrowExpanded) Press.Click(row.arrowToggle); };
 			header.Target = row;
 			// Type-ahead finds a resource in a closed category, and
 			// landing on it opens the category through the game's arrow.
 			header.SearchInside = true;
 			var id = ControlId.Referenced(row, ("tree filter category", tag));
-			b.BeginGroup(id, header, expanded: row.ArrowExpanded);
+			b.BeginGroup(id, header, open: row.ArrowExpanded);
 			// Otherwise a closed category's resources are not lines: a storage bin's
 			// would be every solid the colony has found, declared on every render.
-			if (row.ArrowExpanded || b.IsExpanded(id)) foreach (var element in row.rowElements) {
+			if (row.ArrowExpanded || b.IsOpen(id)) foreach (var element in row.rowElements) {
 				if (!element.gameObject.activeSelf) continue; // left out by a search
 				var resource = element.GetElementTag();
 				var node = ControlNodes.Toggle(element.GetCheckboxToggle(), () => screen.IsTagAllowed(resource),

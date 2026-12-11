@@ -36,7 +36,7 @@ namespace OniAccess.Screens.ModMenu {
 			var keysId = ControlId.Structural("keys");
 			b.BeginGroup(keysId, GraphNodes.Group(() => STRINGS.ONIACCESS.HANDLERS.KEY_BINDINGS, searchInside: true));
 			// The lines of a closed group are not made: there are a few hundred keys.
-			if (!b.IsExpanded(keysId)) {
+			if (!b.IsOpen(keysId)) {
 				b.EndGroup();
 				return;
 			}
@@ -49,7 +49,7 @@ namespace OniAccess.Screens.ModMenu {
 				if (!named.Add(name)) continue;
 				var groupId = ControlId.Structural("keys:" + category.Id);
 				b.BeginGroup(groupId, GraphNodes.Group(() => category.Name, searchInside: true));
-				if (b.IsExpanded(groupId)) {
+				if (b.IsOpen(groupId)) {
 					foreach (var setting in settings.Where(s => s.Action.Category.Name == name)) {
 						b.AddItem(ControlId.Structural("key:" + setting.Action.Key),
 							GraphNodes.Button(() => setting.Action.Label, () => screen.PushChild(new KeyOptionsScreen(screen, setting)))
@@ -178,13 +178,13 @@ namespace OniAccess.Screens.ModMenu {
 
 		public override void OnPush() {
 			_current = this;
-			InputManager.CaptureNext(Pressed);
+			KeyCapture.Next(Pressed);
 		}
 
 		public override void OnPop() {
 			if (_current != this) return;
 			_current = null;
-			InputManager.StopCapture();
+			KeyCapture.Stop();
 		}
 
 		// The capture has no lines: its name is the prompt.
@@ -215,7 +215,7 @@ namespace OniAccess.Screens.ModMenu {
 		private void Refuse(string why) {
 			Press.Refused();
 			Tts.Speak(why, SpeechKind.KeyAnswer);
-			InputManager.CaptureNext(Pressed);
+			KeyCapture.Next(Pressed);
 		}
 
 		private void Close() => _host.RemoveChild(this);

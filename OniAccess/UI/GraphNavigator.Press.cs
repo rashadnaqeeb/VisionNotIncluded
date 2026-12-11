@@ -42,15 +42,13 @@ namespace OniAccess.UI {
 			if (_graph == null || !_graph.Rerender()) return false;
 			var node = _graph.CurrentNode;
 			ChooseLanded(node);
-			System.Action run = null;
-			if (node?.Vtable.KeyActions == null || !node.Vtable.KeyActions.TryGetValue(actionKey, out run) || run == null) return false;
+			KeyAction key = default;
+			if (node?.Vtable.KeyActions == null || !node.Vtable.KeyActions.TryGetValue(actionKey, out key) || key.Run == null) return false;
 			ClearSearch(announce: false);
 			Pressed();
 			var before = OwnParts(node);
-			run();
-			Func<string> state = null;
-			node.Vtable.KeyStates?.TryGetValue(actionKey, out state);
-			AfterPress(node.Id, before, state);
+			key.Run();
+			AfterPress(node.Id, before, key.State);
 			return true;
 		}
 

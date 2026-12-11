@@ -43,11 +43,11 @@ namespace OniAccess.Screens.Details {
 		public static void Category(GraphBuilder b, SingleItemSelectionSideScreenBase.Category category) {
 			var header = GraphNodes.Group(() => category.title.text)
 				.WithValue(() => Counted.Of(VisibleCount(category), STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT_ONE, STRINGS.ONIACCESS.RECEPTACLE.ITEM_COUNT));
-			header.OnExpand = () => { if (!IsOpen(category)) Press.Click(category.toggle); };
-			header.OnCollapse = () => { if (IsOpen(category)) Press.Click(category.toggle); };
+			header.OnOpen = () => { if (!IsOpen(category)) Press.Click(category.toggle); };
+			header.OnClose = () => { if (IsOpen(category)) Press.Click(category.toggle); };
 			header.Target = category.toggle;
 			b.BeginGroup(ControlId.Referenced(category.toggle, ("item selection category", category.CategoryTag)), header,
-				expanded: IsOpen(category));
+				open: IsOpen(category));
 			foreach (var row in category.items) {
 				if (!row.IsVisible) continue;
 				b.AddItem(RowId(row), Row(row));

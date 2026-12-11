@@ -176,7 +176,7 @@ namespace OniAccess.Tests.SpaceCosmetics {
 			foreach (var (name, x) in new[] { ("Far", 9), ("Near", 1), ("Middle", 4) })
 				entries.Add(new ScanEntry { Category = ClusterMapTaxonomy.Categories.Rockets, Subcategory = ScanTaxonomy.All,
 					ItemName = name, Key = name }.At(new ScanPos(x, 0)));
-			var view = ScanSnap.Category(taxonomy, taxonomy.Find(ClusterMapTaxonomy.Categories.Rockets), entries, new ScanPos(0, 0), new FakeGeometry());
+			var view = new SnapBuilder().Category(taxonomy, taxonomy.Find(ClusterMapTaxonomy.Categories.Rockets), entries, new ScanPos(0, 0), new FakeGeometry());
 			var names = new List<string>();
 			foreach (var item in view.Subcategories[0].Items) names.Add(item.Name);
 			Assert.Equal("Near,Middle,Far", string.Join(",", names));

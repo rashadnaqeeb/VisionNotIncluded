@@ -224,7 +224,7 @@ namespace OniAccess.Screens.Knowledge {
 			foreach (var category in tree.TopCategories()) {
 				var id = CategoryId(category);
 				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(category), foundByName: true));
-				if (b.IsExpanded(id)) {
+				if (b.IsOpen(id)) {
 					var ancestors = new HashSet<CodexEntry> { category };
 					foreach (var entry in tree.EntriesIn(category))
 						DeclareEntry(b, tree, entry, (string)id.StructuralKey, ancestors);
@@ -240,7 +240,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (tree.IsCategory(entry)) {
 				if (Loops(entry, ancestors)) return;
 				b.BeginGroup(id, GraphNodes.Group(() => CodexHelper.EntryName(entry), foundByName: true));
-				if (b.IsExpanded(id)) {
+				if (b.IsOpen(id)) {
 					ancestors.Add(entry);
 					// A category's own entry among its entries is the category itself, its group line.
 					foreach (var child in tree.EntriesIn(entry))
@@ -261,7 +261,7 @@ namespace OniAccess.Screens.Knowledge {
 			var header = GraphNodes.Group(() => CodexHelper.EntryName(entry), foundByName: true);
 			header.OnActivate = () => OpenEntry(entry, null);
 			b.BeginGroup(id, header);
-			if (b.IsExpanded(id))
+			if (b.IsOpen(id))
 				foreach (var sub in subs) {
 					var node = GraphNodes.Text(() => CodexHelper.SubEntryName(sub));
 					node.OnActivate = () => OpenEntry(entry, sub);

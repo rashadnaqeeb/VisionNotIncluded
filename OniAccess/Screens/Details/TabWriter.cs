@@ -78,9 +78,9 @@ namespace OniAccess.Screens.Details {
 		public void Text(ControlId id, Func<string> text) => Line(id, GraphNodes.Text(text));
 
 		/// <summary>A line that leads into lines under it (a storage group's contents).</summary>
-		public void BeginGroup(ControlId id, NodeVtable header, bool? expanded = null) {
+		public void BeginGroup(ControlId id, NodeVtable header, bool? open = null) {
 			OpenSection();
-			Graph.BeginGroup(id, header, expanded);
+			Graph.BeginGroup(id, header, open);
 			Count++;
 		}
 
@@ -96,15 +96,9 @@ namespace OniAccess.Screens.Details {
 			}
 			string header = _sectionHeader();
 			_sectionId = null; // a heading is opened, or skipped, once
-			if (string.IsNullOrWhiteSpace(header) || SameText(header, _tabName)) return;
+			if (string.IsNullOrWhiteSpace(header) || GraphAnnouncer.SameText(header, _tabName)) return;
 			Graph.PushContext(header);
 			_sectionOpen = true;
-		}
-
-		/// <summary>Whether two texts sound the same.</summary>
-		internal static bool SameText(string a, string b) {
-			var spoken = GraphAnnouncer.SpokenForm ?? (text => text);
-			return string.Equals(spoken(a ?? "")?.Trim(), spoken(b ?? "")?.Trim(), StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }

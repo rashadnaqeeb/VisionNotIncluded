@@ -97,7 +97,7 @@ The map, the mod's own menus, and game views that are not `KScreen`s or are show
 - `b.AddItem(id, node)`: one line. `b.AddLabel(id, () => text)`: a line of text.
 - `b.StartRow(rowKey)` ... `b.EndRow()`: controls side by side, moved through with Left and Right.
 - `b.PushContext(label, role)` ... `b.PopContext()`: a heading. It is spoken once, when focus enters it, and Ctrl+Up and Ctrl+Down jump between headings.
-- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group in a tree, drilled into with Right or Enter and left with Left. Type-ahead finds the lines inside a group, not the group; `GraphNodes.Group(label, foundByName: true)` makes the group a hit by its own name too (codex categories). Under the `CurrentLevel` and `Roots` scopes a search finds only the lines on its level; `searchInside: true` adds the lines inside that group, open or closed, and landing on one opens it (a storage filter's resources). The search reads a build with every group open, so a closed group's lines cost nothing until a letter is typed. Check `b.IsExpanded(id)` before building a closed group's lines when they are costly.
+- `b.BeginGroup(id, headerNode)` ... `b.EndGroup()`: a group: a line that leads into a submenu, entered with Right or Enter and left with Left. Type-ahead finds the lines inside a group, not the group; `GraphNodes.Group(label, foundByName: true)` makes the group a hit by its own name too (codex categories). Under the `CurrentLevel` and `Roots` scopes a search finds only the lines on its level; `searchInside: true` adds the lines inside that group, open or closed, and landing on one opens it (a storage filter's resources). The search reads a build with every group open, so a closed group's lines cost nothing until a letter is typed. Check `b.IsOpen(id)` before building a closed group's lines when they are costly.
 - `b.SetStart(id)`: where focus lands first.
 - `b.NodeCount`: how many lines have been declared so far, for code that asks whether something it ran against the builder declared anything.
 - Tables: `GraphSheet` (see "A table" below). Rows as rows, columns as columns, for values the player reads and compares.
@@ -137,12 +137,13 @@ Each returns the node, to adjust in the same line:
 - `.WithTooltip(() => text)` replaces the tooltip, `.WithoutTooltip()` removes it.
 - `.WithValue(() => text)` adds a value after the label (a button that shows a count).
 - `.On("my.key", () => ..., () => state)` gives one of the screen's own keys a meaning on this line (see "A key of your own").
+- `.Answer(() => text)` speaks the text after a press, as the key's answer, unless the control refused the press. `.OnEnter(() => { ...; return text; })` makes Enter run the function and speak what it returns (null for nothing).
 
 The same nodes without adding them, for a table cell or a node under another identity: `ControlNodes.Button(control)`, `ControlNodes.Toggle(...)` and so on, in `OniAccess/UI/Controls/ControlNodes.cs`, with `ControlNodes.Id(control)` for the identity.
 
 By hand, from `OniAccess/UI/GraphNodes.cs`, for a line no single control stands behind: `Text(text)`, `Condition(text, state)` (a line that says its state first: "met, Has astronaut"), `Heading(text)`, `Button(label, activate, enabled, disabledReason)`, `Toggle(label, isChecked, onToggle, ...)`, `Switch(label, state, onToggle, ...)` (a state in words), `Slider(label, value, adjust, ...)` (`adjust` gets the sign and one of four `AdjustStep` sizes and answers whether the value moved: false at the end, with the boundary sound played, and that step is silent; `Adjust.OneSize` wraps a handler that knows one size), `Picker(label, value, step, ...)`, `TextField(label, text, edit, ...)`, `ChoiceOption`, `Tab`, `Group(label)`. The `activate` of a node built by hand still presses a game control.
 
-What the reading helpers give, in `OniAccess/UI/Controls/Spoken.cs`: `Spoken.Text(locText)` (one text as the game shows it; `LocText.text` can hold the prefab's placeholder, and a label the game has just rewritten is laid out first, so it is never a frame behind), `Spoken.Texts(root)`, `Spoken.IsOn(ktoggle)`, `Spoken.MultiToggleState(toggle)`, `Spoken.SliderValue(slider)`, `Spoken.Tooltip(control)` and `Spoken.IsBlank(text)`.
+What the reading helpers give, in `OniAccess/UI/Controls/Spoken.cs`: `Spoken.Text(locText)` (one text as the game shows it; `LocText.text` can hold the prefab's placeholder, and a label the game has just rewritten is laid out first, so it is never a frame behind), `Spoken.Texts(root)`, `Spoken.IsOn(ktoggle)`, `Spoken.MultiToggleState(toggle)`, `Spoken.SliderValue(slider)`, `Spoken.Tooltip(control)`, `Spoken.IsBlank(text)`, and the words `Spoken.OnOff(on)` and `Spoken.Met(met)`. `ControlNodes.NameOf(control, fallback)` is a control's name as the game shows it (its text, else its tooltip, else the fallback); `ControlNodes.TextOr(control, fallback)` leaves the tooltip out.
 
 Rules the nodes follow, so a screen does not have to:
 
@@ -176,13 +177,13 @@ foreach (var row in view.rows)
 sheet.Finish();
 ```
 
-- `Row(primary, rowObject, cells)`: the primary cell is the row itself (its name); the cells after it are texts (`Func<string>`) or nodes of their own (a toggle, a button). Pass the game object the row stands for: focus follows it, and when it goes focus lands on a neighbouring row and says so. `RowAt` places cells at stated columns for a sparse grid. `Line` is a full-width line.
+- `Row(primary, rowObject, cells)`: the primary cell is the row itself (its name); the cells after it are texts (`Func<string>`) or nodes of their own (a toggle, a button). Pass the game object the row stands for: focus follows it, and when it goes focus lands on a neighbouring row and says so. A null cell leaves its column empty. `Line` is a full-width line.
 - What a cell says: its row's name, its column's name, its value. The row's name is said only when the move changed the row, and the column's only when the move changed the column; arriving from anywhere else (opening, a search, coming back from a dialog, line review) says all three. Nothing for the screen to do.
 - Enter on any cell does what it does on the row's primary, unless the cell has its own.
-- `HeaderRow(primary, cells)`: a row of column names the player can land on. `GraphSheet.SortHeader(() => column, () => sort, press)` is a header that sorts on Enter: `press` presses the game's own sort control for the column, `sort` reads the game's sort state as a `SheetSort`, and "column, sorted high to low" (or "low to high", "sort cleared") is spoken. For a table the screen orders itself, `GraphSheet.NextSort` gives the three-step cycle.
+- `HeaderRow(primary, cells)`: a row of column names the player can land on. `GraphSheet.SortHeader(() => column, () => sort, press)` is a header that sorts on Enter: `press` presses the game's own sort control for the column, `sort` reads the game's sort state as a `SheetSort`, and "column, sorted high to low" (or "low to high", "sort cleared") is spoken.
 - Type-ahead finds rows by their names and keeps the column. With `SearchColumns = true` it finds the columns of the focused row by their names and moves across the row: for a table of few rows and many columns.
 - For a column of names pass `alphabetical: true` to `SortHeader`: "Name, sorted A to Z".
-- Focus on a row from a handler: `Navigation.FocusRow(rowObject)` keeps the column focus is in; `Navigation.FocusRow(rowObject, column)` names one (0 is the row's own name). To start on a cell, `b.SetStart(GraphSheet.CellId(sheetKey, rowObject, column))`.
+- Focus on a row from a handler: `Navigation.FocusRow(rowObject)` keeps the column focus is in; `Navigation.FocusRow(rowObject, column)` names one (0 is the row's own name).
 - With the verbose interface on a cell adds "row 2 of 9" and "column 3 of 12", each only when it changed; a table's heading adds "table".
 - A value changed with Left and Right cannot be a cell (those keys move between columns). Give it a key of its own (`.On(...)`, see "A key of your own") or a line of its own.
 
@@ -241,7 +242,7 @@ Nothing to do. The game's confirm dialog, its dialog with a list of buttons, its
 Registered once, in `OniAccess/Input/CoreInput.cs` (line review: `OniAccess/Speech/SpeechRegistration.cs`); a screen gets them by being a screen.
 
 - Up and Down move through a list or the rows of a table, and wrap at the ends with the game's click sound.
-- Left and Right move across a row or a table's columns, open and close a tree, and change a focused value: no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (`AdjustStep`).
+- Left and Right move across a row or a table's columns, go into and out of a group, and change a focused value: no modifier, Shift, Ctrl and Ctrl+Shift are the four step sizes (`AdjustStep`).
 - Tab and Shift+Tab move between the parts of a screen. On a screen with one part they do nothing, in silence.
 - Enter presses. Escape goes back.
 - Home and End. Ctrl+Up and Ctrl+Down jump between groups. Alt+Up and Alt+Down review the focused item line by line.
@@ -294,6 +295,14 @@ A key of one screen, and a menu key with another meaning on one screen:
 
 Everything said in one frame goes out as one utterance. The frame's first answer to a key cuts what was said before it; every answer after it in the same frame is kept, so a key may answer in several lines (a name, then its details) and all are heard, in order. A line the next one begins with (then a comma) is said once, in the next. Game text is never changed, truncated or reworded; `TextFilter` at the speech layer's one chokepoint strips markup, and turns the line breaks and bullets inside one label into pauses (a line the game wrapped in mid-sentence reads on); it also speaks a key hint that ends a line of game text as the key that works now: the mod's key where a mod key `StandsFor` the game's action (`InputAction.StandsFor`), else the game's. So pass a multi-line label through as it is. A screen rarely calls `Tts.Speak` at all.
 
+Behind `Tts`, in `OniAccess/Speech/`:
+
+- `SpeechManager` is the one place every line comes in through, and it alone decides whether a line interrupts. It gathers a frame's lines and hands them over as one utterance in `Flush()`, which the module calls last in every frame.
+- `Speaker` is what the lines are spoken through: the ways to speak that are open, the choice between them for each line (`SpeechRouting` holds the rules), the voice, and what happens when one fails.
+- `LoadstarBackend` speaks through Loadstar: the running screen reader through Prism, or a system voice. It also finds a line Loadstar accepted and never spoke.
+- `DirectPrism` is the direct Prism backend, open only while it is wanted: for a screen reader Loadstar does not reach (VoiceOver on the Mac), or as the whole fallback when Loadstar cannot load, open or speak.
+- No way to speak at all, and a line that was lost, are errors.
+
 ## An event
 
 Something the game does that the player should hear: a notification, an alert, a discovery. The area that owns the code that notices it declares it.
@@ -340,7 +349,7 @@ ModSettings.Root.Add(category);
 - Keep the setting in a static field and read `.Value` when you need it; set the field to null in `Dispose`.
 - The saved name is the path of keys (`tile_cursor.lock_zoom`): do not rename a key once released. Only values that differ from the default are saved.
 - A category keeps its children in the order they are shown: by `SortPriority`, lower first, then in the order added. Set it before adding.
-- Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), the nullable ones (follow another setting until changed), and `CategorySetting` for a group.
+- Kinds: `BoolSetting`, `IntSetting`, `ChoiceSetting`, `StringSetting`, `JsonSetting`, `ActionSetting` (a button), and `CategorySetting` for a group.
 - The settings live in `settings.json` in the mod's data folder. The released mod's `oni-access-config.yml` is read once, on the first run, for the speech choices and the custom scanner categories, and is never written.
 
 
@@ -376,7 +385,7 @@ internal sealed class SingleCheckboxSection: SideScreenSection<SingleCheckboxSid
 }
 ```
 
-3. In your family's file (`SideScreensOne.cs`, `SideScreensTwo.cs`, `SideScreensThree.cs`, `SideScreensSpace.cs`), add `SideScreens.Register(new SingleCheckboxSection());`. A class may have only one line: registering it twice throws.
+3. In `OniAccess/Screens/Details/SideScreens/SideScreenCatalog.cs`, in the group it belongs with, add `SideScreens.Register(new SingleCheckboxSection());`. A class may have only one line: registering it twice throws.
 
 What a section is:
 
@@ -385,17 +394,16 @@ What a section is:
 - It declares straight into the `GraphBuilder`, with the control lines of "Declaring content". The heading over its lines is the game's title for the side screen (`GetTitle()`); override `Title` where the game's title key has no string (`ProgressBarSection`).
 - A section that declares nothing gets no heading (a side screen that shows nothing for this target, such as the sealed door screen on an ordinary door).
 - The game makes a side screen the first time it is valid for a target and keeps it, hidden when it is not. The tab reads only instances the game is showing. Never make, show or activate one.
-- Rows inside a collapsed category are inactive, and some are not wired until their category has been opened. Declare the category as a group whose state is the game's: `b.BeginGroup(id, node, expanded: gameSaysOpen)` with `OnExpand` and `OnCollapse` on the node pressing the category's own toggle, and declare its rows only while it is open.
+- Rows inside a collapsed category are inactive, and some are not wired until their category has been opened. Declare the category as a group whose state is the game's: `b.BeginGroup(id, node, open: gameSaysOpen)` with `OnOpen` and `OnClose` on the node pressing the category's own toggle, and declare its rows only while it is open.
 - Lists the game rebuilds under the player take their identity from what a row stands for (a tag, a recipe id, a duplicant), not from the row object or its position.
 - Sections are run twice per render: once into a builder of their own, to see whether they declare anything and to keep a section that throws from taking the screen down, then for real. So `Build` must have no effect on the game.
 
-Other entries in a family file:
+Other entries in the catalog:
 
 - `SideScreens.ReadByBase<T>()`: the class adds nothing the player meets to the side screen class it derives from, so that class's section reads it.
 - `SideScreens.ReadByTab<T>("Errands")`: the class is read by another tab of the details screen.
 - `SideScreens.NeverShown<T>("reason")`: the game never shows the class. No fake section. If the game shows it after all, that is an error in the log.
-- `SideScreens.Pending<T>("reason")`: not written yet. In the game such a screen shows as its title alone, with a warning in the log.
-- `SideScreens.Unknown = section`: the reader for side screens no entry covers (Workshop mods). A Workshop class that derives from a game class uses that class's section: lookup is by exact type, then the nearest base class with an entry.
+- `SideScreens.Unknown` is the reader for side screens no entry covers (Workshop mods); it says the screen is unverified. A Workshop class that derives from a game class uses that class's section: lookup is by exact type, then the nearest base class with an entry.
 
 The registration test (`OniAccess.Tests/Details/SideScreenRegistrationTests.cs`) takes the list of side screen classes from the game's assembly and fails for a concrete class with no line of its own, also where it derives from a registered class. Abstract classes have none: a line on one would be inherited by every class under it.
 
@@ -403,10 +411,10 @@ The registration test (`OniAccess.Tests/Details/SideScreenRegistrationTests.cs`)
 
 The panels the game opens beside the details screen with `DetailsScreen.SetSecondarySideScreen` (the recipe queue, the ownables list, the crew assignment, the module picker).
 
-1. Derive from `SecondaryScreen<T>` (`Secondary/SecondaryScreen.cs`) with the game's class. Declare its content in `Build(GraphBuilder b, T view)` as for any screen over a game screen.
+1. In `OniAccess/Screens/Details/Secondary/`, derive from `SecondaryScreen<T>` (`SecondaryScreen.cs`) with the game's class. Declare its content in `Build(GraphBuilder b, T view)` as for any screen over a game screen.
 2. Implement `Close(view)`: press the control the game closes it with. The game has no Escape for these.
 3. Return what the instance is showing from `Subject(view)` (the recipe, the module slot). Where the details screen has a line for each thing the secondary screen can show (a recipe row per recipe), override `ReturnsTo(view)` with the identity of the line for what it shows now, as the section declares it: focus then returns to that line, not to the one that first opened the screen.
-4. In your family's file, add `SecondaryScreens.Register<T>(view => new MyScreen(view));`.
+4. In `SideScreenCatalog.cs`, with the other secondary screens, add `ScreenManager.RegisterGame<T>(view => new MyScreen(view));`.
 
 What the base class does:
 
@@ -452,8 +460,8 @@ The tile map is a screen (`OniAccess/Map/Cursor/MapScreen.cs`) at the bottom lay
 
 Namespace `OniAccess.GameHelpers` (a namespace named `Game` would hide the game's `Game` class). Code that knows the game and has no UI or speech of its own. Use these; never write the same table or test again.
 
-- `UtilityNetworks`: the one table of utility networks. A row (`UtilityType`: `Power`, `Liquid`, `Gas`, `Conveyor`, `Automation`, `TravelTube`) gives the overlay, the line, connection and replacement layers, the conduit type, the tool filter name, the live manager and the live flow. Lookups: `ForOverlay`, `ForConduitType`, `ForLayer`, `ForReplacementLayer`; `UtilityNetworks.ActiveOverlay` is the overlay the player is looking at.
-- `Orders`: the one place an order is found on a cell. `Orders.Collect(cell, list)`, `Orders.Collect(cell, kind, list)`, `Orders.Find`, `Orders.Has`, the marked-for tests, `DigLabel`, `DigTargetName`, `SameTypeKey`, and the building and replacement layer lists.
+- `UtilityNetworks`: the one table of utility networks. A row (`UtilityType`: `Power`, `Liquid`, `Gas`, `Conveyor`, `Automation`, `TravelTube`) gives the overlay, the line, connection and replacement layers, the conduit type, the tool filter name, the live manager and the live flow. Lookups: `ForOverlay`, `ForConduitType`, `ForLayer`; `UtilityNetworks.ActiveOverlay` is the overlay the player is looking at. `network.HasLine(cell)` says whether a piece of the line is on a cell.
+- `Orders`: the one place an order is found on a cell. `Orders.Collect(cell, list)`, `Orders.Collect(cell, kind, list)`, `Orders.Find`, `Orders.Has`, the marked-for tests, `DigLabel`, `DigTargetName`, `SameTypeKey`, the building and replacement layer lists, and `Orders.FirstPickupable(cell)`, the first of the loose items, critters and duplicants on a cell (step through them with `nextItem`).
 - `Bridges`: what a bridge is, which way it runs, joint plates, ports registered on a line layer, the words for a line's shape, and `ConstructionName` ("constructing X", "deconstructing X").
 - `Fog.IsRevealed(cell)`: the one fog test.
 - `GridCoordinates.Format(cell)`, `GridDistance.FormatDistance(from, to)`, `DirectionNames`, `StepDirection`.
@@ -488,7 +496,7 @@ InputManager.Register("map.home", () => STRINGS.ONIACCESS.BOOKMARKS.HELP_HOME, M
 - `TileCursor.JumpTo(cell, cause)` moves it and speaks the cell. `JumpTo(cell, cause, MoveSpeech.Silent)` moves without speaking, for a caller with its own line. A `prefix` is spoken before the readout in the same line. It answers false, and nothing happens, for a cell outside the active world.
 - A cell on another world: start the switch through the game and call `TileCursor.SetPendingJump(worldId, cell, cause)` first; the cursor lands there when the world arrives.
 - `TileCursor.IsInWorldBounds(cell)` and `IsAtWorldEdge(cell, direction)` are the world's bounds on the shared grid.
-- `TileReadout.Content(cell)` is what the cursor would say of a cell, for a caller that composes its own line; `TileCursor.SpeakCell()` says the cursor's cell again.
+- `TileReadout.Content(cell)` is what the cursor would say of a cell, for a caller that composes its own line.
 
 Nothing else writes the cell, so nothing moves the cursor without the event:
 
@@ -552,7 +560,7 @@ With no reader registered the big cursor reads its centre cell.
 
 ### Settings
 
-The map core makes three categories other areas add their settings to with `ModSettings.GetCategory`: `CursorSettings.TileCursorCategory`, `CursorSkipCategory` and `UtilityCategory`.
+The map core makes three categories other areas add their settings to with `ModSettingsRegistry.EnsureCategory`: `CursorSettings.TileCursorCategory`, `CursorSkipCategory` and `UtilityCategory`.
 
 ## Errors
 
@@ -574,5 +582,6 @@ A Debug build's dev server (see `CLAUDE.md`) drives the running game:
 - `POST /input` with `key DownArrow`, `key Return`, `key F+ctrl` or `action Escape`: a physical key, seen by the mod and by the game. The reply ends with the lines spoken.
 - `POST /type`: letters for type-ahead. `GET /keys`: the keys live right now.
 - `GET /speech?since=N` (one line per frame, the utterance exactly as it was sent to speech) and `GET /log?level=error`.
+- `ScanProfiler` (`OniAccess/Map/Scanner/ScanProfiler.cs`, Debug builds only) measures the scanner in the running game, called through `/eval`. The scanner itself carries no measuring.
 
 Check every time: the screen's name is spoken when it opens; a screen the game opens by itself does not cut off speech; Escape closes it and focus returns where it was; a disabled control says so; nothing is read twice; no error in the log.

@@ -8,7 +8,7 @@ namespace OniAccess.Map.Tools.Sections {
 	public sealed class AttackToolSection: CellSection {
 		public override void Read(int cell, CellContext ctx, List<string> into) {
 			var marked = ToolOrders.ByTarget(cell, OrderKind.Attack);
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var obj = item.gameObject;
 				// The attack tool's own test of a target (AttackTool.OnDragComplete).
 				var faction = obj.GetComponent<FactionAlignment>();

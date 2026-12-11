@@ -83,12 +83,8 @@ namespace OniAccess.Screens.Details {
 		// The button that orders the rebuild, or cancels the order: the game
 		// writes which into its label when it is pressed, so the new label is
 		// the answer to the press.
-		private static NodeVtable OrderButton(KButton button) {
-			var node = ControlNodes.Button(button);
-			var refusal = node.StateText;
-			node.StateText = () => refusal() ?? Spoken.Texts(button);
-			return node;
-		}
+		private static NodeVtable OrderButton(KButton button) =>
+			ControlNodes.Button(button).Answer(() => Spoken.Texts(button));
 
 		private static void Text(TabWriter w, LocText text) {
 			if (!Press.Shown(text) || Spoken.IsBlank(Spoken.Text(text))) return;

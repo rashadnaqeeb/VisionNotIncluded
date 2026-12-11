@@ -64,8 +64,8 @@ namespace OniAccess.Tests.Graph {
 			// The group is ON the child's chain AND is the from-node: the prefix swallows it
 			// (stepping into your own group never re-announces the group).
 			var group = Node("Combat");
-			group.Expandable = true;
-			group.Expanded = true;
+			group.IsGroup = true;
+			group.IsOpen = true;
 			var child = Node("Auto pause on combat start, toggle, on", group);
 
 			Assert.Equal("Auto pause on combat start, toggle, on", GraphAnnouncer.Compose(group, child));
@@ -74,8 +74,8 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void EnteringAGroupFromOutsideReadsTheGroup() {
 			var group = Node("Combat");
-			group.Expandable = true;
-			group.Expanded = true;
+			group.IsGroup = true;
+			group.IsOpen = true;
 			var child = Node("Auto pause on combat start, toggle, on", group);
 			var elsewhere = Node("Tabs");
 
@@ -250,8 +250,8 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void TabOntoALineInAnOpenGroupSaysTheGroupItIsIn() {
 			var group = Node("Storage");
-			group.Expandable = true;
-			group.Expanded = true;
+			group.IsGroup = true;
+			group.IsOpen = true;
 			group.StopKey = "list";
 			var line = Node("Sand", group);
 			line.StopKey = "list";
@@ -329,8 +329,8 @@ namespace OniAccess.Tests.Graph {
 		[Fact]
 		public void InSubmenusAGroupSaysItLeadsIntoOneAndItsNameWhenSteppedInto() {
 			var group = Node("Base");
-			group.Expandable = true;
-			group.Expanded = true;
+			group.IsGroup = true;
+			group.IsOpen = true;
 			var line = Node("Ladder", group);
 			var outside = Node("Dig");
 			GraphAnnouncer.SubmenuText = () => "submenu";
@@ -339,7 +339,7 @@ namespace OniAccess.Tests.Graph {
 				// Stepping on from another submenu into this one: its name alone, then the line.
 				Assert.Equal("Base, Ladder", GraphAnnouncer.Compose(outside, line));
 				// A group whose own parts say the word is not given it again.
-				group.Vtable.SpeaksOwnExpansion = true;
+				group.Vtable.SpeaksOwnSubmenu = true;
 				Assert.Equal("Base", GraphAnnouncer.LeafText(group));
 			} finally {
 				GraphAnnouncer.SubmenuText = null;

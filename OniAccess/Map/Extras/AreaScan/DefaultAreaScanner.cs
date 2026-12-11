@@ -118,7 +118,7 @@ namespace OniAccess.Map.Extras.AreaScan {
 			if (Grid.Objects[cell, (int)ObjectLayer.Minion] != null)
 				dupeCount++;
 
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				if (item.gameObject.GetComponent<CreatureBrain>() != null)
 					critterCount++;
 			}

@@ -8,7 +8,7 @@ namespace OniAccess.Screens.FrontEnd {
 	/// The pause menu: the game's buttons, with the button that copies the
 	/// world's coordinates right after Resume, then the coordinates themselves
 	/// and the save's DLC badges. The coordinates are also said with the
-	/// screen's name, as the player has always heard them on opening.
+	/// screen's name, on opening.
 	///
 	/// The game keeps its buttons as data (<c>buttons</c>, each with its text,
 	/// its tooltip and the live button made from it) and makes both the entries

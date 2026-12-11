@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using OniAccess.Map.Cursor.Readout;
+using OniAccess.GameHelpers;
 using UnityEngine;
 
 namespace OniAccess.Map.Tools {
@@ -56,7 +56,7 @@ namespace OniAccess.Map.Tools {
 		}
 
 		public static int Sweep(int cell) {
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var itemGo = item.gameObject;
 				if (itemGo == null) continue;
 				var p = itemGo.GetComponent<Pickupable>();

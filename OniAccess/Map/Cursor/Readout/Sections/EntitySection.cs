@@ -23,7 +23,7 @@ namespace OniAccess.Map.Cursor.Readout {
 		}
 
 		private static void ReadCritters(int cell, CellContext ctx, List<string> into) {
-			for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+			for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 				var go = item.gameObject;
 				if (go.GetComponent<CreatureBrain>() == null || ctx.IsClaimed(go)) continue;
 				AddCritter(go, go.GetComponent<KSelectable>().GetName(), into);

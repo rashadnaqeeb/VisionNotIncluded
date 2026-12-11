@@ -217,6 +217,24 @@ namespace OniAccess.UI.Controls {
 		/// <summary>The game's sound for a press that is refused.</summary>
 		public static void Refused() => Sound("Negative");
 
+		/// <summary>The game's sound for painting a schedule block, pitched by
+		/// <paramref name="dragCount"/> as the game pitches it along a drag. The map's ruler
+		/// plays it too.</summary>
+		internal static void PaintSound(int dragCount) {
+			string sound = ScheduleSound("ScheduleMenu_Select");
+			if (sound == null) return;
+			var instance = SoundEvent.BeginOneShot(sound, SoundListenerController.Instance.transform.GetPosition());
+			instance.setParameterByName("Drag_Count", dragCount);
+			SoundEvent.EndOneShot(instance);
+		}
+
+		// A missing sound is an error: the paint is heard, not seen.
+		internal static string ScheduleSound(string name) {
+			string sound = GlobalAssets.GetSound(name);
+			if (sound == null) Log.Error("The schedule sound " + name + " is missing");
+			return sound;
+		}
+
 		/// <summary>Play one of the game's interface sounds by its name.</summary>
 		internal static void Sound(string name) => PlaySound(name);
 

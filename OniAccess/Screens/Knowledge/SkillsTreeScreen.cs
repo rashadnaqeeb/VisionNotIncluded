@@ -113,9 +113,9 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginStop(SkillsStop);
 			b.PushContext(STRINGS.ONIACCESS.SKILLS.SKILLS_TAB);
 			var info = GraphNodes.Group(() => STRINGS.ONIACCESS.SKILLS.BUCKET_DUPE_INFO);
-			info.OnExpand = () => _infoOpen = true;
-			info.OnCollapse = () => _infoOpen = false;
-			b.BeginGroup(DupeInfo, info, expanded: _infoOpen);
+			info.OnOpen = () => _infoOpen = true;
+			info.OnClose = () => _infoOpen = false;
+			b.BeginGroup(DupeInfo, info, open: _infoOpen);
 			if (_infoOpen) DupeInfoLines(b, view, selected);
 			b.EndGroup();
 
@@ -130,7 +130,7 @@ namespace OniAccess.Screens.Knowledge {
 				var group = GraphNodes.Group(() => STRINGS.ONIACCESS.SKILLS.BUCKET_BOOSTERS);
 				group.ExcludeFromSearch = true;
 				b.BeginGroup(Boosters, group);
-				if (b.IsExpanded(Boosters)) BoosterLines(b, view, live);
+				if (b.IsOpen(Boosters)) BoosterLines(b, view, live);
 				b.EndGroup();
 			}
 			b.PopContext();
@@ -171,7 +171,7 @@ namespace OniAccess.Screens.Knowledge {
 
 		private void SkillBucket(GraphBuilder b, SkillsScreen view, ControlId id, System.Func<string> name, SkillsHelper.Bucket bucket, Tag model) {
 			b.BeginGroup(id, GraphNodes.Group(name, searchInside: true));
-			if (b.IsExpanded(id))
+			if (b.IsOpen(id))
 				foreach (var skill in SkillsHelper.GetSkillsInBucket(bucket, Selected, model)) {
 					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, skill)),
 						SkillNode(view, skill, () => SkillsHelper.BuildSkillLabel(skill, Selected)));

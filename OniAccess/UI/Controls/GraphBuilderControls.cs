@@ -164,13 +164,13 @@ namespace OniAccess.UI.Controls {
 					GraphNodes.DisabledPart(() => Press.Enabled(dropdown.openButton)),
 				},
 				SearchText = label,
-				SpeaksOwnExpansion = true,
+				SpeaksOwnSubmenu = true,
 				// The open state is the game's. These click the game's button only
 				// when that changes it, since the button is one switch for both.
-				OnExpand = () => { if (!dropdown.open) Press.Click(dropdown.openButton); },
-				OnCollapse = () => { if (dropdown.open) Press.Click(dropdown.openButton); },
+				OnOpen = () => { if (!dropdown.open) Press.Click(dropdown.openButton); },
+				OnClose = () => { if (dropdown.open) Press.Click(dropdown.openButton); },
 			}.WithTooltip(() => Spoken.Tooltip(dropdown.openButton));
-			b.BeginGroup(id, header, expanded: dropdown.open);
+			b.BeginGroup(id, header, open: dropdown.open);
 			if (dropdown.open) {
 				// The rows in the order the game shows them, the empty row among them.
 				var rows = dropdown.contentContainer;

@@ -28,7 +28,7 @@ namespace OniAccess.Map.Tools.Sections {
 					if (ReadErrand(go, orders, into) && ToolOrders.Claimable(go)) ctx.Claim(go);
 					continue;
 				}
-				for (var item = LooseItems.First(cell); item != null; item = item.nextItem) {
+				for (var item = Orders.FirstPickupable(cell); item != null; item = item.nextItem) {
 					var obj = item.gameObject;
 					if (obj == null || obj.GetComponent<MinionIdentity>() != null) continue;
 					if (ReadErrand(obj, orders, into)) ctx.Claim(obj);

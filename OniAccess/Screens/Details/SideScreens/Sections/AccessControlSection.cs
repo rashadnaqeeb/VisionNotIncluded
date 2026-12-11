@@ -68,9 +68,9 @@ namespace OniAccess.Screens.Details {
 					DirectionLabel(rotated, left: false, isDefault: false), AllowedWord(Default(), left: false)));
 			node.Target = collapse;
 			// The game's own open state; its toggle switches it.
-			node.OnExpand = () => { if (!content.activeSelf) Press.Click(collapse); };
-			node.OnCollapse = () => { if (content.activeSelf) Press.Click(collapse); };
-			b.BeginGroup(ControlId.ForObject(header), node, expanded: content.activeSelf);
+			node.OnOpen = () => { if (!content.activeSelf) Press.Click(collapse); };
+			node.OnClose = () => { if (content.activeSelf) Press.Click(collapse); };
+			b.BeginGroup(ControlId.ForObject(header), node, open: content.activeSelf);
 
 			Direction(b, refs.GetReference<MultiToggle>("ToggleLeft"), ControlId.Structural(("access default left", category)),
 				() => DirectionLabel(rotated, left: true, isDefault: true), () => AllowedWord(Default(), left: true));

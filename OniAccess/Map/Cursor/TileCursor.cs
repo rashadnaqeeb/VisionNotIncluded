@@ -262,9 +262,6 @@ namespace OniAccess.Map.Cursor {
 			if (Active) Raise(Stayed, new CursorMoved(_cell, _cell, cause));
 		}
 
-		/// <summary>Speak the cursor's cell again, as an answer to a key.</summary>
-		public static void SpeakCell() => Tts.Speak(TileReadout.OnArrival(_cell, announceBiome: false), SpeechKind.KeyAnswer);
-
 		private static void Raise<T>(Action<T> handlers, T argument) {
 			if (handlers == null) return;
 			foreach (Action<T> handler in handlers.GetInvocationList()) {

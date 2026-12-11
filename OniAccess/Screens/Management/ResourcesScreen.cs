@@ -100,7 +100,7 @@ namespace OniAccess.Screens.Management {
 				var header = GraphNodes.Group(() => ResourceHelper.BuildCategoryLabel(tag));
 				var id = ControlId.Referenced(category.GameObject, "category:" + tag);
 				b.BeginGroup(id, header);
-				if (b.IsExpanded(id)) {
+				if (b.IsOpen(id)) {
 					if (byCategory == null) byCategory = RowsByCategory(view);
 					if (byCategory.TryGetValue(category.FoldOutPanel.container.transform, out var rows))
 						foreach (var row in rows) Resource(b, row.Value, "resource:", inPinned: false);

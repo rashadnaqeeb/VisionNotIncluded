@@ -50,6 +50,13 @@ namespace OniAccess.UI.Controls {
 			return fallback?.Invoke();
 		}
 
+		/// <summary>The text a control shows, or what <paramref name="fallback"/> reads where it
+		/// shows none (a picture). The tooltip is not asked: see <see cref="NameOf"/> for that.</summary>
+		public static Func<string> TextOr(Component control, Func<string> fallback) => () => {
+			string text = Spoken.Texts(control);
+			return Spoken.IsBlank(text) ? fallback() : text;
+		};
+
 		// A control's name where the screen gives none.
 		private static Func<string> NameFor(Component control, Func<string> label) =>
 			label ?? (() => NameOf(control));
