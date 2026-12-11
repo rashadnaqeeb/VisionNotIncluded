@@ -158,8 +158,7 @@ namespace OniAccess.Screens.Management {
 			b.PushContext(STRINGS.ONIACCESS.PANELS.STATS, null);
 			if (data.Stats != null)
 				foreach (var stat in data.Stats) {
-					var shown = stat;
-					b.AddItem(ControlId.Structural("stat:" + stat.id), GraphNodes.Text(() => StatLabel(shown)));
+					b.AddItem(ControlId.Structural("stat:" + stat.id), GraphNodes.Text(() => StatLabel(stat)));
 				}
 			b.PopContext();
 

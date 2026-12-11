@@ -277,8 +277,7 @@ namespace OniAccess.Screens.SpaceCosmetics {
 
 			public override void Build(GraphBuilder b) {
 				foreach (var entity in HexAnnouncer.Listed(_location)) {
-					var thing = entity;
-					b.AddItem(ControlId.ForObject(thing.gameObject), GraphNodes.Button(() => thing.Name, () => Pick(thing)));
+					b.AddItem(ControlId.ForObject(entity.gameObject), GraphNodes.Button(() => entity.Name, () => Pick(entity)));
 				}
 			}
 

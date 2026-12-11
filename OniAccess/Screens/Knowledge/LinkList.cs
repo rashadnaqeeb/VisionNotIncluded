@@ -27,8 +27,7 @@ namespace OniAccess.Screens.Knowledge {
 			Func<T, string> name, Func<T, object> key, Action<T> go) {
 			var list = new LinkList(parent, title);
 			foreach (var item in items) {
-				var target = item;
-				list._items.Add((() => name(target), key(target), () => go(target)));
+				list._items.Add((() => name(item), key(item), () => go(item)));
 			}
 			parent.PushChild(list);
 		}

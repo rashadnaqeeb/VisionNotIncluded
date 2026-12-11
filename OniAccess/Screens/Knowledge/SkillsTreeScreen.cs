@@ -90,14 +90,13 @@ namespace OniAccess.Screens.Knowledge {
 				return string.CompareOrdinal(x.assignableIdentity.GetProperName(), y.assignableIdentity.GetProperName());
 			});
 			foreach (var row in rows) {
-				var widget = row;
 				var identity = row.assignableIdentity;
 				var node = GraphNodes.Text(() => SkillsHelper.BuildDupeLabel(identity));
 				node.SearchText = () => identity.GetProperName();
-				node.Target = widget;
+				node.Target = row;
 				// Landing selects the duplicant, so the skills and the tree show whoever focus is
 				// on. Enter goes into the duplicant's Dupe Info.
-				node.SelectsOnLanding(widget, () => Target(identity) == Target(Selected), () => {
+				node.SelectsOnLanding(row, () => Target(identity) == Target(Selected), () => {
 					_infoOpen = true;
 					Navigation.FocusNode(InfoLine(0), byKey: true);
 				});
@@ -174,9 +173,8 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginGroup(id, GraphNodes.Group(name, searchInside: true));
 			if (b.IsExpanded(id))
 				foreach (var skill in SkillsHelper.GetSkillsInBucket(bucket, Selected, model)) {
-					var s = skill;
-					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, s)),
-						SkillNode(view, s, () => SkillsHelper.BuildSkillLabel(s, Selected)));
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(SkillsStop, skill)),
+						SkillNode(view, skill, () => SkillsHelper.BuildSkillLabel(skill, Selected)));
 				}
 			b.EndGroup();
 		}
@@ -282,18 +280,17 @@ namespace OniAccess.Screens.Knowledge {
 						columns[group.Id] = col;
 						groups.Add(group);
 					}
-					var s = skill;
-					var node = SkillNode(view, s, () => SkillsHelper.BuildSkillLabel(s, Selected, inTree: true))
-						.Links(this, () => SkillsHelper.GetParents(s, SkillsHelper.GetDupeModel(Selected)),
-							() => SkillsHelper.GetChildren(s, SkillsHelper.GetDupeModel(Selected)),
+					var node = SkillNode(view, skill, () => SkillsHelper.BuildSkillLabel(skill, Selected, inTree: true))
+						.Links(this, () => SkillsHelper.GetParents(skill, SkillsHelper.GetDupeModel(Selected)),
+							() => SkillsHelper.GetChildren(skill, SkillsHelper.GetDupeModel(Selected)),
 							x => SkillsHelper.NameAndStatus(x, Selected),
 							() => STRINGS.ONIACCESS.RESEARCH.ROOT_NODE, () => STRINGS.ONIACCESS.SKILLS.DEAD_END);
 					// Tab into the tree lands on the first skill the duplicant can learn.
-					if (!landing && SkillsHelper.ClassifySkill(s, SkillsHelper.GetResume(selected), selected) == SkillsHelper.Bucket.Available) {
+					if (!landing && SkillsHelper.ClassifySkill(skill, SkillsHelper.GetResume(selected), selected) == SkillsHelper.Bucket.Available) {
 						landing = true;
 						node.LandHere = () => true;
 					}
-					entries.Add(new TierGrid.Entry { Item = s, Tier = s.tier, Column = col, Order = order, Node = node });
+					entries.Add(new TierGrid.Entry { Item = skill, Tier = skill.tier, Column = col, Order = order, Node = node });
 				}
 			}
 			// The game counts tiers from 0; the player from 1.

@@ -180,12 +180,11 @@ namespace OniAccess.Screens.FrontEnd {
 			var rows = view.storyContentPanel.storyRows;
 			foreach (var story in Db.Get().Stories.resources) {
 				if (!rows.TryGetValue(story.Id, out var row) || !row.activeSelf) continue;
-				var s = story;
 				var checkbox = row.GetComponent<HierarchyReferences>().GetReference<MultiToggle>("checkbox");
-				var node = GraphNodes.Switch(() => Strings.Get(s.StoryTrait.name), () => StoryState(s), () => Press.Click(checkbox))
-					.WithTooltip(() => StoryDescription(s));
+				var node = GraphNodes.Switch(() => Strings.Get(story.StoryTrait.name), () => StoryState(story), () => Press.Click(checkbox))
+					.WithTooltip(() => StoryDescription(story));
 				node.Target = checkbox;
-				b.AddItem(ControlId.Referenced(row, s.Id), node);
+				b.AddItem(ControlId.Referenced(row, story.Id), node);
 			}
 		}
 

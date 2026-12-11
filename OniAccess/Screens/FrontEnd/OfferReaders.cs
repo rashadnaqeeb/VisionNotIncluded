@@ -39,8 +39,7 @@ namespace OniAccess.Screens.FrontEnd {
 			// The game shows one entry per interest, and hides them all for a bionic.
 			foreach (var entry in c.aptitudeEntries) {
 				if (!entry.activeInHierarchy) continue;
-				var shown = entry;
-				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => Interest(shown)));
+				b.AddItem(ControlId.ForObject(entry), GraphNodes.Text(() => Interest(entry)));
 			}
 
 			bool bionic = IsBionic(c);
@@ -54,18 +53,16 @@ namespace OniAccess.Screens.FrontEnd {
 			// The stress reaction and the overjoyed response.
 			foreach (var label in c.expectationLabels) {
 				if (!Press.Shown(label)) continue;
-				var shown = label;
-				b.AddItem(ControlNodes.Id(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(shown), Spoken.Tooltip(shown))));
+				b.AddItem(ControlNodes.Id(label), GraphNodes.Text(() => WithTooltip(Spoken.Text(label), Spoken.Tooltip(label))));
 			}
 
 			// The attributes, which the game fills in a frame after the rest. Their
 			// panel can be hidden while the rest shows, and they are read all the same.
 			foreach (var group in c.iconGroups) {
 				if (!group.activeSelf) continue;
-				var shown = group;
-				var text = shown.GetComponentInChildren<LocText>(includeInactive: true);
-				var tooltip = shown.GetComponent<ToolTip>();
-				b.AddItem(ControlId.ForObject(shown), GraphNodes.Text(() => WithTooltip(Spoken.Text(text), Spoken.Tooltip(tooltip))));
+				var text = group.GetComponentInChildren<LocText>(includeInactive: true);
+				var tooltip = group.GetComponent<ToolTip>();
+				b.AddItem(ControlId.ForObject(group), GraphNodes.Text(() => WithTooltip(Spoken.Text(text), Spoken.Tooltip(tooltip))));
 			}
 
 			if (Looks(c) != null)

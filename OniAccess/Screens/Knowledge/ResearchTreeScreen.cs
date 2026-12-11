@@ -93,8 +93,7 @@ namespace OniAccess.Screens.Knowledge {
 			if (b.IsExpanded(id))
 				foreach (var tech in techs) {
 					if (BucketOf(tech) != bucket) continue;
-					var t = tech;
-					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, t)), TechNode(view, t, () => ResearchHelper.BuildTechLabel(t)));
+					b.AddItem(ControlId.Structural(new TierGrid.ItemKey(BrowseStop, tech)), TechNode(view, tech, () => ResearchHelper.BuildTechLabel(tech)));
 				}
 			b.EndGroup();
 		}
@@ -155,21 +154,20 @@ namespace OniAccess.Screens.Knowledge {
 			var entries = new List<TierGrid.Entry>(techs.Count);
 			bool landing = false;
 			foreach (var tech in techs) {
-				var t = tech;
-				var node = TechNode(view, t, () => ResearchHelper.BuildTreeLabel(t))
-					.Links(this, () => t.requiredTech, () => t.unlockedTech, ResearchHelper.NameAndState,
+				var node = TechNode(view, tech, () => ResearchHelper.BuildTreeLabel(tech))
+					.Links(this, () => tech.requiredTech, () => tech.unlockedTech, ResearchHelper.NameAndState,
 						() => STRINGS.ONIACCESS.RESEARCH.ROOT_NODE, () => STRINGS.ONIACCESS.RESEARCH.DEAD_END);
-				node.SearchText = () => t.Name;
+				node.SearchText = () => tech.Name;
 				// Tab into the tree lands on the research under way, else the first available tech.
-				if (!landing && (active != null ? t == active : BucketOf(t) == Bucket.Available)) {
+				if (!landing && (active != null ? tech == active : BucketOf(tech) == Bucket.Available)) {
 					landing = true;
 					node.LandHere = () => true;
 				}
 				entries.Add(new TierGrid.Entry {
-					Item = t,
-					Tier = t.tier,
-					Column = columns.TryGetValue(t.category, out int col) ? col : titles.Count,
-					Order = -t.center.y,
+					Item = tech,
+					Tier = tech.tier,
+					Column = columns.TryGetValue(tech.category, out int col) ? col : titles.Count,
+					Order = -tech.center.y,
 					Node = node,
 				});
 			}

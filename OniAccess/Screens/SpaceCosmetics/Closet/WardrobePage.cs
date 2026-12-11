@@ -91,9 +91,8 @@ namespace OniAccess.Screens.SpaceCosmetics {
 			b.Line(o.selectionHeaderLabel);
 			if (o.state.SelectedOutfitOpt.HasValue)
 				foreach (var category in OutfitHelper.GetSlotCategories(o.state.CurrentOutfitType)) {
-					var slot = category;
-					b.Line("slot:" + slot, () => o.state.SelectedOutfitOpt.HasValue
-						? OutfitHelper.GetSlotLine(slot, o.state.SelectedOutfitOpt.Value.ReadItems())
+					b.Line("slot:" + category, () => o.state.SelectedOutfitOpt.HasValue
+						? OutfitHelper.GetSlotLine(category, o.state.SelectedOutfitOpt.Value.ReadItems())
 						: null);
 				}
 			var panel = o.outfitDescriptionPanel;

@@ -282,11 +282,10 @@ namespace OniAccess.Screens.Management {
 			b.PushContext(STRINGS.ONIACCESS.SKILLS.DUPES_TAB, null);
 			foreach (var entry in view.scheduleEntries)
 				foreach (var widget in entry.minionWidgets) {
-					var shown = widget;
-					var mi = shown.schedulable.GetComponent<MinionIdentity>();
+					var mi = widget.schedulable.GetComponent<MinionIdentity>();
 					if (mi == null) continue; // a duplicant in storage keeps the schedule it had
 					var node = GraphNodes.Text(() => ScheduleHelper.BuildDupeLabel(mi));
-					node.Target = shown.dropDown.openButton;
+					node.Target = widget.dropDown.openButton;
 					node.OnAdjust = Adjust.OneSize(sign => Reassign(mi, sign));
 					node.StateText = () => ScheduleManager.Instance.GetSchedule(mi.GetComponent<Schedulable>()).name;
 					b.AddItem(ControlId.Referenced(mi, "dupe:" + mi.GetInstanceID()), node);

@@ -167,9 +167,8 @@ namespace OniAccess.Screens.Management {
 			public override void Build(GraphBuilder b) {
 				b.BeginStop("places");
 				foreach (var place in ResourceHelper.GetInstances(_tag)) {
-					var entry = place;
-					var node = GraphNodes.Button(() => Label(entry), () => Jump(entry.Cell));
-					b.AddItem(ControlId.Structural("cell:" + entry.Cell), node);
+					var node = GraphNodes.Button(() => Label(place), () => Jump(place.Cell));
+					b.AddItem(ControlId.Structural("cell:" + place.Cell), node);
 				}
 			}
 

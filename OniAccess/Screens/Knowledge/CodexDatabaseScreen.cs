@@ -222,12 +222,11 @@ namespace OniAccess.Screens.Knowledge {
 			b.PushContext(STRINGS.ONIACCESS.CODEX.CATEGORIES_TAB);
 			var tree = Tree();
 			foreach (var category in tree.TopCategories()) {
-				var top = category;
-				var id = CategoryId(top);
-				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(top), foundByName: true));
+				var id = CategoryId(category);
+				b.BeginGroup(id, GraphNodes.Group(() => CodexTree.CategoryName(category), foundByName: true));
 				if (b.IsExpanded(id)) {
-					var ancestors = new HashSet<CodexEntry> { top };
-					foreach (var entry in tree.EntriesIn(top))
+					var ancestors = new HashSet<CodexEntry> { category };
+					foreach (var entry in tree.EntriesIn(category))
 						DeclareEntry(b, tree, entry, (string)id.StructuralKey, ancestors);
 				}
 				b.EndGroup();
@@ -264,10 +263,9 @@ namespace OniAccess.Screens.Knowledge {
 			b.BeginGroup(id, header);
 			if (b.IsExpanded(id))
 				foreach (var sub in subs) {
-					var s = sub;
-					var node = GraphNodes.Text(() => CodexHelper.SubEntryName(s));
-					node.OnActivate = () => OpenEntry(entry, s);
-					b.AddItem(ControlId.Referenced(s, SubKey(key, s)), node);
+					var node = GraphNodes.Text(() => CodexHelper.SubEntryName(sub));
+					node.OnActivate = () => OpenEntry(entry, sub);
+					b.AddItem(ControlId.Referenced(sub, SubKey(key, sub)), node);
 				}
 			b.EndGroup();
 		}
@@ -372,13 +370,12 @@ namespace OniAccess.Screens.Knowledge {
 				// A heading starts a region: Ctrl+Up and Ctrl+Down jump between headings.
 				b.SetRegion("codex.region:top");
 				foreach (var line in lines) {
-					var l = line;
-					if (l.Heading) b.SetRegion(l.Id.StructuralKey);
-					var node = l.Heading ? GraphNodes.Heading(() => l.Text) : GraphNodes.Text(() => l.Text);
-					if (l.Tooltip != null) node.WithTooltip(() => l.Tooltip);
-					if (l.Links != null || l.Video != null) node.OnActivate = () => Activate(l);
-					if (l.Shown != null) node.Target = l.Shown;
-					b.AddItem(l.Id, node);
+					if (line.Heading) b.SetRegion(line.Id.StructuralKey);
+					var node = line.Heading ? GraphNodes.Heading(() => line.Text) : GraphNodes.Text(() => line.Text);
+					if (line.Tooltip != null) node.WithTooltip(() => line.Tooltip);
+					if (line.Links != null || line.Video != null) node.OnActivate = () => Activate(line);
+					if (line.Shown != null) node.Target = line.Shown;
+					b.AddItem(line.Id, node);
 				}
 			}
 			b.PopContext();
