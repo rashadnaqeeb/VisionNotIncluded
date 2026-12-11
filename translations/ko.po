@@ -5399,11 +5399,6 @@ msgctxt "STRINGS.ONIACCESS.SETTINGS.FILE_UNREADABLE"
 msgid "Settings file unreadable. Settings reset to defaults. Old file kept as {0}"
 msgstr "설정 파일을 읽을 수 없습니다. 설정을 기본값으로 초기화했습니다. 이전 파일은 {0}(으)로 보관했습니다"
 
-#. STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT
-msgctxt "STRINGS.ONIACCESS.SETTINGS.INHERIT_DEFAULT"
-msgid "inherit default"
-msgstr "기본값 따르기"
-
 #. STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO
 msgctxt "STRINGS.ONIACCESS.SIDESCREENS.COPILOT_ROBO"
 msgid "Copilot: Robo-Pilot"
