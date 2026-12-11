@@ -259,7 +259,7 @@ namespace OniAccess.Screens.Details {
 				var run = rows.GetRange(at, next - at);
 				at = next;
 				if (run.Count == 1 && Spoken.IsBlank(run[0].descriptor.text)) continue;
-				w.Line(DetailsIds.For(run[0].gameObject), GraphNodes.Text(() => RunText(run))
+				w.Line(DetailsIds.For(run[0].gameObject), GraphNodes.Text(() => IndentFold.Join(run.ConvertAll(label => Spoken.Text(label.locText))))
 					.WithTooltip(() => RunTooltip(run)));
 			}
 		}
@@ -271,12 +271,6 @@ namespace OniAccess.Screens.Details {
 			var descriptor = label.descriptor;
 			return descriptor.indent > 0
 				|| (descriptor.text != null && descriptor.text.StartsWith("    ", System.StringComparison.Ordinal));
-		}
-
-		private static string RunText(List<DescriptorLabel> run) {
-			var parts = new string[run.Count];
-			for (int i = 0; i < run.Count; i++) parts[i] = Spoken.Text(run[i].locText);
-			return IndentFold.Join(parts, 0, parts.Length);
 		}
 
 		// Every line of the run has a tooltip of its own.

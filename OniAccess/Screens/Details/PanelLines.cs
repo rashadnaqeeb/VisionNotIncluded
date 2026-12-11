@@ -55,7 +55,7 @@ namespace OniAccess.Screens.Details {
 				if (end - start == 1 && Spoken.IsBlank(raw[start])) continue;
 				var run = rows.GetRange(start, end - start);
 				w.Line(DetailsIds.For(run[0].gameObject),
-					GraphNodes.Text(() => IndentFold.Join(run.ConvertAll(row => row.label.text), 0, run.Count))
+					GraphNodes.Text(() => IndentFold.Join(run.ConvertAll(row => row.label.text)))
 						.WithTooltip(() => Spoken.Tooltip(run[0].toolTip)));
 			}
 		}

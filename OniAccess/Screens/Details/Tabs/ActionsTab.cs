@@ -142,8 +142,7 @@ namespace OniAccess.Screens.Details {
 		// key when it speaks. The text is watched, so a change the game makes
 		// later (a queued toggle a duplicant carries out) is spoken. A press is
 		// answered with the whole line as it reads after the click, changed or
-		// not, as 1.8.2 read the item again after every press: "Empty Storage"
-		// changes nothing on its line and is still answered.
+		// not: "Empty Storage" changes nothing on its line and is still answered.
 		private static NodeVtable MenuButton(UserMenuScreen menu, DetailsScreen view, (string, int) key) {
 			var at = key;         // the button's key now: a press may move it (see OnActivate)
 			bool refused = false; // the press found the button disabled

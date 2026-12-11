@@ -37,8 +37,8 @@ namespace OniAccess.Screens.Details {
 		}
 	}
 
-	// The screen polls Return itself every frame and switches; with the mod's
-	// Enter pressing the button too, the switch went over and back.
+	// The screen polls Return itself every frame and switches. The mod's Enter
+	// presses the button too, and the switch would go over and back.
 	[HarmonyPatch(typeof(PlayerControlledToggleSideScreen), nameof(PlayerControlledToggleSideScreen.RenderEveryTick))]
 	internal static class PlayerControlledToggleSideScreen_RenderEveryTick_Patch {
 		private static bool Prefix() => !ModToggle.IsEnabled;

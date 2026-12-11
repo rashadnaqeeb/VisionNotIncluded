@@ -7,14 +7,13 @@ namespace OniAccess.Screens.Details {
 	/// When another tool takes over from the tool the details screen was shown
 	/// under (copy settings and move to from the user menu, the cluster map's
 	/// destination pick from a side screen), the game deselects and hides the
-	/// details screen. The screen
-	/// keeps the player's place by itself. If the game then selects the same
-	/// thing again, the screen continues where it was: its name is not spoken
-	/// again, and the control focus returns to is read.
+	/// details screen. The screen keeps the player's place by itself. If the game
+	/// then selects the same thing again, the screen continues where it was: its
+	/// name is not spoken again, and the control focus returns to is read.
 	///
 	/// A tool mode that has already told the player what happened calls
 	/// <see cref="Quietly"/> as its tool ends, and then nothing at all is read
-	/// on the return. No other thread sets any state of the details screen.
+	/// on the return.
 	/// </summary>
 	public static class DetailsReturn {
 		private static bool _quiet;

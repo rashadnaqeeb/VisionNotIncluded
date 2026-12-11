@@ -70,9 +70,9 @@ namespace OniAccess.Screens.Details {
 	}
 
 	// The search bar of the Storage Tile and element filter screens takes the
-	// keyboard when it spawns: the player's type-ahead letters went into it,
-	// its filter hid rows, and the screen kept the filter across closing and
-	// reopening the same building. The player opens it on purpose from its line.
+	// keyboard when it spawns: the player's type-ahead letters would go into it
+	// and hide rows, and the screen keeps its filter when the building is closed
+	// and reopened. The player opens it on purpose from its line.
 	[HarmonyPatch(typeof(SearchBar), nameof(SearchBar.OnSpawn))]
 	internal static class SearchBar_OnSpawn_Patch {
 		private static void Postfix(SearchBar __instance) {
