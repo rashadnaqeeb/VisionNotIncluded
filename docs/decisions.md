@@ -25,6 +25,7 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 
 ## Speech
 
+- The mod's own announcements have no switches: each is always on. The one exception is the Auto-Sweeper activity readout, a setting 1.8.2 already had.
 - Nothing is withheld from speech (the rule in `CLAUDE.md`). Following speaks every status gained and lost and every errand taken up, with no repeat limit.
 - Identical event lines arriving together, one after another, are merged into one line with a count ("x5"). Lines that are not next to each other are never merged, so "gained, ended, gained" is heard as it happened.
 - A group and the control inside it with the same name are said once ("Game difficulty", not "Game difficulty, Game difficulty").
