@@ -36,10 +36,7 @@ namespace OniAccess.Map.Cursor.Readout {
 				into.Add(Bridges.ConstructionName(go, sel));
 				ConduitSection.AddWarnings(sel, ref warnings);
 			}
-			var replacement = Grid.Objects[cell, (int)network.ReplacementLayer];
-			if (replacement != null && !ctx.IsClaimed(replacement))
-				into.Add(string.Format(STRINGS.ONIACCESS.GLANCE.REPLACING_WITH,
-					replacement.GetComponent<KSelectable>().GetName()));
+			BuildingSection.ReadReplacement(cell, network.ReplacementLayer, ctx, into);
 
 			if (into.Count > start) {
 				if (LineShapes.ShapesSpoken())
