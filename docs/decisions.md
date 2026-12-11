@@ -49,6 +49,7 @@ Not allowed, the control is pressed: red alert (the top bar's button), game spee
 - Escape inside an opened group closes the screen; Left leaves the group. Escape inside a link list returns to the line it was opened from.
 - Escape closes the mod's settings at once from any depth.
 - Landing on an item selects it wherever a sighted player would click it to change what another part of the screen shows: the skills screen's duplicant list, and every list and tab row like it. Enter is not needed. This does not cover a choice that spends, commits or cannot be undone.
+- Left as they are, Enter needed: opening a codex article (landing would fill the game's history), selecting a rocket on the base game starmap (Enter on a destination would then change the first rocket's destination), and lists that hold both the choices and the button that uses the choice (planter seeds, incubator eggs, artwork and balloon styles, a duplicant's outfit categories).
 - Tabbing back to a details tab starts at its top; the place inside a group is not remembered.
 - A slider and the number field beside it are one line: Left and Right step the slider, Enter edits the number. Whole-number sliders step 1, 10, 100, 1000; others 1, 10, 25, 50 percent of their range. A step at the limit plays the boundary sound and says nothing.
 - Threshold sensors keep the four arrow step sizes; the game's two step buttons are not used.
