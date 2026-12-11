@@ -78,8 +78,7 @@ namespace OniAccess.Screens.Management {
 			var widget = header.GetWidget(column);
 			var toggle = (MultiToggle)widget.GetComponent<HierarchyReferences>().GetReference("Toggle");
 			var info = column.consumable_info;
-			string answer = null;
-			var node = new NodeVtable {
+			return new NodeVtable {
 				ControlType = ControlTypes.Text,
 				Announcements = new[] {
 					GraphNodes.LabelPart(() => info.ConsumableName),
@@ -89,15 +88,12 @@ namespace OniAccess.Screens.Management {
 				},
 				SearchText = () => info.ConsumableName,
 				Target = toggle,
-				OnActivate = () => {
-					// The game's header turns everything off when it is all on, else everything on.
-					bool allOn = view.get_value_consumable_info(null, widget) == TableScreen.ResultValues.True;
-					Press.Click(toggle);
-					answer = allOn ? STRINGS.ONIACCESS.CONSUMABLES_SCREEN.ALL_FORBIDDEN : STRINGS.ONIACCESS.CONSUMABLES_SCREEN.ALL_PERMITTED;
-				},
-			};
-			node.StateText = () => answer;
-			return node;
+			}.OnEnter(() => {
+				// The game's header turns everything off when it is all on, else everything on.
+				bool allOn = view.get_value_consumable_info(null, widget) == TableScreen.ResultValues.True;
+				Press.Click(toggle);
+				return allOn ? (string)STRINGS.ONIACCESS.CONSUMABLES_SCREEN.ALL_FORBIDDEN : STRINGS.ONIACCESS.CONSUMABLES_SCREEN.ALL_PERMITTED;
+			});
 		}
 
 		/// <summary>Whether every duplicant may have this, none may, or some; "restricted" when

@@ -258,7 +258,7 @@ namespace OniAccess.Screens.Details {
 			_landing = false;
 			_landOn = null;
 			if (wanted != null) Navigation.FocusNode(wanted.Id, quiet: _quiet);
-			else Navigation.FocusNode(first.Id, quiet: _quiet || TabWriter.SameText(GraphAnnouncer.FirstPartText(first), tab.Name));
+			else Navigation.FocusNode(first.Id, quiet: _quiet || GraphAnnouncer.SameText(GraphAnnouncer.FirstPartText(first), tab.Name));
 			_quiet = false;
 		}
 

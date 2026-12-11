@@ -193,6 +193,11 @@ namespace OniAccess.UI.Graph {
 		/// changed by it. Null = texts are compared as they are.</summary>
 		public static Func<string, string> SpokenForm;
 
+		/// <summary>Whether two texts sound the same: compared as they will be spoken
+		/// (<see cref="SpokenForm"/>), without regard to case.</summary>
+		public static bool SameText(string a, string b) =>
+			string.Equals(Spoken(a ?? "")?.Trim(), Spoken(b ?? "")?.Trim(), StringComparison.OrdinalIgnoreCase);
+
 		/// <summary>Pluggable: one line of a tooltip as it is to be kept once the tooltip's lines
 		/// are joined (installed by the module: the key hint that ends a line is settled, since
 		/// after the join it no longer ends one). Null = lines are kept as they are.</summary>

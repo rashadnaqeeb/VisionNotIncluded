@@ -8,8 +8,7 @@ using OniAccess.Util;
 namespace OniAccess.Screens.FrontEnd {
 	/// <summary>
 	/// What the duplicant selection and the Printing Pod share beyond the
-	/// lines of an offer: the offers in the order the game shows them, and the
-	/// answer a press gives.
+	/// lines of an offer: the offers in the order the game shows them.
 	/// </summary>
 	internal static class OfferControls {
 		/// <summary>The containers in the order the game shows them. The
@@ -19,14 +18,6 @@ namespace OniAccess.Screens.FrontEnd {
 			var shown = new List<ITelepadDeliverableContainer>(containers);
 			shown.Sort((x, y) => x.GetGameObject().transform.GetSiblingIndex().CompareTo(y.GetGameObject().transform.GetSiblingIndex()));
 			return shown;
-		}
-
-		/// <summary>Speak <paramref name="answer"/> after a press of the node, as
-		/// the answer to the key, unless the press was refused.</summary>
-		public static NodeVtable Answer(this NodeVtable node, Func<string> answer) {
-			var own = node.StateText;
-			node.StateText = () => own?.Invoke() ?? answer();
-			return node;
 		}
 	}
 

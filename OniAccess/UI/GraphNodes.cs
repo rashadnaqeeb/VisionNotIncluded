@@ -92,10 +92,25 @@ namespace OniAccess.UI {
 		/// <see cref="Navigation.RunKey"/> with the same id, and the focused node's entry runs.
 		/// <paramref name="state"/> is spoken at once after it (the new state: "pinned").</summary>
 		public static NodeVtable On(this NodeVtable node, string actionKey, System.Action handler, Func<string> state = null) {
-			if (node.KeyActions == null) node.KeyActions = new Dictionary<string, System.Action>();
-			if (node.KeyStates == null) node.KeyStates = new Dictionary<string, Func<string>>();
-			node.KeyActions[actionKey] = handler;
-			node.KeyStates[actionKey] = state;
+			if (node.KeyActions == null) node.KeyActions = new Dictionary<string, KeyAction>();
+			node.KeyActions[actionKey] = new KeyAction { Run = handler, State = state };
+			return node;
+		}
+
+		/// <summary>Speak <paramref name="answer"/> after a press of the node, as the answer to the
+		/// key, unless the node has an answer of its own (a control's refusal).</summary>
+		public static NodeVtable Answer(this NodeVtable node, Func<string> answer) {
+			var own = node.StateText;
+			node.StateText = () => own?.Invoke() ?? answer();
+			return node;
+		}
+
+		/// <summary>Enter runs <paramref name="act"/>, and what it returns is spoken as the key's
+		/// answer (null for nothing).</summary>
+		public static NodeVtable OnEnter(this NodeVtable node, Func<string> act) {
+			string answer = null;
+			node.OnActivate = () => answer = act();
+			node.StateText = () => answer;
 			return node;
 		}
 

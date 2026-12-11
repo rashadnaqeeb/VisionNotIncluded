@@ -121,7 +121,7 @@ namespace OniAccess.Screens.FrontEnd {
 			};
 
 			b.Button(view.launchButton);
-			b.Button(view.backButton, ButtonNames.TextOr(view.backButton, () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.CANCEL));
+			b.Button(view.backButton, ControlNodes.TextOr(view.backButton, () => STRINGS.UI.FRONTEND.COLONYDESTINATIONSCREEN.CANCEL));
 		}
 
 		// ---- the tabs and the settings panel ----

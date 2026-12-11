@@ -17,7 +17,7 @@ namespace OniAccess.Screens.FrontEnd {
 			if (!view.dialog.activeInHierarchy) return; // the birth animation is still playing
 			b.BeginStop("welcome");
 			b.Line("welcome.text", WelcomeText);
-			b.Button(view.button, ButtonNames.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
+			b.Button(view.button, ControlNodes.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
 		}
 
 		// The text the game puts in the dialog, chosen as WattsonMessage.OnPrefabInit
@@ -44,7 +44,7 @@ namespace OniAccess.Screens.FrontEnd {
 			if (Spoken.IsBlank(Message(view))) return;
 			b.BeginStop("story");
 			b.Line("story.text", () => Message(view));
-			b.Button(view.button, ButtonNames.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
+			b.Button(view.button, ControlNodes.TextOr(view.button, () => STRINGS.UI.CONFIRMDIALOG.OK));
 		}
 
 		private static string Message(StoryMessageScreen view) {

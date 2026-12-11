@@ -35,9 +35,7 @@ namespace OniAccess.Screens.Details {
 					var text = item.GetReference<LocText>("Text");
 					var check = item.GetReference<Image>("Check");
 					var tooltip = item.GetReference<ToolTip>("Tooltip");
-					var node = GraphNodes.Condition(() => Spoken.Text(text), () => check.enabled
-							? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET
-							: (string)STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET)
+					var node = GraphNodes.Condition(() => Spoken.Text(text), () => Spoken.Met(check.enabled))
 						// The game's callback builds the tooltip when it is read.
 						.WithTooltip(() => Spoken.Tooltip(tooltip));
 					node.Target = item;

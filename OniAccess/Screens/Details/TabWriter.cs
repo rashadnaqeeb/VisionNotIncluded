@@ -96,15 +96,9 @@ namespace OniAccess.Screens.Details {
 			}
 			string header = _sectionHeader();
 			_sectionId = null; // a heading is opened, or skipped, once
-			if (string.IsNullOrWhiteSpace(header) || SameText(header, _tabName)) return;
+			if (string.IsNullOrWhiteSpace(header) || GraphAnnouncer.SameText(header, _tabName)) return;
 			Graph.PushContext(header);
 			_sectionOpen = true;
-		}
-
-		/// <summary>Whether two texts sound the same.</summary>
-		internal static bool SameText(string a, string b) {
-			var spoken = GraphAnnouncer.SpokenForm ?? (text => text);
-			return string.Equals(spoken(a ?? "")?.Trim(), spoken(b ?? "")?.Trim(), StringComparison.OrdinalIgnoreCase);
 		}
 	}
 }

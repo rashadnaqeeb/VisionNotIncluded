@@ -94,6 +94,10 @@ namespace OniAccess.UI.Controls {
 		/// <summary>The words for "on" and "off".</summary>
 		public static string OnOff(bool on) => on ? (string)STRINGS.ONIACCESS.STATES.ON : (string)STRINGS.ONIACCESS.STATES.OFF;
 
+		/// <summary>The words for a condition that is met and one that is not.</summary>
+		public static string Met(bool met) =>
+			met ? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET : (string)STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET;
+
 		/// <summary>
 		/// The state a <c>MultiToggle</c> shows, in words. With four states (the
 		/// receptacle and mutation panels) 0 is off, 1 selected, 2 disabled and 3

@@ -66,18 +66,9 @@ namespace OniAccess.Screens.Details {
 			var rotatable = target.GetComponent<Rotatable>();
 			var def = target.GetComponent<Building>().Def;
 			Func<string> orientation = () => BuildingOrientation.GetOrientationName(rotatable.GetOrientation(), def);
-			var node = ControlNodes.Button(button, label: () =>
-				string.Format(STRINGS.ONIACCESS.DETAILS.BLUEPRINT_ROTATION, ButtonName(button), orientation()));
-			var refusal = node.StateText;
-			node.StateText = () => refusal() ?? orientation();
-			w.Line(ControlNodes.Id(button), node);
-		}
-
-		// A button's name as the control nodes take it: the text inside it, or its
-		// tooltip when it is only a picture.
-		private static string ButtonName(KButton button) {
-			string text = Spoken.Texts(button);
-			return Spoken.IsBlank(text) ? Spoken.Tooltip(button) : text;
+			w.Line(ControlNodes.Id(button), ControlNodes.Button(button, label: () =>
+					string.Format(STRINGS.ONIACCESS.DETAILS.BLUEPRINT_ROTATION, ControlNodes.NameOf(button), orientation()))
+				.Answer(orientation));
 		}
 
 		// ---- a duplicant's outfit categories ----

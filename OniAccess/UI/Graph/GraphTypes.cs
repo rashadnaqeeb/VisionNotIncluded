@@ -101,6 +101,14 @@ namespace OniAccess.UI.Graph {
 			=> (sign, size) => step(sign, size != AdjustStep.Small);
 	}
 
+	/// <summary>What one of a screen's own keys does on a control (<see cref="NodeVtable.KeyActions"/>).</summary>
+	public struct KeyAction {
+		public System.Action Run;
+
+		/// <summary>The line spoken right after <see cref="Run"/>, or null for none.</summary>
+		public Func<string> State;
+	}
+
 	/// <summary>
 	/// The behaviors of a control, as data. <see cref="Announcements"/> is required (its parts compose the
 	/// spoken focus readout; the first part is the control's label for search/dedupe purposes); the rest
@@ -144,11 +152,7 @@ namespace OniAccess.UI.Graph {
 		/// registration ("resources.pin"). The key's one handler asks the navigator to run the
 		/// focused control's entry; a control without one leaves the key with nothing to do.
 		/// Null for a control with no such keys.</summary>
-		public Dictionary<string, System.Action> KeyActions;
-
-		/// <summary>For an entry of <see cref="KeyActions"/> under the same id: the line spoken
-		/// right after it ran, or null for none.</summary>
-		public Dictionary<string, Func<string>> KeyStates;
+		public Dictionary<string, KeyAction> KeyActions;
 
 		/// <summary>Optional. A stop-entry LANDING hint for multi-select lists: when Tab enters this
 		/// node's stop with no remembered position, the first node whose hint is true is where focus
