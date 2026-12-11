@@ -32,19 +32,24 @@ namespace OniAccess.UI.Controls {
 		/// <summary>The keys of an edit under way.</summary>
 		public static readonly InputCategory Category = new InputCategory("text_edit", () => STRINGS.ONIACCESS.KEY_CATEGORIES.TEXT_EDIT, inMenus: true);
 
-		private static KInputTextField _field;
-		private static string _original; // the text as the game showed it when the edit began
-		private static string _restore;  // what Escape puts back: the same, as the field can read it
-		private static System.Action<bool> _onEnd;
-		// Where focus was when the edit began (the field's line, on the screen under the edit).
-		private static ControlId _line;
-		private static Screen _lineScreen;
+		// The edit under way, or null.
+		private sealed class Edit {
+			public KInputTextField Field;
+			public string Original; // the text as the game showed it when the edit began
+			public string Restore;  // what Escape puts back: the same, as the field can read it
+			public System.Action<bool> OnEnd;
+			// Where focus was when the edit began (the field's line, on the screen under the edit).
+			public ControlId Line;
+			public Screen LineScreen;
+			// Whether the field has had the keyboard since the edit began.
+			public bool HadFocus;
+		}
 
+		private static Edit _edit;
 		private static readonly TextChanges _changes = new TextChanges();
-		private static bool _hadFocus;
 
 		/// <summary>Whether an edit is under way.</summary>
-		public static bool Active { get; private set; }
+		public static bool Active => _edit != null;
 
 		/// <summary>The edit as a screen. Called once per module load, from the common area's registration.</summary>
 		public static void RegisterScreens() => ScreenManager.Register(new EditScreen());
@@ -88,8 +93,7 @@ namespace OniAccess.UI.Controls {
 				Press.Refused();
 				return false;
 			}
-			_field = field;
-			_original = field.text;
+			var edit = new Edit { Field = field, Original = field.text };
 			// A number field the game writes its units into ("1000 g") cannot read its own
 			// text back: on any end of the edit, Enter, Escape or the game's own, it parses
 			// the text, fails, and applies its stale number (often 0) to the setting. So the
@@ -99,14 +103,13 @@ namespace OniAccess.UI.Controls {
 				string bare = BareNumber(field.text);
 				if (bare != null && bare != field.text) field.text = bare;
 			}
-			_restore = field.text;
-			_onEnd = onEnd;
-			_line = Navigation.FocusedIdentity as ControlId;
-			_lineScreen = ScreenManager.Current;
-			_hadFocus = false;
-			Active = true;
+			edit.Restore = field.text;
+			edit.OnEnd = onEnd;
+			edit.Line = Navigation.FocusedIdentity as ControlId;
+			edit.LineScreen = ScreenManager.Current;
+			_edit = edit;
 			field.ActivateInputField();
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.EDITING, _original), SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.EDITING, _edit.Original), SpeechKind.KeyAnswer);
 			Baseline();
 			return true;
 		}
@@ -115,10 +118,10 @@ namespace OniAccess.UI.Controls {
 		/// the field, and notice an edit that ended without the mod's keys.</summary>
 		public static void Tick() {
 			if (!Active) return;
-			if (_field == null) {
+			if (_edit.Field == null) {
 				// The game destroyed the field under the edit: the game's doing, so queued.
 				Log.Warn("TextEdit: the field went away during an edit; treated as cancelled");
-				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.LiveChange);
+				Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _edit.Original), SpeechKind.LiveChange);
 				BackQuietly();
 				Finish(confirmed: false);
 				return;
@@ -127,20 +130,20 @@ namespace OniAccess.UI.Controls {
 				Reset();
 				return;
 			}
-			if (_field.isFocused) {
-				if (!_hadFocus) {
+			if (_edit.Field.isFocused) {
+				if (!_edit.HadFocus) {
 					// The field has just taken the keyboard, and with it selected all
 					// its text: that is not the player's doing, and is not read out.
-					_hadFocus = true;
+					_edit.HadFocus = true;
 					Baseline();
 					return;
 				}
-			} else if (_hadFocus) {
+			} else if (_edit.HadFocus) {
 				// The field let go by itself: its own Enter or Escape reached it
 				// before the mod's keys did, or the game deactivated it.
-				bool cancelled = _field.wasCanceled;
+				bool cancelled = _edit.Field.wasCanceled;
 				if (cancelled) {
-					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+					Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _edit.Original), SpeechKind.KeyAnswer);
 					BackQuietly();
 				}
 				Finish(confirmed: !cancelled);
@@ -149,7 +152,7 @@ namespace OniAccess.UI.Controls {
 			// The key that moves by a word: Ctrl, or Option on a Mac (see
 			// TMP_InputField_KeyPressed_Patch). Only the wording depends on it.
 			bool byWord = InputUtil.IsMac ? KeyboardBinding.AltHeld : KeyboardBinding.CtrlHeld;
-			string say = _changes.Observe(_field.text, _field.caretPosition, _field.selectionAnchorPosition, byWord);
+			string say = _changes.Observe(_edit.Field.text, _edit.Field.caretPosition, _edit.Field.selectionAnchorPosition, byWord);
 			if (say != null) Tts.Speak(say, SpeechKind.KeyAnswer);
 		}
 
@@ -159,9 +162,9 @@ namespace OniAccess.UI.Controls {
 		/// server, whose injected text otherwise reaches only the type-ahead search. False when
 		/// no edit is under way.</summary>
 		public static bool DevType(string chars) {
-			if (!Active || _field == null) return false;
-			foreach (char c in chars) _field.ProcessEvent(new Event { type = EventType.KeyDown, character = c });
-			_field.ForceLabelUpdate();
+			if (_edit?.Field == null) return false;
+			foreach (char c in chars) _edit.Field.ProcessEvent(new Event { type = EventType.KeyDown, character = c });
+			_edit.Field.ForceLabelUpdate();
 			return true;
 		}
 #endif
@@ -169,45 +172,45 @@ namespace OniAccess.UI.Controls {
 		/// <summary>End any edit without a word (module unload, the mod switched off).</summary>
 		public static void Reset() {
 			if (!Active) return;
-			Finish(confirmed: false, deactivate: _field, tell: false);
+			Finish(confirmed: false, deactivate: _edit.Field, tell: false);
 		}
 
 		// A cancelled edit has said the line's text with "Cancelled": focus goes back to the
 		// line without reading it again. A confirmed one says nothing of its own, and the line
 		// is read with its new text when focus comes back to it.
 		private static void BackQuietly() {
-			if (_line != null && _lineScreen != null) Navigation.FocusNode(_line, quiet: true, on: _lineScreen);
+			if (_edit.Line != null && _edit.LineScreen != null) Navigation.FocusNode(_edit.Line, quiet: true, on: _edit.LineScreen);
 		}
 
 		private static void Confirm() {
-			if (!Active || _field == null) return; // Tick ends an edit whose field is gone
-			var field = _field;
+			if (_edit?.Field == null) return; // Tick ends an edit whose field is gone
+			var field = _edit.Field;
 			Finish(confirmed: true, deactivate: field);
 		}
 
 		private static void Cancel() {
-			if (!Active || _field == null) return;
-			var field = _field;
-			field.text = _restore;
+			if (_edit?.Field == null) return;
+			var field = _edit.Field;
+			field.text = _edit.Restore;
 			// The text as the game showed it: a number field's units are back once the game
 			// takes the edit's end.
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _original), SpeechKind.KeyAnswer);
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.CANCELLED, _edit.Original), SpeechKind.KeyAnswer);
 			BackQuietly();
 			Finish(confirmed: false, deactivate: field);
 		}
 
 		private static void ReadAll() {
-			if (!Active || _field == null) return;
-			string text = _field.text;
+			if (_edit?.Field == null) return;
+			string text = _edit.Field.text;
 			Tts.Speak(string.IsNullOrEmpty(text) ? (string)STRINGS.ONIACCESS.TEXT_EDIT.BLANK : text, SpeechKind.KeyAnswer);
 			Baseline();
 		}
 
 		private static void Copy() {
-			if (!Active || _field == null) return;
-			int anchor = _field.selectionAnchorPosition;
-			int caret = _field.caretPosition;
-			string text = _field.text;
+			if (_edit?.Field == null) return;
+			int anchor = _edit.Field.selectionAnchorPosition;
+			int caret = _edit.Field.caretPosition;
+			string text = _edit.Field.text;
 			GUIUtility.systemCopyBuffer = anchor != caret
 				? text.Substring(System.Math.Min(anchor, caret), System.Math.Abs(caret - anchor))
 				: text;
@@ -215,9 +218,9 @@ namespace OniAccess.UI.Controls {
 		}
 
 		private static void Paste() {
-			if (!Active || _field == null) return;
-			_field.text = GUIUtility.systemCopyBuffer;
-			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.PASTED, _field.text), SpeechKind.KeyAnswer);
+			if (_edit?.Field == null) return;
+			_edit.Field.text = GUIUtility.systemCopyBuffer;
+			Tts.Speak(WithText(STRINGS.ONIACCESS.TEXT_EDIT.PASTED, _edit.Field.text), SpeechKind.KeyAnswer);
 			Baseline();
 		}
 
@@ -227,26 +230,19 @@ namespace OniAccess.UI.Controls {
 		// the screen manager's next look, in this same frame, and the screen under
 		// it comes back with what the caller changed already in place.
 		private static void Finish(bool confirmed, KInputTextField deactivate = null, bool tell = true) {
-			var onEnd = _onEnd;
-			var field = _field;
-			_line = null;
-			_lineScreen = null;
-			Active = false;
-			_field = null;
-			_onEnd = null;
-			_original = null;
-			_restore = null;
+			var edit = _edit;
+			_edit = null;
 			if (deactivate != null) deactivate.DeactivateInputField();
 			// However the edit ended (the mod's Enter or Escape, the field's own, the game).
-			if (field != null) Press.Unselect(field);
-			if (tell) onEnd?.Invoke(confirmed);
+			if (edit.Field != null) Press.Unselect(edit.Field);
+			if (tell) edit.OnEnd?.Invoke(confirmed);
 		}
 
 		// What the next change is measured against. The frame after it is not
 		// compared: the field settles its caret and selection then (on taking
 		// the focus, after a paste), and that is not the player's doing.
 		private static void Baseline() =>
-			_changes.Baseline(_field.text, _field.caretPosition, _field.selectionAnchorPosition);
+			_changes.Baseline(_edit.Field.text, _edit.Field.caretPosition, _edit.Field.selectionAnchorPosition);
 
 		/// <summary>
 		/// What changed in a field from one frame to the next, and what that says.
