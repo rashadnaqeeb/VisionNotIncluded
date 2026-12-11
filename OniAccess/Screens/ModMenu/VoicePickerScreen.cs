@@ -62,9 +62,9 @@ namespace OniAccess.Screens.ModMenu {
 
 		// The saved voice: by its lasting id where it has one, else by name and language.
 		private static bool IsSaved(SpeechConfig config, VoiceOffer voice) =>
-			!config.HasSavedVoice ? false
-			: config.VoicePick.Length > 0 ? config.VoicePick == voice.Pick
-				: config.VoiceName == voice.Name && config.VoiceLanguage == voice.Language;
+			config.HasSavedVoice && (config.VoicePick.Length > 0
+				? config.VoicePick == voice.Pick
+					: config.VoiceName == voice.Name && config.VoiceLanguage == voice.Language);
 
 		// The line focus lands on is spoken at the end of this frame, after this:
 		// switching here makes it speak in its own voice.

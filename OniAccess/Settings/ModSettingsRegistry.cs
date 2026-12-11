@@ -1,8 +1,8 @@
 namespace OniAccess.Settings {
 	/// <summary>
-	/// Helper to create nested setting categories by dot-path, building any missing intermediate
-	/// categories. One label per path segment, in order; a segment with no label is named by its key.
-	/// Returns the leaf category. Used to lay out the per-announcement / per-element override tree.
+	/// A setting category by its dot-path, made where it is missing, for a category two areas add
+	/// their settings to. One label per path segment, in order; a segment with no label is named
+	/// by its key.
 	/// </summary>
 	public static class ModSettingsRegistry {
 		public static CategorySetting EnsureCategory(string path, params LocString[] labels) {

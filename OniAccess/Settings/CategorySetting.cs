@@ -9,11 +9,6 @@ namespace OniAccess.Settings {
 
 		public IReadOnlyList<Setting> Children => _children;
 
-		/// <summary>When true the settings menu renders this category's children flat inside the parent
-		/// group instead of as a nested group of their own (the saved path keeps the key). For
-		/// subtrees whose heading would only repeat a sibling dropdown's selected value.</summary>
-		public bool Inline { get; set; }
-
 		public CategorySetting(string key, LocString label, bool includeInPath = true)
 			: base(key, label) {
 			IncludeInPath = includeInPath;
@@ -30,12 +25,7 @@ namespace OniAccess.Settings {
 			return this;
 		}
 
-		/// <summary>Reset every child (recursively) to its default.</summary>
-		public override void ResetToDefault() {
-			for (int i = 0; i < _children.Count; i++) _children[i].ResetToDefault();
-		}
-
-		/// <summary>Remove a child and its subtree. Reindex and save after.</summary>
+		/// <summary>Remove a child and its subtree.</summary>
 		public void Remove(Setting child) {
 			if (_children.Remove(child)) child.Parent = null;
 		}
@@ -48,11 +38,5 @@ namespace OniAccess.Settings {
 		public override object BoxedValue => null;
 		public override bool IsDefault => true; // not persisted itself; its leaves are
 		public override void LoadValue(object value) { }
-	}
-
-	/// <summary>The tree root: no parent, contributes nothing to child paths.</summary>
-	public sealed class RootCategorySetting: CategorySetting {
-		public RootCategorySetting() : base("", "", includeInPath: false) { }
-		public override bool IsRoot => true;
 	}
 }

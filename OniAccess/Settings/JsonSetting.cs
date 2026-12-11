@@ -11,7 +11,7 @@ namespace OniAccess.Settings {
 		private readonly JToken _default;
 		private JToken _value;
 
-		/// <summary>Raised after the value changed (by a Set, a reset or the load).</summary>
+		/// <summary>Raised after the value changed (by a Set or the load).</summary>
 		public event System.Action Changed;
 
 		public JsonSetting(string key, LocString label, JToken defaultValue)
@@ -35,8 +35,6 @@ namespace OniAccess.Settings {
 			ModSettings.MarkDirty();
 			Changed?.Invoke();
 		}
-
-		public override void ResetToDefault() => Set(_default);
 
 		public override object BoxedValue => _value;
 		public override bool IsDefault => JToken.DeepEquals(_value, _default);

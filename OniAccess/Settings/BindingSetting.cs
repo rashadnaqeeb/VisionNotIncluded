@@ -13,49 +13,36 @@ namespace OniAccess.Settings {
 	/// the action's help line.
 	/// </summary>
 	public sealed class BindingSetting: Setting {
-		private readonly InputAction _action;
 		private bool _loading;
 
-		public InputAction Action => _action;
+		public InputAction Action { get; }
 
 		// The default combos, taken at construction: the settings are built after
 		// the keys are registered and before the saved settings load.
 		private readonly List<(string type, string data)> _defaults;
 
 		public BindingSetting(InputAction action) : base(action.Key, "") {
-			_action = action;
+			Action = action;
 			LabelProvider = () => action.Label;
-			_defaults = action.Bindings.Select(b => (b.Type, b.Serialize())).ToList();
-			_action.BindingsChanged += () => {
+			_defaults = Combos(action);
+			action.BindingsChanged += () => {
 				if (!_loading) ModSettings.MarkDirty();
 			};
 		}
 
-		/// <summary>Whether the player has changed this action's keys.</summary>
-		public bool Changed {
-			get {
-				if (_action.Bindings.Count != _defaults.Count) return true;
-				for (int i = 0; i < _defaults.Count; i++)
-					if (_action.Bindings[i].Type != _defaults[i].type || _action.Bindings[i].Serialize() != _defaults[i].data) return true;
-				return false;
-			}
-		}
-
-		public override void ResetToDefault() {
-			_loading = true; // one save at the end, not one per binding
-			try {
-				_action.ClearBindings();
-				foreach (var (type, data) in _defaults) _action.AddBinding(InputBinding.Deserialize(type, data));
-			} finally {
-				_loading = false;
-			}
+		/// <summary>Put the action's default keys back.</summary>
+		public void ResetToDefault() {
+			SetBindings(_defaults.Select(d => InputBinding.Deserialize(d.type, d.data)));
 			ModSettings.MarkDirty();
 		}
 
-		public override bool IsDefault => !Changed;
+		public override bool IsDefault => Combos(Action).SequenceEqual(_defaults);
+
+		private static List<(string type, string data)> Combos(InputAction action) =>
+			action.Bindings.Select(b => (b.Type, b.Serialize())).ToList();
 
 		public override object BoxedValue =>
-			_action.Bindings.Select(b => new Dictionary<string, string> {
+			Action.Bindings.Select(b => new Dictionary<string, string> {
 				{ "type", b.Type },
 				{ "binding", b.Serialize() },
 			}).ToList();
@@ -70,10 +57,15 @@ namespace OniAccess.Settings {
 				if (binding == null) throw WrongType(item, "a key binding of a known type");
 				parsed.Add(binding);
 			}
+			SetBindings(parsed);
+		}
+
+		// Give the action these bindings, without a save for each.
+		private void SetBindings(IEnumerable<InputBinding> bindings) {
 			_loading = true;
 			try {
-				_action.ClearBindings();
-				foreach (var binding in parsed) _action.AddBinding(binding);
+				Action.ClearBindings();
+				foreach (var binding in bindings) Action.AddBinding(binding);
 			} finally {
 				_loading = false;
 			}

@@ -43,9 +43,9 @@ namespace OniAccess.Screens.ModMenu {
 				return;
 			}
 			if (!HasVisibleLeaf(category)) return;
-			if (!category.Inline) b.BeginGroup(ControlId.Structural(id), GraphNodes.Group(() => category.Label, searchInside: true));
+			b.BeginGroup(ControlId.Structural(id), GraphNodes.Group(() => category.Label, searchInside: true));
 			foreach (var child in category.Children) Declare(b, child, prefix);
-			if (!category.Inline) b.EndGroup();
+			b.EndGroup();
 		}
 
 		/// <summary>Whether a category would show anything.</summary>
@@ -75,7 +75,6 @@ namespace OniAccess.Screens.ModMenu {
 				case IntSetting s:
 					node = GraphNodes.Slider(label, () => Value(s, Number(s)), (sign, size) => StepNumber(s, sign, size));
 					node.OnActivate = () => node.OnAdjust(1, AdjustStep.Small);
-					// Enter steps the value too, and the value is spoken after it.
 					break;
 				case ChoiceSetting s:
 					node = GraphNodes.Picker(label, () => Value(s, s.Current?.Label), sign => StepChoice(s, sign));
@@ -127,11 +126,8 @@ namespace OniAccess.Screens.ModMenu {
 			return setting.Value != before;
 		}
 
-		// 1.8.2's two kinds of number: whole numbers from 0 to 100 (the voice's rate
-		// and volume), stepped 1, 10, 100 and 1000, and volumes in hundredths from 0
-		// to 2 (the earcons), stepped 0.01, 0.1, 0.25 and 0.5. The earcon volumes are
-		// now whole percents, declared so (IntSetting.Percent), stepped 1, 10, 25
-		// and 50 percent.
+		// The four step sizes of a plain number (the voice's rate and volume) and of a
+		// percent (the earcon volumes).
 		private static readonly int[] WholeSteps = { 1, 10, 100, 1000 };
 		private static readonly int[] PercentSteps = { 1, 10, 25, 50 };
 

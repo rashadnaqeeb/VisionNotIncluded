@@ -17,7 +17,7 @@ namespace OniAccess.Screens.ModMenu {
 	internal sealed class SettingsScreen: Screen {
 		private static bool _open;
 		// Raised above the mod's other screens when the settings key is pressed
-		// under one of them, as 1.8.2 put settings on top of whatever was up.
+		// under one of them.
 		private static int _layer = Layers.Mod;
 		// The settings key brought settings back to the top: its name answers it.
 		private static bool _announce;

@@ -19,13 +19,8 @@ namespace OniAccess.Settings {
 
 		private readonly LocString _label;
 
-		/// <summary>Restore this setting to its registration-time default (the Reset buttons in the
-		/// mod menu). Value types Set() their stored Default (firing Changed so live consumers apply);
-		/// categories recurse; bindings restore the default combos.</summary>
-		public virtual void ResetToDefault() { }
-
-		/// <summary>Live label override (e.g. a binding showing its current key); wins over the
-		/// label given at construction.</summary>
+		/// <summary>A live label (a key binding's is its action's help line); wins over the label
+		/// given at construction.</summary>
 		public Func<string> LabelProvider { get; set; }
 
 		public string Label => LabelProvider != null ? LabelProvider() : Resolve(_label);
@@ -72,17 +67,14 @@ namespace OniAccess.Settings {
 
 		public string FullPath {
 			get {
-				var parentPath = (Parent == null || Parent.IsRoot) ? string.Empty : Parent.FullPath;
+				var parentPath = Parent == null ? string.Empty : Parent.FullPath;
 				if (!IncludeInPath) return parentPath;
 				if (string.IsNullOrEmpty(parentPath)) return Key;
 				return parentPath + "." + Key;
 			}
 		}
 
-		public virtual bool IsRoot => false;
-
-		/// <summary>The value to serialize (null for categories and buttons, which hold none; null for a
-		/// nullable override that inherits, which saves as JSON null).</summary>
+		/// <summary>The value to serialize (null for categories and buttons, which hold none).</summary>
 		public abstract object BoxedValue { get; }
 
 		/// <summary>Whether the setting holds its registration-time default. Only settings that differ

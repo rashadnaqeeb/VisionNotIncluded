@@ -15,10 +15,6 @@ namespace OniAccess.Settings {
 			Value = Default;
 		}
 
-		public string Get() => Value;
-
-		public override void ResetToDefault() => Set(Default);
-
 		public void Set(string value) {
 			value = value ?? "";
 			if (Value == value) return;
