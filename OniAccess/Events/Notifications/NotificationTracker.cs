@@ -15,9 +15,10 @@ namespace OniAccess.Events.Notifications {
 	internal static class NotificationTracker {
 		private static NotificationManager _manager;
 		private static NotificationAnnouncer _announcer;
-		// The mod's switch at the last tick: switched back on, the player hears
-		// again what stands, once the game runs.
-		private static bool _wasOn = true;
+		// The switch-on this tracker last saw. This tick does not run while the mod
+		// is off, so a later one is how it learns the mod was off: the player then
+		// hears again what stands, once the game runs.
+		private static int _switchedOn = ModToggle.TimesSwitchedOn;
 
 		/// <summary>The module starts: a manager already there belongs to a game in
 		/// progress, whose notifications have been heard.</summary>
@@ -33,15 +34,16 @@ namespace OniAccess.Events.Notifications {
 				Detach();
 				if (manager != null) Attach(manager, announceStanding: true);
 			}
-			bool on = ModToggle.IsEnabled;
-			if (on && !_wasOn) _announcer?.AnnounceAll();
-			_wasOn = on;
+			if (_switchedOn != ModToggle.TimesSwitchedOn) {
+				_switchedOn = ModToggle.TimesSwitchedOn;
+				_announcer?.AnnounceAll();
+			}
 			_announcer?.Tick();
 		}
 
 		internal static void Dispose() {
 			Detach();
-			_wasOn = true;
+			_switchedOn = ModToggle.TimesSwitchedOn;
 		}
 
 		// The manager, or null for none and for one Unity has destroyed.
