@@ -31,7 +31,6 @@ namespace OniAccess.Handlers.Tiles {
 		private bool _pendingInitialSnap;
 		private string _lastRoomName;
 		private string _lastBiomeName;
-		private readonly Scanner.Routing.BiomeNameResolver _biomeResolver = new Scanner.Routing.BiomeNameResolver();
 		private readonly Overlays.OverlayProfileRegistry _registry;
 		private readonly TileDetailsComposer _detailsComposer;
 
@@ -45,7 +44,7 @@ namespace OniAccess.Handlers.Tiles {
 
 		public TileCursor(Overlays.OverlayProfileRegistry registry) {
 			_registry = registry;
-			_detailsComposer = new TileDetailsComposer(_biomeResolver);
+			_detailsComposer = new TileDetailsComposer();
 		}
 
 		public static TileCursor Create(Overlays.OverlayProfileRegistry registry) {
@@ -498,14 +497,14 @@ namespace OniAccess.Handlers.Tiles {
 		private void UpdateBiomeTracking() {
 			if (World.Instance?.zoneRenderData == null) return;
 			var zoneType = World.Instance.zoneRenderData.GetSubWorldZoneType(_cell);
-			_lastBiomeName = _biomeResolver.GetName(zoneType);
+			_lastBiomeName = GameHelpers.BiomeNameResolver.GetName(zoneType);
 		}
 
 		private string PrependBiomeName(string content) {
 			if (!ConfigManager.Config.AnnounceBiomeChanges) return content;
 			if (World.Instance?.zoneRenderData == null) return content;
 			var zoneType = World.Instance.zoneRenderData.GetSubWorldZoneType(_cell);
-			string biomeName = _biomeResolver.GetName(zoneType);
+			string biomeName = GameHelpers.BiomeNameResolver.GetName(zoneType);
 			if (biomeName == _lastBiomeName)
 				return content;
 			_lastBiomeName = biomeName;

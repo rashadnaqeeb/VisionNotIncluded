@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using OniAccess.Handlers.Tiles.Scanner.Routing;
+using OniAccess.GameHelpers;
 
 namespace OniAccess.Handlers.Tiles {
 	/// <summary>
@@ -8,12 +8,6 @@ namespace OniAccess.Handlers.Tiles {
 	/// and biome — skipping irrelevant items (no room, clean, 0 rads).
 	/// </summary>
 	public class TileDetailsComposer {
-		private readonly BiomeNameResolver _biomeResolver;
-
-		public TileDetailsComposer(BiomeNameResolver biomeResolver) {
-			_biomeResolver = biomeResolver;
-		}
-
 		public string Compose(int cell) {
 			var ctx = new CellContext();
 			var tokens = new List<string>();
@@ -62,7 +56,7 @@ namespace OniAccess.Handlers.Tiles {
 		private void AddBiome(List<string> tokens, int cell) {
 			if (World.Instance?.zoneRenderData == null) return;
 			var zoneType = World.Instance.zoneRenderData.GetSubWorldZoneType(cell);
-			tokens.Add(_biomeResolver.GetName(zoneType));
+			tokens.Add(BiomeNameResolver.GetName(zoneType));
 		}
 	}
 }

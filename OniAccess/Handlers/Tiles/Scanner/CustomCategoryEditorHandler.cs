@@ -72,10 +72,10 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 				() => (string)STRINGS.ONIACCESS.CUSTOM_CATEGORY.ADD_KEYWORD,
 				activate: () => { OpenKeywordPrompt(); return true; },
 				roleKey: NavRoles.Button));
-			foreach (var category in ScannerTaxonomy.CategoryOrder) {
-				var cat = category;
+			foreach (var def in ScannerSources.Taxonomy.Categories) {
+				string cat = def.Key;
 				roots.Add(new MenuNode(
-					() => ScannerNavigator.GetCategoryName(cat),
+					() => ScannerSources.Taxonomy.CategoryLabel(cat),
 					children: () => BuildSubcategories(cat)));
 			}
 			roots.Add(new MenuNode(
@@ -100,7 +100,7 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			foreach (var sub in subs) {
 				var s = sub;
 				list.Add(new MenuNode(
-					() => WithState(ScannerNavigator.GetSubcategoryName(s),
+					() => WithState(ScannerSources.Taxonomy.SubcategoryLabel(category, s),
 						CustomCategoryStore.IsSub(_id, category, s)),
 					activate: () => { ToggleSub(category, s); return true; },
 					roleKey: NavRoles.Toggle));
@@ -152,7 +152,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 
 		private void ToggleAll(string category) {
 			CustomCategoryStore.SetAll(_id, category, !CustomCategoryStore.IsAll(_id, category));
-			ScannerNavigator.Instance?.InvalidateSnapshot();
 			PlaySound("HUD_Click");
 			AnnounceCurrent();
 		}
@@ -160,7 +159,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 		private void ToggleSub(string category, string sub) {
 			CustomCategoryStore.SetSub(_id, category, sub,
 				!CustomCategoryStore.IsSub(_id, category, sub));
-			ScannerNavigator.Instance?.InvalidateSnapshot();
 			PlaySound("HUD_Click");
 			AnnounceCurrent();
 		}
@@ -174,7 +172,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			HandlerStack.Push(new TextPromptHandler(prompt, "", keyword => {
 				if (string.IsNullOrWhiteSpace(keyword)) return;
 				bool added = CustomCategoryStore.AddKeyword(_id, keyword);
-				if (added) ScannerNavigator.Instance?.InvalidateSnapshot();
 				// Spoken when this editor reactivates as the prompt pops. Don't
 				// claim an add that the store rejected as a duplicate.
 				_pendingAnnouncement = string.Format(
@@ -187,7 +184,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 
 		private void RemoveKeyword(string keyword) {
 			CustomCategoryStore.RemoveKeyword(_id, keyword);
-			ScannerNavigator.Instance?.InvalidateSnapshot();
 			PlaySound("HUD_Click_Close");
 			SpeechPipeline.SpeakInterrupt(string.Format(
 				STRINGS.ONIACCESS.CUSTOM_CATEGORY.KEYWORD_REMOVED, keyword));
@@ -206,7 +202,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			HandlerStack.Push(new TextPromptHandler(prompt, DisplayName, name => {
 				if (string.IsNullOrWhiteSpace(name)) return;
 				bool renamed = CustomCategoryStore.Rename(_id, name);
-				if (renamed) ScannerNavigator.Instance?.InvalidateSnapshot();
 				// Spoken when this editor reactivates as the prompt pops. Don't
 				// claim a rename the store rejected because the category is gone.
 				_pendingAnnouncement = renamed
@@ -218,7 +213,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 		private void DeleteCategory() {
 			string name = DisplayName;
 			bool deleted = CustomCategoryStore.Delete(_id);
-			ScannerNavigator.Instance?.InvalidateSnapshot();
 			// Either way the editor is leaving; announce truthfully rather than
 			// claiming a delete that didn't happen because the category was gone.
 			_manager.AnnounceOnReturn(deleted

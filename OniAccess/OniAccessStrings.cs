@@ -1260,7 +1260,6 @@ namespace STRINGS {
 
 		public class SCANNER {
 			// Confirmation
-			public static LocString REFRESHED = "scanned";
 			public static LocString EMPTY = "no results";
 			// A backend threw and the whole scan was discarded; distinct from
 			// EMPTY so the user knows the scan broke rather than found nothing.
@@ -1328,7 +1327,6 @@ namespace STRINGS {
 				public static LocString GEYSERS = "Geysers";
 				public static LocString LIFE = "Life";
 				public static LocString WARNINGS = "Warnings";
-				public static LocString SEARCH = "Search";
 			}
 
 			// Scanner subcategory names within each category
@@ -1443,7 +1441,6 @@ namespace STRINGS {
 
 			// Help entries
 			public class HELP {
-				public static LocString REFRESH = "Refresh scanner";
 				public static LocString TELEPORT = "Jump to selected scanner entry";
 				public static LocString TOGGLE_AUTO_MOVE = "Toggle auto-move cursor";
 				public static LocString CYCLE_CATEGORY = "Scanner: cycle category";

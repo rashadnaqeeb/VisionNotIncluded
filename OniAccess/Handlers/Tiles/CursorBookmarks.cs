@@ -63,7 +63,7 @@ namespace OniAccess.Handlers.Tiles {
 		private static string OrientToCell(int targetCell) {
 			int cursorCell = TileCursor.Instance.Cell;
 			string coords = Util.GridCoordinates.Format(targetCell);
-			string distance = AnnouncementFormatter.FormatDistance(cursorCell, targetCell);
+			string distance = GameHelpers.GridDistance.FormatDistance(cursorCell, targetCell);
 			if (string.IsNullOrEmpty(distance))
 				return string.Format(STRINGS.ONIACCESS.BOOKMARKS.ORIENT_HERE, coords);
 			return string.Format(STRINGS.ONIACCESS.BOOKMARKS.ORIENT_DISTANCE, distance, coords);

@@ -229,7 +229,7 @@ namespace OniAccess.Handlers.Tiles {
 			string task = BuildTaskPart(mi);
 			string statuses = BuildStatusPart(mi);
 			bool trapped = IsTrapped(mi);
-			string position = AnnouncementFormatter.FormatDistance(cursorCell, Grid.PosToCell(mi));
+			string position = GameHelpers.GridDistance.FormatDistance(cursorCell, Grid.PosToCell(mi));
 			var parts = new System.Text.StringBuilder(name);
 			if (trapped)
 				parts.Append(", ").Append(

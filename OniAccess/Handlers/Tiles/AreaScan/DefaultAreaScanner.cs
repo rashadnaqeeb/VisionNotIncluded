@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using OniAccess.Handlers.Tiles.Scanner.Routing;
+using OniAccess.GameHelpers;
 
 namespace OniAccess.Handlers.Tiles.AreaScan {
 	/// <summary>
@@ -151,14 +151,14 @@ namespace OniAccess.Handlers.Tiles.AreaScan {
 			// Build and deconstruct orders sit on whichever object layer the
 			// building occupies. Pipes, wires, conduit bridges, and logic wires
 			// each have their own layer, so checking only the Building layers
-			// would miss them. OrderRouter scans every building layer and returns
+			// would miss them. Orders scans every building layer and returns
 			// the order's GameObject, deduped here so a multi-cell building or a
 			// two-cell bridge counts once, not once per occupied cell.
-			var buildGo = OrderRouter.GetSameTypeOrderObject(cell, "Build");
+			var buildGo = Orders.Find(cell, OrderKind.Build);
 			if (buildGo != null && seen.Add(buildGo))
 				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.BUILD.TOOLNAME"));
 
-			var deconGo = OrderRouter.GetSameTypeOrderObject(cell, "Deconstruct");
+			var deconGo = Orders.Find(cell, OrderKind.Deconstruct);
 			if (deconGo != null && seen.Add(deconGo))
 				Increment(orders, Strings.Get("STRINGS.UI.TOOLS.DECONSTRUCT.TOOLNAME"));
 

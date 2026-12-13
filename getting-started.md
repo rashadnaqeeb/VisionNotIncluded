@@ -91,14 +91,14 @@ While on the map, S reads a summary of your colony: how many dupes you have, foo
 
 ### Scanner
 
-End scans your entire asteroid and catalogs everything: elements, buildings, creatures, debris. Results are organized into a four-level hierarchy. To find something, say the second patch of Iron Ore:
+The scanner catalogs everything on your asteroid: elements, buildings, creatures, debris. Results are organized into a four-level hierarchy. To find something, say the second patch of Iron Ore:
 
 1. Ctrl+PageUp/Down to reach the Solids category
 2. Shift+PageUp/Down to reach the Metals subcategory
 3. PageUp/Down to reach Iron Ore
 4. Alt+PageUp/Down to cycle through individual patches, sorted by distance
 
-Home teleports the cursor to whichever patch you've selected. Ctrl+F searches by name if you already know what you're looking for. The scan is not live-updated -- press End again to refresh.
+Home teleports the cursor to whichever patch you've selected, and End tells you how far away it is. Ctrl+F searches by name if you already know what you're looking for. The scanner is always up to date.
 
 ### Duplicants
 

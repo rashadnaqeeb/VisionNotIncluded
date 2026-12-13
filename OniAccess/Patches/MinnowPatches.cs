@@ -105,7 +105,7 @@ namespace OniAccess.Patches {
 		static void Postfix(bool __result, ref Vector3 position) {
 			if (!ModToggle.IsEnabled || !__result) return;
 			try {
-				string distance = AnnouncementFormatter.FormatDistance(
+				string distance = GameHelpers.GridDistance.FormatDistance(
 					TileCursor.Instance.Cell, Grid.PosToCell(position));
 				// All three sites share one name, so site A's string covers
 				// the not-yet-spawned next site too

@@ -67,15 +67,16 @@ If a tile has multiple selectable objects, **Enter** opens a picker listing them
 
 The scanner catalogs everything on the current asteroid into a four-level hierarchy: category, subcategory, item, instance.
 
-- **End** -- perform a full scan. Results are organized into categories (Solids, Liquids, Gases, Buildings, Networks, Automation, Debris, Zones, Life, Warnings), each with subcategories and an "all" subcategory. Each item announces its name, distance from you, and list position, sorted by distance from the cursor. Destroyed entities are silently pruned.
-- **Ctrl+PageUp/Down** -- cycle categories
+Results are organized into categories (Solids, Liquids, Gases, Buildings, Networks, Automation, Debris, Zones, Geysers, Life, Warnings), each with subcategories and an "all" subcategory. The scanner is always up to date. Each item announces its name, distance from you, and list position, sorted by distance from the cursor.
+
+- **Ctrl+PageUp/Down** -- cycle categories, or leave a search
 - **Shift+PageUp/Down** -- cycle subcategories
 - **PageUp/Down** -- cycle items
 - **Alt+PageUp/Down** -- cycle instances of the current item
-- **Home** -- teleport the cursor to the current instance
+- **Home** -- teleport the cursor to the current instance, or say "here" if it is already there
 - **Backspace** -- return to your position before the last teleport (one position saved)
-- **Shift+Home** -- announce distance from the cursor to the current item
-- **Shift+End** -- toggle auto-move. When on, the cursor teleports automatically as you cycle, and distances are measured from where you scanned rather than the cursor's current position
+- **End** -- announce distance and direction from the cursor to the current item, without moving
+- **Shift+End** -- toggle auto-move. When on, the cursor teleports automatically as you cycle, and distances are measured from where you started cycling rather than the cursor's current position
 
 ### Clustering
 
@@ -87,7 +88,7 @@ Utility networks (Power, Plumbing, Ventilation, Conveyor, Automation) cluster di
 
 ### Scanner search
 
-**Ctrl+F** opens a text input. Type a query and press Enter. Results are grouped in an all category and under their original categories as subcategories, sorted by match quality (prefix matches rank highest). Escape cancels the search.
+**Ctrl+F** opens a text input. Type a query and press Enter. Results are grouped in an all category and under their original categories as subcategories, sorted by match quality (prefix matches rank highest). Escape closes the prompt; Ctrl+PageUp/Down leaves the search.
 
 The scanner clears automatically when you switch asteroids.
 
@@ -312,7 +313,7 @@ Six keys map to hex directions matching the keyboard layout: **U** (northwest), 
 
 ### Scanner
 
-The cluster map has its own scanner with the same keys as the tile scanner (End, PageUp/Down, etc.) but a simpler three-level hierarchy: category (Asteroids, Rockets, POIs, Meteor Showers, Unknown), item, instance. Peeked entities that the game deliberately hides are grouped under "Unknown." Ctrl+F searches across all entities.
+The cluster map has its own scanner with the same keys as the tile scanner (PageUp/Down, Home, End, etc.) but a simpler three-level hierarchy: category (Asteroids, Rockets, POIs, Meteor Showers, Unknown), item, instance. Peeked entities that the game deliberately hides are grouped under "Unknown." Ctrl+F searches across all entities.
 
 ## Type-ahead search
 
@@ -346,7 +347,7 @@ Most menu screens support type-ahead: start typing to filter. Matches are ranked
 
 ### Scanner settings
 
-- **Auto-move cursor when cycling scanner entries** -- when on, the cursor teleports as you cycle scanner instances, and distances are measured from where you scanned. Off by default
+- **Auto-move cursor when cycling scanner entries** -- when on, the cursor teleports as you cycle scanner instances, and distances are measured from where you started cycling. Off by default
 - **Scanner mass readout** -- includes mass in scanner announcements: total kg for solids and liquids, average kg per tile for gases. On by default
 - **Scanner direction earcons** -- plays a directional tone when cycling scanner entries, indicating the direction and distance to the target. See Earcons below. Off by default
 - **Scanner direction volume** -- volume for scanner direction earcons (0-200%)

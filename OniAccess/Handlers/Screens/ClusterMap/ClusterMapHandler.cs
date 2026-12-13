@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OniAccess.Handlers.Tiles;
+using OniAccess.Handlers.Tiles.Scanner;
 using OniAccess.Input;
 using OniAccess.Speech;
 
@@ -16,12 +17,13 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 	/// </summary>
 	public class ClusterMapHandler: BaseScreenHandler {
 		private AxialI _cursorLocation;
-		private readonly ClusterScanNavigator _scanner = new ClusterScanNavigator();
+		private readonly ClusterScanner _scanner;
 		private AxialI _pathStart;
 		private bool _hasPathStart;
 		private bool _activated;
 
 		public ClusterMapHandler(KScreen screen) : base(screen) {
+			_scanner = new ClusterScanner(() => _cursorLocation, location => _cursorLocation = location);
 		}
 
 		public override string DisplayName =>
@@ -58,7 +60,6 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			new ConsumedKey(KKeyCode.Home),
 			new ConsumedKey(KKeyCode.Backspace),
 			new ConsumedKey(KKeyCode.End, Modifier.Shift),
-			new ConsumedKey(KKeyCode.Home, Modifier.Shift),
 			new ConsumedKey(KKeyCode.PageUp, Modifier.Ctrl),
 			new ConsumedKey(KKeyCode.PageDown, Modifier.Ctrl),
 			new ConsumedKey(KKeyCode.PageUp),
@@ -80,14 +81,13 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			new HelpEntry("Ctrl+Enter", STRINGS.ONIACCESS.CLUSTER_MAP.HELP.SWITCH_WORLD),
 			new HelpEntry("Space", STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_START),
 			new HelpEntry("D", STRINGS.ONIACCESS.CLUSTER_MAP.HELP.PATHFIND_CALC),
-			new HelpEntry("End", STRINGS.ONIACCESS.SCANNER.HELP.REFRESH),
 			new HelpEntry("Ctrl+PageUp/Down", STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY),
 			new HelpEntry("PageUp/Down", STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM),
 			new HelpEntry("Alt+PageUp/Down", STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_INSTANCE),
 			new HelpEntry("Ctrl+F", STRINGS.ONIACCESS.SCANNER.HELP.SEARCH),
 			new HelpEntry("Home", STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT),
 			new HelpEntry("Backspace", STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT_BACK),
-			new HelpEntry("Shift+Home", STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM),
+			new HelpEntry("End", STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM),
 			new HelpEntry("Shift+End", STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE),
 		}.AsReadOnly();
 
@@ -232,35 +232,28 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			// --- Scanner keys ---
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.F)
 				&& InputUtil.CtrlCmdHeld()) {
-				HandlerStack.Push(new SearchInputHandler(
-					q => _scanner.SearchRefresh(q, _cursorLocation)));
+				HandlerStack.Push(new SearchInputHandler(_scanner.Search));
 				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.End)) {
 				if (InputUtil.ShiftHeld()) {
-					SpeechPipeline.SpeakInterrupt(_scanner.ToggleAutoMove());
+					TileScanner.ToggleAutoMove();
 					return true;
 				}
 				if (!InputUtil.AnyModifierHeld()) {
-					_scanner.Refresh(_cursorLocation);
+					_scanner.Orient();
 					return true;
 				}
 			}
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Home)) {
-				if (InputUtil.ShiftHeld()) {
+			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Home)
+				&& !InputUtil.AnyModifierHeld()) {
+				var dest = _scanner.TeleportTarget();
+				if (dest.HasValue) {
+					_cursorLocation = dest.Value;
 					SpeechPipeline.SpeakInterrupt(
-						_scanner.OrientItem(_cursorLocation));
-					return true;
+						HexAnnouncer.AnnounceHex(_cursorLocation));
 				}
-				if (!InputUtil.AnyModifierHeld()) {
-					var dest = _scanner.Teleport(_cursorLocation);
-					if (dest.HasValue) {
-						_cursorLocation = dest.Value;
-						SpeechPipeline.SpeakInterrupt(
-							HexAnnouncer.AnnounceHex(_cursorLocation));
-					}
-					return true;
-				}
+				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Backspace)
 				&& !InputUtil.AnyModifierHeld()) {
@@ -274,22 +267,20 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.PageUp)) {
 				if (InputUtil.CtrlHeld())
-					_scanner.CycleCategory(-1, _cursorLocation);
+					_scanner.CycleCategory(-1);
 				else if (InputUtil.AltHeld())
-					_scanner.CycleInstance(-1, _cursorLocation);
+					_scanner.CycleInstance(-1);
 				else
-					_scanner.CycleItem(-1, _cursorLocation);
-				CheckAutoMove();
+					_scanner.CycleItem(-1);
 				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.PageDown)) {
 				if (InputUtil.CtrlHeld())
-					_scanner.CycleCategory(1, _cursorLocation);
+					_scanner.CycleCategory(1);
 				else if (InputUtil.AltHeld())
-					_scanner.CycleInstance(1, _cursorLocation);
+					_scanner.CycleInstance(1);
 				else
-					_scanner.CycleItem(1, _cursorLocation);
-				CheckAutoMove();
+					_scanner.CycleItem(1);
 				return true;
 			}
 
@@ -480,17 +471,6 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			}
 			var result = HexPathfinder.FindPath(_pathStart, _cursorLocation);
 			SpeechPipeline.SpeakInterrupt(HexPathfinder.FormatResult(result));
-		}
-
-		// ========================================
-		// SCANNER AUTO-MOVE
-		// ========================================
-
-		private void CheckAutoMove() {
-			if (!_scanner.AutoMove) return;
-			var loc = _scanner.CurrentLocation();
-			if (loc.HasValue)
-				_cursorLocation = loc.Value;
 		}
 
 		// ========================================

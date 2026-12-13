@@ -221,7 +221,7 @@ namespace OniAccess.Handlers.Tiles {
 			string name = GetDisplayName(bot, worldBots);
 			string task = BuildTaskPart(bot);
 			string statuses = BuildStatusPart(bot);
-			string position = AnnouncementFormatter.FormatDistance(
+			string position = GameHelpers.GridDistance.FormatDistance(
 				cursorCell, Grid.PosToCell(bot));
 			var parts = new System.Text.StringBuilder(name);
 			if (statuses != null)

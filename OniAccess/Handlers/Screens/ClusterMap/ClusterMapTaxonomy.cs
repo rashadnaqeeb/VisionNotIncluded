@@ -1,4 +1,11 @@
+using OniAccess.Handlers.Tiles.Scanner.Core;
+
 namespace OniAccess.Handlers.Screens.ClusterMap {
+	/// <summary>
+	/// The cluster map scanner's categories, in spoken order: All, then
+	/// Asteroids, Rockets, Points of interest, Meteor showers, Unknown. All
+	/// holds everything the others hold. None has subcategories.
+	/// </summary>
 	public static class ClusterMapTaxonomy {
 		public static class Categories {
 			public const string All = "All";
@@ -9,20 +16,37 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			public const string Unknown = "Unknown";
 		}
 
-		private static readonly string[] _categoryOrder = {
-			Categories.All,
-			Categories.Asteroids,
-			Categories.Rockets,
-			Categories.POIs,
-			Categories.Meteors,
-			Categories.Unknown,
-		};
+		/// <summary>The categories as the scanner's core takes them.</summary>
+		public static ScanTaxonomy Create() {
+			var t = new ScanTaxonomy(() => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.ALL);
+			t.Add(new ScanCategoryDef(Categories.All, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.ALL));
+			t.Add(new ScanCategoryDef(Categories.Asteroids, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.ASTEROIDS));
+			t.Add(new ScanCategoryDef(Categories.Rockets, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.ROCKETS));
+			t.Add(new ScanCategoryDef(Categories.POIs, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.POIS));
+			t.Add(new ScanCategoryDef(Categories.Meteors, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.METEORS));
+			t.Add(new ScanCategoryDef(Categories.Unknown, () => STRINGS.ONIACCESS.CLUSTER_MAP.CATEGORIES.UNKNOWN));
+			return t;
+		}
 
-		public static int CategorySortIndex(string name) {
-			for (int i = 0; i < _categoryOrder.Length; i++) {
-				if (_categoryOrder[i] == name) return i;
+		/// <summary>The category of a thing on the map by its layer, or null for a
+		/// layer the scanner does not list (telescope targets, effects).
+		/// Harvestable resource containers that hold something are on the Debri
+		/// layer and belong with the points of interest.</summary>
+		public static string LayerToCategory(EntityLayer layer) {
+			switch (layer) {
+				case EntityLayer.Asteroid:
+					return Categories.Asteroids;
+				case EntityLayer.Craft:
+				case EntityLayer.Payload:
+					return Categories.Rockets;
+				case EntityLayer.POI:
+				case EntityLayer.Debri:
+					return Categories.POIs;
+				case EntityLayer.Meteor:
+					return Categories.Meteors;
+				default:
+					return null;
 			}
-			return _categoryOrder.Length;
 		}
 	}
 }

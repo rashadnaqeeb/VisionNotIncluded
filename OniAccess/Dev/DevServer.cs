@@ -18,14 +18,15 @@ namespace OniAccess.Dev {
 	///   POST /reload          dispose the module generation and byte-load the rebuilt
 	///                         Module/OniAccess.Module.dll; no game restart.
 	///   GET  /module          which module generation and assembly is loaded.
-	///   GET  /health          liveness.
+	///   GET  /health          liveness ("ok"), then whether speech and the game's audio are muted.
 	/// The module registers its own routes on Load (/gui, /input, /loadsave) and
 	/// removes them on Dispose, so a reload swaps the handlers with the code they call.
 	///
 	/// The driver's actions stay silent for the player: any request other than
 	/// /speech, /health and /module sets <see cref="DriverQuiet"/>, which mutes the
-	/// mod's speech output (the /speech log still gets every line), and a physical
-	/// key press or click clears it. It starts set, since the driver launched the game.
+	/// mod's speech output (the /speech log still gets every line) and everything
+	/// the game plays (<see cref="DevAudioMute"/>), and a physical key press or
+	/// click clears it. It starts set, since the driver launched the game.
 	///
 	/// Eval and every module route run on the Unity main thread: HTTP requests
 	/// enqueue a job and block until <see cref="Pump"/> (called once per frame from
@@ -67,6 +68,9 @@ namespace OniAccess.Dev {
 		public bool Enabled { get; private set; }
 
 		private volatile bool _driverQuiet = true;
+		private readonly DevAudioMute _audio = new DevAudioMute();
+		// What the audio mute said on the last frame, for /health (read on the HTTP thread).
+		private volatile string _audioMuted = "no, no frame has run yet";
 
 		/// <summary>True while the driver has the game; the module mutes speech output
 		/// while it holds. Set by driving requests, cleared by physical input.</summary>
@@ -143,6 +147,10 @@ namespace OniAccess.Dev {
 			UnityEngine.Application.runInBackground = true;
 			// Injection patches GetKeyDown/GetKey only, so anyKeyDown is the hardware.
 			if (_driverQuiet && UnityEngine.Input.anyKeyDown) _driverQuiet = false;
+			// The game's audio follows the speech mute: silent while the driver has
+			// the game, back the frame the player presses a key or clicks.
+			_audio.Tick(_driverQuiet);
+			_audioMuted = _audio.Describe();
 			// Only the jobs queued before this frame run now; one enqueued during
 			// the pump waits for the next frame, which lets a route let one frame
 			// pass between two steps (key injection relies on it).
@@ -206,7 +214,10 @@ namespace OniAccess.Dev {
 				return "cursor: " + next + "\n" + lines;
 			}
 
-			if (route == "/health" || route == "/") return "ok\n";
+			if (route == "/health" || route == "/")
+				return "ok\n"
+					+ "speech muted: " + (_driverQuiet ? "yes" : "no") + "\n"
+					+ "audio muted: " + _audioMuted + "\n";
 
 			return "[404] " + method + " " + route + "\n";
 		}

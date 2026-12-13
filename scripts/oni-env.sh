@@ -23,3 +23,13 @@ if [ -z "${ONI_MANAGED:-}" ]; then
 		exit 1
 	fi
 fi
+
+# Where the game keeps its data on the Mac, the mod's own data folder in it
+# (settings, the dev server marker), and what scripts/run-game.sh needs to
+# launch the game. An ONI_APP already in the environment wins.
+ONI_DATA_DIR="$HOME/Library/Application Support/unity.Klei.Oxygen Not Included"
+ONI_MOD_DATA_DIR="$ONI_DATA_DIR/mods/OniAccess"
+ONI_DEV_PORT="${ONIACCESS_DEV_PORT:-8772}"
+ONI_PROCESS_PATTERN="Contents/MacOS/Oxygen Not Included"
+ONI_APP="${ONI_APP:-$HOME/Library/Application Support/Steam/steamapps/common/OxygenNotIncluded/OxygenNotIncluded.app}"
+ONI_STEAM_APPID=457140

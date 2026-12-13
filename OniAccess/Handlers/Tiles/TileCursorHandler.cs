@@ -22,7 +22,7 @@ namespace OniAccess.Handlers.Tiles {
 
 		private Overlays.OverlayProfileRegistry _overlayRegistry;
 		private SkipEngine _skipEngine;
-		private ScannerNavigator _scanner;
+		private bool _built;
 		private CursorBookmarks _bookmarks;
 		private GameStateMonitor _monitor;
 		private NotificationTracker _notificationTracker;
@@ -71,7 +71,6 @@ namespace OniAccess.Handlers.Tiles {
 			new ConsumedKey(KKeyCode.Backspace),
 			new ConsumedKey(KKeyCode.End),
 			new ConsumedKey(KKeyCode.Home),
-			new ConsumedKey(KKeyCode.Home, Modifier.Shift),
 			new ConsumedKey(KKeyCode.End, Modifier.Shift),
 			new ConsumedKey(KKeyCode.PageUp, Modifier.Ctrl),
 			new ConsumedKey(KKeyCode.PageDown, Modifier.Ctrl),
@@ -164,11 +163,10 @@ namespace OniAccess.Handlers.Tiles {
 			new HelpEntry("A", (string)STRINGS.ONIACCESS.HELP.READ_TILE_DETAILS),
 			new HelpEntry("I", (string)STRINGS.ONIACCESS.HELP.READ_TOOLTIP_SUMMARY),
 			new HelpEntry("Shift+K", (string)STRINGS.ONIACCESS.HELP.READ_COORDS),
-			new HelpEntry("End", (string)STRINGS.ONIACCESS.SCANNER.HELP.REFRESH),
 			new HelpEntry("Home", (string)STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT),
 			new HelpEntry("Backspace", (string)STRINGS.ONIACCESS.SCANNER.HELP.TELEPORT_BACK),
+			new HelpEntry("End", (string)STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM),
 			new HelpEntry("Shift+End", (string)STRINGS.ONIACCESS.SCANNER.HELP.TOGGLE_AUTO_MOVE),
-			new HelpEntry("Shift+Home", (string)STRINGS.ONIACCESS.SCANNER.HELP.ORIENT_ITEM),
 			new HelpEntry("Ctrl+PageUp/Down", (string)STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_CATEGORY),
 			new HelpEntry("Shift+PageUp/Down", (string)STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_SUBCATEGORY),
 			new HelpEntry("PageUp/Down", (string)STRINGS.ONIACCESS.SCANNER.HELP.CYCLE_ITEM),
@@ -221,12 +219,12 @@ namespace OniAccess.Handlers.Tiles {
 		}
 
 		public override void OnActivate() {
-			if (_scanner == null) {
+			if (!_built) {
+				_built = true;
 				_overlayRegistry = Overlays.OverlayProfileRegistry.Build();
 				_skipEngine = new SkipEngine(SkipStrategyRegistry.Build());
 				ToolProfiles.ToolProfileRegistry.Build();
 				TileCursor.Create(_overlayRegistry);
-				_scanner = new ScannerNavigator();
 				_bookmarks = new CursorBookmarks();
 				_monitor = new GameStateMonitor();
 				_dupeNavigator = new DupeNavigator();
@@ -279,8 +277,8 @@ namespace OniAccess.Handlers.Tiles {
 			_botNavigator?.StopFollowAndClear();
 			TileCursor.Destroy();
 			CursorRuler.Destroy();
-			ScannerNavigator.Destroy();
-			_scanner = null;
+			TileScanner.Reset();
+			_built = false;
 			_dupeNavigator = null;
 			_botNavigator = null;
 			_externalFollow = null;
@@ -329,7 +327,6 @@ namespace OniAccess.Handlers.Tiles {
 				Audio.EarconScheduler.Instance?.ResetTransitionState();
 				UpdateAudioForCell();
 			}
-			_scanner.CheckWorldSwitch();
 			_monitor.Tick();
 			_notificationAnnouncer?.Tick();
 			_dupeNavigator.TickFollow();
@@ -669,31 +666,33 @@ namespace OniAccess.Handlers.Tiles {
 			// Scanner keybinds
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.F)
 				&& InputUtil.CtrlCmdHeld()) {
-				HandlerStack.Push(new SearchInputHandler(q => _scanner.SearchRefresh(q)));
+				HandlerStack.Push(new SearchInputHandler(TileScanner.Search));
 				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.End)) {
 				if (InputUtil.ShiftHeld()) {
-					SpeechPipeline.SpeakInterrupt(_scanner.ToggleAutoMove());
+					TileScanner.ToggleAutoMove();
 					return true;
 				}
 				if (!InputUtil.AnyModifierHeld()) {
-					_scanner.Refresh();
+					TileScanner.Orient();
 					return true;
 				}
 			}
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Home)) {
-				if (InputUtil.ShiftHeld()) {
-					SpeechPipeline.SpeakInterrupt(_scanner.OrientItem());
-					return true;
-				}
-				if (!InputUtil.AnyModifierHeld()) {
+			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Home)
+				&& !InputUtil.AnyModifierHeld()) {
+				// With nowhere to go the scanner has said why, and the earlier
+				// return point is kept.
+				int target = TileScanner.TeleportTarget();
+				if (target != Grid.InvalidCell) {
 					_preJumpCell = TileCursor.Instance.Cell;
-					_scanner.Teleport();
+					string speech = TileCursor.Instance.JumpTo(target);
+					if (speech != null)
+						SpeechPipeline.SpeakInterrupt(speech);
 					Audio.EarconScheduler.Instance?.ResetTransitionState();
 					UpdateAudioForCell();
-					return true;
 				}
+				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Backspace)
 				&& !InputUtil.AnyModifierHeld()) {
@@ -711,24 +710,24 @@ namespace OniAccess.Handlers.Tiles {
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.PageUp)) {
 				if (InputUtil.CtrlHeld())
-					_scanner.CycleCategory(-1);
+					TileScanner.CycleCategory(-1);
 				else if (InputUtil.ShiftHeld())
-					_scanner.CycleSubcategory(-1);
+					TileScanner.CycleSubcategory(-1);
 				else if (InputUtil.AltHeld())
-					_scanner.CycleInstance(-1);
+					TileScanner.CycleInstance(-1);
 				else
-					_scanner.CycleItem(-1);
+					TileScanner.CycleItem(-1);
 				return true;
 			}
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.PageDown)) {
 				if (InputUtil.CtrlHeld())
-					_scanner.CycleCategory(1);
+					TileScanner.CycleCategory(1);
 				else if (InputUtil.ShiftHeld())
-					_scanner.CycleSubcategory(1);
+					TileScanner.CycleSubcategory(1);
 				else if (InputUtil.AltHeld())
-					_scanner.CycleInstance(1);
+					TileScanner.CycleInstance(1);
 				else
-					_scanner.CycleItem(1);
+					TileScanner.CycleItem(1);
 				return true;
 			}
 			return false;

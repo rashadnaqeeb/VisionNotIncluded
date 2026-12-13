@@ -351,11 +351,7 @@ namespace OniAccess.Handlers {
 						new BoolConfigItem(
 							(string)STRINGS.ONIACCESS.CONFIG.AUTO_MOVE_CURSOR,
 							() => ConfigManager.Config.AutoMoveCursor,
-							value => {
-								ConfigManager.Config.AutoMoveCursor = value;
-								if (ScannerNavigator.Instance != null)
-									ScannerNavigator.Instance.SetAutoMove(value);
-							}
+							value => ConfigManager.Config.AutoMoveCursor = value
 						),
 						new BoolConfigItem(
 							(string)STRINGS.ONIACCESS.CONFIG.SCANNER_MASS_READOUT,

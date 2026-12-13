@@ -2,6 +2,13 @@
 
 ## Unreleased changes since 1.8.2
 
+* The scanner is always up to date and much faster, so there is no rescan key. End says the distance and direction to the current entry without moving, and Shift+Home does nothing. This applies to the starmap scanner too.
+* Home on a scanner entry the cursor is already on says "here".
+* Ctrl+PageUp/Down leaves a scanner search. Escape only closes the search prompt.
+* The scanner's Buildings category has an Other subcategory for buildings it does not know, such as those from other mods.
+* A scanner key that finds nothing plays the game's error sound.
+* On the starmap, the scanner's auto-move is the same setting as on the asteroid, and an entry always says its position, such as "1 of 1".
+
 ## 1.8.2
 
 * Fixed a Mac speech bug that sometimes led to long paragraphs of text losing the final few sentences.

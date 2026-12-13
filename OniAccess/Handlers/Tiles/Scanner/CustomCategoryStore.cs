@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OniAccess.Handlers.Tiles.Scanner.Core;
 using OniAccess.Util;
 
 namespace OniAccess.Handlers.Tiles.Scanner {
@@ -36,6 +37,23 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 
 		public static CustomScannerCategory Find(string id) =>
 			All.FirstOrDefault(c => c.Id == id);
+
+		/// <summary>The categories as the scanner's core takes them, in cycle order.</summary>
+		public static List<ScanCustomDef> Definitions() {
+			var defs = new List<ScanCustomDef>();
+			foreach (var c in GetAll()) {
+				var def = new ScanCustomDef { Key = KeyOf(c.Id), Name = c.Name ?? "" };
+				if (c.Selectors != null)
+					foreach (var s in c.Selectors)
+						def.Selectors.Add(new ScanSelector { Category = s.Category, Subcategory = s.Subcategory });
+				if (c.Keywords != null) def.Keywords.AddRange(c.Keywords);
+				defs.Add(def);
+			}
+			return defs;
+		}
+
+		/// <summary>A custom category's key in the category cycle; never a taxonomy key.</summary>
+		public static string KeyOf(string id) => "custom:" + id;
 
 		// ===== Category mutation =====
 

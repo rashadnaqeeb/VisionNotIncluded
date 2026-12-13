@@ -112,7 +112,6 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 
 		private void CreateAndEdit() {
 			var added = CustomCategoryStore.Add(NextDefaultName());
-			ScannerNavigator.Instance?.InvalidateSnapshot();
 			// Land on the new category when the editor pops back here.
 			_pendingFocusId = added.Id;
 			HandlerStack.Push(new CustomCategoryEditorHandler(added.Id, this));

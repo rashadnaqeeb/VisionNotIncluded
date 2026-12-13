@@ -20,7 +20,7 @@ Debug is the default and is what the player build on this machine runs: the dev 
 
 The mod is two assemblies:
 
-- **HOST** (`OniAccess/OniAccess.csproj`, `OniAccess.dll` at the mod root; loaded and locked by ONI's `DLLLoader`; changing it needs a full `./build.sh` and a game restart, so keep it minimal): `Mod.cs` (the `UserMod2` entry point, native Prism preload, the dev server's per-frame `Ticker`), `Modularity/` (`IModModule` + `ModuleLoader`), `Util/LogHelper.cs`, `Util/LogUnityBackend.cs`, and the dev server core (`Dev/DevServer.cs`, `DevHttpServer.cs`, `CSharpEvaluator.cs`, `SpeechLog.cs`). The host carries no Harmony patches. Its dependency `Mono.CSharp.dll` (vendored in `vendor/`) must sit at the mod root: the loader calls `GetTypes` on the host before any mod code runs, so nothing we install can redirect that lookup.
+- **HOST** (`OniAccess/OniAccess.csproj`, `OniAccess.dll` at the mod root; loaded and locked by ONI's `DLLLoader`; changing it needs a full `./build.sh` and a game restart, so keep it minimal): `Mod.cs` (the `UserMod2` entry point, native Prism preload, the dev server's per-frame `Ticker`), `Modularity/` (`IModModule` + `ModuleLoader`), `Util/LogHelper.cs`, `Util/LogUnityBackend.cs`, and the dev server core (`Dev/DevServer.cs`, `DevHttpServer.cs`, `CSharpEvaluator.cs`, `SpeechLog.cs`, `DevAudioMute.cs`). The host carries no Harmony patches. Its dependency `Mono.CSharp.dll` (vendored in `vendor/`) must sit at the mod root: the loader calls `GetTypes` on the host before any mod code runs, so nothing we install can redirect that lookup.
 - **MODULE** (`OniAccess.Module/OniAccess.Module.csproj`, compiled from everything else under `OniAccess/`; deployed as `Module/OniAccess.Module.dll`, a subfolder the loader never scans; **byte-loaded, never file-locked**): `ModuleMain.cs` is its `IModModule` (`Load` = the boot sequence, `Dispose` = teardown). **Day-to-day feature work goes here and hot-reloads with no restart**: `./build.sh --module` deploys it and POSTs `/reload` (`GET /module` shows the live generation). The module references the host dll directly (`Mod.DataDir`, `Log`, `DevServer.Instance`); the host knows the module only through `IModModule`.
 
 Rules that keep the reload honest:
@@ -32,10 +32,10 @@ Rules that keep the reload honest:
 
 ## Dev server
 
-A Debug build carries a loopback HTTP server (`OniAccess/Dev/`, all `#if DEBUG`; a Release build has none of it) that lets Claude introspect and drive the live game without hearing the screen reader. It is inert unless `mods/OniAccess/devserver.enable` exists in the game's data folder or `ONIACCESS_DEV=1` is set. `scripts/run-game.sh` drops the marker, builds and deploys, launches the game through Steam (a direct launch of the binary never gets Steam initialized and the game quits during boot, so the env var cannot reach it; the marker is the gate that matters), waits for `/health`, and blocks until the game exits, removing the marker. Run it as a background task: the task finishing is the "game exited" signal, and cancelling it kills the game. Close the game as soon as testing is done (cancel the task); never leave it running between steps or at the end of a task. Port 8772, override with `ONIACCESS_DEV_PORT`.
+A Debug build carries a loopback HTTP server (`OniAccess/Dev/`, all `#if DEBUG`; a Release build has none of it) that lets Claude introspect and drive the live game without hearing the screen reader. It is inert unless `mods/OniAccess/devserver.enable` exists in the game's data folder or `ONIACCESS_DEV=1` is set. `scripts/run-game.sh` drops the marker, builds and deploys, opens the game in the background without taking the keyboard (`open -g` on the app with `SteamAppId` set, Steam running; `tools/focusguard.py` hands the keyboard back if the game or Steam takes it anyway; `--front` launches in front through Steam's launcher, for playing it yourself), waits for `/health`, and blocks until the game exits, removing the marker. Run it as a background task: the task finishing is the "game exited" signal, and cancelling it kills the game. Close the game as soon as testing is done (cancel the task); never leave it running between steps or at the end of a task. Port 8772, override with `ONIACCESS_DEV_PORT`.
 
 ```
-curl -s 127.0.0.1:8772/health                          # ok
+curl -s 127.0.0.1:8772/health                          # ok, then whether speech and the game's audio are muted
 curl -s --data-binary @probe.cs 127.0.0.1:8772/eval    # C# on the main thread; REPL state persists; the last expression's value is on the "=> " line
 curl -s 127.0.0.1:8772/speech?since=0                  # "cursor: N" then "index: text" lines; pass the cursor back to get only new lines
 curl -s 127.0.0.1:8772/gui                             # game state, handler stack (top first), KScreen stack, hotkeys
@@ -47,7 +47,7 @@ curl -s -X POST 127.0.0.1:8772/reload                  # hot-swap the module (bu
 python3 tools/gamewait.py health|menu|ingame|loadsave  # poll until a state is reached; exits early if the game died
 ```
 
-Driving the game never reaches the player's ears: any request other than `/speech`, `/health` and `/module` mutes the mod's speech output, and the player's next physical key press or click unmutes it. `/speech` logs every line either way. A game launched by `run-game.sh` starts muted.
+Driving the game never reaches the player's ears: any request other than `/speech`, `/health` and `/module` mutes the mod's speech output and all of the game's audio (`DevAudioMute`), and the player's next physical key press or click unmutes both. `/speech` logs every line either way. A game launched by `run-game.sh` starts muted.
 
 Eval sees only PUBLIC members. `OniAccess.Dev.DevApi` exposes the module assembly (`DevApi.Asm`, reflect into internals from there), `DevApi.Say(text)`, and `DevApi.Screen()`; any new helper meant for eval must be public. Eval sessions reset on reload. The REPL reads `a * b` as a pointer declaration; write the multiplication another way. Speech reaches `/speech` through the tap in `SpeechPipeline`, right before the backend call, so the log holds exactly what the engine was handed. Key injection works by a DEBUG-only Harmony prefix on `UnityEngine.Input.GetKeyDown`/`GetKey`, applied only when the server is up.
 
@@ -67,6 +67,8 @@ The Steam Workshop upload is manual: on Windows, point the Oxygen Not Included M
 
 When a build fails on a type or method signature, look it up in `ONI-Decompiled/` before guessing at fixes.
 
+The module references `Assembly-CSharp` and `Assembly-CSharp-firstpass` publicized (`BepInEx.AssemblyPublicizer.MSBuild`), so a private game member is ordinary, compiler-checked code: prefer it to reflection by name in new code. The module is compiled with unsafe code allowed, which is what makes Mono skip the access checks at run time; do not remove `AllowUnsafeBlocks`.
+
 ## Translations
 
 `strings_template.pot` and `translations/*.po` must always carry the same keys in the same order. After adding, removing, or rewording any `LocString`: build, launch the game once so it regenerates the template in the game's `mods/strings_templates/` folder, then run `python3 sync-translations.py` (works on Mac and Windows). It copies the template into the repo, rewrites every `.po` to match it, and lists the keys whose `msgstr` is empty; translate those, then rerun with `--check` to confirm nothing is left. Entries whose English text changed are blanked (the game speaks a stale `msgstr` verbatim; an empty one falls back to English) and keep the old text as `#|` comment lines until retranslated.
@@ -76,6 +78,7 @@ When a build fails on a type or method signature, look it up in `ONI-Decompiled/
 - `OniAccess/` - mod source code (C#, .NET Framework 4.8, Harmony patches); its csproj builds only the host files listed in the Build section
 - `OniAccess.Module/` - the module project; compiles everything else under `OniAccess/` into the hot-reloadable module
 - `OniAccess/Dev/` - the dev server (host core + module routes), all `#if DEBUG`
+- `OniAccess/Game/` - facts about the game shared by several readers (orders, utility networks, fog, biome names), namespace `OniAccess.GameHelpers`
 - `vendor/` - `Mono.CSharp.dll`, the dev server's REPL compiler (Debug only)
 - `scripts/` - `oni-env.sh`, `run-game.sh` (launch with the dev server on)
 - `tools/` - `gamewait.py`, the dev-server wait helper
@@ -103,7 +106,7 @@ Don't document support for something the game itself added or changed (a new bui
 ./test.sh
 ```
 
-Builds and runs the offline test suite (`OniAccess.Tests`) under Mono. Tests run without the game. The test project references the module project with a pinned assembly name (`OniModuleName=OniAccess.Module`) and gets the host through it. All new tests must work offline — never add tests that require launching the game. Don't test individual screen handlers.
+Builds and runs the offline test suite (`OniAccess.Tests`) under Mono. Tests run without the game. A test is either a static method registered in `Program.cs`, or any `[Fact]` or `[Theory]` method (`XunitShim.cs`), which `FactRunner` finds without a registration. The test project references the module project with a pinned assembly name (`OniModuleName=OniAccess.Module`) and gets the host through it. All new tests must work offline — never add tests that require launching the game. Don't test individual screen handlers.
 
 - Every test should have a plausible failure mode not covered by another test — don't test the same invariant twice
 - Always test real code paths; never test local helpers that simulate production behavior

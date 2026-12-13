@@ -1,10 +1,11 @@
-using System.Collections.Generic;
+using OniAccess.Handlers.Tiles.Scanner.Core;
 
 namespace OniAccess.Handlers.Tiles.Scanner {
 	/// <summary>
-	/// Defines category and subcategory ordering for the scanner hierarchy.
-	/// Pure data — no game API calls. Backends reference these constants
-	/// to ensure typos are compile errors.
+	/// The tile map scanner's categories and subcategories, as data, in spoken
+	/// order. The keys are saved in the player's own categories (each selector's
+	/// category and subcategory key, or "all"): never rename one. Subcategory
+	/// keys are scoped by category ("Power" is under Networks and Warnings).
 	/// </summary>
 	public static class ScannerTaxonomy {
 		public static class Categories {
@@ -21,22 +22,8 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			public const string Warnings = "Warnings";
 		}
 
-		public static readonly string[] CategoryOrder = {
-			Categories.Solids,
-			Categories.Liquids,
-			Categories.Gases,
-			Categories.Buildings,
-			Categories.Networks,
-			Categories.Automation,
-			Categories.Debris,
-			Categories.Zones,
-			Categories.Geysers,
-			Categories.Life,
-			Categories.Warnings,
-		};
-
 		public static class Subcategories {
-			public const string All = "all";
+			public const string All = ScanTaxonomy.All;
 
 			// Solids
 			public const string Ores = "Ores";
@@ -70,6 +57,9 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			public const string Infrastructure = "Infrastructure";
 			public const string Rocketry = "Rocketry";
 			public const string Gravitas = "Gravitas";
+			/// <summary>Buildings the routing tables do not know (a Workshop mod's, one
+			/// the game added): listed here, never dropped.</summary>
+			public const string Other = "Other";
 
 			// Networks
 			public const string Power = "Power";
@@ -114,101 +104,93 @@ namespace OniAccess.Handlers.Tiles.Scanner {
 			public const string Unconfigured = "Unconfigured";
 		}
 
-		public static readonly Dictionary<string, string[]> SubcategoryOrder =
-			new Dictionary<string, string[]> {
-				{ Categories.Solids, new[] {
-					Subcategories.All, Subcategories.Ores, Subcategories.Stone,
-					Subcategories.Consumables, Subcategories.Organics,
-					Subcategories.Ice, Subcategories.Refined, Subcategories.Tiles,
-				}},
-				{ Categories.Liquids, new[] {
-					Subcategories.All, Subcategories.Waters, Subcategories.Fuels,
-					Subcategories.Molten, Subcategories.Misc,
-				}},
-				{ Categories.Gases, new[] {
-					Subcategories.All, Subcategories.Safe, Subcategories.Unsafe,
-				}},
-				{ Categories.Buildings, new[] {
-					Subcategories.All, Subcategories.Oxygen, Subcategories.Generators,
-					Subcategories.Farming, Subcategories.Production,
-					Subcategories.Storage, Subcategories.Refining,
-					Subcategories.Temperature, Subcategories.Wellness,
-					Subcategories.Morale, Subcategories.Infrastructure,
-					Subcategories.Rocketry,
-				Subcategories.Gravitas,
-				}},
-				{ Categories.Networks, new[] {
-					Subcategories.All, Subcategories.Power, Subcategories.Liquid,
-					Subcategories.Gas, Subcategories.Conveyor, Subcategories.Transport,
-				}},
-				{ Categories.Automation, new[] {
-					Subcategories.All, Subcategories.Sensors, Subcategories.Gates,
-					Subcategories.Controls, Subcategories.Wires,
-				}},
-				{ Categories.Debris, new[] {
-					Subcategories.All, Subcategories.Materials, Subcategories.Food,
-					Subcategories.Items, Subcategories.Bottles,
-				}},
-				{ Categories.Zones, new[] {
-					Subcategories.All, Subcategories.Orders, Subcategories.Rooms,
-					Subcategories.Biomes,
-				}},
-				{ Categories.Geysers, new[] {
-					Subcategories.All, Subcategories.Gas, Subcategories.Liquid,
-					Subcategories.Molten, Subcategories.Geothermal,
-				}},
-				{ Categories.Life, new[] {
-					Subcategories.All, Subcategories.Duplicants,
-					Subcategories.Robots,
-					Subcategories.TameCritters, Subcategories.WildCritters,
-					Subcategories.WildPlants, Subcategories.FarmPlants,
-				}},
-				{ Categories.Warnings, new[] {
-					Subcategories.All, Subcategories.Damage, Subcategories.Power,
-					Subcategories.Plumbing, Subcategories.Placement,
-					Subcategories.Living, Subcategories.Unconfigured,
-				}},
-			};
-
-		private static readonly Dictionary<string, int> _categoryIndices;
-		private static readonly Dictionary<string, Dictionary<string, int>> _subcategoryIndices;
-
-		static ScannerTaxonomy() {
-			_categoryIndices = new Dictionary<string, int>();
-			for (int i = 0; i < CategoryOrder.Length; i++)
-				_categoryIndices[CategoryOrder[i]] = i;
-
-			_subcategoryIndices = new Dictionary<string, Dictionary<string, int>>();
-			foreach (var kvp in SubcategoryOrder) {
-				var map = new Dictionary<string, int>();
-				for (int i = 0; i < kvp.Value.Length; i++)
-					map[kvp.Value[i]] = i;
-				_subcategoryIndices[kvp.Key] = map;
-			}
-		}
-
-		public static int CategorySortIndex(string category) {
-			return _categoryIndices.TryGetValue(category, out int idx) ? idx : int.MaxValue;
-		}
-
-		public static int SubcategorySortIndex(string category, string subcategory) {
-			if (_subcategoryIndices.TryGetValue(category, out var map)
-				&& map.TryGetValue(subcategory, out int idx))
-				return idx;
-			return int.MaxValue;
-		}
-
-		/// <summary>
-		/// The named subcategories of a category in taxonomy order, excluding
-		/// the synthetic "all". Returns an empty array for an unknown category.
-		/// </summary>
+		/// <summary>The named subcategories of a category in spoken order, without
+		/// "all". Empty for a category the taxonomy does not have.</summary>
 		public static string[] NamedSubcategories(string category) {
-			if (!SubcategoryOrder.TryGetValue(category, out var subs))
-				return new string[0];
-			var list = new List<string>(subs.Length);
-			foreach (var s in subs)
-				if (s != Subcategories.All) list.Add(s);
-			return list.ToArray();
+			var def = ScannerSources.Taxonomy.Find(category);
+			if (def == null) return new string[0];
+			var keys = new string[def.Subcategories.Count];
+			for (int i = 0; i < keys.Length; i++) keys[i] = def.Subcategories[i].Key;
+			return keys;
+		}
+
+		/// <summary>The taxonomy with its spoken names. Each name is read from its
+		/// LocString when spoken, so a translation loaded later is heard.</summary>
+		public static ScanTaxonomy Build() {
+			var t = new ScanTaxonomy(() => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ALL);
+			t.Add(new ScanCategoryDef(Categories.Solids, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.SOLIDS))
+				.Sub(Subcategories.Ores, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ORES)
+				.Sub(Subcategories.Stone, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.STONE)
+				.Sub(Subcategories.Consumables, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.CONSUMABLES)
+				.Sub(Subcategories.Organics, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ORGANICS)
+				.Sub(Subcategories.Ice, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ICE)
+				.Sub(Subcategories.Refined, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.REFINED)
+				.Sub(Subcategories.Tiles, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.TILES);
+			t.Add(new ScanCategoryDef(Categories.Liquids, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.LIQUIDS))
+				.Sub(Subcategories.Waters, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.WATERS)
+				.Sub(Subcategories.Fuels, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.FUELS)
+				.Sub(Subcategories.Molten, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.MOLTEN)
+				.Sub(Subcategories.Misc, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.MISC);
+			t.Add(new ScanCategoryDef(Categories.Gases, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.GASES))
+				.Sub(Subcategories.Safe, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.SAFE)
+				.Sub(Subcategories.Unsafe, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.UNSAFE);
+			t.Add(new ScanCategoryDef(Categories.Buildings, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.BUILDINGS))
+				.Sub(Subcategories.Oxygen, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.OXYGEN)
+				.Sub(Subcategories.Generators, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GENERATORS)
+				.Sub(Subcategories.Farming, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.FARMING)
+				.Sub(Subcategories.Production, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.PRODUCTION)
+				.Sub(Subcategories.Storage, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.STORAGE)
+				.Sub(Subcategories.Refining, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.REFINING)
+				.Sub(Subcategories.Temperature, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.TEMPERATURE)
+				.Sub(Subcategories.Wellness, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.WELLNESS)
+				.Sub(Subcategories.Morale, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.MORALE)
+				.Sub(Subcategories.Infrastructure, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.INFRASTRUCTURE)
+				.Sub(Subcategories.Rocketry, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ROCKETRY)
+				.Sub(Subcategories.Gravitas, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GRAVITAS)
+				.Sub(Subcategories.Other, () => STRINGS.MISC.TAGS.OTHER);
+			t.Add(new ScanCategoryDef(Categories.Networks, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.NETWORKS))
+				.Sub(Subcategories.Power, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.POWER)
+				.Sub(Subcategories.Liquid, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.LIQUID)
+				.Sub(Subcategories.Gas, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GAS)
+				.Sub(Subcategories.Conveyor, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.CONVEYOR)
+				.Sub(Subcategories.Transport, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.TRANSPORT);
+			t.Add(new ScanCategoryDef(Categories.Automation, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.AUTOMATION))
+				.Sub(Subcategories.Sensors, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.SENSORS)
+				.Sub(Subcategories.Gates, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GATES)
+				.Sub(Subcategories.Controls, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.CONTROLS)
+				.Sub(Subcategories.Wires, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.WIRES);
+			t.Add(new ScanCategoryDef(Categories.Debris, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.DEBRIS))
+				.Sub(Subcategories.Materials, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.MATERIALS)
+				.Sub(Subcategories.Food, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.FOOD)
+				.Sub(Subcategories.Items, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ITEMS)
+				.Sub(Subcategories.Bottles, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.BOTTLES);
+			t.Add(new ScanCategoryDef(Categories.Zones, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.ZONES))
+				.Sub(Subcategories.Orders, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ORDERS)
+				.Sub(Subcategories.Rooms, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ROOMS)
+				.Sub(Subcategories.Biomes, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.BIOMES);
+			t.Add(new ScanCategoryDef(Categories.Geysers, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.GEYSERS))
+				.Sub(Subcategories.Gas, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GAS)
+				.Sub(Subcategories.Liquid, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.LIQUID)
+				.Sub(Subcategories.Molten, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.MOLTEN)
+				.Sub(Subcategories.Geothermal, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.GEOTHERMAL);
+			t.Add(new ScanCategoryDef(Categories.Life, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.LIFE))
+				// Duplicants move constantly and would crowd every pass through Life:
+				// found by the search and the player's own categories only.
+				.Sub(Subcategories.Duplicants, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.DUPLICANTS, hidden: true)
+				.Sub(Subcategories.Robots, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.ROBOTS)
+				.Sub(Subcategories.TameCritters, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.TAME_CRITTERS)
+				.Sub(Subcategories.WildCritters, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.WILD_CRITTERS)
+				.Sub(Subcategories.WildPlants, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.WILD_PLANTS)
+				.Sub(Subcategories.FarmPlants, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.FARM_PLANTS);
+			t.Add(new ScanCategoryDef(Categories.Warnings, () => STRINGS.ONIACCESS.SCANNER.CATEGORIES.WARNINGS))
+				.Sub(Subcategories.Damage, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.DAMAGE)
+				.Sub(Subcategories.Power, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.POWER)
+				.Sub(Subcategories.Plumbing, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.PLUMBING)
+				.Sub(Subcategories.Placement, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.PLACEMENT)
+				// Spoken "Life"; the key stays "Living".
+				.Sub(Subcategories.Living, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.LIVING)
+				.Sub(Subcategories.Unconfigured, () => STRINGS.ONIACCESS.SCANNER.SUBCATEGORIES.UNCONFIGURED);
+			return t;
 		}
 	}
 }

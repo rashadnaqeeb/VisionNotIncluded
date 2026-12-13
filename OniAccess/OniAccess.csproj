@@ -27,6 +27,7 @@
     <Compile Include="Dev\DevHttpServer.cs" />
     <Compile Include="Dev\CSharpEvaluator.cs" />
     <Compile Include="Dev\SpeechLog.cs" />
+    <Compile Include="Dev\DevAudioMute.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -72,6 +73,11 @@
     </Reference>
     <Reference Include="UnityEngine.InputLegacyModule">
       <HintPath>$(ONI_MANAGED)\UnityEngine.InputLegacyModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <!-- The dev server mutes the game's audio while a driver has the game. -->
+    <Reference Include="FMODUnity">
+      <HintPath>$(ONI_MANAGED)\FMODUnity.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

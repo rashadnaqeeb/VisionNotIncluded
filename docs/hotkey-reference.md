@@ -110,13 +110,12 @@ Camera pan (WASD), build category keys (Plan1-16) and Move To (Q) are globally b
 | Key | Action | Game Binding | Suppression |
 |-----|--------|-------------|-------------|
 | Ctrl+F | Open scanner search | Find (game search) | ConsumedKey |
-| End | Refresh scanner | None | N/A -- unbound |
+| End | Distance and direction to result | None | N/A -- unbound |
 | Shift+End | Toggle auto-move | None | ConsumedKey |
 | Home | Teleport to result | None | N/A -- unbound |
-| Shift+Home | Orient toward result | None | ConsumedKey |
 | Backspace | Jump back | DebugToggle (Debug only) | ConsumedKey |
 | PageUp/Down | Cycle scanner items | None | N/A -- unbound |
-| Ctrl+PageUp/Down | Cycle categories | None | ConsumedKey |
+| Ctrl+PageUp/Down | Cycle categories, or leave a search | None | ConsumedKey |
 | Shift+PageUp/Down | Cycle subcategories | None | ConsumedKey |
 | Alt+PageUp/Down | Cycle instances | None | ConsumedKey |
 

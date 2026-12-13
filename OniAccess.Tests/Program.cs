@@ -12,6 +12,7 @@ using OniAccess.Handlers.Notifications;
 using OniAccess.Handlers.Screens.ClusterMap;
 using OniAccess.Handlers.Tiles;
 using OniAccess.Handlers.Tiles.Scanner;
+using OniAccess.Handlers.Tiles.Scanner.Core;
 using OniAccess.Handlers.Tiles.Sections;
 using OniAccess.Speech;
 using OniAccess.Util;
@@ -113,18 +114,6 @@ namespace OniAccess.Tests {
 			results.Add(MatchTierAccentedQuery());
 			results.Add(MatchTierLigatureOe());
 
-			// --- ScannerSearch ---
-			results.Add(ScannerSearchPrefixMatch());
-			results.Add(ScannerSearchWholeWordMatch());
-			results.Add(ScannerSearchWordStartMatch());
-			results.Add(ScannerSearchNoMatch());
-			results.Add(ScannerSearchCaseInsensitive());
-			results.Add(ScannerSearchFilterRemapsCategory());
-			results.Add(ScannerSearchBestMatchAcrossPositions());
-			results.Add(ScannerSearchAccentInsensitive());
-			results.Add(ScannerSearchKoreanQuery());
-			results.Add(ScannerSearchMatcherStripsLinkFormatting());
-
 			// --- TextFilter ---
 			TextFilter.RegisterSprite("warning", "warning:");
 			TextFilter.RegisterSprite("logic_signal_green", "green signal");
@@ -183,16 +172,6 @@ namespace OniAccess.Tests {
 			results.Add(TooltipCaptureGetLinesGroupsByBlock());
 			TooltipCapture.Reset();
 
-			// --- UnionFind ---
-			results.Add(UnionFindSameSetAfterUnion());
-			results.Add(UnionFindDisjointSetsDistinct());
-			results.Add(UnionFindTransitiveUnion());
-			results.Add(UnionFindSelfUnionNoOp());
-			results.Add(UnionFindDuplicateUnionNoOp());
-			results.Add(UnionFindResetReinitializes());
-			results.Add(UnionFindResetReallocatesOnSizeChange());
-			results.Add(UnionFindLargeChainMerge());
-
 			// --- SpeechPipeline ---
 			results.Add(PipelineDisabledSkipsSpeech());
 			results.Add(PipelineEnabledSpeaks());
@@ -212,57 +191,15 @@ namespace OniAccess.Tests {
 			results.Add(ColorNameUtilNoDuplicateNames());
 			results.Add(ColorNameUtilUnknownColorReturnsNull());
 
-			// --- ScannerSnapshot ---
-			results.Add(RemoveInstanceKeepsStructure());
-			results.Add(RemoveLastInstancePrunesBothSubcategories());
-			results.Add(PruneEmptySubcategory());
-			results.Add(FullCascadePrunesCategory());
-
-			// --- Custom scanner categories ---
-			results.Add(CustomCategorySortsToFront());
-			results.Add(CustomAllSelectorGathersAcrossSubs());
-			results.Add(CustomNamedSelectorFiltersToSub());
-			results.Add(CustomItemsDistinctFromReal());
-			results.Add(CustomAllSharesRefWithinCustom());
-			results.Add(CustomEmptyCategorySkipped());
-			results.Add(CustomPruneDoesNotAffectReal());
-			results.Add(CustomKeywordGathersMatches());
-			results.Add(CustomKeywordSortsBeforeSelectors());
-			results.Add(CustomKeywordRanksByMatchQuality());
-			results.Add(CustomKeywordSelectorOverlapDedupsAll());
-			results.Add(CustomKeywordPrunePropagates());
-			results.Add(CustomSameNameDistinctSubcategoriesNotMerged());
-			results.Add(CustomKeywordCrossCategoryNotMerged());
-			results.Add(DuplicantsHiddenFromBuiltInHierarchy());
-			results.Add(CustomDuplicantSelectorSurfacesDupes());
-			results.Add(CustomLifeAllSelectorIncludesDupes());
-			results.Add(CustomKeywordMatchesDuplicantName());
-			results.Add(StoreSetAllSupersedesSubs());
-			results.Add(StoreToggleSubWhileAllExpands());
-			results.Add(StoreToggleSubIndividual());
-			results.Add(StoreSetAllOffClears());
-
-			// --- WrapSkipEmpty ---
-			results.Add(WrapSkipEmptyForwardWrap());
-			results.Add(WrapSkipEmptyBackwardWrap());
-			results.Add(WrapSkipEmptyAllEmptyReturnsCurrent());
-			results.Add(WrapSkipEmptySingleNonEmpty());
-
-			// --- ScannerTaxonomy ---
-			results.Add(TaxonomyAllCategoriesHaveSubcategories());
-			results.Add(TaxonomySortIndicesRoundTrip());
-
 			// --- GlanceComposer ---
 			results.Add(ComposerThrowingSectionDoesNotAbortOthers());
 			results.Add(ComposerAllEmptyReturnsNull());
 
-			// --- AnnouncementFormatter ---
+			// --- GridDistance ---
 			results.Add(FormatDistanceSameCellReturnsEmpty());
 			results.Add(FormatDistanceVerticalOnly());
 			results.Add(FormatDistanceHorizontalOnly());
 			results.Add(FormatDistanceBothAxes());
-			results.Add(FormatClusterSingleDelegatesToEntity());
-			results.Add(FormatClusterMultiIncludesCount());
 
 			// --- BuildMenuData ---
 			results.Add(OrientationNameCoversAllKnownValues());
@@ -319,23 +256,6 @@ namespace OniAccess.Tests {
 			results.Add(LoadGateReadyAt1Second());
 			results.Add(LoadGateResetRequiresFullCycle());
 			results.Add(LoadGateStartingUnpausedStillWaits());
-
-			// --- GridUtil.ValidateCluster ---
-			results.Add(ValidateClusterAllPrunedReturnsFalse());
-			results.Add(ValidateClusterClosestCellSelected());
-			results.Add(ValidateClusterStaleCellsRemoved());
-			results.Add(ValidateClusterSingleSurvivor());
-
-			// --- ClusterScanSnapshot ---
-			results.Add(ClusterSnapshotCategoryOrder());
-			results.Add(ClusterSnapshotAllSharesReferences());
-			results.Add(ClusterSnapshotItemSortBySortKeyThenDistance());
-			results.Add(ClusterSnapshotSkipAllCategory());
-			results.Add(ClusterSnapshotRemovePrunesFromAllAndNamed());
-			results.Add(ClusterSnapshotRemoveLastPrunesCategory());
-
-			// --- ClusterMapTaxonomy ---
-			results.Add(ClusterTaxonomySortIndicesRoundTrip());
 
 			// --- HexCoordinates ---
 			results.Add(HexCompassAllOctants());
@@ -457,6 +377,10 @@ namespace OniAccess.Tests {
 
 			// --- Launch update check: release parsing and version compare ---
 			foreach (var r in UpdateCheckTests.All())
+				results.Add(r);
+
+			// --- Every [Fact] and [Theory] method in the assembly ---
+			foreach (var r in FactRunner.All())
 				results.Add(r);
 
 			return ReportResults(results);
@@ -1290,87 +1214,6 @@ namespace OniAccess.Tests {
 		}
 
 		// ========================================
-		// ScannerSearch tests
-		// ========================================
-
-		private static (string, bool, string) ScannerSearchPrefixMatch() {
-			int key = ScannerSearch.MatchSortKey("Sandstone", "sand");
-			bool ok = key == 0;
-			return Assert("ScannerSearchPrefixMatch", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchWholeWordMatch() {
-			int key = ScannerSearch.MatchSortKey("Polluted Water", "water");
-			bool ok = key == 1;
-			return Assert("ScannerSearchWholeWordMatch", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchWordStartMatch() {
-			int key = ScannerSearch.MatchSortKey("Coal Generator", "gen");
-			bool ok = key == 2;
-			return Assert("ScannerSearchWordStartMatch", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchNoMatch() {
-			int key = ScannerSearch.MatchSortKey("Sandstone", "iron");
-			bool ok = key == -1;
-			return Assert("ScannerSearchNoMatch", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchCaseInsensitive() {
-			int key = ScannerSearch.MatchSortKey("Sandstone", "SAND");
-			bool ok = key == 0;
-			return Assert("ScannerSearchCaseInsensitive", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchFilterRemapsCategory() {
-			var entries = new List<ScanEntry> {
-				new ScanEntry { Cell = 0, ItemName = "Sandstone", Category = "Solids", Subcategory = "Stone" },
-				new ScanEntry { Cell = 1, ItemName = "Iron Ore", Category = "Solids", Subcategory = "Ores" },
-			};
-			var results = ScannerSearch.Filter(entries, "sand");
-			bool ok = results.Count == 1
-				&& results[0].Category == (string)STRINGS.ONIACCESS.SCANNER.CATEGORIES.SEARCH
-				&& results[0].Subcategory == "Solids"
-				&& results[0].ItemName == "Sandstone"
-				&& results[0].SortKey == 0;
-			return Assert("ScannerSearchFilterRemapsCategory", ok,
-				$"count={results.Count}");
-		}
-
-		private static (string, bool, string) ScannerSearchBestMatchAcrossPositions() {
-			// "gen" in "X Generators Gen" should find whole-word "Gen" (key=1),
-			// not stop at word-start "Generators" (key=2)
-			int key = ScannerSearch.MatchSortKey("X Generators Gen", "gen");
-			bool ok = key == 1;
-			return Assert("ScannerSearchBestMatchAcrossPositions", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchAccentInsensitive() {
-			// ASCII "categ" matches "Catégorie" with accented é
-			int key = ScannerSearch.MatchSortKey("Catégorie", "categ");
-			bool ok = key == 0; // prefix match
-			return Assert("ScannerSearchAccentInsensitive", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchKoreanQuery() {
-			// Covers Hangul normalization in the matcher (RemoveDiacritics must not
-			// mangle decomposed jamo), not the IME input path, which needs the game.
-			int key = ScannerSearch.MatchSortKey("오염된 물", "물");
-			bool ok = key == 1;
-			return Assert("ScannerSearchKoreanQuery", ok, $"key={key}");
-		}
-
-		private static (string, bool, string) ScannerSearchMatcherStripsLinkFormatting() {
-			// NameMatcher.Match must strip link markup before matching; the link
-			// target ("ELEMENT") must not leak into the matched text.
-			var matcher = new ScannerSearch.NameMatcher("coal");
-			int key = matcher.Match("<link=\"ELEMENT\">Coal</link>");
-			bool ok = key == 0; // prefix match against the stripped "Coal"
-			return Assert("ScannerSearchMatcherStripsLinkFormatting", ok, $"key={key}");
-		}
-
-		// ========================================
 		// TextFilter tests (ported + new edge cases)
 		// ========================================
 
@@ -1774,101 +1617,6 @@ namespace OniAccess.Tests {
 		}
 
 		// ========================================
-		// UnionFind tests
-		// ========================================
-
-		private static (string, bool, string) UnionFindSameSetAfterUnion() {
-			var uf = new UnionFind(5);
-			uf.Union(1, 3);
-			bool ok = uf.Find(1) == uf.Find(3);
-			return Assert("UnionFindSameSetAfterUnion", ok,
-				$"Find(1)={uf.Find(1)}, Find(3)={uf.Find(3)}");
-		}
-
-		private static (string, bool, string) UnionFindDisjointSetsDistinct() {
-			var uf = new UnionFind(5);
-			uf.Union(0, 1);
-			uf.Union(2, 3);
-			bool ok = uf.Find(0) != uf.Find(2);
-			return Assert("UnionFindDisjointSetsDistinct", ok,
-				$"Find(0)={uf.Find(0)}, Find(2)={uf.Find(2)}");
-		}
-
-		private static (string, bool, string) UnionFindTransitiveUnion() {
-			var uf = new UnionFind(5);
-			uf.Union(0, 1);
-			uf.Union(1, 2);
-			bool ok = uf.Find(0) == uf.Find(2);
-			return Assert("UnionFindTransitiveUnion", ok,
-				$"Find(0)={uf.Find(0)}, Find(2)={uf.Find(2)}");
-		}
-
-		private static (string, bool, string) UnionFindSelfUnionNoOp() {
-			var uf = new UnionFind(3);
-			int rootBefore = uf.Find(1);
-			uf.Union(1, 1);
-			int rootAfter = uf.Find(1);
-			bool ok = rootBefore == rootAfter && rootAfter == 1;
-			return Assert("UnionFindSelfUnionNoOp", ok,
-				$"before={rootBefore}, after={rootAfter}");
-		}
-
-		private static (string, bool, string) UnionFindDuplicateUnionNoOp() {
-			var uf = new UnionFind(4);
-			uf.Union(0, 1);
-			int rootAfterFirst = uf.Find(0);
-			uf.Union(0, 1);
-			int rootAfterSecond = uf.Find(0);
-			bool ok = rootAfterFirst == rootAfterSecond
-				&& uf.Find(0) == uf.Find(1);
-			return Assert("UnionFindDuplicateUnionNoOp", ok,
-				$"first={rootAfterFirst}, second={rootAfterSecond}");
-		}
-
-		private static (string, bool, string) UnionFindResetReinitializes() {
-			var uf = new UnionFind(4);
-			uf.Union(0, 1);
-			uf.Union(2, 3);
-			uf.Reset(4);
-			// After reset, every element should be its own root
-			bool ok = uf.Find(0) == 0 && uf.Find(1) == 1
-				&& uf.Find(2) == 2 && uf.Find(3) == 3;
-			return Assert("UnionFindResetReinitializes", ok,
-				$"roots: 0={uf.Find(0)}, 1={uf.Find(1)}, 2={uf.Find(2)}, 3={uf.Find(3)}");
-		}
-
-		private static (string, bool, string) UnionFindResetReallocatesOnSizeChange() {
-			var uf = new UnionFind(3);
-			uf.Union(0, 1);
-			uf.Reset(5);
-			// Should work with the larger size
-			uf.Union(3, 4);
-			bool ok = uf.Find(3) == uf.Find(4)
-				&& uf.Find(0) == 0 && uf.Find(1) == 1;
-			return Assert("UnionFindResetReallocatesOnSizeChange", ok,
-				$"Find(3)={uf.Find(3)}, Find(4)={uf.Find(4)}, Find(0)={uf.Find(0)}");
-		}
-
-		private static (string, bool, string) UnionFindLargeChainMerge() {
-			int size = 1000;
-			var uf = new UnionFind(size);
-			// Union all elements into one set via chain
-			for (int i = 0; i < size - 1; i++)
-				uf.Union(i, i + 1);
-			// All should share the same root
-			int root = uf.Find(0);
-			bool ok = true;
-			for (int i = 1; i < size; i++) {
-				if (uf.Find(i) != root) {
-					ok = false;
-					return Assert("UnionFindLargeChainMerge", false,
-						$"element {i} has root {uf.Find(i)}, expected {root}");
-				}
-			}
-			return Assert("UnionFindLargeChainMerge", ok, "OK");
-		}
-
-		// ========================================
 		// SpeechPipeline tests
 		// ========================================
 
@@ -2062,529 +1810,6 @@ namespace OniAccess.Tests {
 				$"expected null, got '{result}'");
 		}
 
-		// ========================================
-		// ScannerSnapshot tests
-		// ========================================
-
-		private static (ScannerSnapshot snapshot, ScannerItem item, ScanEntry e1, ScanEntry e2)
-				BuildTwoInstanceSnapshot() {
-			var snapshot = new ScannerSnapshot(new List<ScanEntry>(), 0);
-			var e1 = new ScanEntry { Cell = 1, Category = "Cat", Subcategory = "Sub", ItemName = "Item" };
-			var e2 = new ScanEntry { Cell = 2, Category = "Cat", Subcategory = "Sub", ItemName = "Item" };
-			var item = new ScannerItem { ItemName = "Item", Instances = new List<ScanEntry> { e1, e2 } };
-			var allSub = new ScannerSubcategory { Name = "All", Items = new List<ScannerItem> { item } };
-			var namedSub = new ScannerSubcategory { Name = "Sub", Items = new List<ScannerItem> { item } };
-			var cat = new ScannerCategory {
-				Name = "Cat",
-				Subcategories = new List<ScannerSubcategory> { allSub, namedSub }
-			};
-			snapshot.Categories.Add(cat);
-			return (snapshot, item, e1, e2);
-		}
-
-		private static (string, bool, string) RemoveInstanceKeepsStructure() {
-			var (snapshot, item, e1, _) = BuildTwoInstanceSnapshot();
-			snapshot.RemoveInstance(item, e1);
-			bool ok = item.Instances.Count == 1
-				   && snapshot.CategoryCount == 1
-				   && snapshot.GetCategory(0).Subcategories.Count == 2;
-			return Assert("RemoveInstanceKeepsStructure", ok,
-				$"instances={item.Instances.Count}, cats={snapshot.CategoryCount}, " +
-				$"subs={snapshot.GetCategory(0).Subcategories.Count}");
-		}
-
-		private static (string, bool, string) RemoveLastInstancePrunesBothSubcategories() {
-			var (snapshot, item, e1, e2) = BuildTwoInstanceSnapshot();
-			snapshot.RemoveInstance(item, e1);
-			snapshot.RemoveInstance(item, e2);
-			bool ok = snapshot.CategoryCount == 0;
-			return Assert("RemoveLastInstancePrunesBothSubcategories", ok,
-				$"cats={snapshot.CategoryCount}");
-		}
-
-		private static (string, bool, string) PruneEmptySubcategory() {
-			var snapshot = new ScannerSnapshot(new List<ScanEntry>(), 0);
-			var e1 = new ScanEntry { Cell = 1, Category = "Cat", Subcategory = "SubA", ItemName = "ItemA" };
-			var itemA = new ScannerItem { ItemName = "ItemA", Instances = new List<ScanEntry> { e1 } };
-			var e2 = new ScanEntry { Cell = 2, Category = "Cat", Subcategory = "SubB", ItemName = "ItemB" };
-			var itemB = new ScannerItem { ItemName = "ItemB", Instances = new List<ScanEntry> { e2 } };
-			var allSub = new ScannerSubcategory { Name = "All", Items = new List<ScannerItem> { itemA, itemB } };
-			var subA = new ScannerSubcategory { Name = "SubA", Items = new List<ScannerItem> { itemA } };
-			var subB = new ScannerSubcategory { Name = "SubB", Items = new List<ScannerItem> { itemB } };
-			var cat = new ScannerCategory {
-				Name = "Cat",
-				Subcategories = new List<ScannerSubcategory> { allSub, subA, subB }
-			};
-			snapshot.Categories.Add(cat);
-
-			snapshot.RemoveInstance(itemA, e1);
-			bool ok = snapshot.CategoryCount == 1
-				   && cat.Subcategories.Count == 2
-				   && cat.Subcategories[0].Name == "All"
-				   && cat.Subcategories[0].Items.Count == 1
-				   && cat.Subcategories[1].Name == "SubB";
-			return Assert("PruneEmptySubcategory", ok,
-				$"cats={snapshot.CategoryCount}, subs={cat.Subcategories.Count}, " +
-				$"allItems={cat.Subcategories[0].Items.Count}");
-		}
-
-		private static (string, bool, string) FullCascadePrunesCategory() {
-			var snapshot = new ScannerSnapshot(new List<ScanEntry>(), 0);
-			var e1 = new ScanEntry { Cell = 1, Category = "Cat", Subcategory = "Sub", ItemName = "Item" };
-			var item = new ScannerItem { ItemName = "Item", Instances = new List<ScanEntry> { e1 } };
-			var allSub = new ScannerSubcategory { Name = "All", Items = new List<ScannerItem> { item } };
-			var namedSub = new ScannerSubcategory { Name = "Sub", Items = new List<ScannerItem> { item } };
-			var cat = new ScannerCategory {
-				Name = "Cat",
-				Subcategories = new List<ScannerSubcategory> { allSub, namedSub }
-			};
-			snapshot.Categories.Add(cat);
-
-			snapshot.RemoveInstance(item, e1);
-			bool ok = snapshot.CategoryCount == 0;
-			return Assert("FullCascadePrunesCategory", ok,
-				$"cats={snapshot.CategoryCount}");
-		}
-
-		// ========================================
-		// Custom scanner category synthesis tests
-		// ========================================
-
-		private static ScanEntry CustomEntry(string cat, string sub, string name, int cell) {
-			return new ScanEntry { Cell = cell, Category = cat, Subcategory = sub, ItemName = name };
-		}
-
-		private static ScannerCategory FindCat(ScannerSnapshot s, string name) {
-			foreach (var c in s.Categories)
-				if (c.Name == name) return c;
-			return null;
-		}
-
-		private static ScannerSubcategory FindSub(ScannerCategory c, string name) {
-			if (c == null) return null;
-			foreach (var sub in c.Subcategories)
-				if (sub.Name == name) return sub;
-			return null;
-		}
-
-		private static List<CustomScannerCategory> OneDef(string id, string name,
-				params CustomSelector[] selectors) {
-			return new List<CustomScannerCategory> {
-				new CustomScannerCategory {
-					Id = id, Name = name, Selectors = new List<CustomSelector>(selectors),
-				}
-			};
-		}
-
-		private static CustomSelector Sel(string cat, string sub) =>
-			new CustomSelector { Category = cat, Subcategory = sub };
-
-		private static (string, bool, string) CustomCategorySortsToFront() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-			};
-			var defs = OneDef("c1", "MyOres", Sel("Solids", "all"));
-			var snap = new ScannerSnapshot(entries, 0, defs);
-			bool ok = snap.CategoryCount >= 1
-				&& snap.GetCategory(0).Name == "c1"
-				&& snap.GetCategory(0).DisplayName == "MyOres";
-			return Assert("CustomCategorySortsToFront", ok,
-				$"first={snap.GetCategory(0).Name}/{snap.GetCategory(0).DisplayName}");
-		}
-
-		private static (string, bool, string) CustomAllSelectorGathersAcrossSubs() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-				CustomEntry("Solids", "Stone", "Granite", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0, OneDef("c1", "All Solids", Sel("Solids", "all")));
-			var sub = FindSub(FindCat(snap, "c1"), "Solids");
-			bool ok = sub != null && sub.Items.Count == 2;
-			return Assert("CustomAllSelectorGathersAcrossSubs", ok,
-				$"items={(sub == null ? -1 : sub.Items.Count)}");
-		}
-
-		private static (string, bool, string) CustomNamedSelectorFiltersToSub() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-				CustomEntry("Solids", "Stone", "Granite", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0, OneDef("c1", "Just Ores", Sel("Solids", "Ores")));
-			var custom = FindCat(snap, "c1");
-			var sub = FindSub(custom, "Ores");
-			var allSub = FindSub(custom, "all");
-			bool ok = sub != null && sub.Items.Count == 1 && sub.Items[0].ItemName == "Iron"
-				&& allSub != null && allSub.Items.Count == 1;
-			return Assert("CustomNamedSelectorFiltersToSub", ok,
-				$"sub={(sub == null ? -1 : sub.Items.Count)}, all={(allSub == null ? -1 : allSub.Items.Count)}");
-		}
-
-		private static (string, bool, string) CustomItemsDistinctFromReal() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0, OneDef("c1", "Mine", Sel("Solids", "all")));
-			var realItem = FindSub(FindCat(snap, "Solids"), "Ores")?.Items[0];
-			var customItem = FindSub(FindCat(snap, "c1"), "Solids")?.Items[0];
-			bool ok = realItem != null && customItem != null
-				&& !ReferenceEquals(realItem, customItem);
-			return Assert("CustomItemsDistinctFromReal", ok,
-				$"real={(realItem != null)}, custom={(customItem != null)}");
-		}
-
-		private static (string, bool, string) CustomAllSharesRefWithinCustom() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0, OneDef("c1", "Mine", Sel("Solids", "all")));
-			var custom = FindCat(snap, "c1");
-			var selItem = FindSub(custom, "Solids")?.Items[0];
-			var allItem = FindSub(custom, "all")?.Items[0];
-			bool ok = selItem != null && ReferenceEquals(selItem, allItem);
-			return Assert("CustomAllSharesRefWithinCustom", ok,
-				$"sel={(selItem != null)}, same={ReferenceEquals(selItem, allItem)}");
-		}
-
-		private static (string, bool, string) CustomEmptyCategorySkipped() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-			};
-			var defs = new List<CustomScannerCategory> {
-				new CustomScannerCategory { Id = "c1", Name = "NoMatch",
-					Selectors = new List<CustomSelector> { Sel("Liquids", "all") } },
-				new CustomScannerCategory { Id = "c2", Name = "NoSelectors",
-					Selectors = new List<CustomSelector>() },
-			};
-			var snap = new ScannerSnapshot(entries, 0, defs);
-			bool c1Present = FindCat(snap, "c1") != null;
-			bool c2Present = FindCat(snap, "c2") != null;
-			bool ok = !c1Present && !c2Present && FindCat(snap, "Solids") != null;
-			return Assert("CustomEmptyCategorySkipped", ok,
-				$"c1={c1Present}, c2={c2Present}");
-		}
-
-		private static (string, bool, string) CustomPruneDoesNotAffectReal() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0, OneDef("c1", "Mine", Sel("Solids", "all")));
-			var customItem = FindSub(FindCat(snap, "c1"), "Solids").Items[0];
-			snap.RemoveInstance(customItem, customItem.Instances[0]);
-			// Real category's Ores item must survive the custom prune.
-			var realSub = FindSub(FindCat(snap, "Solids"), "Ores");
-			bool ok = realSub != null && realSub.Items.Count == 1
-				&& FindSub(FindCat(snap, "c1"), "Solids") == null;
-			return Assert("CustomPruneDoesNotAffectReal", ok,
-				$"realOres={(realSub == null ? -1 : realSub.Items.Count)}");
-		}
-
-		private static List<CustomScannerCategory> DefKw(string id, string name,
-				string[] keywords, params CustomSelector[] selectors) {
-			return new List<CustomScannerCategory> {
-				new CustomScannerCategory {
-					Id = id, Name = name,
-					Selectors = new List<CustomSelector>(selectors),
-					Keywords = new List<string>(keywords ?? new string[0]),
-				}
-			};
-		}
-
-		private static (string, bool, string) CustomKeywordGathersMatches() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron Ore", 0),
-				CustomEntry("Buildings", "Production", "Iron Volcano", 1),
-				CustomEntry("Solids", "Stone", "Granite", 2),
-			};
-			var snap = new ScannerSnapshot(entries, 0, DefKw("c1", "Iron", new[] { "iron" }));
-			var sub = FindSub(FindCat(snap, "c1"), "iron");
-			bool ok = sub != null && sub.Items.Count == 2;
-			return Assert("CustomKeywordGathersMatches", ok,
-				$"items={(sub == null ? -1 : sub.Items.Count)}");
-		}
-
-		private static (string, bool, string) CustomKeywordSortsBeforeSelectors() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron Ore", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				DefKw("c1", "Mix", new[] { "iron" }, Sel("Solids", "all")));
-			var cat = FindCat(snap, "c1");
-			// subs[0] is the synthetic "all"; keyword precedes the selector sub.
-			bool ok = cat != null && cat.Subcategories.Count == 3
-				&& cat.Subcategories[1].Name == "iron"
-				&& cat.Subcategories[2].Name == "Solids";
-			return Assert("CustomKeywordSortsBeforeSelectors", ok,
-				cat == null ? "no cat" : string.Join("/", cat.Subcategories.ConvertAll(s => s.Name).ToArray()));
-		}
-
-		private static (string, bool, string) CustomKeywordRanksByMatchQuality() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Debris", "Materials", "Scrap Iron", 0),
-				CustomEntry("Solids", "Ores", "Iron Ore", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0, DefKw("c1", "Iron", new[] { "iron" }));
-			var sub = FindSub(FindCat(snap, "c1"), "iron");
-			// Prefix match ("Iron Ore") outranks word-boundary match ("Scrap Iron").
-			bool ok = sub != null && sub.Items.Count == 2
-				&& sub.Items[0].ItemName == "Iron Ore"
-				&& sub.Items[1].ItemName == "Scrap Iron";
-			return Assert("CustomKeywordRanksByMatchQuality", ok,
-				sub == null ? "no sub" : $"{sub.Items[0].ItemName},{sub.Items[1].ItemName}");
-		}
-
-		private static (string, bool, string) CustomKeywordSelectorOverlapDedupsAll() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron Ore", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				DefKw("c1", "Mix", new[] { "iron" }, Sel("Solids", "all")));
-			var cat = FindCat(snap, "c1");
-			var allSub = FindSub(cat, "all");
-			var kwItem = FindSub(cat, "iron")?.Items[0];
-			var selItem = FindSub(cat, "Solids")?.Items[0];
-			// "all" lists the overlapping item once, and the keyword and selector
-			// subs share the one pooled ScannerItem so prune-by-identity reaches both.
-			bool ok = allSub != null && allSub.Items.Count == 1
-				&& kwItem != null && ReferenceEquals(kwItem, selItem);
-			return Assert("CustomKeywordSelectorOverlapDedupsAll", ok,
-				$"all={(allSub == null ? -1 : allSub.Items.Count)}, shared={ReferenceEquals(kwItem, selItem)}");
-		}
-
-		private static (string, bool, string) CustomKeywordPrunePropagates() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Iron Ore", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				DefKw("c1", "Mix", new[] { "iron" }, Sel("Solids", "all")));
-			var kwItem = FindSub(FindCat(snap, "c1"), "iron").Items[0];
-			snap.RemoveInstance(kwItem, kwItem.Instances[0]);
-			// Removing the shared item empties every sub, so the custom category
-			// disappears, while the real Solids category keeps its own item.
-			bool ok = FindCat(snap, "c1") == null
-				&& FindSub(FindCat(snap, "Solids"), "Ores")?.Items.Count == 1;
-			return Assert("CustomKeywordPrunePropagates", ok,
-				$"customGone={(FindCat(snap, "c1") == null)}");
-		}
-
-		private static (string, bool, string) CustomSameNameDistinctSubcategoriesNotMerged() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Life", "Wild Critters", "Hatch", 0),
-				CustomEntry("Life", "Tame Critters", "Hatch", 1),
-			};
-			var defs = new List<CustomScannerCategory> {
-				new CustomScannerCategory { Id = "c1", Name = "Critters",
-					Selectors = new List<CustomSelector> {
-						Sel("Life", "Wild Critters"), Sel("Life", "Tame Critters") } }
-			};
-			var snap = new ScannerSnapshot(entries, 0, defs);
-			var cat = FindCat(snap, "c1");
-			var wild = FindSub(cat, "Wild Critters");
-			var tame = FindSub(cat, "Tame Critters");
-			var all = FindSub(cat, "all");
-			// Same species name under two subcategories must stay two distinct
-			// items, each with its own instance, not collapse via the pool.
-			bool ok = wild != null && tame != null && all != null
-				&& wild.Items.Count == 1 && wild.Items[0].Instances[0].Cell == 0
-				&& tame.Items.Count == 1 && tame.Items[0].Instances[0].Cell == 1
-				&& !ReferenceEquals(wild.Items[0], tame.Items[0])
-				&& all.Items.Count == 2;
-			return Assert("CustomSameNameDistinctSubcategoriesNotMerged", ok,
-				$"wild={(wild == null ? -1 : wild.Items.Count)}, tame={(tame == null ? -1 : tame.Items.Count)}, all={(all == null ? -1 : all.Items.Count)}");
-		}
-
-		private static (string, bool, string) CustomKeywordCrossCategoryNotMerged() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Solids", "Ores", "Coal", 0),
-				CustomEntry("Debris", "Materials", "Coal", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				DefKw("c1", "Coal", new[] { "coal" }, Sel("Solids", "all")));
-			var cat = FindCat(snap, "c1");
-			var kwSub = FindSub(cat, "coal");
-			var selSub = FindSub(cat, "Solids");
-			// The keyword matches both Coals (two distinct items), but the Solids
-			// selector must keep only the solid one, not inherit the debris
-			// instance through the shared pool.
-			bool ok = kwSub != null && kwSub.Items.Count == 2
-				&& selSub != null && selSub.Items.Count == 1
-				&& selSub.Items[0].Instances.Count == 1
-				&& selSub.Items[0].Instances[0].Cell == 0;
-			return Assert("CustomKeywordCrossCategoryNotMerged", ok,
-				$"kw={(kwSub == null ? -1 : kwSub.Items.Count)}, selInst={(selSub == null || selSub.Items.Count == 0 ? -1 : selSub.Items[0].Instances.Count)}");
-		}
-
-		private static (string, bool, string) DuplicantsHiddenFromBuiltInHierarchy() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Life", "Duplicants", "Meep", 0),
-				CustomEntry("Life", "Tame Critters", "Hatch", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0);
-			var life = FindCat(snap, "Life");
-			bool ok = life != null
-				&& FindSub(life, "Duplicants") == null
-				&& FindSub(life, "all")?.Items.Count == 1;
-			return Assert("DuplicantsHiddenFromBuiltInHierarchy", ok,
-				$"dupeSub={(FindSub(life, "Duplicants") != null)}, all={(FindSub(life, "all")?.Items.Count ?? -1)}");
-		}
-
-		private static (string, bool, string) CustomDuplicantSelectorSurfacesDupes() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Life", "Duplicants", "Meep", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				OneDef("c1", "My Dupes", Sel("Life", "Duplicants")));
-			var sub = FindSub(FindCat(snap, "c1"), "Duplicants");
-			// The explicit selector surfaces the dupe; the built-in hierarchy
-			// still hides it, so with no other entries no Life category exists.
-			bool ok = sub != null && sub.Items.Count == 1 && sub.Items[0].ItemName == "Meep"
-				&& FindCat(snap, "Life") == null;
-			return Assert("CustomDuplicantSelectorSurfacesDupes", ok,
-				$"sub={(sub == null ? -1 : sub.Items.Count)}, life={(FindCat(snap, "Life") != null)}");
-		}
-
-		private static (string, bool, string) CustomLifeAllSelectorIncludesDupes() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Life", "Duplicants", "Meep", 0),
-				CustomEntry("Life", "Tame Critters", "Hatch", 1),
-			};
-			var snap = new ScannerSnapshot(entries, 0,
-				OneDef("c1", "Life Copy", Sel("Life", "all")));
-			// The editor reads every sub, Duplicants included, as checked while
-			// "all" is on, so the selector must deliver what the editor announces.
-			var sub = FindSub(FindCat(snap, "c1"), "Life");
-			bool hasDupe = false, hasHatch = false;
-			if (sub != null)
-				foreach (var item in sub.Items) {
-					if (item.ItemName == "Meep") hasDupe = true;
-					if (item.ItemName == "Hatch") hasHatch = true;
-				}
-			bool ok = sub != null && sub.Items.Count == 2 && hasDupe && hasHatch;
-			return Assert("CustomLifeAllSelectorIncludesDupes", ok,
-				sub == null ? "no sub" : $"items={sub.Items.Count},dupe={hasDupe},hatch={hasHatch}");
-		}
-
-		private static (string, bool, string) CustomKeywordMatchesDuplicantName() {
-			SetupGrid(100);
-			var entries = new List<ScanEntry> {
-				CustomEntry("Life", "Duplicants", "Meep", 0),
-			};
-			var snap = new ScannerSnapshot(entries, 0, DefKw("c1", "Meep", new[] { "meep" }));
-			// A keyword is a saved direct search, and direct search includes
-			// duplicants.
-			var sub = FindSub(FindCat(snap, "c1"), "meep");
-			bool ok = sub != null && sub.Items.Count == 1 && sub.Items[0].ItemName == "Meep";
-			return Assert("CustomKeywordMatchesDuplicantName", ok,
-				$"items={(sub == null ? -1 : sub.Items.Count)}");
-		}
-
-		// ========================================
-		// Custom scanner category selector-logic tests
-		// ========================================
-
-		private static (string, bool, string) StoreSetAllSupersedesSubs() {
-			var c = new CustomScannerCategory { Id = "x", Name = "n" };
-			CustomCategoryStore.ApplyAll(c, "Solids", true);
-			bool ok = CustomCategoryStore.IsAllSelected(c, "Solids")
-				&& CustomCategoryStore.IsSubSelected(c, "Solids", "Ores")
-				&& CustomCategoryStore.IsSubSelected(c, "Solids", "Stone")
-				&& c.Selectors.Count == 1;
-			return Assert("StoreSetAllSupersedesSubs", ok, $"selectors={c.Selectors.Count}");
-		}
-
-		private static (string, bool, string) StoreToggleSubWhileAllExpands() {
-			var c = new CustomScannerCategory { Id = "x", Name = "n" };
-			CustomCategoryStore.ApplyAll(c, "Solids", true);
-			CustomCategoryStore.ApplySub(c, "Solids", "Ores", false);
-			bool ok = !CustomCategoryStore.IsAllSelected(c, "Solids")
-				&& !CustomCategoryStore.IsSubSelected(c, "Solids", "Ores")
-				&& CustomCategoryStore.IsSubSelected(c, "Solids", "Stone");
-			return Assert("StoreToggleSubWhileAllExpands", ok, $"selectors={c.Selectors.Count}");
-		}
-
-		private static (string, bool, string) StoreToggleSubIndividual() {
-			var c = new CustomScannerCategory { Id = "x", Name = "n" };
-			CustomCategoryStore.ApplySub(c, "Solids", "Ores", true);
-			bool on = !CustomCategoryStore.IsAllSelected(c, "Solids")
-				&& CustomCategoryStore.IsSubSelected(c, "Solids", "Ores")
-				&& !CustomCategoryStore.IsSubSelected(c, "Solids", "Stone")
-				&& c.Selectors.Count == 1;
-			CustomCategoryStore.ApplySub(c, "Solids", "Ores", false);
-			bool off = !CustomCategoryStore.IsSubSelected(c, "Solids", "Ores")
-				&& c.Selectors.Count == 0;
-			return Assert("StoreToggleSubIndividual", on && off, $"on={on}, off={off}");
-		}
-
-		private static (string, bool, string) StoreSetAllOffClears() {
-			var c = new CustomScannerCategory { Id = "x", Name = "n" };
-			CustomCategoryStore.ApplyAll(c, "Solids", true);
-			CustomCategoryStore.ApplyAll(c, "Solids", false);
-			bool ok = !CustomCategoryStore.IsAllSelected(c, "Solids") && c.Selectors.Count == 0;
-			return Assert("StoreSetAllOffClears", ok, $"selectors={c.Selectors.Count}");
-		}
-
-		// ========================================
-		// WrapSkipEmpty tests
-		// ========================================
-
-		private static int InvokeWrapSkipEmpty(int current, int direction,
-				List<string> list, Func<string, bool> isNonEmpty) {
-			var method = typeof(ScannerNavigator).GetMethod("WrapSkipEmpty",
-				BindingFlags.NonPublic | BindingFlags.Static);
-			if (method == null)
-				throw new MissingMethodException(
-					"ScannerNavigator.WrapSkipEmpty not found — was it renamed?");
-			var generic = method.MakeGenericMethod(typeof(string));
-			return (int)generic.Invoke(null, new object[] { current, direction, list, isNonEmpty });
-		}
-
-		private static (string, bool, string) WrapSkipEmptyForwardWrap() {
-			var list = new List<string> { "a", "", "", "b", "" };
-			int result = InvokeWrapSkipEmpty(3, 1, list, s => s.Length > 0);
-			bool ok = result == 0;
-			return Assert("WrapSkipEmptyForwardWrap", ok, $"result={result}");
-		}
-
-		private static (string, bool, string) WrapSkipEmptyBackwardWrap() {
-			var list = new List<string> { "a", "", "", "b", "" };
-			int result = InvokeWrapSkipEmpty(0, -1, list, s => s.Length > 0);
-			bool ok = result == 3;
-			return Assert("WrapSkipEmptyBackwardWrap", ok, $"result={result}");
-		}
-
-		private static (string, bool, string) WrapSkipEmptyAllEmptyReturnsCurrent() {
-			var list = new List<string> { "", "", "" };
-			int result = InvokeWrapSkipEmpty(1, 1, list, s => s.Length > 0);
-			bool ok = result == 1;
-			return Assert("WrapSkipEmptyAllEmptyReturnsCurrent", ok, $"result={result}");
-		}
-
-		private static (string, bool, string) WrapSkipEmptySingleNonEmpty() {
-			var list = new List<string> { "", "x", "", "" };
-			int fwd = InvokeWrapSkipEmpty(0, 1, list, s => s.Length > 0);
-			int bwd = InvokeWrapSkipEmpty(2, -1, list, s => s.Length > 0);
-			int self = InvokeWrapSkipEmpty(1, 1, list, s => s.Length > 0);
-			bool ok = fwd == 1 && bwd == 1 && self == 1;
-			return Assert("WrapSkipEmptySingleNonEmpty", ok,
-				$"fwd={fwd}, bwd={bwd}, self={self}");
-		}
-
 		private static (string, bool, string) PipelineNullAndEmptySkipped() {
 			float fakeTime = 0f;
 			var spoken = new List<(string text, bool interrupt)>();
@@ -2654,51 +1879,6 @@ namespace OniAccess.Tests {
 		}
 
 		// ========================================
-		// ScannerTaxonomy tests
-		// ========================================
-
-		private static (string, bool, string) TaxonomyAllCategoriesHaveSubcategories() {
-			var missing = new List<string>();
-			foreach (string cat in ScannerTaxonomy.CategoryOrder) {
-				if (!ScannerTaxonomy.SubcategoryOrder.ContainsKey(cat))
-					missing.Add(cat);
-			}
-			// Also check reverse: every SubcategoryOrder key is in CategoryOrder
-			var catSet = new HashSet<string>(ScannerTaxonomy.CategoryOrder);
-			foreach (string key in ScannerTaxonomy.SubcategoryOrder.Keys) {
-				if (!catSet.Contains(key))
-					missing.Add($"SubcategoryOrder has orphan: {key}");
-			}
-			bool ok = missing.Count == 0;
-			return Assert("TaxonomyAllCategoriesHaveSubcategories", ok,
-				ok ? "all synced" : $"missing: {string.Join(", ", missing)}");
-		}
-
-		private static (string, bool, string) TaxonomySortIndicesRoundTrip() {
-			var failures = new List<string>();
-			for (int i = 0; i < ScannerTaxonomy.CategoryOrder.Length; i++) {
-				string cat = ScannerTaxonomy.CategoryOrder[i];
-				int idx = ScannerTaxonomy.CategorySortIndex(cat);
-				if (idx != i)
-					failures.Add($"CategorySortIndex({cat})={idx}, expected {i}");
-				if (!ScannerTaxonomy.SubcategoryOrder.TryGetValue(cat, out string[] subs))
-					continue;
-				for (int j = 0; j < subs.Length; j++) {
-					int subIdx = ScannerTaxonomy.SubcategorySortIndex(cat, subs[j]);
-					if (subIdx != j)
-						failures.Add($"SubcategorySortIndex({cat},{subs[j]})={subIdx}, expected {j}");
-				}
-			}
-			// Unknown category returns int.MaxValue
-			int unknown = ScannerTaxonomy.CategorySortIndex("Nonexistent");
-			if (unknown != int.MaxValue)
-				failures.Add($"Unknown category returned {unknown}, expected int.MaxValue");
-			bool ok = failures.Count == 0;
-			return Assert("TaxonomySortIndicesRoundTrip", ok,
-				ok ? "all correct" : string.Join("; ", failures));
-		}
-
-		// ========================================
 		// GlanceComposer tests
 		// ========================================
 
@@ -2740,7 +1920,7 @@ namespace OniAccess.Tests {
 		}
 
 		// ========================================
-		// AnnouncementFormatter tests
+		// GridDistance tests
 		// ========================================
 
 		private static void SetupGrid(int width) {
@@ -2749,7 +1929,7 @@ namespace OniAccess.Tests {
 
 		private static (string, bool, string) FormatDistanceSameCellReturnsEmpty() {
 			SetupGrid(100);
-			string result = AnnouncementFormatter.FormatDistance(505, 505);
+			string result = OniAccess.GameHelpers.GridDistance.FormatDistance(505, 505);
 			bool ok = result == "";
 			return Assert("FormatDistanceSameCellReturnsEmpty", ok, $"got \"{result}\"");
 		}
@@ -2757,7 +1937,7 @@ namespace OniAccess.Tests {
 		private static (string, bool, string) FormatDistanceVerticalOnly() {
 			SetupGrid(100);
 			// cell 505 = row 5, col 5; cell 805 = row 8, col 5 -> 3 up
-			string result = AnnouncementFormatter.FormatDistance(505, 805);
+			string result = OniAccess.GameHelpers.GridDistance.FormatDistance(505, 805);
 			bool ok = result.Contains("3") && result.Contains("up")
 				&& !result.Contains("left") && !result.Contains("right");
 			return Assert("FormatDistanceVerticalOnly", ok, $"got \"{result}\"");
@@ -2766,7 +1946,7 @@ namespace OniAccess.Tests {
 		private static (string, bool, string) FormatDistanceHorizontalOnly() {
 			SetupGrid(100);
 			// cell 505 = row 5, col 5; cell 502 = row 5, col 2 -> 3 left
-			string result = AnnouncementFormatter.FormatDistance(505, 502);
+			string result = OniAccess.GameHelpers.GridDistance.FormatDistance(505, 502);
 			bool ok = result.Contains("3") && result.Contains("left")
 				&& !result.Contains("up") && !result.Contains("down");
 			return Assert("FormatDistanceHorizontalOnly", ok, $"got \"{result}\"");
@@ -2775,32 +1955,10 @@ namespace OniAccess.Tests {
 		private static (string, bool, string) FormatDistanceBothAxes() {
 			SetupGrid(100);
 			// cell 505 = row 5, col 5; cell 208 = row 2, col 8 -> 3 down, 3 right
-			string result = AnnouncementFormatter.FormatDistance(505, 208);
+			string result = OniAccess.GameHelpers.GridDistance.FormatDistance(505, 208);
 			bool ok = result.Contains("3") && result.Contains("down")
 				&& result.Contains("right");
 			return Assert("FormatDistanceBothAxes", ok, $"got \"{result}\"");
-		}
-
-		private static (string, bool, string) FormatClusterSingleDelegatesToEntity() {
-			SetupGrid(100);
-			string cluster = AnnouncementFormatter.FormatClusterInstance(
-				1, "Iron", 505, 505, 1, 5);
-			string entity = AnnouncementFormatter.FormatEntityInstance(
-				"Iron", 505, 505, 1, 5);
-			bool ok = cluster == entity;
-			return Assert("FormatClusterSingleDelegatesToEntity", ok,
-				$"cluster=\"{cluster}\", entity=\"{entity}\"");
-		}
-
-		private static (string, bool, string) FormatClusterMultiIncludesCount() {
-			SetupGrid(100);
-			string single = AnnouncementFormatter.FormatClusterInstance(
-				1, "Iron", 505, 505, 1, 5);
-			string multi = AnnouncementFormatter.FormatClusterInstance(
-				7, "Iron", 505, 505, 1, 5);
-			bool ok = multi.Contains("7") && !single.Contains("7");
-			return Assert("FormatClusterMultiIncludesCount", ok,
-				$"single=\"{single}\", multi=\"{multi}\"");
 		}
 
 		// ========================================
@@ -3394,60 +2552,6 @@ namespace OniAccess.Tests {
 		}
 
 		// ========================================
-		// GridUtil.ValidateCluster
-		// ========================================
-
-		private static (string, bool, string) ValidateClusterAllPrunedReturnsFalse() {
-			SetupGrid(100);
-			var entry = new ScanEntry { Cell = 505 };
-			var cells = new List<int> { 10, 20, 30 };
-			bool result = GridUtil.ValidateCluster(cells, 505, entry, cell => false);
-			bool ok = !result && cells.Count == 0 && entry.Cell == 505;
-			return Assert("ValidateClusterAllPrunedReturnsFalse", ok,
-				$"result={result}, cells={cells.Count}, entry.Cell={entry.Cell}");
-		}
-
-		private static (string, bool, string) ValidateClusterClosestCellSelected() {
-			SetupGrid(100);
-			// cursor at row 5 col 5 (cell 505)
-			// cells at: row 5 col 15 (dist 10), row 5 col 10 (dist 5), row 6 col 20 (dist 16)
-			int cursor = 505;
-			var cells = new List<int> { 515, 510, 620 };
-			var entry = new ScanEntry { Cell = 0 };
-			bool result = GridUtil.ValidateCluster(cells, cursor, entry, cell => true);
-			bool ok = result && entry.Cell == 510;
-			return Assert("ValidateClusterClosestCellSelected", ok,
-				$"result={result}, entry.Cell={entry.Cell}");
-		}
-
-		private static (string, bool, string) ValidateClusterStaleCellsRemoved() {
-			SetupGrid(100);
-			int cursor = 505;
-			// Keep 510 (dist 5) and 520 (dist 15), prune 515
-			var cells = new List<int> { 510, 515, 520 };
-			var entry = new ScanEntry { Cell = 0 };
-			bool result = GridUtil.ValidateCluster(cells, cursor, entry,
-				cell => cell != 515);
-			bool ok = result && entry.Cell == 510 && cells.Count == 2
-				&& !cells.Contains(515);
-			return Assert("ValidateClusterStaleCellsRemoved", ok,
-				$"result={result}, entry.Cell={entry.Cell}, cells={cells.Count}");
-		}
-
-		private static (string, bool, string) ValidateClusterSingleSurvivor() {
-			SetupGrid(100);
-			int cursor = 505;
-			// Only cell 900 survives (far away but only option)
-			var cells = new List<int> { 510, 520, 900 };
-			var entry = new ScanEntry { Cell = 0 };
-			bool result = GridUtil.ValidateCluster(cells, cursor, entry,
-				cell => cell == 900);
-			bool ok = result && entry.Cell == 900 && cells.Count == 1;
-			return Assert("ValidateClusterSingleSurvivor", ok,
-				$"result={result}, entry.Cell={entry.Cell}, cells={cells.Count}");
-		}
-
-		// ========================================
 		// CursorBookmarks.DigitKeyToIndex
 		// ========================================
 
@@ -3619,182 +2723,6 @@ namespace OniAccess.Tests {
 			return Assert("LoadGateStartingUnpausedStillWaits", ok,
 				$"notYet={notYet}, still={still}, ready={ready}");
 		}
-		// ========================================
-		// ClusterScanSnapshot tests
-		// ========================================
-
-		private static ClusterScanEntry MakeClusterEntry(
-				int r, int q, string category, string itemName, int sortKey = 0) {
-			return new ClusterScanEntry {
-				Location = new AxialI(r, q),
-				Category = category,
-				ItemName = itemName,
-				SortKey = sortKey,
-			};
-		}
-
-		private static (string, bool, string) ClusterSnapshotCategoryOrder() {
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Meteors, "Comet"),
-				MakeClusterEntry(2, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-				MakeClusterEntry(3, 0, ClusterMapTaxonomy.Categories.POIs, "Beacon"),
-				MakeClusterEntry(4, 0, ClusterMapTaxonomy.Categories.Rockets, "Ship"),
-			};
-			var origin = new AxialI(0, 0);
-			var snap = new ClusterScanSnapshot(entries, origin);
-
-			// Index 0 = All, then Asteroids, Rockets, POIs, Meteors
-			var names = new List<string>();
-			for (int i = 0; i < snap.CategoryCount; i++)
-				names.Add(snap.GetCategory(i).Name);
-
-			bool ok = snap.CategoryCount == 5
-				&& names[0] == ClusterMapTaxonomy.Categories.All
-				&& names[1] == ClusterMapTaxonomy.Categories.Asteroids
-				&& names[2] == ClusterMapTaxonomy.Categories.Rockets
-				&& names[3] == ClusterMapTaxonomy.Categories.POIs
-				&& names[4] == ClusterMapTaxonomy.Categories.Meteors;
-			return Assert("ClusterSnapshotCategoryOrder", ok,
-				$"got [{string.Join(", ", names)}]");
-		}
-
-		private static (string, bool, string) ClusterSnapshotAllSharesReferences() {
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-				MakeClusterEntry(2, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-			};
-			var origin = new AxialI(0, 0);
-			var snap = new ClusterScanSnapshot(entries, origin);
-
-			// "All" category is at index 0, "Asteroids" at index 1
-			var allCat = snap.GetCategory(0);
-			var namedCat = snap.GetCategory(1);
-			bool sameRef = allCat.Items[0] == namedCat.Items[0];
-			bool ok = sameRef && allCat.Items[0].Instances.Count == 2;
-			return Assert("ClusterSnapshotAllSharesReferences", ok,
-				$"sameRef={sameRef}, instances={allCat.Items[0].Instances.Count}");
-		}
-
-		private static (string, bool, string) ClusterSnapshotItemSortBySortKeyThenDistance() {
-			var origin = new AxialI(0, 0);
-			// "Far" has lower sort key (0) -> should come first
-			// "Near" has higher sort key (5) -> should come second despite being closer
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(5, 0, ClusterMapTaxonomy.Categories.Asteroids, "Near", sortKey: 5),
-				MakeClusterEntry(10, 0, ClusterMapTaxonomy.Categories.Asteroids, "Far", sortKey: 0),
-			};
-			var snap = new ClusterScanSnapshot(entries, origin);
-			var asteroids = snap.GetCategory(1); // index 0 is All
-			bool sortKeyWins = asteroids.Items[0].ItemName == "Far"
-				&& asteroids.Items[1].ItemName == "Near";
-
-			// Same sort key, different distances: closer first
-			var entries2 = new List<ClusterScanEntry> {
-				MakeClusterEntry(10, 0, ClusterMapTaxonomy.Categories.Asteroids, "FarAst", sortKey: 1),
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Asteroids, "CloseAst", sortKey: 1),
-			};
-			var snap2 = new ClusterScanSnapshot(entries2, origin);
-			var ast2 = snap2.GetCategory(1);
-			bool distanceBreaksTie = ast2.Items[0].ItemName == "CloseAst"
-				&& ast2.Items[1].ItemName == "FarAst";
-
-			bool ok = sortKeyWins && distanceBreaksTie;
-			return Assert("ClusterSnapshotItemSortBySortKeyThenDistance", ok,
-				$"sortKeyWins={sortKeyWins}, distanceBreaksTie={distanceBreaksTie}");
-		}
-
-		private static (string, bool, string) ClusterSnapshotSkipAllCategory() {
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-				MakeClusterEntry(2, 0, ClusterMapTaxonomy.Categories.Rockets, "Ship"),
-			};
-			var origin = new AxialI(0, 0);
-			var snap = new ClusterScanSnapshot(entries, origin, skipAllCategory: true);
-
-			bool noAll = true;
-			for (int i = 0; i < snap.CategoryCount; i++) {
-				if (snap.GetCategory(i).Name == ClusterMapTaxonomy.Categories.All)
-					noAll = false;
-			}
-			bool ok = noAll && snap.CategoryCount == 2;
-			return Assert("ClusterSnapshotSkipAllCategory", ok,
-				$"noAll={noAll}, count={snap.CategoryCount}");
-		}
-
-		private static (string, bool, string) ClusterSnapshotRemovePrunesFromAllAndNamed() {
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-				MakeClusterEntry(2, 0, ClusterMapTaxonomy.Categories.Asteroids, "Swamp"),
-				MakeClusterEntry(3, 0, ClusterMapTaxonomy.Categories.Rockets, "Ship"),
-			};
-			var origin = new AxialI(0, 0);
-			var snap = new ClusterScanSnapshot(entries, origin);
-
-			// Remove one Swamp instance — item should survive with 1 instance
-			var allCat = snap.GetCategory(0);
-			var swampItem = allCat.Items[0].ItemName == "Swamp"
-				? allCat.Items[0] : allCat.Items[1];
-			var entryToRemove = swampItem.Instances[0];
-			snap.RemoveInstance(swampItem, entryToRemove);
-
-			bool itemSurvived = swampItem.Instances.Count == 1;
-			// Both All and Asteroids should still have the Swamp item
-			bool allHasSwamp = false;
-			for (int i = 0; i < allCat.Items.Count; i++) {
-				if (allCat.Items[i].ItemName == "Swamp") allHasSwamp = true;
-			}
-			bool ok = itemSurvived && allHasSwamp && snap.CategoryCount == 3;
-			return Assert("ClusterSnapshotRemovePrunesFromAllAndNamed", ok,
-				$"survived={itemSurvived}, allHasSwamp={allHasSwamp}, cats={snap.CategoryCount}");
-		}
-
-		private static (string, bool, string) ClusterSnapshotRemoveLastPrunesCategory() {
-			var entries = new List<ClusterScanEntry> {
-				MakeClusterEntry(1, 0, ClusterMapTaxonomy.Categories.Rockets, "Ship"),
-			};
-			var origin = new AxialI(0, 0);
-			var snap = new ClusterScanSnapshot(entries, origin);
-
-			// All(1 item) + Rockets(1 item) = 2 categories
-			bool startedWith2 = snap.CategoryCount == 2;
-			var allCat = snap.GetCategory(0);
-			var shipItem = allCat.Items[0];
-			snap.RemoveInstance(shipItem, shipItem.Instances[0]);
-
-			// Both categories should be pruned
-			bool ok = startedWith2 && snap.CategoryCount == 0;
-			return Assert("ClusterSnapshotRemoveLastPrunesCategory", ok,
-				$"startedWith2={startedWith2}, remaining={snap.CategoryCount}");
-		}
-
-		// ========================================
-		// ClusterMapTaxonomy tests
-		// ========================================
-
-		private static (string, bool, string) ClusterTaxonomySortIndicesRoundTrip() {
-			string[] expected = {
-				ClusterMapTaxonomy.Categories.All,
-				ClusterMapTaxonomy.Categories.Asteroids,
-				ClusterMapTaxonomy.Categories.Rockets,
-				ClusterMapTaxonomy.Categories.POIs,
-				ClusterMapTaxonomy.Categories.Meteors,
-				ClusterMapTaxonomy.Categories.Unknown,
-			};
-			var failures = new List<string>();
-			for (int i = 0; i < expected.Length; i++) {
-				int idx = ClusterMapTaxonomy.CategorySortIndex(expected[i]);
-				if (idx != i)
-					failures.Add($"{expected[i]}→{idx}, expected {i}");
-			}
-			// Unknown category name should return length (sort to end)
-			int unknownIdx = ClusterMapTaxonomy.CategorySortIndex("BogusCategory");
-			if (unknownIdx != expected.Length)
-				failures.Add($"BogusCategory→{unknownIdx}, expected {expected.Length}");
-			bool ok = failures.Count == 0;
-			return Assert("ClusterTaxonomySortIndicesRoundTrip", ok,
-				ok ? "all correct" : string.Join("; ", failures));
-		}
-
 		// ========================================
 		// HexCoordinates tests
 		// ========================================
