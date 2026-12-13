@@ -385,9 +385,33 @@ namespace OniAccess.Patches {
 			if (!ModToggle.IsEnabled) return;
 			var active = HandlerStack.ActiveHandler;
 			if (active is CodexScreenHandler handler && handler.Screen == __instance) {
-				handler.OnArticleChanged();
+				handler.OnArticleChanged(unlockRefresh: Unlocks_Unlock_Patch.Depth > 0);
 			}
 		}
+	}
+
+	/// <summary>
+	/// While the codex is open the game opens its article again whenever
+	/// something is unlocked or locked (CodexScreen's MetaUnlockUnlocked
+	/// subscription, raised inside Unlocks.Unlock and Unlocks.Lock). Depth is
+	/// above zero for the length of those calls, which is how the
+	/// ChangeArticle postfix tells that refresh from a navigation.
+	/// </summary>
+	[HarmonyPatch(typeof(Unlocks), nameof(Unlocks.Unlock))]
+	internal static class Unlocks_Unlock_Patch {
+		internal static int Depth;
+
+		private static void Prefix() => Depth++;
+
+		// Finalizer so the count comes back down even if Unlock throws.
+		private static void Finalizer() => Depth--;
+	}
+
+	[HarmonyPatch(typeof(Unlocks), nameof(Unlocks.Lock))]
+	internal static class Unlocks_Lock_Patch {
+		private static void Prefix() => Unlocks_Unlock_Patch.Depth++;
+
+		private static void Finalizer() => Unlocks_Unlock_Patch.Depth--;
 	}
 
 	/// <summary>

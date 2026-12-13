@@ -244,6 +244,9 @@ namespace OniAccess.Widgets {
 		// ========================================
 
 		public static string FormatSliderValue(KSlider slider) {
+			if (slider is NonLinearSlider nonLinear)
+				return FormatNonLinearSetting(nonLinear);
+
 			if (slider.wholeNumbers) {
 				return ((int)slider.value).ToString();
 			}
@@ -255,6 +258,29 @@ namespace OniAccess.Widgets {
 			}
 
 			return slider.value.ToString("F1");
+		}
+
+		/// <summary>
+		/// A NonLinearSlider's value is a 0 to 100 position along its ranges,
+		/// not the setting. The setting is the target's own value on the two
+		/// screens the game uses one on, formatted as the game formats it.
+		/// </summary>
+		private static string FormatNonLinearSetting(NonLinearSlider slider) {
+			var threshold = slider.GetComponentInParent<ThresholdSwitchSideScreen>();
+			if (threshold != null) {
+				var sensor = threshold.thresholdSwitch;
+				return sensor.Format(sensor.Threshold, units: true);
+			}
+
+			var limit = slider.GetComponentInParent<LimitValveSideScreen>();
+			if (limit != null) {
+				var valve = limit.targetLimitValve;
+				return valve.displayUnitsInsteadOfMass
+					? GameUtil.GetFormattedUnits(valve.Limit)
+					: GameUtil.GetFormattedMass(valve.Limit);
+			}
+
+			return slider.GetValueForPercentage(slider.value).ToString("F1");
 		}
 
 		// ========================================

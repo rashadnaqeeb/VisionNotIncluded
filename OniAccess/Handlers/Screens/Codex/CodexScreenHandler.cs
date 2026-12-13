@@ -111,11 +111,14 @@ namespace OniAccess.Handlers.Screens.Codex {
 		/// When called from CategoriesTab.ActivateLeafItem, the categories tab is
 		/// still active, so this switches to content. The subsequent JumpToContentTab
 		/// call is then a no-op since we're already on content.
+		/// unlockRefresh is true when the game opened the article it already
+		/// shows because something was unlocked; that is not a navigation, so
+		/// it does not leave the categories tab.
 		/// </summary>
-		internal void OnArticleChanged() {
+		internal void OnArticleChanged(bool unlockRefresh) {
 			if (ActiveTabIndex == (int)TabId.Content)
-				_contentTab.OnArticleChanged();
-			else
+				_contentTab.OnArticleChanged(unlockRefresh);
+			else if (!unlockRefresh)
 				JumpToContentTab();
 		}
 	}

@@ -20,7 +20,7 @@ namespace OniAccess.Audio {
 				return;
 			}
 
-			if (!Grid.IsValidCell(cell)) {
+			if (!GameHelpers.Fog.IsRevealed(cell)) {
 				Deactivate();
 				return;
 			}
@@ -83,9 +83,8 @@ namespace OniAccess.Audio {
 			var contents = flow.GetContents(_activeCell);
 			if (contents.mass <= 0f
 					&& BridgeFlowCapture.TryGetOutputCell(
-						_activeCell, out int outputCell,
-						out ConduitType bridgeType)
-					&& bridgeType == _activeConduitType) {
+						_activeConduitType, _activeCell,
+						out int outputCell)) {
 				contents = flow.GetContents(outputCell);
 			}
 			float maxMass = GetMaxMass(_activeConduitType);

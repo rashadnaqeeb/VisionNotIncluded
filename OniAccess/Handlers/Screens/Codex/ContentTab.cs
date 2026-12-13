@@ -85,9 +85,15 @@ namespace OniAccess.Handlers.Screens.Codex {
 
 		/// <summary>
 		/// Called by CodexScreenHandler when ChangeArticle fires.
-		/// Rebuilds the widget list and resets cursor.
+		/// Rebuilds the widget list and resets cursor. The game's own refresh
+		/// of the article being read, on an unlock while the codex is open,
+		/// rebuilds the list and keeps the reader's place, unspoken.
 		/// </summary>
-		internal void OnArticleChanged() {
+		internal void OnArticleChanged(bool unlockRefresh) {
+			if (unlockRefresh) {
+				RebuildKeepingPlace();
+				return;
+			}
 			CurrentIndex = 0;
 			_search.Clear();
 			SuppressSearchThisFrame();
@@ -271,6 +277,28 @@ namespace OniAccess.Handlers.Screens.Codex {
 					return;
 				}
 			}
+		}
+
+		// The cursor stays on its line: the same offset inside the same content
+		// container, which an unlock can move by opening locked content above it.
+		private void RebuildKeepingPlace() {
+			ContentContainer container = null;
+			int offset = 0;
+			foreach (var (cc, startIndex) in _containerMap) {
+				if (startIndex > CurrentIndex) break;
+				container = cc;
+				offset = CurrentIndex - startIndex;
+			}
+			_search.Clear();
+			RebuildWidgetList();
+			int index = CurrentIndex;
+			foreach (var (cc, startIndex) in _containerMap) {
+				if (object.ReferenceEquals(cc, container)) {
+					index = startIndex + offset;
+					break;
+				}
+			}
+			CurrentIndex = System.Math.Max(0, System.Math.Min(index, _items.Count - 1));
 		}
 
 		private void ApplyPendingSubEntry() {

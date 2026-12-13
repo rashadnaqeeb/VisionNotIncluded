@@ -27,7 +27,7 @@ namespace OniAccess.Audio {
 
 		public void Play(int cell) {
 			if (!ConfigManager.Config.FootstepEarcons) return;
-			if (!Grid.IsValidCell(cell)) return;
+			if (!GameHelpers.Fog.IsRevealed(cell)) return;
 
 			if (Grid.Foundation[cell]) {
 				PlayEvent(GetFoundationCategory(cell) + "_footstep", cell);

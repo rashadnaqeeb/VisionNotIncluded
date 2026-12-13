@@ -31,6 +31,7 @@ namespace OniAccess.Handlers.Tools {
 			new ConsumedKey(KKeyCode.Space),
 			new ConsumedKey(KKeyCode.Space, Modifier.Shift),
 			new ConsumedKey(KKeyCode.Return),
+			new ConsumedKey(KKeyCode.KeypadEnter),
 			new ConsumedKey(KKeyCode.F),
 			new ConsumedKey(KKeyCode.Alpha0),
 			new ConsumedKey(KKeyCode.Alpha1),
@@ -241,7 +242,7 @@ namespace OniAccess.Handlers.Tools {
 				}
 			}
 
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
+			if (InputUtil.EnterDown()
 				&& !InputUtil.AnyModifierHeld()) {
 				ConfirmOrCancel();
 				return true;

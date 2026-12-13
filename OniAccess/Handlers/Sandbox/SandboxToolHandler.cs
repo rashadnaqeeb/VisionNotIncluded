@@ -69,6 +69,7 @@ namespace OniAccess.Handlers.Sandbox {
 			new ConsumedKey(KKeyCode.Space, Modifier.Shift),
 			new ConsumedKey(KKeyCode.Space, Modifier.Ctrl),
 			new ConsumedKey(KKeyCode.Return),
+			new ConsumedKey(KKeyCode.KeypadEnter),
 			new ConsumedKey(KKeyCode.F),
 		};
 		public override IReadOnlyList<ConsumedKey> ConsumedKeys => _consumedKeys;
@@ -177,7 +178,7 @@ namespace OniAccess.Handlers.Sandbox {
 				}
 			}
 
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
+			if (InputUtil.EnterDown()
 				&& !InputUtil.AnyModifierHeld()) {
 				ConfirmAndExit();
 				return true;

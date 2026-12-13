@@ -160,7 +160,8 @@ namespace OniAccess.Widgets {
 		}
 
 		static void WalkCommandModule(CommandModuleSideScreen screen, List<Widget> items) {
-			SideScreenWalker.WalkConditionContainer(screen.conditionListContainer, items);
+			SideScreenWalker.WalkConditionContainer(
+				screen.conditionListContainer, items, screen.conditionTable);
 
 			var dest = screen.destinationButton;
 			if (dest == null || !dest.gameObject.activeSelf) return;
@@ -189,6 +190,38 @@ namespace OniAccess.Widgets {
 		static void WalkAlarm(AlarmSideScreen alarm, List<Widget> items) {
 			SideScreenWalker.WalkDefault(alarm, items);
 			CollapseAlarmTypeButtons(alarm, items);
+			ReadAlarmCheckbox(items, alarm.pauseToggle, () => alarm.targetAlarm.pauseOnNotify);
+			ReadAlarmCheckbox(items, alarm.zoomToggle, () => alarm.targetAlarm.zoomOnNotify);
+		}
+
+		/// <summary>
+		/// The notifier's pause and zoom checkboxes show their state only with
+		/// a check mark image the screen sets from the notifier. The toggle's
+		/// isOn flips on every click and is never set from the notifier, so the
+		/// state is read from the notifier.
+		/// </summary>
+		private static void ReadAlarmCheckbox(
+				List<Widget> items, KToggle toggle, System.Func<bool> isChecked) {
+			for (int i = 0; i < items.Count; i++) {
+				if (items[i].GameObject != toggle.gameObject) continue;
+				var t = toggle.transform;
+				var labelLt = SideScreenWalker.FindChildLocText(t, null)
+					?? SideScreenWalker.FindSiblingLocText(t)
+					?? SideScreenWalker.FindSiblingLocText(t.parent);
+				items[i] = new ToggleWidget {
+					Label = items[i].Label,
+					Component = toggle,
+					GameObject = toggle.gameObject,
+					SpeechFunc = () => {
+						string lbl = SideScreenWalker.ReadLocText(labelLt, toggle.transform.name);
+						string state = isChecked()
+							? (string)STRINGS.ONIACCESS.STATES.ON
+							: (string)STRINGS.ONIACCESS.STATES.OFF;
+						return $"{lbl}, {state}";
+					}
+				};
+				break;
+			}
 		}
 
 		private static void CollapseAlarmTypeButtons(
@@ -251,7 +284,8 @@ namespace OniAccess.Widgets {
 					: members[0].MultiToggleRef.gameObject,
 				Tag = radioMembers,
 				SpeechFunc = () => {
-					string selected = radioMembers[0].Label;
+					// A new notifier's type is none of the three buttons.
+					string selected = (string)STRINGS.ONIACCESS.STATES.NONE;
 					var activeType = capturedAlarm.targetAlarm.notificationType;
 					for (int k = 0; k < radioMembers.Count; k++) {
 						if (radioMembers[k].Tag is NotificationType nt && nt == activeType) {
@@ -1315,7 +1349,6 @@ namespace OniAccess.Widgets {
 				return;
 			}
 
-			LocText timeLabel;
 			KButton viewImmigrantsBtn;
 			KButton viewColonySummaryBtn;
 			Image newAchievementsEarned;
@@ -1323,7 +1356,6 @@ namespace OniAccess.Widgets {
 			Image skillPointsAvailable;
 			GameObject victoryConditionsContainer;
 			try {
-				timeLabel = tv.Field<LocText>("timeLabel").Value;
 				viewImmigrantsBtn = tv.Field<KButton>("viewImmigrantsBtn").Value;
 				viewColonySummaryBtn = tv.Field<KButton>("viewColonySummaryBtn").Value;
 				newAchievementsEarned = tv.Field<Image>("newAchievementsEarned").Value;
@@ -1335,24 +1367,17 @@ namespace OniAccess.Widgets {
 				return;
 			}
 
-			// timeLabel and viewImmigrantsBtn are mutually exclusive
-			if (timeLabel != null && timeLabel.gameObject.activeSelf) {
-				var capturedTime = timeLabel;
-				items.Add(new LabelWidget {
-					Label = capturedTime.GetParsedText(),
-					GameObject = capturedTime.gameObject,
-					SpeechFunc = () => capturedTime.GetParsedText()
-				});
-			}
-
+			// Until the next printing is ready the game disables this button
+			// and writes the time remaining on it.
 			if (viewImmigrantsBtn != null && viewImmigrantsBtn.gameObject.activeSelf) {
 				var captured = viewImmigrantsBtn;
+				var capturedText = screen.viewImmigrantsBtnText;
 				string label = (string)STRINGS.UI.IMMIGRANTSCREEN.IMMIGRANTSCREENTITLE;
 				items.Add(new ButtonWidget {
 					Label = label,
 					Component = captured,
 					GameObject = captured.gameObject,
-					SpeechFunc = () => label
+					SpeechFunc = () => captured.isInteractable ? label : capturedText.text
 				});
 			}
 
@@ -1484,14 +1509,13 @@ namespace OniAccess.Widgets {
 				OnSelect = () => rocketSelector.SetDestinationPad(null),
 				IsActive = () => rocketSelector.GetDestinationPad() == null
 			});
-			var excluded = new List<string>();
 			foreach (var pad in pads) {
 				var capturedPad = pad;
-				var status = craft.CanLandAtPad(capturedPad, out string failReason);
-				if (status == Clustercraft.PadLandingStatus.CanNeverLand) {
-					excluded.Add($"{capturedPad.GetProperName()}: {failReason}");
+				// The game shows a pad the rocket can never land at as a row
+				// that cannot be picked: it is left out of the cycle, and the
+				// line names it with the game's reason.
+				if (craft.CanLandAtPad(capturedPad, out _) == Clustercraft.PadLandingStatus.CanNeverLand)
 					continue;
-				}
 				members.Add(new SideScreenWalker.RadioMember {
 					Label = capturedPad.GetProperName(),
 					OnSelect = () => rocketSelector.SetDestinationPad(capturedPad),
@@ -1509,9 +1533,6 @@ namespace OniAccess.Widgets {
 			}
 
 			var platformLabel = screen.landingPlatformInfoLabel;
-			string excludedSummary = excluded.Count > 0
-				? ". Unavailable: " + string.Join(", ", excluded)
-				: null;
 			var dropdown = new DropdownWidget {
 				Label = (string)STRINGS.UI.UISIDESCREENS
 					.CLUSTERDESTINATIONSIDESCREEN.LANDING_PLATFORM_LABEL,
@@ -1520,8 +1541,16 @@ namespace OniAccess.Widgets {
 				Tag = members,
 				SpeechFunc = () => {
 					string label = platformLabel.GetParsedText();
-					if (excludedSummary != null)
-						return label + excludedSummary;
+					var refused = new List<string>();
+					foreach (var pad in LaunchPad.GetLaunchPadsForDestination(
+							rocketSelector.GetDestination())) {
+						if (craft.CanLandAtPad(pad, out string failReason)
+								== Clustercraft.PadLandingStatus.CanNeverLand)
+							refused.Add($"{pad.GetProperName()}: {failReason}");
+					}
+					if (refused.Count > 0)
+						return $"{label}. {(string)STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE}: "
+							+ string.Join(", ", refused);
 					return label;
 				}
 			};
@@ -1640,6 +1669,11 @@ namespace OniAccess.Widgets {
 							});
 							foreach (var entry in dropDown.Entries) {
 								var capturedEntry = entry;
+								// The game's row for a duplicant another module of
+								// this rocket has chosen cannot be picked.
+								if (ChosenByAnotherModule(
+										screen, module, (MinionIdentity)entry))
+									continue;
 								radioMembers.Add(new SideScreenWalker.RadioMember {
 									Label = entry.GetProperName(),
 									OnSelect = () => capturedOnSelect(
@@ -1679,6 +1713,24 @@ namespace OniAccess.Widgets {
 					SpeechFunc = () => capturedLabel
 				});
 			}
+		}
+
+		/// <summary>
+		/// Whether the game's crew dropdown refuses this duplicant for this
+		/// module: one of the rocket's modules has chosen them and it is not
+		/// this one (ModuleFlightUtilitySideScreen.DropDownEntryRefreshAction).
+		/// </summary>
+		private static bool ChosenByAnotherModule(
+				ModuleFlightUtilitySideScreen screen, IEmptyableCargo module,
+				MinionIdentity minion) {
+			if (module.ChosenDuplicant == minion) return false;
+			foreach (var clusterModule in screen.targetCraft.ModuleInterface.ClusterModules) {
+				var rocketModule = clusterModule.Get();
+				if (rocketModule == null) continue;
+				var cargo = rocketModule.GetSMI<IEmptyableCargo>();
+				if (cargo != null && cargo.ChosenDuplicant == minion) return true;
+			}
+			return false;
 		}
 
 		static void WalkCheckboxListGroup(
@@ -2118,6 +2170,7 @@ namespace OniAccess.Widgets {
 					var capturedLabelLt = labelLt;
 					var capturedAmountLt = amountLt;
 					var capturedMt = mt;
+					var capturedRow = child.gameObject;
 					items.Add(new ButtonWidget {
 						Label = capturedLabelLt.GetParsedText(),
 						Component = capturedMt,
@@ -2134,13 +2187,32 @@ namespace OniAccess.Widgets {
 								if (!string.IsNullOrEmpty(raw))
 									amount = $", {string.Format((string)STRINGS.ONIACCESS.GEOTUNER.TUNER_COUNT, raw)}";
 							}
-							return $"{name}{selected}{amount}";
+							string refusal = GeoTunerRefusal(capturedRow);
+							string reason = refusal != null ? $", {refusal}" : "";
+							return $"{name}{selected}{amount}{reason}";
 						}
 					});
 				} catch (System.Exception ex) {
 					Util.Log.Warn($"WalkGeoTuner: row '{child.name}' failed: {ex.Message}");
 				}
 			}
+		}
+
+		/// <summary>
+		/// The game's reason a geotuner row cannot be picked, which it shows
+		/// only as the row's tooltip: the geyser is not analyzed, or five
+		/// geotuners target it already. The game ignores a click on such a
+		/// row. Null for a row that can be picked.
+		/// </summary>
+		private static string GeoTunerRefusal(GameObject row) {
+			// The row's own tooltip is its first, as GeoTunerSideScreen.SetRow takes it.
+			var tooltip = row.GetComponentsInChildren<ToolTip>()[0];
+			if (!tooltip.enabled || tooltip.OnToolTip == null) return null;
+			string text = tooltip.OnToolTip();
+			if (text == STRINGS.UI.UISIDESCREENS.GEOTUNERSIDESCREEN.UNSTUDIED_TOOLTIP.ToString()
+					|| text == STRINGS.UI.UISIDESCREENS.GEOTUNERSIDESCREEN.GEOTUNER_LIMIT_TOOLTIP.ToString())
+				return WidgetOps.CleanTooltipEntry(text);
+			return null;
 		}
 
 		static void WalkLure(LureSideScreen screen, List<Widget> items) {

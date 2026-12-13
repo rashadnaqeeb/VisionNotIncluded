@@ -8,6 +8,23 @@ namespace OniAccess.Input {
 		/// KButtonEvents themselves.
 		/// </summary>
 		public bool WasCancelled { get; private set; }
+		// The helper that began the latest edit.
+		private static TextEditHelper _latest;
+
+		/// <summary>
+		/// True while one of the mod's text edits has the keyboard: it has begun,
+		/// has not ended, and its field is still focused. Keys that open a
+		/// screen from anywhere (F12, ?) stand aside then, so that typed
+		/// characters stay in the field.
+		/// </summary>
+		public static bool AnyEditing {
+			get {
+				if (_latest == null || !_latest.IsEditing) return false;
+				var input = _latest._fieldAccessor();
+				return input != null && input.isFocused;
+			}
+		}
+
 		private string _cachedValue;
 		private System.Func<KInputTextField> _fieldAccessor;
 		private System.Action _onEnd;
@@ -22,6 +39,7 @@ namespace OniAccess.Input {
 			_fieldAccessor = () => field;
 			_onEnd = onEnd;
 			IsEditing = true;
+			_latest = this;
 			WasCancelled = false;
 			field.ActivateInputField();
 			Speech.SpeechPipeline.SpeakInterrupt($"{STRINGS.ONIACCESS.TEXT_EDIT.EDITING}, {field.text}");
@@ -38,6 +56,7 @@ namespace OniAccess.Input {
 			_fieldAccessor = accessor;
 			_onEnd = onEnd;
 			IsEditing = true;
+			_latest = this;
 			WasCancelled = false;
 			field.gameObject.SetActive(true);
 			field.text = _cachedValue;

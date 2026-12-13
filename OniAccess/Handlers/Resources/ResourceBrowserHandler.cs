@@ -165,8 +165,12 @@ namespace OniAccess.Handlers.Resources {
 			}
 
 			var pinnedList = ClusterManager.Instance.activeWorld.worldInventory.pinnedResources;
-			if (pinnedList.Contains(tag)) {
-				pinnedList.Remove(tag);
+			bool wasPinned = pinnedList.Contains(tag);
+			int oldOffset = PinnedOffset;
+			// The game's own pin toggle: pinning also clears the resource's new
+			// mark, and the game's row shows the new state.
+			AllResourcesScreen.Instance.resourceRows[tag].pinToggle.onClick();
+			if (wasPinned) {
 				PlaySound("HUD_Click_Deselect");
 				SpeechPipeline.SpeakInterrupt(
 					(string)STRINGS.ONIACCESS.RESOURCES.UNPINNED);
@@ -184,8 +188,6 @@ namespace OniAccess.Handlers.Resources {
 					AnnounceCurrent(interrupt: false);
 				}
 			} else {
-				int oldOffset = PinnedOffset;
-				pinnedList.Add(tag);
 				PlaySound("HUD_Click");
 				SpeechPipeline.SpeakInterrupt(
 					(string)STRINGS.ONIACCESS.RESOURCES.PINNED);
@@ -202,7 +204,12 @@ namespace OniAccess.Handlers.Resources {
 			if (pinned.Count == 0) return;
 
 			bool wasInPinned = IsPinnedCategory(Nav.Path[0]);
-			pinned.Clear();
+			// The pinned panel's own clear-all, which also clears the new marks.
+			// Its rows follow the pinned list only once a second and not at all
+			// while the panel is folded, so they are brought up to date first.
+			var panel = PinnedResourcesPanel.Instance;
+			panel.Refresh();
+			panel.clearAllButton.SignalClick(KKeyCode.Mouse0);
 			PlaySound("HUD_Click_Deselect");
 			SpeechPipeline.SpeakInterrupt(
 				(string)STRINGS.ONIACCESS.RESOURCES.ALL_UNPINNED);

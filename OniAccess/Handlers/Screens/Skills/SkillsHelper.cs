@@ -51,10 +51,16 @@ namespace OniAccess.Handlers.Screens.Skills {
 		// SKILL QUERIES
 		// ========================================
 
+		// The game's skills screen builds no widget for a deprecated skill or one
+		// whose DLC the save does not have.
+		private static bool IsShown(Skill skill) {
+			return !skill.deprecated && Game.IsCorrectDlcActiveForCurrentSave(skill);
+		}
+
 		internal static List<Skill> GetSkillsForModel(Tag model) {
 			var result = new List<Skill>();
 			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
+				if (!IsShown(skill)) continue;
 				if (skill.requiredDuplicantModel != null &&
 					skill.requiredDuplicantModel != model) continue;
 				result.Add(skill);
@@ -73,7 +79,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 		internal static List<Skill> GetRootSkills(Tag model) {
 			var roots = new List<Skill>();
 			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
+				if (!IsShown(skill)) continue;
 				if (skill.requiredDuplicantModel != null &&
 					skill.requiredDuplicantModel != model) continue;
 				if (skill.priorSkills == null || skill.priorSkills.Count == 0)
@@ -91,7 +97,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 		internal static IReadOnlyList<Skill> GetChildren(Skill parent) {
 			var children = new List<Skill>();
 			foreach (var skill in Db.Get().Skills.resources) {
-				if (skill.deprecated) continue;
+				if (!IsShown(skill)) continue;
 				if (skill.priorSkills != null && skill.priorSkills.Contains(parent.Id))
 					children.Add(skill);
 			}
@@ -104,7 +110,7 @@ namespace OniAccess.Handlers.Screens.Skills {
 			var parents = new List<Skill>();
 			foreach (var id in child.priorSkills) {
 				var skill = Db.Get().Skills.TryGet(id);
-				if (skill != null && !skill.deprecated)
+				if (skill != null && IsShown(skill))
 					parents.Add(skill);
 			}
 			return parents;

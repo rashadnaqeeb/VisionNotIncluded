@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using Klei.AI;
 using OniAccess.Handlers.Tiles.Scanner;
 using OniAccess.Speech;
@@ -242,75 +240,59 @@ namespace OniAccess.Handlers.Tiles {
 			return parts.ToString();
 		}
 
+		/// <summary>
+		/// Trapped, by the game's own test (the Trapped Duplicants diagnostic):
+		/// only a duplicant that is as good as idle, never in a rocket, and
+		/// not when it can reach a busy duplicant, the Printing Pod, a warp
+		/// receiver or its own bed. The diagnostic's CheckTrapped answers for
+		/// the whole world; its two private tests answer for one duplicant.
+		/// </summary>
 		private static bool IsTrapped(MinionIdentity mi) {
 			try {
-				if (!CheckMinionBasicallyIdle(mi))
-					return false;
-				int worldId = mi.GetComponent<Navigator>().GetMyWorldId();
+				var nav = mi.GetComponent<Navigator>();
+				int worldId = nav.GetMyWorldId();
 				if (ClusterManager.Instance.GetWorld(worldId).IsModuleInterior)
 					return false;
-				var nav = mi.GetComponent<Navigator>();
+				if (!ColonyDiagnosticUtility.Instance.worldDiagnostics
+						.TryGetValue(worldId, out var diagnostics))
+					return false;
+				var diagnostic = (TrappedDuplicantDiagnostic)diagnostics.Find(
+					d => d is TrappedDuplicantDiagnostic);
+				if (diagnostic == null)
+					return false;
+				if (!diagnostic.CheckMinionBasicallyIdle(mi))
+					return false;
 				foreach (var other in Components.LiveMinionIdentities.GetWorldItems(worldId)) {
-					if (other != mi && !CheckMinionBasicallyIdle(other)
+					if (other != mi && !diagnostic.CheckMinionBasicallyIdle(other)
 						&& nav.CanReach(other.GetComponent<IApproachable>()))
 						return false;
 				}
-				var telepads = Components.Telepads.GetWorldItems(worldId);
-				if (telepads != null && telepads.Count > 0
-					&& nav.CanReach(telepads[0].GetComponent<IApproachable>()))
-					return false;
-				var receivers = Components.WarpReceivers.GetWorldItems(worldId);
-				if (receivers != null && receivers.Count > 0) {
-					foreach (var receiver in receivers) {
-						if (nav.CanReach(receiver.GetComponent<IApproachable>()))
-							return false;
-					}
-				}
-				foreach (var bed in Components.NormalBeds.WorldItemsEnumerate(worldId, true)) {
-					var assignable = bed.assignable;
-					if (assignable != null && assignable.IsAssignedTo(mi)
-						&& nav.CanReach(bed.approachable))
-						return false;
-				}
-				return true;
+				return !diagnostic.CanReachAnyEscape(mi, nav);
 			} catch (System.Exception ex) {
 				Log.Warn($"DupeNavigator.IsTrapped: {ex}");
 				return false;
 			}
 		}
 
-		private static bool CheckMinionBasicallyIdle(MinionIdentity minion) {
-			var kpid = minion.GetComponent<KPrefabID>();
-			return kpid.HasTag(GameTags.Idle)
-				|| kpid.HasTag(GameTags.RecoveringBreath)
-				|| kpid.HasTag(GameTags.MakingMess);
-		}
-
-		private static readonly FieldInfo ShowProgressBarField = AccessTools.Field(
-			typeof(Workable), "showProgressBar");
-
+		// "idle" only when the duplicant has no errand. A failed read is not
+		// caught here: a working duplicant must never be announced as idle.
 		private static string BuildTaskPart(MinionIdentity mi) {
-			try {
-				var chore = mi.GetComponent<ChoreDriver>().GetCurrentChore();
-				if (chore == null)
-					return (string)STRINGS.ONIACCESS.DUPES.IDLE;
-				string name = chore.choreType.Name;
-				string target = GetChoreTarget(chore, mi);
-				string task = target != null ? $"{name}, {target}" : name;
-				var worker = mi.GetComponent<WorkerBase>();
-				if (worker != null) {
-					var workable = worker.GetWorkable();
-					if (workable != null && ShowProgressBarField.GetValue(workable) is true) {
-						float pct = workable.GetPercentComplete();
-						if (pct >= 0f)
-							task = $"{task}, {(int)(pct * 100)}%";
-					}
-				}
-				return task;
-			} catch (System.Exception ex) {
-				Log.Warn($"DupeNavigator.BuildTaskPart: {ex}");
+			var chore = mi.GetComponent<ChoreDriver>().GetCurrentChore();
+			if (chore == null)
 				return (string)STRINGS.ONIACCESS.DUPES.IDLE;
+			string name = chore.choreType.Name;
+			string target = GetChoreTarget(chore, mi);
+			string task = target != null ? $"{name}, {target}" : name;
+			var worker = mi.GetComponent<WorkerBase>();
+			if (worker != null) {
+				var workable = worker.GetWorkable();
+				if (workable != null && workable.showProgressBar) {
+					float pct = workable.GetPercentComplete();
+					if (pct >= 0f)
+						task = $"{task}, {(int)(pct * 100)}%";
+				}
 			}
+			return task;
 		}
 
 		private static string GetChoreTarget(Chore chore, MinionIdentity mi) {

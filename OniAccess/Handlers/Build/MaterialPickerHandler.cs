@@ -97,7 +97,6 @@ namespace OniAccess.Handlers.Build {
 
 			// Direct field read (not the panel's asserting getter), as in PositionOnSelected.
 			var selectedTag = selector.CurrentSelectedElement;
-			var ingredient = recipe.Ingredients[_selectorIndex];
 			var sufficient = new List<MaterialEntry>();
 			var insufficient = new List<MaterialEntry>();
 
@@ -110,8 +109,9 @@ namespace OniAccess.Handlers.Build {
 					.GetAmount(tag, includeRelatedWorlds: true);
 				string name = tag.ProperName();
 				string quantity = GameUtil.GetFormattedMass(available);
-				bool hasSufficient = available >= ingredient.amount
-					|| MaterialSelector.AllowInsufficientMaterialBuild();
+				// The game's own test, the one its click on the material uses:
+				// sandbox mode and instant build need no stock.
+				bool hasSufficient = selector.IsEnoughMass(tag);
 
 				string label;
 				if (hasSufficient)

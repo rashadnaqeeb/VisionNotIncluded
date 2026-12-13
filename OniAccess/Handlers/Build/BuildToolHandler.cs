@@ -46,6 +46,7 @@ namespace OniAccess.Handlers.Build {
 			new ConsumedKey(KKeyCode.Space),
 			new ConsumedKey(KKeyCode.Space, Modifier.Shift),
 			new ConsumedKey(KKeyCode.Return),
+			new ConsumedKey(KKeyCode.KeypadEnter),
 			new ConsumedKey(KKeyCode.R),
 			new ConsumedKey(KKeyCode.R, Modifier.Shift),
 			new ConsumedKey(KKeyCode.Tab),
@@ -342,7 +343,7 @@ namespace OniAccess.Handlers.Build {
 				return true;
 			}
 
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
+			if (InputUtil.EnterDown()
 				&& !InputUtil.AnyModifierHeld()) {
 				if (HandlePrebuildError()) {
 				} else if (_rectMode != RectMode.Off)
@@ -474,8 +475,10 @@ namespace OniAccess.Handlers.Build {
 				var panel = PlanScreen.Instance.ProductInfoScreen.materialSelectionPanel;
 				if (panel.CurrentSelectedElement == null)
 					return true;
+				// The game's own condition for its "not enough material" popup
 				return _def.MaterialsAvailable(panel.GetSelectedElementAsList, ClusterManager.Instance.activeWorld)
-					|| DebugHandler.InstantBuildMode;
+					|| DebugHandler.InstantBuildMode
+					|| Game.Instance.SandboxModeActive;
 			} catch (Exception ex) {
 				Util.Log.Warn($"BuildToolHandler.HasSufficientMaterials: {ex.Message}");
 				return true;

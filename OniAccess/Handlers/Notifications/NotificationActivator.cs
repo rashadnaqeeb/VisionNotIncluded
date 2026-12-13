@@ -124,6 +124,10 @@ namespace OniAccess.Handlers.Notifications {
 				return;
 			}
 
+			// The game clicks every message before it opens its dialog; the
+			// click is where a message moves the camera or plays its stinger.
+			mn.message.OnClick();
+
 			// Read dialogPrefabs from NotificationScreen to find a matching dialog
 			var screen = NotificationScreen.Instance;
 			if (screen == null) {

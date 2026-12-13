@@ -302,10 +302,8 @@ namespace OniAccess.Handlers.Build {
 					if (index < selected.Count) {
 						var tag = selected[index];
 						selectedName = tag.ProperName();
-						float available = ClusterManager.Instance.activeWorld.worldInventory
-							.GetAmount(tag, includeRelatedWorlds: true);
-						insufficient = available < ingredient.amount
-							&& !MaterialSelector.AllowInsufficientMaterialBuild();
+						insufficient = !BuildMenuData.GetMaterialSelector(index)
+							.IsEnoughMass(tag);
 					}
 				}
 			} catch (System.Exception ex) {

@@ -314,13 +314,16 @@ namespace OniAccess.Handlers.Build {
 				var parts = new List<string>();
 				for (int i = 0; i < recipe.Ingredients.Count; i++) {
 					var ingredient = recipe.Ingredients[i];
-					var tag = GetMaterialSelector(i).CurrentSelectedElement;
+					var selector = GetMaterialSelector(i);
+					var tag = selector.CurrentSelectedElement;
 					string name = tag != null
 						? tag.ProperName()
 						: GetIngredientCategoryName(ingredient.tag);
-					bool sufficient = MaterialSelector.AllowInsufficientMaterialBuild()
-						|| (tag != null && ClusterManager.Instance.activeWorld.worldInventory
-							.GetAmount(tag, includeRelatedWorlds: true) >= ingredient.amount);
+					// The game's own test: sandbox mode and instant build
+					// need no stock.
+					bool sufficient = tag != null
+						? selector.IsEnoughMass(tag)
+						: MaterialSelector.AllowInsufficientMaterialBuild();
 					parts.Add(string.Format(
 						sufficient
 							? (string)STRINGS.ONIACCESS.BUILD_MENU.MATERIAL_ENTRY

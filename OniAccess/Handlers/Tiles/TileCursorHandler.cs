@@ -83,6 +83,7 @@ namespace OniAccess.Handlers.Tiles {
 			new ConsumedKey(KKeyCode.Q),
 			new ConsumedKey(KKeyCode.Q, Modifier.Shift),
 			new ConsumedKey(KKeyCode.Return),
+			new ConsumedKey(KKeyCode.KeypadEnter),
 			new ConsumedKey(KKeyCode.N, Modifier.Shift),
 			new ConsumedKey(KKeyCode.S),
 			// Red alert keybind
@@ -343,7 +344,7 @@ namespace OniAccess.Handlers.Tiles {
 
 			CursorRuler.Instance.OnCursorMoved(TileCursor.Instance.Cell);
 
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
+			if (InputUtil.EnterDown()
 				&& !InputUtil.AnyModifierHeld()) {
 				OpenEntityPicker();
 				return true;

@@ -21,6 +21,7 @@ namespace OniAccess.Handlers.Tools {
 		private static readonly ConsumedKey[] _consumedKeys = {
 			new ConsumedKey(KKeyCode.Space),
 			new ConsumedKey(KKeyCode.Return),
+			new ConsumedKey(KKeyCode.KeypadEnter),
 		};
 		public IReadOnlyList<ConsumedKey> ConsumedKeys => _consumedKeys;
 
@@ -55,7 +56,7 @@ namespace OniAccess.Handlers.Tools {
 				TryApply(exitAfter: false);
 				return true;
 			}
-			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)) {
+			if (InputUtil.EnterDown()) {
 				TryApply(exitAfter: true);
 				return true;
 			}

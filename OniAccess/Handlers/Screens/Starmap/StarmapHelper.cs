@@ -446,9 +446,14 @@ namespace OniAccess.Handlers.Screens.Starmap {
 			if (dest == null)
 				return (string)UI.STARMAP.DESTINATIONSELECTION.NOTSELECTED;
 
-			// Check all conditions, report all failures
+			// Check all conditions, report all failures. The game's Launch tests
+			// the preparation and storage conditions and then each module's
+			// flight conditions, and refuses without a word when one fails.
+			var conditions = lcm.GetLaunchConditionList();
+			foreach (var module in lcm.rocketModules)
+				module.PopulateConditionSet(ProcessCondition.ProcessConditionType.RocketFlight, conditions);
 			var failures = new List<string>();
-			foreach (var condition in lcm.GetLaunchConditionList()) {
+			foreach (var condition in conditions) {
 				var status = condition.EvaluateCondition();
 				if (status == ProcessCondition.Status.Failure) {
 					string msg = condition.GetStatusMessage(status);
@@ -464,6 +469,10 @@ namespace OniAccess.Handlers.Screens.Starmap {
 				return string.Join(", ", failures.ToArray());
 
 			lcm.Launch(dest);
+			if (rocket.state == Spacecraft.MissionState.Grounded) {
+				Util.Log.Error($"StarmapHelper.TryLaunch: the game did not launch {rocket.GetRocketName()} and none of its launch conditions fails");
+				return null;
+			}
 			PlaySound("HUD_Click");
 			return string.Format(STRINGS.ONIACCESS.STARMAP.LAUNCHED,
 				rocket.GetRocketName());

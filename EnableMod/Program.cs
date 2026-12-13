@@ -116,6 +116,9 @@ static class Program {
 				mod["enabledForDlc"] = new ArrayList { "", "EXPANSION1_ID" };
 				mod["crash_count"] = 0;
 				mod["status"] = 1;
+				// A crash while mods were loading leaves this set, and the next boot
+				// then enters mod safe mode and disables every mod again.
+				root["mod_load_in_progress"] = false;
 
 				string output = serializer.Serialize(root);
 				File.WriteAllText(modsJsonPath, output);

@@ -8,6 +8,35 @@
 * The scanner's Buildings category has an Other subcategory for buildings it does not know, such as those from other mods.
 * A scanner key that finds nothing plays the game's error sound.
 * On the starmap, the scanner's auto-move is the same setting as on the asteroid, and an entry always says its position, such as "1 of 1".
+* Buildings hidden in unexplored fog are no longer read from a neighbouring tile (ports, bridges, tube and wire links).
+* Jumping into unexplored fog with the scanner, a bookmark or the resource screen no longer plays tile sounds.
+* The "needs arming" warning on a Critter Trap is spoken in the Crops overlay.
+* The number pad's Enter works on the map wherever Enter does.
+* In sandbox mode or with instant build on, the material picker no longer calls a material insufficient or refuses it, and placing no longer says "no material available".
+* "Trapped" on a duplicant matches the game's Trapped Duplicants diagnostic.
+* The flow sound on a pipe bridge's input no longer keeps playing after the bridge is removed.
+* Sensor threshold sliders and meter valve limit sliders say the actual setting instead of a percent.
+* When a Smart Battery or other range slider refuses a step, the error sound plays and the value is said again.
+* A new Automated Notifier says "None" for its type instead of "Boing boing!", and its pause and zoom checkboxes say their real state.
+* The Printing Pod says the time until the next printing.
+* The Geotuner says why a geyser cannot be picked.
+* On the Command Module, a launch condition that is only a warning says "warning" instead of "not met".
+* A rocket module's crew choice no longer offers a duplicant another module has taken, and cannot be changed once the module is deployed.
+* Landing sites a rocket cannot use are listed with the game's reason in every language.
+* A duplicant's errand priority breakdown is read in every language, not only English.
+* The Config tab lists a building's sections in the order the game shows them.
+* Planter and incubator choices no longer go missing right after the screen opens.
+* The starmap says "launched" only when the rocket has launched, and says which flight condition stops it.
+* Picking a rocket destination that is refused says why, and a destination beyond the rocket's range says so.
+* Research unlocks and the skills tree no longer list items from DLC the save does not use.
+* The codex keeps your place when the game refreshes the article after something unlocks.
+* Opening a message from the notification list moves the camera and plays its sound, as clicking it does.
+* F12 and ? no longer open settings or help while you are typing in a text field.
+* The save screen reads a save's time and date as two parts.
+* The recipe queue plays the boundary sound when a multi-step change passes through Forever.
+* Pinning a resource clears its new mark, and Shift+C clears pins the way the game's own clear button does.
+* Adding or deleting a schedule row presses the game's own buttons, so the game's schedule screen stays in step.
+* The Windows EnableMod tool also clears the flag that makes the game disable every mod after a crash during loading.
 
 ## 1.8.2
 

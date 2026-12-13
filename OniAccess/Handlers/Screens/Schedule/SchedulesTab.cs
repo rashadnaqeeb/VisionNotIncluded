@@ -335,15 +335,9 @@ namespace OniAccess.Handlers.Screens.Schedule {
 		}
 
 		private void AddTimetableRow(GridRow gr) {
-			// Duplicate the current timetable row's blocks
-			var blocks = gr.Schedule.GetBlocks();
-			int srcStart = gr.TimetableIndex * 24;
-			var newBlocks = new List<ScheduleBlock>();
-			for (int i = 0; i < 24; i++)
-				newBlocks.Add(new ScheduleBlock(blocks[srcStart + i].name, blocks[srcStart + i].GroupId));
-
+			// The row's duplicate button inserts a copy of the row below it
 			int insertIdx = gr.TimetableIndex + 1;
-			gr.Schedule.InsertTimetable(insertIdx, newBlocks);
+			TimetableRowButton(gr, "DuplicateButton").SignalClick(KKeyCode.Mouse0);
 			_inOptions = false;
 			// Move cursor to the new row
 			_row = FindScheduleStartRow(gr.ScheduleIndex) + insertIdx;
@@ -354,13 +348,22 @@ namespace OniAccess.Handlers.Screens.Schedule {
 			SpeakCurrentCell();
 		}
 
+		// The game's screen entry holds one widget row per timetable row and
+		// changes the schedule only together with them, so rows are added and
+		// removed through the row's own buttons.
+		private KButton TimetableRowButton(GridRow gr, string reference) {
+			return _parent.ScheduleScreen.scheduleEntries[gr.ScheduleIndex]
+				.timetableRows[gr.TimetableIndex]
+				.GetComponent<HierarchyReferences>().GetReference<KButton>(reference);
+		}
+
 		private void DeleteTimetableRow(GridRow gr) {
 			if (ScheduleHelper.GetTimetableCount(gr.Schedule) <= 1) {
 				SpeechPipeline.SpeakInterrupt(
 					(string)STRINGS.ONIACCESS.SCHEDULE.CANNOT_DELETE_LAST_ROW);
 				return;
 			}
-			gr.Schedule.RemoveTimetable(gr.TimetableIndex);
+			TimetableRowButton(gr, "DeleteButton").SignalClick(KKeyCode.Mouse0);
 			_inOptions = false;
 			// Clamp row after removal
 			ClampCursor();

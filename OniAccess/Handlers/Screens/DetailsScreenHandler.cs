@@ -259,9 +259,18 @@ namespace OniAccess.Handlers.Screens {
 				}
 			}
 
-			PlaySliderSound(sw.GetBoundarySound(direction));
+			// A step away from either end that changed nothing was put back by
+			// the screen (the smart range screen keeps the activate value at or
+			// above the deactivate value): say where the slider stands.
+			bool refused = !changed && slider != null
+				&& !(direction < 0 && slider.value <= slider.minValue)
+				&& !(direction > 0 && slider.value >= slider.maxValue);
+			if (refused)
+				PlaySound("Negative");
+			else
+				PlaySliderSound(sw.GetBoundarySound(direction));
 
-			if (changed) {
+			if (changed || refused) {
 				RefreshSections();
 				var fresh = Nav.Current() as Widget;
 				if (fresh != null)
@@ -290,8 +299,21 @@ namespace OniAccess.Handlers.Screens {
 			var members = w.Tag as List<SideScreenWalker.RadioMember>;
 			if (members == null || members.Count == 0) return;
 
+			// A choice that stands for one of the game's dropdowns: the game
+			// does not open it while its button is disabled (a deployed flight
+			// module, a rocket already at its destination).
+			if (w.Component is KButton openButton && !openButton.isInteractable) {
+				PlaySound("Negative");
+				SpeechPipeline.SpeakInterrupt(
+					(string)STRINGS.ONIACCESS.FABRICATOR.UNAVAILABLE);
+				return;
+			}
+
 			int activeIndex = FindActiveRadioIndex(members);
-			if (activeIndex < 0) return;
+			if (activeIndex == NoneChosen)
+				activeIndex = direction > 0 ? -1 : members.Count;
+			else if (activeIndex < 0)
+				return;
 
 			int newIndex = ((activeIndex + direction) % members.Count + members.Count)
 				% members.Count;
@@ -309,13 +331,18 @@ namespace OniAccess.Handlers.Screens {
 			BaseScreenHandler.PlaySound(soundName);
 		}
 
+		// FindActiveRadioIndex's answer for a group the game shows with no
+		// member chosen: a step then goes to the first or the last member.
+		private const int NoneChosen = -2;
+
 		/// <summary>
 		/// Find which RadioMember is currently active. KToggle members use
 		/// IsToggleActive. MultiToggle members use CurrentState (state 1 =
 		/// selected) unless they carry a NotificationType tag, where
 		/// AlarmSideScreen's targetAlarm is matched instead (the alarm's
 		/// default notificationType enum value is 0 which doesn't map to
-		/// any valid type, leaving all toggles at state 1).
+		/// any valid type, leaving all toggles at state 1; that is
+		/// <see cref="NoneChosen"/>).
 		/// </summary>
 		private static int FindActiveRadioIndex(List<SideScreenWalker.RadioMember> members) {
 			if (members[0].IsActive != null) {
@@ -337,7 +364,7 @@ namespace OniAccess.Handlers.Screens {
 						if (members[i].Tag is NotificationType nt && nt == activeType)
 							return i;
 					}
-					return 0;
+					return NoneChosen;
 				}
 			}
 			// Generic MultiToggle path (FewOptionSideScreen, etc.):

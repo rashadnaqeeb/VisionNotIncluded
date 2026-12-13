@@ -396,12 +396,26 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 				}
 
 				var path = ClusterGrid.Instance.GetPath(
-					selector.GetMyWorldLocation(), _cursorLocation, selector);
+					selector.GetMyWorldLocation(), _cursorLocation, selector,
+					out string failReason);
 				if (path == null || path.Count == 0) {
-					SpeechPipeline.SpeakInterrupt(
-						(string)STRINGS.ONIACCESS.CLUSTER_MAP.NO_PATH);
+					// The game's own reason, as its hex tooltip shows it
+					SpeechPipeline.SpeakInterrupt(string.IsNullOrEmpty(failReason)
+						? (string)STRINGS.ONIACCESS.CLUSTER_MAP.NO_PATH
+						: Widgets.WidgetOps.CleanTooltipEntry(failReason));
 					return;
 				}
+
+				// The game takes a destination beyond the rocket's range and
+				// warns of it on the hex (ClusterMapScreen.UpdatePaths).
+				string outOfRange = null;
+				// Only a rocket has a range; a building's selector has none.
+				var selected = ClusterMapScreen.Instance.m_selectedEntity;
+				var range = selected != null ? selected.GetComponent<IClusterRange>() : null;
+				if (range != null && path.Count > range.GetRangeInTiles())
+					outOfRange = GameUtil.SafeStringFormat(
+						STRINGS.UI.CLUSTERMAP.TOOLTIP_INVALID_DESTINATION_OUT_OF_RANGE,
+						range.GetRangeInTiles(), range.GetMaxRangeInTiles());
 
 				// Mirror the game's SelectHex flow: FinishingSelectDestination →
 				// SetDestination → CloseAll or Default
@@ -418,9 +432,12 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 				else
 					setMode.Invoke(ClusterMapScreen.Instance,
 						new object[] { ClusterMapScreen.Mode.Default });
-				SpeechPipeline.SpeakInterrupt(string.Format(
+				string destinationSet = string.Format(
 					(string)STRINGS.ONIACCESS.CLUSTER_MAP.DESTINATION_SET,
-					path.Count));
+					path.Count);
+				SpeechPipeline.SpeakInterrupt(outOfRange == null
+					? destinationSet
+					: destinationSet + ", " + Widgets.WidgetOps.CleanTooltipEntry(outOfRange));
 			} catch (System.Exception ex) {
 				Util.Log.Error($"ClusterMapHandler.ConfirmDestination: {ex}");
 				SpeechPipeline.SpeakInterrupt(

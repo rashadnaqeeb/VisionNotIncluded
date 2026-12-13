@@ -58,6 +58,14 @@ namespace OniAccess.Input {
 		}
 
 		/// <summary>
+		/// True on the frame Enter is pressed: the main key or the number pad's.
+		/// </summary>
+		public static bool EnterDown() {
+			return UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Return)
+				|| UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.KeypadEnter);
+		}
+
+		/// <summary>
 		/// Returns 0-9 if an Alpha or Keypad digit key was pressed this frame, -1 otherwise.
 		/// </summary>
 		public static int GetDigitKeyDown() {

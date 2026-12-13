@@ -210,7 +210,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 
 			// Entrance: connection cell is at (tx, ty+2)
 			int belowCell = Grid.XYToCell(cx, cy - 2);
-			if (Grid.IsValidCell(belowCell)) {
+			if (GameHelpers.Fog.IsRevealed(belowCell)) {
 				var go = Grid.Objects[belowCell, (int)ObjectLayer.Building];
 				if (go != null && go.GetComponent<TravelTubeEntrance>() != null) {
 					int tx = (int)go.transform.GetPosition().x;
@@ -232,7 +232,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				for (int dx = -1; dx <= 1; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
+					if (!GameHelpers.Fog.IsRevealed(nc)) continue;
 					CheckTubeBridgeLink(nc, (int)ObjectLayer.Building,
 						seen, cell, ref connections, ref buildingName);
 					CheckTubeBridgeLink(nc, (int)ObjectLayer.FoundationTile,
@@ -374,7 +374,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				for (int dx = -1; dx <= 1; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
+					if (!GameHelpers.Fog.IsRevealed(nc)) continue;
 
 					CheckWireLinkNeighbor(nc, (int)ObjectLayer.Building,
 						seen, cell, ctx, tokens);
@@ -425,7 +425,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			for (int dy = -PortScanRadius; dy <= PortScanRadius; dy++) {
 				for (int dx = -PortScanRadius; dx <= PortScanRadius; dx++) {
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
+					if (!GameHelpers.Fog.IsRevealed(nc)) continue;
 
 					CheckScanCell(nc, (int)ObjectLayer.Building,
 						seen, cell, activeMode, ctx, tokens);

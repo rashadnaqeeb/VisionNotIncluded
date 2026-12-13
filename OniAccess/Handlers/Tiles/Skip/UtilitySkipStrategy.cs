@@ -125,7 +125,7 @@ namespace OniAccess.Handlers.Tiles.Skip {
 
 		private UnityEngine.GameObject BridgeCenteredOn(int cell, int x, int y) {
 			int neighbor = Grid.XYToCell(x, y);
-			if (!Grid.IsValidCell(neighbor)) return null;
+			if (!GameHelpers.Fog.IsRevealed(neighbor)) return null;
 			foreach (int layer in _layers) {
 				var go = Grid.Objects[neighbor, layer];
 				if (go != null && Sections.ConduitSection.IsBridgeEndpoint(go)

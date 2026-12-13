@@ -127,8 +127,13 @@ namespace OniAccess.Handlers.Screens.Research {
 			if (tech.unlockedItems == null || tech.unlockedItems.Count == 0)
 				return null;
 			var names = new List<string>();
-			foreach (var item in tech.unlockedItems)
+			foreach (var item in tech.unlockedItems) {
+				// The game's research entry leaves out what the save's DLC does not have
+				if (!Game.IsCorrectDlcActiveForCurrentSave(item)) continue;
 				names.Add(item.Name);
+			}
+			if (names.Count == 0)
+				return null;
 			return string.Format(STRINGS.ONIACCESS.RESEARCH.UNLOCKS_FMT, string.Join(", ", names));
 		}
 
@@ -215,6 +220,7 @@ namespace OniAccess.Handlers.Screens.Research {
 			var parts = new List<string>();
 			parts.Add(tech.Name);
 			foreach (var item in tech.unlockedItems) {
+				if (!Game.IsCorrectDlcActiveForCurrentSave(item)) continue;
 				parts.Add(item.Name);
 				if (!string.IsNullOrEmpty(item.description))
 					parts.Add(item.description);

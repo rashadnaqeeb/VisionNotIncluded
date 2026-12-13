@@ -4,9 +4,8 @@ namespace OniAccess.ConduitTracking {
 	/// <summary>
 	/// Captures flow data from ConduitBridge transfers so bridge input
 	/// cells can report element and direction in FlowTracker. Bridge
-	/// callbacks run inside Sim200ms before our postfix samples.
-	/// Also maintains a persistent input→output cell mapping for the
-	/// flow sonifier.
+	/// callbacks run inside Sim200ms before our postfix samples, and the
+	/// captured transfers are dropped after each sample.
 	/// </summary>
 	public static class BridgeFlowCapture {
 		private struct Transfer {
@@ -14,26 +13,14 @@ namespace OniAccess.ConduitTracking {
 			public int Direction;
 		}
 
-		private struct BridgeEndpoints {
-			public int OutputCell;
-			public ConduitType Type;
-		}
-
 		private static readonly Dictionary<int, Transfer> _transfers
 			= new Dictionary<int, Transfer>();
 
-		private static readonly Dictionary<int, BridgeEndpoints> _endpoints
-			= new Dictionary<int, BridgeEndpoints>();
-
-		public static void Record(int inputCell, int outputCell,
-				ConduitType type, SimHashes element, int direction) {
+		public static void Record(int inputCell, SimHashes element,
+				int direction) {
 			_transfers[inputCell] = new Transfer {
 				Element = element,
 				Direction = direction
-			};
-			_endpoints[inputCell] = new BridgeEndpoints {
-				OutputCell = outputCell,
-				Type = type
 			};
 		}
 
@@ -49,16 +36,33 @@ namespace OniAccess.ConduitTracking {
 			return false;
 		}
 
-		public static bool TryGetOutputCell(int inputCell,
-				out int outputCell, out ConduitType type) {
-			if (_endpoints.TryGetValue(inputCell, out BridgeEndpoints ep)) {
-				outputCell = ep.OutputCell;
-				type = ep.Type;
-				return true;
-			}
-			outputCell = 0;
-			type = ConduitType.None;
-			return false;
+		/// <summary>
+		/// The cell a liquid or gas bridge whose input is on
+		/// <paramref name="inputCell"/> moves its contents to, read from the
+		/// live bridge: the game registers it on the connection layer at its
+		/// input cell. False when no such bridge is there, the conduit type
+		/// has no bridges of this kind, or the output cell is unrevealed.
+		/// An input cell is empty right after its bridge has run, so the
+		/// flow sonifier reads the output cell instead.
+		/// </summary>
+		public static bool TryGetOutputCell(ConduitType type, int inputCell,
+				out int outputCell) {
+			outputCell = Grid.InvalidCell;
+			int layer;
+			if (type == ConduitType.Liquid)
+				layer = (int)ObjectLayer.LiquidConduitConnection;
+			else if (type == ConduitType.Gas)
+				layer = (int)ObjectLayer.GasConduitConnection;
+			else
+				return false;
+			var go = Grid.Objects[inputCell, layer];
+			if (go == null) return false;
+			var bridge = go.GetComponent<ConduitBridge>();
+			// A building with an ordinary port here has no bridge component
+			if (bridge == null || bridge.inputCell != inputCell) return false;
+			if (!GameHelpers.Fog.IsRevealed(bridge.outputCell)) return false;
+			outputCell = bridge.outputCell;
+			return true;
 		}
 
 		public static void Clear() {

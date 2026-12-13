@@ -83,7 +83,7 @@ namespace OniAccess.Handlers.Screens {
 			if (!string.IsNullOrEmpty(title)) parts.Add(title);
 
 			string date = GetReferenceText(refs, "Date");
-			if (!string.IsNullOrEmpty(date)) parts.Add(date);
+			if (!string.IsNullOrEmpty(date)) parts.Add(SaveDates.Split(date));
 
 			return parts.Count > 0 ? string.Join(", ", parts) : null;
 		}
@@ -102,5 +102,17 @@ namespace OniAccess.Handlers.Screens {
 			}
 			return null;
 		}
+	}
+
+	internal static class SaveDates {
+		// The game writes a save's time and date with nothing between them
+		// ("1:17:5810 / Dec / 2026": SaveScreen.AddExistingSaveFile formats
+		// "{0:H:mm:ss}" straight before the date, where the load screen puts
+		// " - "), which is heard as one number. The two are said as two parts.
+		// The time's separator follows the system's culture.
+		private static readonly System.Text.RegularExpressions.Regex TimeThenDate =
+			new System.Text.RegularExpressions.Regex(@"^(\d{1,2}[^\d\s]\d{2}[^\d\s]\d{2})(\S)");
+
+		public static string Split(string text) => TimeThenDate.Replace(text, "$1, $2");
 	}
 }

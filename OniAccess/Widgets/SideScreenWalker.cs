@@ -102,6 +102,28 @@ namespace OniAccess.Widgets {
 			}
 		}
 
+		/// <summary>
+		/// As <see cref="WalkConditionContainer(GameObject, List{Widget})"/>, for
+		/// rows whose process condition is known: the state spoken is the
+		/// condition's own, so a warning is not read as a failure. The row's
+		/// check mark shows only whether the condition is ready.
+		/// </summary>
+		internal static void WalkConditionContainer(
+				GameObject container, List<Widget> items,
+				Dictionary<ProcessCondition, GameObject> rows) {
+			var claimedLabels = new HashSet<LocText>();
+			var containerT = container.transform;
+			for (int i = 0; i < containerT.childCount; i++) {
+				var child = containerT.GetChild(i);
+				if (!child.gameObject.activeSelf) continue;
+				ProcessCondition condition = null;
+				foreach (var pair in rows) {
+					if (pair.Value == child.gameObject) { condition = pair.Key; break; }
+				}
+				TryAddConditionRow(child, items, claimedLabels, condition);
+			}
+		}
+
 		private static void WalkTransform(Transform parent, List<Widget> items, HashSet<LocText> claimedLabels) {
 			for (int i = 0; i < parent.childCount; i++) {
 				var child = parent.GetChild(i);
@@ -131,8 +153,10 @@ namespace OniAccess.Widgets {
 				if (captured.title != null) claimedLabels.Add(captured.title);
 				if (captured.amount != null) claimedLabels.Add(captured.amount);
 
+				// The title's parsed text is empty until its mesh is rebuilt;
+				// the text the game set on it is there at once.
 				string label = captured.title != null
-					? captured.title.GetParsedText() : t.name;
+					? ReadLocText(captured.title, null) : t.name;
 				if (!HasVisibleContent(label)) {
 					Util.Log.Warn($"Walker: blank label for {t.name} (ReceptacleToggle)");
 					return true;
@@ -407,7 +431,8 @@ namespace OniAccess.Widgets {
 		/// HierarchyReferences with "Label" (LocText) and "Check" (Image, active = ready).
 		/// Emits a single Label widget with check/uncheck status prepended.
 		/// </summary>
-		internal static bool TryAddConditionRow(Transform t, List<Widget> items, HashSet<LocText> claimedLabels) {
+		internal static bool TryAddConditionRow(Transform t, List<Widget> items, HashSet<LocText> claimedLabels,
+				ProcessCondition condition = null) {
 			var href = t.GetComponent<HierarchyReferences>();
 			if (href == null) return false;
 			if (!href.HasReference("Label") || !href.HasReference("Check"))
@@ -431,6 +456,8 @@ namespace OniAccess.Widgets {
 				GameObject = t.gameObject,
 				SpeechFunc = () => {
 					string text = capturedLabel.GetParsedText();
+					if (condition != null)
+						return $"{ConditionState(condition.EvaluateCondition())}, {text}";
 					bool ready = capturedCheck.gameObject.activeSelf;
 					string status = ready
 						? (string)STRINGS.ONIACCESS.STATES.CONDITION_MET
@@ -439,6 +466,21 @@ namespace OniAccess.Widgets {
 				}
 			});
 			return true;
+		}
+
+		/// <summary>
+		/// A process condition's state in words. A warning does not stop the
+		/// process, so it is not "not met".
+		/// </summary>
+		internal static string ConditionState(ProcessCondition.Status status) {
+			switch (status) {
+				case ProcessCondition.Status.Ready:
+					return STRINGS.ONIACCESS.STATES.CONDITION_MET;
+				case ProcessCondition.Status.Warning:
+					return STRINGS.ONIACCESS.STARMAP.CHECK_WARNING;
+				default:
+					return STRINGS.ONIACCESS.STATES.CONDITION_NOT_MET;
+			}
 		}
 
 		// ========================================
@@ -630,7 +672,7 @@ namespace OniAccess.Widgets {
 		/// Find a sibling LocText for text input fields. Searches preceding
 		/// siblings first (closest label), then following siblings.
 		/// </summary>
-		private static LocText FindSiblingLocText(Transform t) {
+		internal static LocText FindSiblingLocText(Transform t) {
 			if (t.parent == null) return null;
 			var parent = t.parent;
 			int myIndex = t.GetSiblingIndex();

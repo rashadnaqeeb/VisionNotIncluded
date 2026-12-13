@@ -63,9 +63,11 @@ namespace OniAccess.Input {
 			// are cleaned up, not just the top.
 			HandlerStack.RemoveStaleHandlers();
 
-			// F12 (bare): open config screen
+			// F12 (bare): open config screen. Not while a text field is being
+			// typed into: the field would keep the keyboard under the new screen.
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.F12)
 				&& !InputUtil.AnyModifierHeld()
+				&& !TextEditHelper.AnyEditing
 				&& !(HandlerStack.ActiveHandler is ConfigHandler)) {
 				HandlerStack.Push(new ConfigHandler());
 				return;
@@ -74,8 +76,10 @@ namespace OniAccess.Input {
 			// Shift+/ (?): open help with entries from all reachable handlers.
 			// Centralized here to prevent double-push when layered non-capturing
 			// handlers both detect the key in the same frame.
+			// While a text field is being typed into, ? is a character for it.
 			if (UnityEngine.Input.GetKeyDown(UnityEngine.KeyCode.Slash)
 				&& InputUtil.ShiftHeld() && !InputUtil.AnyCtrlHeld()
+				&& !TextEditHelper.AnyEditing
 				&& !(HandlerStack.ActiveHandler is HelpHandler)) {
 				var entries = HandlerStack.CollectHelpEntries();
 				HandlerStack.Push(new HelpHandler(entries));

@@ -150,16 +150,50 @@ namespace OniAccess.Handlers.Screens.Details {
 			return sb.ToString();
 		}
 
+		/// <summary>
+		/// The priority breakdown the entry's tooltip ends with: the total and
+		/// what it is made of. The rest of the tooltip says again which errand
+		/// this is and which group it is in.
+		/// </summary>
 		private static string GetPriorityTooltip(MinionTodoChoreEntry entry) {
 			var tt = entry.GetComponent<ToolTip>();
-			if (tt == null) return null;
-			string text = WidgetOps.ReadAllTooltipText(tt);
-			if (string.IsNullOrEmpty(text)) return null;
+			if (tt == null || tt.multiStringCount == 0) return null;
+			string tooltip = tt.GetMultiString(0);
+			if (string.IsNullOrEmpty(tooltip)) return null;
 
-			text = Speech.TextFilter.FilterForSpeech(text);
-			int idx = text.IndexOf("Total Priority:");
-			if (idx < 0) return null;
-			return text.Substring(idx);
+			// The priority the game composed the tooltip for.
+			string format = TooltipFormat(entry.lastPrioritySetting.priority_class);
+			string breakdown = ErrandsBreakdown.From(tooltip, format);
+			if (breakdown == null) {
+				// A translation that left the total out: nothing marks where the
+				// breakdown starts, so the whole tooltip is read.
+				if (!_noTotalReported) {
+					_noTotalReported = true;
+					Util.Log.Warn("ErrandsSideTab: the errand tooltip format has no {TotalPriority}, "
+						+ "reading the whole tooltip. Format: " + format);
+				}
+				breakdown = tooltip;
+			}
+			return Speech.TextFilter.FilterForSpeech(WidgetOps.CleanTooltipEntry(breakdown));
+		}
+
+		private static bool _noTotalReported;
+
+		// The format the game fills in for an errand's tooltip, chosen as
+		// MinionTodoChoreEntry.TooltipForChore chooses it.
+		private static string TooltipFormat(PriorityScreen.PriorityClass priority) {
+			switch (priority) {
+				case PriorityScreen.PriorityClass.idle:
+					return STRINGS.UI.UISIDESCREENS.MINIONTODOSIDESCREEN.TOOLTIP_IDLE;
+				case PriorityScreen.PriorityClass.personalNeeds:
+					return STRINGS.UI.UISIDESCREENS.MINIONTODOSIDESCREEN.TOOLTIP_PERSONAL;
+				case PriorityScreen.PriorityClass.topPriority:
+					return STRINGS.UI.UISIDESCREENS.MINIONTODOSIDESCREEN.TOOLTIP_EMERGENCY;
+				case PriorityScreen.PriorityClass.compulsory:
+					return STRINGS.UI.UISIDESCREENS.MINIONTODOSIDESCREEN.TOOLTIP_COMPULSORY;
+				default:
+					return STRINGS.UI.UISIDESCREENS.MINIONTODOSIDESCREEN.TOOLTIP_NORMAL;
+			}
 		}
 
 		private static string StripNulls(string text) {

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using HarmonyLib;
 using UnityEngine;
 
 using OniAccess.Widgets;
@@ -60,22 +59,14 @@ namespace OniAccess.Handlers.Screens.Details {
 			return screen.GetType().Name;
 		}
 
+		/// <summary>
+		/// The side screens the game is showing on a tab, in the order it
+		/// shows them: sorted by GetSideScreenSortOrder at its last refresh.
+		/// </summary>
 		internal static IEnumerable<SideScreenContent> GetActiveScreens(
 				DetailsScreen ds, DetailsScreen.SidescreenTabTypes tabType) {
-			List<DetailsScreen.SideScreenRef> sideScreens;
-			try {
-				sideScreens = Traverse.Create(ds)
-					.Field<List<DetailsScreen.SideScreenRef>>("sideScreens").Value;
-			} catch (System.Exception ex) {
-				Util.Log.Warn($"SideTab: sideScreens read failed: {ex.Message}");
-				yield break;
-			}
-			if (sideScreens == null) {
-				Util.Log.Warn("SideTab: sideScreens field was null");
-				yield break;
-			}
-
-			foreach (var r in sideScreens) {
+			foreach (var pair in ds.sortedSideScreens) {
+				var r = pair.Key;
 				if (r.tab != tabType) continue;
 				if (r.screenInstance == null) continue;
 				if (!r.screenInstance.gameObject.activeSelf) continue;

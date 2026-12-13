@@ -71,7 +71,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			var farming = new HashSet<string> {
 				"NeedPlant", "NeedSeed", "NoAvailableSeed",
 				"NeedEgg", "NoAvailableEgg", "NoFishableWaterBelow",
-				"TrapNeedsArming", "NoLureElementSelected",
+				"CREATURE_REUSABLE_TRAP.NEEDS_ARMING", "NoLureElementSelected",
 				"AwaitingSeedDelivery", "AwaitingBaitDelivery",
 				"AwaitingEggDelivery",
 				"CREATURE_REUSABLE_TRAP.READY",
@@ -90,8 +90,11 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				foreach (var id in set)
 					allOverlayItems.Add(id);
 
+			// An unarmed trap catches nothing, so its warning speaks in the
+			// default view too.
 			sharedWithDefault = new HashSet<string> {
-				"OutputPipeFull", "OutputPipeFull_Lavatory"
+				"OutputPipeFull", "OutputPipeFull_Lavatory",
+				"CREATURE_REUSABLE_TRAP.NEEDS_ARMING"
 			};
 
 			alwaysNeutrals = new HashSet<string> {

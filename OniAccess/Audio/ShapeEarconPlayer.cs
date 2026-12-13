@@ -57,7 +57,7 @@ namespace OniAccess.Audio {
 
 		public void OnCursorMoved(int cell, HashedString overlayMode) {
 			if (!ConfigManager.Config.PipeShapeEarcons
-				|| !Grid.IsValidCell(cell)
+				|| !GameHelpers.Fog.IsRevealed(cell)
 				|| Game.Instance == null) {
 				CancelAll();
 				return;

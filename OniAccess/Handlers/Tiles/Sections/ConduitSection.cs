@@ -176,7 +176,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 				for (int dx = -1; dx <= 1; dx++) {
 					if (dx == 0 && dy == 0) continue;
 					int nc = Grid.XYToCell(cx + dx, cy + dy);
-					if (!Grid.IsValidCell(nc)) continue;
+					if (!GameHelpers.Fog.IsRevealed(nc)) continue;
 
 					result |= CheckJointPlateAt(nc, (int)ObjectLayer.Building,
 						seen, cell);
@@ -236,7 +236,7 @@ namespace OniAccess.Handlers.Tiles.Sections {
 		private static void CheckBridgeNeighbor(
 				int neighbor, int layer, int targetCell,
 				CellContext ctx, List<string> tokens) {
-			if (!Grid.IsValidCell(neighbor)) return;
+			if (!GameHelpers.Fog.IsRevealed(neighbor)) return;
 			var go = Grid.Objects[neighbor, layer];
 			if (go == null || ctx.Claimed.Contains(go)) return;
 			if (!IsBridgeEndpoint(go)) return;

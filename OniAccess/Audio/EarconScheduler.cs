@@ -44,6 +44,13 @@ namespace OniAccess.Audio {
 		}
 
 		public void PlayForCell(int cell, HashedString overlayMode) {
+			// Nothing under an unrevealed cell is heard, however the cursor
+			// got there.
+			if (!GameHelpers.Fog.IsRevealed(cell)) {
+				CancelAll();
+				ResetTransitionState();
+				return;
+			}
 			var allBatches = new List<SoundBatch>();
 			foreach (var set in _sets) {
 				if (!set.IsActive(overlayMode) || !set.IsEnabled)

@@ -390,21 +390,23 @@ namespace OniAccess.Handlers.Screens {
 			var target = GetTarget();
 			if (recipe == null || target == null) return;
 
-			int before = target.GetRecipeQueueCount(recipe);
-
 			int[] steps = { 1, 5, 10, 25 };
 			int amount = steps[Mathf.Clamp(stepLevel, 0, steps.Length - 1)];
 
+			// The game's count wraps through Forever below 0 and above 99, so a
+			// press of several steps can pass into Forever and out again.
+			bool wrapped = false;
+			int count = target.GetRecipeQueueCount(recipe);
 			for (int i = 0; i < amount; i++) {
 				if (direction > 0)
 					RecipeScreen.IncrementButton.onClick?.Invoke();
 				else
 					RecipeScreen.DecrementButton.onClick?.Invoke();
+				int next = target.GetRecipeQueueCount(recipe);
+				if ((count == ComplexFabricator.QUEUE_INFINITE) != (next == ComplexFabricator.QUEUE_INFINITE))
+					wrapped = true;
+				count = next;
 			}
-
-			int after = target.GetRecipeQueueCount(recipe);
-			bool wrapped = (before == ComplexFabricator.QUEUE_INFINITE && after != ComplexFabricator.QUEUE_INFINITE)
-				|| (before != ComplexFabricator.QUEUE_INFINITE && after == ComplexFabricator.QUEUE_INFINITE);
 
 			if (wrapped)
 				PlaySound(direction > 0 ? "Slider_Boundary_High" : "Slider_Boundary_Low");

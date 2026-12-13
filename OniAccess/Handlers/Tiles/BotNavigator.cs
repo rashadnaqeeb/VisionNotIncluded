@@ -251,23 +251,20 @@ namespace OniAccess.Handlers.Tiles {
 			return $"{baseName} {number}";
 		}
 
+		// "idle" only when the bot has no errand. A failed read is not caught
+		// here: a working bot must never be announced as idle.
 		private static string BuildTaskPart(GameObject bot) {
-			try {
-				var choreDriver = bot.GetComponent<ChoreDriver>();
-				if (choreDriver == null)
-					return (string)STRINGS.ONIACCESS.DUPES.IDLE;
-				var chore = choreDriver.GetCurrentChore();
-				if (chore == null)
-					return (string)STRINGS.ONIACCESS.DUPES.IDLE;
-				string name = chore.choreType.Name;
-				string target = GetChoreTarget(chore, bot);
-				if (target != null)
-					return $"{name}, {target}";
-				return name;
-			} catch (Exception ex) {
-				Log.Warn($"BotNavigator.BuildTaskPart: {ex}");
+			var choreDriver = bot.GetComponent<ChoreDriver>();
+			if (choreDriver == null)
 				return (string)STRINGS.ONIACCESS.DUPES.IDLE;
-			}
+			var chore = choreDriver.GetCurrentChore();
+			if (chore == null)
+				return (string)STRINGS.ONIACCESS.DUPES.IDLE;
+			string name = chore.choreType.Name;
+			string target = GetChoreTarget(chore, bot);
+			if (target != null)
+				return $"{name}, {target}";
+			return name;
 		}
 
 		private static string GetChoreTarget(Chore chore, GameObject bot) {
