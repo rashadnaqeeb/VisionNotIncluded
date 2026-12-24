@@ -46,31 +46,7 @@ namespace OniAccess.Handlers.Screens.Details {
 
 		private static void AddUserMenuButtons(
 				DetailsScreen ds, GameObject target, List<Widget> items) {
-			var userMenu = GetUserMenuScreen(ds);
-			if (userMenu == null) return;
-
-			// Guard against stale buttons: UserMenuScreen.Refresh only runs
-			// after the game event fires for the current entity. If the menu's
-			// selected target doesn't match, buttons belong to the old entity.
-			try {
-				var menuTarget = Traverse.Create(userMenu)
-					.Field<GameObject>("selected").Value;
-				if (menuTarget != ds.target) return;
-			} catch (System.Exception ex) {
-				Util.Log.Warn(
-					$"ActionsTab: selected read failed: {ex.Message}");
-				return;
-			}
-
-			List<KIconButtonMenu.ButtonInfo> buttonInfos;
-			try {
-				buttonInfos = Traverse.Create(userMenu)
-					.Field<List<KIconButtonMenu.ButtonInfo>>("buttonInfos").Value;
-			} catch (System.Exception ex) {
-				Util.Log.Warn(
-					$"ActionsTab: buttonInfos read failed: {ex.Message}");
-				return;
-			}
+			var buttonInfos = GetUserMenuButtons(ds);
 			if (buttonInfos == null) return;
 
 			var dirCtrl = target.GetComponent<DirectionControl>();
@@ -94,6 +70,24 @@ namespace OniAccess.Handlers.Screens.Details {
 					IsInteractableFunc = () => captured.isInteractable
 				});
 			}
+		}
+
+		/// <summary>The current target's user menu button with this text, or null.</summary>
+		internal static KIconButtonMenu.ButtonInfo FindUserMenuButton(
+				DetailsScreen ds, string text) {
+			return GetUserMenuButtons(ds)?.Find(
+				info => info != null && info.text == text && info.isInteractable);
+		}
+
+		private static List<KIconButtonMenu.ButtonInfo> GetUserMenuButtons(DetailsScreen ds) {
+			var userMenu = GetUserMenuScreen(ds);
+			if (userMenu == null) return null;
+
+			// Guard against stale buttons: UserMenuScreen.Refresh only runs
+			// after the game event fires for the current entity. If the menu's
+			// selected target doesn't match, buttons belong to the old entity.
+			if (userMenu.selected != ds.target) return null;
+			return userMenu.buttonInfos;
 		}
 
 		private static string GetDirectionPrefix(

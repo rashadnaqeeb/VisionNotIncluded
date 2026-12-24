@@ -29,7 +29,7 @@ namespace OniAccess.Handlers.Notifications {
 		/// <summary>
 		/// Tracks the last-announced group counts by titleText. On flush, only groups
 		/// with new or increased counts are announced. This avoids re-announcing
-		/// already-spoken notifications and ensures removal events are silent.
+		/// notifications that are still showing. A removal lowers the count in silence.
 		/// </summary>
 		private readonly Dictionary<string, int> _knownCounts = new Dictionary<string, int>();
 
@@ -54,6 +54,7 @@ namespace OniAccess.Handlers.Notifications {
 		}
 
 		private void OnChanged() {
+			LowerKnownCounts();
 			if (!_tracker.HasNew) return;
 			_batchPending = true;
 			_batchStart = TimeSource();
@@ -84,10 +85,7 @@ namespace OniAccess.Handlers.Notifications {
 				var group = groups[i];
 				_knownCounts.TryGetValue(group.TitleText, out int knownCount);
 
-				if (group.Count <= knownCount) {
-					_knownCounts[group.TitleText] = group.Count;
-					continue;
-				}
+				if (group.Count <= knownCount) continue;
 
 				string text;
 				if (group.Count > 1)
@@ -106,18 +104,18 @@ namespace OniAccess.Handlers.Notifications {
 
 				_knownCounts[group.TitleText] = group.Count;
 			}
+		}
 
-			// Clean up known counts for groups that no longer exist
-			var toRemove = new List<string>();
-			foreach (var key in _knownCounts.Keys) {
-				bool found = false;
-				for (int i = 0; i < groups.Count; i++) {
-					if (groups[i].TitleText == key) { found = true; break; }
-				}
-				if (!found) toRemove.Add(key);
-			}
-			for (int i = 0; i < toRemove.Count; i++)
-				_knownCounts.Remove(toRemove[i]);
+		/// <summary>
+		/// Brings the known counts down to what is still showing, so an alert that
+		/// ended is announced when it comes back.
+		/// </summary>
+		private void LowerKnownCounts() {
+			var known = new Dictionary<string, int>(_knownCounts);
+			_knownCounts.Clear();
+			foreach (var group in _tracker.Groups)
+				if (known.TryGetValue(group.TitleText, out int count))
+					_knownCounts[group.TitleText] = Math.Min(count, group.Count);
 		}
 	}
 }

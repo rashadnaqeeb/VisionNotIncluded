@@ -232,11 +232,9 @@ namespace OniAccess.Handlers.Tiles {
 				_botNavigator = new BotNavigator();
 				_externalFollow = new ExternalFollowListener();
 				_pathabilityChecker = new PathabilityChecker();
-				if (NotificationManager.Instance != null) {
-					_notificationTracker = new NotificationTracker();
-					_notificationTracker.Attach();
-					_notificationAnnouncer = new NotificationAnnouncer(_notificationTracker);
-				}
+				_notificationTracker = new NotificationTracker();
+				_notificationTracker.Attach();
+				_notificationAnnouncer = new NotificationAnnouncer(_notificationTracker);
 				LoadGate.Reset();
 				SpeechPipeline.SpeakQueued(DisplayName);
 				try {

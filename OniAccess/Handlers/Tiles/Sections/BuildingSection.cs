@@ -483,7 +483,8 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			try {
 				while (enumerator.MoveNext()) {
 					var entry = enumerator.Current;
-					if (!StatusFilter.ShouldSpeak(entry.item, activeOverlay, isPlant))
+					if (!StatusFilter.ShouldSpeak(entry.item, activeOverlay, isPlant)
+							|| StatusFilter.IsIconHidden(group, entry.item))
 						continue;
 					string name = entry.GetName();
 					if (!string.IsNullOrEmpty(name))

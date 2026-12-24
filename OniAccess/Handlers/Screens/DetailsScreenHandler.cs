@@ -559,6 +559,14 @@ namespace OniAccess.Handlers.Screens {
 			var target = ds.target;
 			if (target == null) return;
 			if (target.GetComponent<CopyBuildingSettings>() == null) {
+				// Other mods put a copy button of their own on things that are
+				// not buildings, under the game's name for it.
+				var copy = ActionsTab.FindUserMenuButton(ds,
+					(string)STRINGS.UI.USERMENUACTIONS.COPY_BUILDING_SETTINGS.NAME);
+				if (copy != null) {
+					copy.onClick();
+					return;
+				}
 				PlaySound("Negative");
 				SpeechPipeline.SpeakInterrupt(
 					(string)STRINGS.ONIACCESS.TOOLS.COPY_SETTINGS_UNAVAILABLE);

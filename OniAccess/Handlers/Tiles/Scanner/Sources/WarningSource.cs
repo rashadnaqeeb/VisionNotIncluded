@@ -263,7 +263,8 @@ namespace OniAccess.Handlers.Tiles.Scanner.Sources {
 			for (int i = 0; i < items.Count; i++) {
 				var item = items[i].item;
 				if ((kinds & (1 << (int)item.notificationType)) == 0) continue;
-				if (table.ContainsKey(item) && !_found.Contains(item)) _found.Add(item);
+				if (table.ContainsKey(item) && !_found.Contains(item)
+						&& !Sections.StatusFilter.IsIconHidden(group, item)) _found.Add(item);
 			}
 			return _found.Count > 0;
 		}

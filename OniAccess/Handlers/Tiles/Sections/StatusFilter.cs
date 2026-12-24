@@ -146,6 +146,20 @@ namespace OniAccess.Handlers.Tiles.Sections {
 		}
 
 		/// <summary>
+		/// True when the status should have its icon over the object but the
+		/// game's icon renderer does not hold it: another mod hid it. The
+		/// Suppress Notifications mod hides a status this way and leaves it in
+		/// the group, so hover text still lists it.
+		/// </summary>
+		public static bool IsIconHidden(StatusItemGroup group, StatusItem item) {
+			if (!item.ShouldShowIcon()) return false;
+			var renderer = Game.Instance.statusItemRenderer;
+			return !renderer.handleTable.TryGetValue(
+					group.gameObject.transform.GetInstanceID(), out int idx)
+				|| !renderer.entries[idx].statusItems.Contains(item);
+		}
+
+		/// <summary>
 		/// True for the severities the default view speaks.
 		/// </summary>
 		public static bool IsWarning(StatusItem item) {

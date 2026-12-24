@@ -5,6 +5,7 @@ using OniAccess.Widgets;
 namespace OniAccess.Handlers.Screens.ClusterMap {
 	/// <summary>
 	/// Modal picker for selecting one of multiple cluster map entities at a hex.
+	/// Each entity is read with its status items, as the hex tooltip reads it.
 	/// Selecting calls ClusterMapSelectTool.Instance.Select() instead of
 	/// SelectTool.Instance.Select().
 	/// </summary>
@@ -28,9 +29,15 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			return _entities[index].Name;
 		}
 
+		protected override string GetReviewItemText() {
+			if (CurrentIndex < 0 || CurrentIndex >= _entities.Count) return null;
+			return TextFilter.FilterForSpeech(
+				HexAnnouncer.BuildEntityDetail(_entities[CurrentIndex]));
+		}
+
 		public override void SpeakCurrentItem(string parentContext = null) {
 			if (CurrentIndex >= 0 && CurrentIndex < _entities.Count)
-				SpeechPipeline.SpeakInterrupt(ComposeItem(_entities[CurrentIndex].Name, CurrentIndex));
+				SpeechPipeline.SpeakInterrupt(ComposeItem(GetReviewItemText(), CurrentIndex));
 		}
 
 		public override void OnActivate() {
@@ -40,7 +47,7 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			SpeechPipeline.SpeakQueued(
 				(string)STRINGS.ONIACCESS.CLUSTER_MAP.SELECT_OBJECT);
 			if (_entities.Count > 0)
-				SpeechPipeline.SpeakQueued(ComposeItem(_entities[0].Name, 0));
+				SpeechPipeline.SpeakQueued(ComposeItem(GetReviewItemText(), 0));
 		}
 
 		public override void OnDeactivate() {

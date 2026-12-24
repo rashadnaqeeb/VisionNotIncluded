@@ -245,7 +245,7 @@ namespace OniAccess.Tests {
 			results.Add(AnnouncerFirstFlushUsesLongWindow());
 			results.Add(AnnouncerSubsequentFlushUsesShortWindow());
 			results.Add(AnnouncerCountDeltaOnlyAnnouncesIncreases());
-			results.Add(AnnouncerStaleKeyCleanupAllowsReannouncement());
+			results.Add(AnnouncerSpeaksAnAlertThatEndedAndCameBack());
 			results.Add(AnnouncerFirstGroupInterruptsRestQueue());
 			results.Add(AnnouncerBatchWindowResetsOnNewArrival());
 
@@ -2467,38 +2467,44 @@ namespace OniAccess.Tests {
 				$", spoken=[{string.Join(", ", h.Spoken.ConvertAll(s => s.text))}]");
 		}
 
-		private static (string, bool, string) AnnouncerStaleKeyCleanupAllowsReannouncement() {
+		private static (string, bool, string) AnnouncerSpeaksAnAlertThatEndedAndCameBack() {
 			var h = SetupAnnouncer(startPaused: false);
+			AddNotification(h.Tracker, "Stress");
 			AddNotification(h.Tracker, "Stress");
 			h.Announcer.Tick(); // exit load phase
 			h.FakeTime = 1.1f;
-			h.Announcer.Tick(); // first flush → speaks "Stress", _knownCounts["Stress"]=1
-
-			// Remove "Stress" and add a different notification to trigger a flush
-			// while "Stress" is absent — this prunes the stale key.
-			h.FakeTime = 2.0f;
-			RemoveFirstNotification(h.Tracker, "Stress");
-			AddNotification(h.Tracker, "Hunger"); // triggers OnChanged with HasNew
-			h.FakeTime = 2.3f;
-			h.Announcer.Tick(); // flushes: announces Hunger, prunes "Stress" from _knownCounts
-
-			// Re-add "Stress" — should announce again since key was pruned
+			h.Announcer.Tick(); // first flush speaks "Stress x2"
 			h.Spoken.Clear();
 			SpeechPipeline.Reset();
-			h.FakeTime = 3.0f;
-			AddNotification(h.Tracker, "Stress");
-			h.FakeTime = 3.3f;
-			h.Announcer.Tick();
 
-			bool reannounced = false;
-			for (int i = 0; i < h.Spoken.Count; i++) {
-				if (h.Spoken[i].text == "Stress") { reannounced = true; break; }
-			}
+			// One of the two ends and comes back. Nothing else is announced between.
+			h.FakeTime = 2.0f;
+			RemoveFirstNotification(h.Tracker, "Stress");
+			h.FakeTime = 2.3f;
+			h.Announcer.Tick();
+			bool endSilent = h.Spoken.Count == 0;
+			AddNotification(h.Tracker, "Stress");
+			h.FakeTime = 2.6f;
+			h.Announcer.Tick();
+			string expectedX2 = string.Format(
+				(string)STRINGS.ONIACCESS.NOTIFICATIONS.GROUP_COUNT, "Stress", 2);
+			bool partial = h.Spoken.Count == 1 && h.Spoken[0].text == expectedX2;
+			h.Spoken.Clear();
+			SpeechPipeline.Reset();
+
+			// Both end, and one comes back.
+			h.FakeTime = 4.0f;
+			RemoveFirstNotification(h.Tracker, "Stress");
+			RemoveFirstNotification(h.Tracker, "Stress");
+			AddNotification(h.Tracker, "Stress");
+			h.FakeTime = 4.3f;
+			h.Announcer.Tick();
+			bool whole = h.Spoken.Count == 1 && h.Spoken[0].text == "Stress";
 
 			CleanupAnnouncer(h);
-			return Assert("AnnouncerStaleKeyCleanupAllowsReannouncement", reannounced,
-				$"count={h.Spoken.Count}" +
-				(h.Spoken.Count > 0 ? $", texts=[{string.Join(", ", h.Spoken.ConvertAll(s => s.text))}]" : ""));
+			return Assert("AnnouncerSpeaksAnAlertThatEndedAndCameBack",
+				endSilent && partial && whole,
+				$"endSilent={endSilent}, partial={partial}, whole={whole}");
 		}
 
 		private static (string, bool, string) AnnouncerFirstGroupInterruptsRestQueue() {

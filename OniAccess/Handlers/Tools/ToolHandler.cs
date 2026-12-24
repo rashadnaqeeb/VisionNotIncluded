@@ -756,6 +756,8 @@ namespace OniAccess.Handlers.Tools {
 
 		internal static ModToolInfo FindToolInfo(InterfaceTool activeTool) {
 			if (activeTool == null) return null;
+			if (SuppressNotificationsCopyTool.Matches(activeTool))
+				return SuppressNotificationsCopyTool.BuildInfo(activeTool);
 			GetToolMap().TryGetValue(activeTool.GetType(), out var info);
 			return info;
 		}

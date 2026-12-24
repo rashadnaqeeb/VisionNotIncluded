@@ -81,7 +81,8 @@ namespace OniAccess.Handlers.Screens.ClusterMap {
 			return string.Join(". ", parts);
 		}
 
-		private static string BuildEntityDetail(ClusterGridEntity entity) {
+		/// <summary>One entity's name followed by its status items.</summary>
+		internal static string BuildEntityDetail(ClusterGridEntity entity) {
 			try {
 				var selectable = entity.GetComponent<KSelectable>();
 				if (selectable == null) return entity.Name;

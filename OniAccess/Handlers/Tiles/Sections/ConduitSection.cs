@@ -133,7 +133,9 @@ namespace OniAccess.Handlers.Tiles.Sections {
 			try {
 				while (enumerator.MoveNext()) {
 					var entry = enumerator.Current;
-					if (!StatusFilter.IsWarning(entry.item)) continue;
+					if (!StatusFilter.IsWarning(entry.item)
+							|| StatusFilter.IsIconHidden(group, entry.item))
+						continue;
 					string name = entry.GetName();
 					if (!string.IsNullOrEmpty(name))
 						tokens.Add(name);

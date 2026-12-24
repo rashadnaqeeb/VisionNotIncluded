@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace OniAccess.Handlers.Notifications {
 	/// <summary>
-	/// Tracks active notifications by subscribing to NotificationManager events.
+	/// Tracks the notifications the game's notification list shows, fed by
+	/// Patches/NotificationPatches.cs. NotificationManager holds more than the list
+	/// does: the Suppress Notifications mod hides an alert by keeping it out of
+	/// NotificationScreen only.
 	/// Maintains a grouped, sorted list of live Notification object references.
 	/// Shared between NotificationAnnouncer (live speech) and NotificationMenuHandler
 	/// (browsable menu).
@@ -14,6 +17,8 @@ namespace OniAccess.Handlers.Notifications {
 	internal sealed class NotificationTracker {
 		private readonly List<Notification> _notifications = new List<Notification>();
 		private readonly List<NotificationGroup> _groups = new List<NotificationGroup>();
+
+		private static NotificationTracker _attached;
 
 		internal event System.Action OnChanged;
 
@@ -29,41 +34,31 @@ namespace OniAccess.Handlers.Notifications {
 		internal IReadOnlyList<NotificationGroup> Groups => _groups;
 
 		/// <summary>
-		/// Subscribe to NotificationManager events and seed from existing notifications.
+		/// Start following NotificationScreen and seed from the notifications it shows.
 		/// Existing notifications are added silently (HasNew stays false, OnChanged
-		/// does not fire) — they predate the player's session context.
+		/// does not fire) — they predate the player's session context. While a save
+		/// loads the screen does not exist yet, and everything arrives as it is shown.
 		/// </summary>
 		internal void Attach() {
-			if (NotificationManager.Instance == null) {
-				Util.Log.Warn("NotificationTracker.Attach: NotificationManager.Instance is null");
-				return;
-			}
-			NotificationManager.Instance.notificationAdded += OnNotificationAdded;
-			NotificationManager.Instance.notificationRemoved += OnNotificationRemoved;
-
-			// Seed from existing active notifications (e.g., restored from save).
-			// The notifications field is private; use Traverse to read it.
-			try {
-				var existing = HarmonyLib.Traverse.Create(NotificationManager.Instance)
-					.Field<List<Notification>>("notifications").Value;
-				if (existing != null) {
-					for (int i = 0; i < existing.Count; i++)
-						_notifications.Add(existing[i]);
-					SortAndRegroup();
-				}
-			} catch (Exception ex) {
-				Util.Log.Error($"NotificationTracker.Attach: failed to seed existing notifications: {ex}");
-			}
+			_attached = this;
+			if (NotificationScreen.Instance == null) return;
+			_notifications.AddRange(NotificationScreen.Instance.notifications);
+			SortAndRegroup();
 		}
 
 		internal void Detach() {
-			if (NotificationManager.Instance != null) {
-				NotificationManager.Instance.notificationAdded -= OnNotificationAdded;
-				NotificationManager.Instance.notificationRemoved -= OnNotificationRemoved;
-			}
+			if (_attached == this) _attached = null;
 			_notifications.Clear();
 			_groups.Clear();
 		}
+
+		/// <summary>The game's list took this notification in.</summary>
+		internal static void NotifyShown(Notification n) =>
+			_attached?.OnNotificationAdded(n);
+
+		/// <summary>The game's list let go of this notification, if it had it.</summary>
+		internal static void NotifyRemoved(Notification n) =>
+			_attached?.OnNotificationRemoved(n);
 
 		private void OnNotificationAdded(Notification n) {
 			_notifications.Add(n);
@@ -73,7 +68,7 @@ namespace OniAccess.Handlers.Notifications {
 		}
 
 		private void OnNotificationRemoved(Notification n) {
-			_notifications.Remove(n);
+			if (!_notifications.Remove(n)) return;
 			SortAndRegroup();
 			OnChanged?.Invoke();
 		}
