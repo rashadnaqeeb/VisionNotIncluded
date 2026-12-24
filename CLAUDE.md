@@ -92,6 +92,8 @@ The module references `Assembly-CSharp` and `Assembly-CSharp-firstpass` publiciz
 
 When committing a new feature or bug fix, add an entry to `changes.md`. Keep entries short — one line per change, written from the player's perspective (what changed for them, not implementation details).
 
+No history lessons: say how it works now, not how it used to work or what caused a bug. Leave out anything beneath notice (a missing sound, a wording tweak, a rare edge case), and fold related changes into one entry, including into an entry already in the unreleased section.
+
 Don't document support for something the game itself added or changed (a new building, screen or game feature the mod now reads). Add an entry only when the mod does something different that the player needs to know about, such as a new or changed key, a mod-side behaviour change, or a fix to the mod's own bug.
 
 ## Code Style
