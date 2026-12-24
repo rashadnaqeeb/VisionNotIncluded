@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased changes since 1.8.2
+## Unreleased changes since 1.9.0
+
+## 1.9.0
 
 * The Suppress Notifications mod from the Steam Workshop is supported. What you suppress with it is no longer spoken as an alert or listed as a warning, and backslash copies it to other critters, plants, duplicants and geysers.
 * An alert that ends and comes back is always spoken again.
